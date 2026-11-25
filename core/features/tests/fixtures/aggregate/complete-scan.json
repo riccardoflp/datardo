@@ -1,0 +1,681 @@
+[
+  {
+    "text": "[ { $match: { st",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "[ { $match: { st",
+    "cursor": 8,
+    "scan": {
+      "frames": [
+        {
+          "type": "[",
+          "key": null,
+          "state": "key"
+        },
+        {
+          "type": "{",
+          "key": null,
+          "state": "key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 4
+    }
+  },
+  {
+    "text": "[ { $match: { st",
+    "cursor": 16,
+    "scan": {
+      "frames": [
+        {
+          "type": "[",
+          "key": null,
+          "state": "key"
+        },
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "$match"
+        },
+        {
+          "type": "{",
+          "key": "$match",
+          "state": "key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 14
+    }
+  },
+  {
+    "text": "[ { $group: { _id: \"$a\", n: { $sum: 1 } } }, { $sort: { ",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "[ { $group: { _id: \"$a\", n: { $sum: 1 } } }, { $sort: { ",
+    "cursor": 28,
+    "scan": {
+      "frames": [
+        {
+          "type": "[",
+          "key": null,
+          "state": "key"
+        },
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "$group"
+        },
+        {
+          "type": "{",
+          "key": "$group",
+          "state": "value",
+          "currentKey": "n"
+        }
+      ],
+      "done": false,
+      "tokenStart": 28
+    }
+  },
+  {
+    "text": "[ { $group: { _id: \"$a\", n: { $sum: 1 } } }, { $sort: { ",
+    "cursor": 56,
+    "scan": {
+      "frames": [
+        {
+          "type": "[",
+          "key": null,
+          "state": "key"
+        },
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "$sort"
+        },
+        {
+          "type": "{",
+          "key": "$sort",
+          "state": "key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 56
+    }
+  },
+  {
+    "text": "{ a: \"in a str",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ a: \"in a str",
+    "cursor": 7,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        }
+      ],
+      "done": false,
+      "tokenStart": 6,
+      "quote": "\""
+    }
+  },
+  {
+    "text": "{ a: \"in a str",
+    "cursor": 14,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        }
+      ],
+      "done": false,
+      "tokenStart": 6,
+      "quote": "\""
+    }
+  },
+  {
+    "text": "{ a: 'single",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ a: 'single",
+    "cursor": 6,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        }
+      ],
+      "done": false,
+      "tokenStart": 6,
+      "quote": "'"
+    }
+  },
+  {
+    "text": "{ a: 'single",
+    "cursor": 12,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        }
+      ],
+      "done": false,
+      "tokenStart": 6,
+      "quote": "'"
+    }
+  },
+  {
+    "text": "{ a: 1 } ",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ a: 1 } ",
+    "cursor": 4,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        }
+      ],
+      "done": false,
+      "tokenStart": 4
+    }
+  },
+  {
+    "text": "{ a: 1 } ",
+    "cursor": 9,
+    "scan": {
+      "frames": [],
+      "done": true,
+      "tokenStart": 9
+    }
+  },
+  {
+    "text": "{ a: [ 1, { b: ",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ a: [ 1, { b: ",
+    "cursor": 7,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        },
+        {
+          "type": "[",
+          "key": "a",
+          "state": "key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 7
+    }
+  },
+  {
+    "text": "{ a: [ 1, { b: ",
+    "cursor": 15,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        },
+        {
+          "type": "[",
+          "key": "a",
+          "state": "key"
+        },
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "b"
+        }
+      ],
+      "done": false,
+      "tokenStart": 15
+    }
+  },
+  {
+    "text": "{ a: ObjectId(",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ a: ObjectId(",
+    "cursor": 7,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        }
+      ],
+      "done": false,
+      "tokenStart": 5
+    }
+  },
+  {
+    "text": "{ a: ObjectId(",
+    "cursor": 14,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        },
+        {
+          "type": "(",
+          "key": "a",
+          "state": "key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 14
+    }
+  },
+  {
+    "text": "{ a: 1, // comment",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ a: 1, // comment",
+    "cursor": 9,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 9,
+      "quote": "//"
+    }
+  },
+  {
+    "text": "{ a: 1, // comment",
+    "cursor": 18,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 18,
+      "quote": "//"
+    }
+  },
+  {
+    "text": "{ a: /* block",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ a: /* block",
+    "cursor": 6,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        }
+      ],
+      "done": false,
+      "tokenStart": 6,
+      "quote": "/*"
+    }
+  },
+  {
+    "text": "{ a: /* block",
+    "cursor": 13,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        }
+      ],
+      "done": false,
+      "tokenStart": 13,
+      "quote": "/*"
+    }
+  },
+  {
+    "text": "{ a: /reg",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ a: /reg",
+    "cursor": 4,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        }
+      ],
+      "done": false,
+      "tokenStart": 4
+    }
+  },
+  {
+    "text": "{ a: /reg",
+    "cursor": 9,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        }
+      ],
+      "done": false,
+      "tokenStart": 9,
+      "quote": "/"
+    }
+  },
+  {
+    "text": "{ $lookup: { from: \"",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ $lookup: { from: \"",
+    "cursor": 10,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "$lookup"
+        }
+      ],
+      "done": false,
+      "tokenStart": 10
+    }
+  },
+  {
+    "text": "{ $lookup: { from: \"",
+    "cursor": 20,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "$lookup"
+        },
+        {
+          "type": "{",
+          "key": "$lookup",
+          "state": "value",
+          "currentKey": "from"
+        }
+      ],
+      "done": false,
+      "tokenStart": 20,
+      "quote": "\""
+    }
+  },
+  {
+    "text": "{ a: { $in: [ \"x\", ",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ a: { $in: [ \"x\", ",
+    "cursor": 9,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        },
+        {
+          "type": "{",
+          "key": "a",
+          "state": "key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 7
+    }
+  },
+  {
+    "text": "{ a: { $in: [ \"x\", ",
+    "cursor": 19,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        },
+        {
+          "type": "{",
+          "key": "a",
+          "state": "value",
+          "currentKey": "$in"
+        },
+        {
+          "type": "[",
+          "key": "$in",
+          "state": "key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 19
+    }
+  },
+  {
+    "text": "{ \"quoted key\": ",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ \"quoted key\": ",
+    "cursor": 8,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 3,
+      "quote": "\""
+    }
+  },
+  {
+    "text": "{ \"quoted key\": ",
+    "cursor": 16,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "quoted key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 16
+    }
+  },
+  {
+    "text": "{ a: 1, b",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "{ a: 1, b",
+    "cursor": 4,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "value",
+          "currentKey": "a"
+        }
+      ],
+      "done": false,
+      "tokenStart": 4
+    }
+  },
+  {
+    "text": "{ a: 1, b",
+    "cursor": 9,
+    "scan": {
+      "frames": [
+        {
+          "type": "{",
+          "key": null,
+          "state": "key"
+        }
+      ],
+      "done": false,
+      "tokenStart": 8
+    }
+  },
+  {
+    "text": "",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  },
+  {
+    "text": "",
+    "cursor": 0,
+    "scan": {
+      "frames": [],
+      "done": false,
+      "tokenStart": 0
+    }
+  }
+]

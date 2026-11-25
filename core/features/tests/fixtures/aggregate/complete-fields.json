@@ -1,0 +1,327 @@
+{
+  "documents": [
+    {
+      "_id": {
+        "$oid": "65f1c0de9a1b2c3d4e5f6a7b"
+      },
+      "status": "paid",
+      "total": {
+        "$numberDouble": "20.5"
+      },
+      "items": [
+        {
+          "sku": "A1",
+          "n": {
+            "$numberInt": "2"
+          }
+        }
+      ],
+      "at": {
+        "$date": {
+          "$numberLong": "1794992400000"
+        }
+      }
+    },
+    {
+      "_id": {
+        "$oid": "65f1c0de9a1b2c3d4e5f6a7c"
+      },
+      "status": "paid",
+      "total": {
+        "$numberInt": "7"
+      },
+      "embedding": [
+        {
+          "$numberDouble": "0.1"
+        },
+        {
+          "$numberDouble": "0.2"
+        },
+        {
+          "$numberDouble": "0.3"
+        }
+      ]
+    },
+    {
+      "_id": {
+        "$oid": "65f1c0de9a1b2c3d4e5f6a7d"
+      },
+      "status": "open",
+      "total": null,
+      "items": [],
+      "embedding": [
+        {
+          "$numberDouble": "0.5"
+        },
+        {
+          "$numberInt": "1"
+        }
+      ],
+      "tags": [
+        "a",
+        "b"
+      ],
+      "quantity": {
+        "$numberLong": "9"
+      }
+    },
+    {
+      "_id": "text-id",
+      "status": "open",
+      "nested": {
+        "a": {
+          "b": true
+        }
+      },
+      "total": {
+        "$numberDecimal": "1.50"
+      }
+    }
+  ],
+  "fields": [
+    {
+      "path": "_id",
+      "types": [
+        "objectId",
+        "string"
+      ],
+      "ratio": 1,
+      "values": [
+        {
+          "value": {
+            "$oid": "65f1c0de9a1b2c3d4e5f6a7b"
+          },
+          "count": 1
+        },
+        {
+          "value": {
+            "$oid": "65f1c0de9a1b2c3d4e5f6a7c"
+          },
+          "count": 1
+        },
+        {
+          "value": {
+            "$oid": "65f1c0de9a1b2c3d4e5f6a7d"
+          },
+          "count": 1
+        },
+        {
+          "value": "text-id",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "status",
+      "types": [
+        "string"
+      ],
+      "ratio": 1,
+      "values": [
+        {
+          "value": "paid",
+          "count": 2
+        },
+        {
+          "value": "open",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "path": "total",
+      "types": [
+        "double",
+        "int",
+        "null",
+        "decimal"
+      ],
+      "ratio": 1,
+      "values": [
+        {
+          "value": {
+            "$numberDouble": "20.5"
+          },
+          "count": 1
+        },
+        {
+          "value": {
+            "$numberInt": "7"
+          },
+          "count": 1
+        },
+        {
+          "value": null,
+          "count": 1
+        },
+        {
+          "value": {
+            "$numberDecimal": "1.50"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "items",
+      "types": [
+        "array",
+        "object"
+      ],
+      "ratio": 0.5,
+      "values": []
+    },
+    {
+      "path": "items.sku",
+      "types": [
+        "string"
+      ],
+      "ratio": 1,
+      "values": [
+        {
+          "value": "A1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "items.n",
+      "types": [
+        "int"
+      ],
+      "ratio": 1,
+      "values": [
+        {
+          "value": {
+            "$numberInt": "2"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "at",
+      "types": [
+        "date"
+      ],
+      "ratio": 0.25,
+      "values": [
+        {
+          "value": {
+            "$date": {
+              "$numberLong": "1794992400000"
+            }
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "embedding",
+      "types": [
+        "array",
+        "double",
+        "int"
+      ],
+      "ratio": 0.5,
+      "values": [
+        {
+          "value": {
+            "$numberDouble": "0.1"
+          },
+          "count": 1
+        },
+        {
+          "value": {
+            "$numberDouble": "0.2"
+          },
+          "count": 1
+        },
+        {
+          "value": {
+            "$numberDouble": "0.3"
+          },
+          "count": 1
+        },
+        {
+          "value": {
+            "$numberDouble": "0.5"
+          },
+          "count": 1
+        },
+        {
+          "value": {
+            "$numberInt": "1"
+          },
+          "count": 1
+        }
+      ],
+      "vector": {
+        "min": 2,
+        "max": 3
+      }
+    },
+    {
+      "path": "tags",
+      "types": [
+        "array",
+        "string"
+      ],
+      "ratio": 0.25,
+      "values": [
+        {
+          "value": "a",
+          "count": 1
+        },
+        {
+          "value": "b",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "quantity",
+      "types": [
+        "long"
+      ],
+      "ratio": 0.25,
+      "values": [
+        {
+          "value": {
+            "$numberLong": "9"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "nested",
+      "types": [
+        "object"
+      ],
+      "ratio": 0.25,
+      "values": []
+    },
+    {
+      "path": "nested.a",
+      "types": [
+        "object"
+      ],
+      "ratio": 1,
+      "values": []
+    },
+    {
+      "path": "nested.a.b",
+      "types": [
+        "bool"
+      ],
+      "ratio": 1,
+      "values": [
+        {
+          "value": true,
+          "count": 1
+        }
+      ]
+    }
+  ]
+}
