@@ -3,10 +3,18 @@
 
 pub mod bridge;
 pub mod color;
+pub mod connection;
 pub mod engine_request;
+pub mod exclusion;
 pub mod feature;
+pub mod formatting_rules;
 pub mod ids;
 pub mod json;
+pub mod mongosh_value;
+pub mod product;
 pub mod question;
 pub mod state;
 pub mod target;
+pub mod text_units;
+pub mod typed_reply;
+pub mod utf8;
