@@ -6,11 +6,13 @@
 //! for a read.
 
 pub mod advisor;
+pub mod aggregate;
 pub mod backup;
 pub mod chart;
 pub mod codegen;
 pub mod command;
 pub mod compare;
+pub mod console;
 pub mod document;
 pub mod explain;
 pub mod field;
@@ -18,6 +20,7 @@ pub mod home;
 pub mod key;
 pub mod manage;
 pub mod mcp;
+pub mod monitor;
 pub mod nav;
 pub mod oplog;
 pub mod palette;

@@ -1,0 +1,698 @@
+[
+  {
+    "text": "{}",
+    "parsed": {
+      "ok": true,
+      "value": {}
+    },
+    "oneLine": "{}",
+    "filter": "{}",
+    "pretty": "{}"
+  },
+  {
+    "text": "[]",
+    "parsed": {
+      "ok": true,
+      "value": []
+    },
+    "oneLine": "[]",
+    "filter": "[]",
+    "pretty": "[]"
+  },
+  {
+    "text": "{ status: \"paid\" }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "status": "paid"
+      }
+    },
+    "oneLine": "{ status: \"paid\" }",
+    "filter": "{ status: \"paid\" }",
+    "pretty": "{ status: \"paid\" }"
+  },
+  {
+    "text": "{ 'single': 'quoted', \"double\": \"q\" }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "single": "quoted",
+        "double": "q"
+      }
+    },
+    "oneLine": "{ single: \"quoted\", double: \"q\" }",
+    "filter": "{ single: \"quoted\", double: \"q\" }",
+    "pretty": "{ single: \"quoted\", double: \"q\" }"
+  },
+  {
+    "text": "{ a: 1, b: -2, c: 3.5, d: 1e3, e: 0x1F, f: .5, g: +7, h: 2147483648, i: 9223372036854775808 }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "a": {
+          "$numberInt": "1"
+        },
+        "b": {
+          "$numberInt": "-2"
+        },
+        "c": {
+          "$numberDouble": "3.5"
+        },
+        "d": {
+          "$numberDouble": "1000.0"
+        },
+        "e": {
+          "$numberInt": "31"
+        },
+        "f": {
+          "$numberDouble": "0.5"
+        },
+        "g": {
+          "$numberInt": "7"
+        },
+        "h": {
+          "$numberLong": "2147483648"
+        },
+        "i": {
+          "$numberDouble": "9223372036854775808.0"
+        }
+      }
+    },
+    "oneLine": "{ a: 1, b: -2, c: 3.5, d: Double(1000), e: 31, f: 0.5, g: 7, h: NumberLong(2147483648), i: Double(9223372036854776000) }",
+    "filter": "{\n  a: 1,\n  b: -2,\n  c: 3.5,\n  d: Double(1000),\n  e: 31,\n  f: 0.5,\n  g: 7,\n  h: NumberLong(2147483648),\n  i: Double(9223372036854776000)\n}",
+    "pretty": "{\n  a: 1,\n  b: -2,\n  c: 3.5,\n  d: Double(1000),\n  e: 31,\n  f: 0.5,\n  g: 7,\n  h: NumberLong(2147483648),\n  i: Double(9223372036854776000)\n}"
+  },
+  {
+    "text": "{ a: Infinity, b: -Infinity, c: NaN, d: -0 }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "a": {
+          "$numberDouble": "Infinity"
+        },
+        "b": {
+          "$numberDouble": "-Infinity"
+        },
+        "c": {
+          "$numberDouble": "NaN"
+        },
+        "d": {
+          "$numberInt": "0"
+        }
+      }
+    },
+    "oneLine": "{ a: Infinity, b: -Infinity, c: NaN, d: 0 }",
+    "filter": "{ a: Infinity, b: -Infinity, c: NaN, d: 0 }",
+    "pretty": "{ a: Infinity, b: -Infinity, c: NaN, d: 0 }"
+  },
+  {
+    "text": "{ a: true, b: false, c: null, d: undefined }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "a": true,
+        "b": false,
+        "c": null,
+        "d": {
+          "$undefined": true
+        }
+      }
+    },
+    "oneLine": "{ a: true, b: false, c: null, d: undefined }",
+    "filter": "{ a: true, b: false, c: null, d: undefined }",
+    "pretty": "{ a: true, b: false, c: null, d: undefined }"
+  },
+  {
+    "text": "{ a: [1, 2, 3,], b: { c: { d: [] } }, }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "a": [
+          {
+            "$numberInt": "1"
+          },
+          {
+            "$numberInt": "2"
+          },
+          {
+            "$numberInt": "3"
+          }
+        ],
+        "b": {
+          "c": {
+            "d": []
+          }
+        }
+      }
+    },
+    "oneLine": "{ a: [1, 2, 3], b: { c: { d: [] } } }",
+    "filter": "{ a: [1, 2, 3], b: { c: { d: [] } } }",
+    "pretty": "{ a: [1, 2, 3], b: { c: { d: [] } } }"
+  },
+  {
+    "text": "{ b: 1, \"2\": 2, \"1\": 3 }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "1": {
+          "$numberInt": "3"
+        },
+        "2": {
+          "$numberInt": "2"
+        },
+        "b": {
+          "$numberInt": "1"
+        }
+      }
+    },
+    "oneLine": "{ \"1\": 3, \"2\": 2, b: 1 }",
+    "filter": "{ \"1\": 3, \"2\": 2, b: 1 }",
+    "pretty": "{ \"1\": 3, \"2\": 2, b: 1 }"
+  },
+  {
+    "text": "{ \"a.b\": 1, \"$x\": 2, \"with space\": 3, _ok$: 4, \"ünï\": 5 }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "a.b": {
+          "$numberInt": "1"
+        },
+        "$x": {
+          "$numberInt": "2"
+        },
+        "with space": {
+          "$numberInt": "3"
+        },
+        "_ok$": {
+          "$numberInt": "4"
+        },
+        "ünï": {
+          "$numberInt": "5"
+        }
+      }
+    },
+    "oneLine": "{ \"a.b\": 1, $x: 2, \"with space\": 3, _ok$: 4, \"ünï\": 5 }",
+    "filter": "{ \"a.b\": 1, $x: 2, \"with space\": 3, _ok$: 4, \"ünï\": 5 }",
+    "pretty": "{ \"a.b\": 1, $x: 2, \"with space\": 3, _ok$: 4, \"ünï\": 5 }"
+  },
+  {
+    "text": "{ id: ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\") }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "id": {
+          "$oid": "65f1c0de9a1b2c3d4e5f6a7b"
+        }
+      }
+    },
+    "oneLine": "{ id: ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\") }",
+    "filter": "{ id: ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\") }",
+    "pretty": "{ id: ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\") }"
+  },
+  {
+    "text": "{ id: ObjectId() }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "id": {
+          "$oid": "65f1c0de65f1c0de65f1c0de"
+        }
+      }
+    },
+    "oneLine": "{ id: ObjectId(\"65f1c0de65f1c0de65f1c0de\") }",
+    "filter": "{ id: ObjectId(\"65f1c0de65f1c0de65f1c0de\") }",
+    "pretty": "{ id: ObjectId(\"65f1c0de65f1c0de65f1c0de\") }"
+  },
+  {
+    "text": "{ n: NumberLong(9), m: NumberLong(\"9223372036854775807\"), i: NumberInt(5), d: NumberDecimal(\"1.50\") }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "n": {
+          "$numberLong": "9"
+        },
+        "m": {
+          "$numberLong": "9223372036854775807"
+        },
+        "i": {
+          "$numberInt": "5"
+        },
+        "d": {
+          "$numberDecimal": "1.50"
+        }
+      }
+    },
+    "oneLine": "{ n: NumberLong(9), m: NumberLong(\"9223372036854775807\"), i: 5, d: NumberDecimal(\"1.50\") }",
+    "filter": "{\n  n: NumberLong(9),\n  m: NumberLong(\"9223372036854775807\"),\n  i: 5,\n  d: NumberDecimal(\"1.50\")\n}",
+    "pretty": "{\n  n: NumberLong(9),\n  m: NumberLong(\"9223372036854775807\"),\n  i: 5,\n  d: NumberDecimal(\"1.50\")\n}"
+  },
+  {
+    "text": "{ at: ISODate(\"2026-11-18T09:00:00Z\"), d: new Date(\"2026-01-02\"), n: new Date(0), now: new Date() }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "at": {
+          "$date": {
+            "$numberLong": "1794992400000"
+          }
+        },
+        "d": {
+          "$date": {
+            "$numberLong": "1767312000000"
+          }
+        },
+        "n": {
+          "$date": {
+            "$numberLong": "0"
+          }
+        },
+        "now": {
+          "$date": {
+            "$numberLong": "1794992400000"
+          }
+        }
+      }
+    },
+    "oneLine": "{ at: ISODate(\"2026-11-18T09:00:00.000Z\"), d: ISODate(\"2026-01-02T00:00:00.000Z\"), n: ISODate(\"1970-01-01T00:00:00.000Z\"), now: ISODate(\"2026-11-18T09:00:00.000Z\") }",
+    "filter": "{\n  at: ISODate(\"2026-11-18T09:00:00.000Z\"),\n  d: ISODate(\"2026-01-02T00:00:00.000Z\"),\n  n: ISODate(\"1970-01-01T00:00:00.000Z\"),\n  now: ISODate(\"2026-11-18T09:00:00.000Z\")\n}",
+    "pretty": "{\n  at: ISODate(\"2026-11-18T09:00:00.000Z\"),\n  d: ISODate(\"2026-01-02T00:00:00.000Z\"),\n  n: ISODate(\"1970-01-01T00:00:00.000Z\"),\n  now: ISODate(\"2026-11-18T09:00:00.000Z\")\n}"
+  },
+  {
+    "text": "{ at: Date() }",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid character 'D' at 1:7",
+      "line": 1,
+      "column": 7
+    }
+  },
+  {
+    "text": "{ t: Timestamp(1, 2), t2: Timestamp({ t: 3, i: 4 }) }",
+    "parsed": {
+      "ok": false,
+      "message": "Timestamp needs a whole number",
+      "line": 1,
+      "column": 6
+    }
+  },
+  {
+    "text": "{ r: /ab+c/i, s: RegExp(\"x\", \"m\") }",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid character 'R' at 1:18",
+      "line": 1,
+      "column": 18
+    }
+  },
+  {
+    "text": "{ u: UUID(\"0e2b3d4c-1a2b-4c3d-8e9f-0a1b2c3d4e5f\"), b: BinData(0, \"AQID\"), h: HexData(0, \"0a0b\") }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "u": {
+          "$binary": {
+            "base64": "Dis9TBorTD2OnwobLD1OXw==",
+            "subType": "04"
+          }
+        },
+        "b": {
+          "$binary": {
+            "base64": "AQID",
+            "subType": "00"
+          }
+        },
+        "h": {
+          "$binary": {
+            "base64": "Cgs=",
+            "subType": "00"
+          }
+        }
+      }
+    },
+    "oneLine": "{ u: UUID(\"0e2b3d4c-1a2b-4c3d-8e9f-0a1b2c3d4e5f\"), b: BinData(0, \"AQID\"), h: BinData(0, \"Cgs=\") }",
+    "filter": "{\n  u: UUID(\"0e2b3d4c-1a2b-4c3d-8e9f-0a1b2c3d4e5f\"),\n  b: BinData(0, \"AQID\"),\n  h: BinData(0, \"Cgs=\")\n}",
+    "pretty": "{\n  u: UUID(\"0e2b3d4c-1a2b-4c3d-8e9f-0a1b2c3d4e5f\"),\n  b: BinData(0, \"AQID\"),\n  h: BinData(0, \"Cgs=\")\n}"
+  },
+  {
+    "text": "{ mn: MinKey(), mx: MaxKey() }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "mn": {
+          "$minKey": 1
+        },
+        "mx": {
+          "$maxKey": 1
+        }
+      }
+    },
+    "oneLine": "{ mn: MinKey(), mx: MaxKey() }",
+    "filter": "{ mn: MinKey(), mx: MaxKey() }",
+    "pretty": "{ mn: MinKey(), mx: MaxKey() }"
+  },
+  {
+    "text": "{ d: Double(2), d2: 2.0, d3: -1.25e-7, big: 1e21, small: 1e-7 }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "d": {
+          "$numberDouble": "2.0"
+        },
+        "d2": {
+          "$numberDouble": "2.0"
+        },
+        "d3": {
+          "$numberDouble": "-1.25e-7"
+        },
+        "big": {
+          "$numberDouble": "1e+21"
+        },
+        "small": {
+          "$numberDouble": "1e-7"
+        }
+      }
+    },
+    "oneLine": "{ d: Double(2), d2: Double(2), d3: -1.25e-7, big: Double(1e+21), small: 1e-7 }",
+    "filter": "{\n  d: Double(2),\n  d2: Double(2),\n  d3: -1.25e-7,\n  big: Double(1e+21),\n  small: 1e-7\n}",
+    "pretty": "{\n  d: Double(2),\n  d2: Double(2),\n  d3: -1.25e-7,\n  big: Double(1e+21),\n  small: 1e-7\n}"
+  },
+  {
+    "text": "{ a: \"line\\nbreak\\ttab \\u00e9 \\\"q\\\"\" }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "a": "line\nbreak\ttab é \"q\""
+      }
+    },
+    "oneLine": "{ a: \"line\\nbreak\\ttab é \\\"q\\\"\" }",
+    "filter": "{ a: \"line\\nbreak\\ttab é \\\"q\\\"\" }",
+    "pretty": "{ a: \"line\\nbreak\\ttab é \\\"q\\\"\" }"
+  },
+  {
+    "text": "// a comment\n{ a: 1 /* inner */ }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "a": {
+          "$numberInt": "1"
+        }
+      }
+    },
+    "oneLine": "{ a: 1 }",
+    "filter": "{ a: 1 }",
+    "pretty": "{ a: 1 }"
+  },
+  {
+    "text": "[ { $match: { status: \"paid\" } }, { $group: { _id: \"$customer\", total: { $sum: \"$total\" } } } ]",
+    "parsed": {
+      "ok": true,
+      "value": [
+        {
+          "$match": {
+            "status": "paid"
+          }
+        },
+        {
+          "$group": {
+            "_id": "$customer",
+            "total": {
+              "$sum": "$total"
+            }
+          }
+        }
+      ]
+    },
+    "oneLine": "[{ $match: { status: \"paid\" } }, { $group: { _id: \"$customer\", total: { $sum: \"$total\" } } }]",
+    "filter": "[{ $match: { status: \"paid\" } }, { $group: { _id: \"$customer\", total: { $sum: \"$total\" } } }]",
+    "pretty": "[\n  { $match: { status: \"paid\" } },\n  { $group: { _id: \"$customer\", total: { $sum: \"$total\" } } }\n]"
+  },
+  {
+    "text": "{ $and: [ { a: { $gte: 10, $lte: 50 } }, { b: { $in: [\"x\", \"y\", \"z\"] } }, { c: { $exists: true } } ], d: { $regex: \"^a\" } }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "$and": [
+          {
+            "a": {
+              "$gte": {
+                "$numberInt": "10"
+              },
+              "$lte": {
+                "$numberInt": "50"
+              }
+            }
+          },
+          {
+            "b": {
+              "$in": [
+                "x",
+                "y",
+                "z"
+              ]
+            }
+          },
+          {
+            "c": {
+              "$exists": true
+            }
+          }
+        ],
+        "d": {
+          "$regex": "^a"
+        }
+      }
+    },
+    "oneLine": "{ $and: [{ a: { $gte: 10, $lte: 50 } }, { b: { $in: [\"x\", \"y\", \"z\"] } }, { c: { $exists: true } }], d: { $regex: \"^a\" } }",
+    "filter": "{\n  $and: [{ a: { $gte: 10, $lte: 50 } }, { b: { $in: [\"x\", \"y\", \"z\"] } }, { c: { $exists: true } }],\n  d: { $regex: \"^a\" }\n}",
+    "pretty": "{\n  $and: [\n    { a: { $gte: 10, $lte: 50 } },\n    { b: { $in: [\"x\", \"y\", \"z\"] } },\n    { c: { $exists: true } }\n  ],\n  d: { $regex: \"^a\" }\n}"
+  },
+  {
+    "text": "{ aVeryLongFieldName: \"a very long value that goes on\", anotherLongFieldName: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], third: { nested: { deeper: \"value\" } } }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "aVeryLongFieldName": "a very long value that goes on",
+        "anotherLongFieldName": [
+          {
+            "$numberInt": "1"
+          },
+          {
+            "$numberInt": "2"
+          },
+          {
+            "$numberInt": "3"
+          },
+          {
+            "$numberInt": "4"
+          },
+          {
+            "$numberInt": "5"
+          },
+          {
+            "$numberInt": "6"
+          },
+          {
+            "$numberInt": "7"
+          },
+          {
+            "$numberInt": "8"
+          },
+          {
+            "$numberInt": "9"
+          },
+          {
+            "$numberInt": "10"
+          }
+        ],
+        "third": {
+          "nested": {
+            "deeper": "value"
+          }
+        }
+      }
+    },
+    "oneLine": "{ aVeryLongFieldName: \"a very long value that goes on\", anotherLongFieldName: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], third: { nested: { deeper: \"value\" } } }",
+    "filter": "{\n  aVeryLongFieldName: \"a very long value that goes on\",\n  anotherLongFieldName: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],\n  third: { nested: { deeper: \"value\" } }\n}",
+    "pretty": "{\n  aVeryLongFieldName: \"a very long value that goes on\",\n  anotherLongFieldName: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],\n  third: { nested: { deeper: \"value\" } }\n}"
+  },
+  {
+    "text": "{ a: ",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid end of input at 1:6",
+      "line": 1,
+      "column": 6
+    }
+  },
+  {
+    "text": "{ a: 1 ",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid end of input at 1:8",
+      "line": 1,
+      "column": 8
+    }
+  },
+  {
+    "text": "{ a: 1 } x",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid character 'x' at 1:10",
+      "line": 1,
+      "column": 10
+    }
+  },
+  {
+    "text": "{ a b }",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid character 'b' at 1:5",
+      "line": 1,
+      "column": 5
+    }
+  },
+  {
+    "text": "[ 1, 2",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid end of input at 1:7",
+      "line": 1,
+      "column": 7
+    }
+  },
+  {
+    "text": "{ \"a\": \"unterminated }",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid end of input at 1:23",
+      "line": 1,
+      "column": 23
+    }
+  },
+  {
+    "text": "{ a: ObjectId(\"bad\") }",
+    "parsed": {
+      "ok": false,
+      "message": "ObjectId needs 24 hexadecimal digits",
+      "line": 1,
+      "column": 6
+    }
+  },
+  {
+    "text": "{ a: NumberInt(\"x\") }",
+    "parsed": {
+      "ok": false,
+      "message": "NumberInt needs a whole number",
+      "line": 1,
+      "column": 6
+    }
+  },
+  {
+    "text": "{ a: Unknown(1) }",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid character 'U' at 1:6",
+      "line": 1,
+      "column": 6
+    }
+  },
+  {
+    "text": "{ a: 1, a: 2 }",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "a": {
+          "$numberInt": "2"
+        }
+      }
+    },
+    "oneLine": "{ a: 2 }",
+    "filter": "{ a: 2 }",
+    "pretty": "{ a: 2 }"
+  },
+  {
+    "text": "{\n  a: 1,\n  b: \n}",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid character '}' at 4:1",
+      "line": 4,
+      "column": 1
+    }
+  },
+  {
+    "text": "{ é: 1 }",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid character 'é' at 1:3",
+      "line": 1,
+      "column": 3
+    }
+  },
+  {
+    "text": "",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid end of input at 1:1",
+      "line": 1,
+      "column": 1
+    }
+  },
+  {
+    "text": "   ",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid end of input at 1:4",
+      "line": 1,
+      "column": 4
+    }
+  },
+  {
+    "text": "\"text\"",
+    "parsed": {
+      "ok": true,
+      "value": "text"
+    },
+    "oneLine": "\"text\"",
+    "filter": "\"text\"",
+    "pretty": "\"text\""
+  },
+  {
+    "text": "42",
+    "parsed": {
+      "ok": true,
+      "value": {
+        "$numberInt": "42"
+      }
+    },
+    "oneLine": "42",
+    "filter": "42",
+    "pretty": "42"
+  },
+  {
+    "text": "-",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid character '-' at 1:1",
+      "line": 1,
+      "column": 1
+    }
+  },
+  {
+    "text": "{ a: 0x }",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid character 'x' at 1:7",
+      "line": 1,
+      "column": 7
+    }
+  },
+  {
+    "text": "{ a: 1.2.3 }",
+    "parsed": {
+      "ok": false,
+      "message": "JSON5: invalid character '.' at 1:9",
+      "line": 1,
+      "column": 9
+    }
+  }
+]

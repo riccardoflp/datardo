@@ -1,0 +1,12 @@
+//! The parts of the Monitor page that its sections share: how replies are read, what a failed request leaves, the
+//! tiles and sorts of the tables, the units, and the texts of each section.
+
+pub mod ejson;
+pub mod failure;
+pub mod intervals;
+pub mod replication_text;
+pub mod sharding_text;
+pub mod slow_text;
+pub mod statistics_text;
+pub mod tiles;
+pub mod units;
