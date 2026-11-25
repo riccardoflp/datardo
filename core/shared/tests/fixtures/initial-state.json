@@ -1,0 +1,138 @@
+{
+  "app": {
+    "version": "0.0.0",
+    "platform": "windows",
+    "system": "",
+    "runtime": {
+      "electron": "",
+      "chromium": "",
+      "node": ""
+    },
+    "dataFolder": ""
+  },
+  "settings": {
+    "stored": {},
+    "writable": true
+  },
+  "runner": {
+    "dialogs": [],
+    "notifications": [],
+    "work": [],
+    "log": [],
+    "logged": 0,
+    "remembered": {},
+    "refreshed": {
+      "times": 0
+    }
+  },
+  "window": {
+    "maximized": false,
+    "fullScreen": false,
+    "focused": true,
+    "dark": true,
+    "closeKeepsRunning": false,
+    "aboutAsked": 0
+  },
+  "nav": {
+    "explorerHidden": false,
+    "inspectorHidden": false,
+    "inspectorView": "selection",
+    "widths": {
+      "explorer": 280,
+      "inspector": 360
+    },
+    "queryPaneWidth": 380,
+    "page": "home",
+    "history": {
+      "places": [
+        {
+          "shows": "page:home",
+          "path": "Home",
+          "page": "home"
+        }
+      ],
+      "index": 0
+    },
+    "pins": {}
+  },
+  "connections": {
+    "loaded": false,
+    "saved": [],
+    "live": {},
+    "keychain": true,
+    "readOnlyFile": false
+  },
+  "tabs": {
+    "restored": false,
+    "tabs": [],
+    "collapsed": [],
+    "closed": [],
+    "nextId": 1
+  },
+  "palette": {
+    "loaded": false,
+    "recent": [],
+    "home": {
+      "engine": "all",
+      "collapsed": []
+    },
+    "goToAsked": {
+      "count": 0,
+      "prefix": ""
+    }
+  },
+  "undo": {
+    "entries": [],
+    "writable": true,
+    "filter": "",
+    "undoing": []
+  },
+  "oplog": {
+    "lastErrors": {},
+    "warnedAt": {}
+  },
+  "table": {
+    "columns": {},
+    "formatting": {
+      "hidden": false,
+      "global": [],
+      "connections": {}
+    }
+  },
+  "playgrounds": {},
+  "consoles": {},
+  "savedQuery": {
+    "loads": {},
+    "nextLoad": 1,
+    "revisions": {}
+  },
+  "mcp": {
+    "server": {
+      "kind": "off"
+    },
+    "warnedPorts": []
+  },
+  "watch": {},
+  "pubsubPages": {},
+  "search": {
+    "tabs": {},
+    "nextAsk": 1
+  },
+  "relation": {
+    "kept": [],
+    "diagrams": {},
+    "nextSelect": 1
+  },
+  "tasks": {
+    "tasks": [],
+    "states": {},
+    "running": {},
+    "writable": true,
+    "open": []
+  },
+  "schema": {
+    "samples": {},
+    "filters": {},
+    "next": 1
+  }
+}
