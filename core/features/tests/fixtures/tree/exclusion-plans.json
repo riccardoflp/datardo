@@ -1,0 +1,145 @@
+{
+  "nodes": [
+    {
+      "database": "media",
+      "bucket": "fs"
+    },
+    {
+      "database": "shop",
+      "collection": "logs"
+    },
+    {
+      "database": "shop",
+      "collection": "active",
+      "view": true
+    },
+    {
+      "database": "archive"
+    },
+    {
+      "database": "crm"
+    },
+    {
+      "database": "shop",
+      "collection": "orders"
+    },
+    {
+      "database": "crm"
+    }
+  ],
+  "exclude": {
+    "kind": "run",
+    "plan": {
+      "title": "Exclude from searches",
+      "steps": [
+        {
+          "kind": "app",
+          "action": "tree.exclude-from-searches",
+          "args": {
+            "connection": "c-local",
+            "keys": [
+              "crm",
+              "shop.active",
+              "shop.orders",
+              "media.fs.files"
+            ],
+            "excluded": true
+          },
+          "text": "exclude from searches on Local: the database crm, the database crm, the view shop.active, the collection shop.orders, the GridFS bucket media.fs"
+        }
+      ],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Include in searches puts it back."
+      },
+      "publishes": false,
+      "after": []
+    }
+  },
+  "include": {
+    "kind": "run",
+    "plan": {
+      "title": "Include in searches",
+      "steps": [
+        {
+          "kind": "app",
+          "action": "tree.exclude-from-searches",
+          "args": {
+            "connection": "c-local",
+            "keys": [
+              "archive",
+              "shop.logs"
+            ],
+            "excluded": false
+          },
+          "text": "include in searches on Local: the database archive, the collection shop.logs"
+        }
+      ],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Exclude from searches puts it back."
+      },
+      "publishes": false,
+      "after": []
+    }
+  },
+  "nothing": {
+    "kind": "run",
+    "plan": {
+      "title": "Exclude from searches",
+      "steps": [],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Include in searches puts it back."
+      },
+      "publishes": false,
+      "after": []
+    }
+  },
+  "connectionExclude": {
+    "kind": "run",
+    "plan": {
+      "title": "Exclude from searches",
+      "steps": [
+        {
+          "kind": "app",
+          "action": "tree.exclude-from-searches",
+          "args": {
+            "connection": "c-cache",
+            "excluded": true
+          },
+          "text": "exclude the connection Cache local from searches"
+        }
+      ],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Include in searches puts it back."
+      },
+      "publishes": false,
+      "after": []
+    }
+  },
+  "connectionInclude": {
+    "kind": "run",
+    "plan": {
+      "title": "Include in searches",
+      "steps": [],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Exclude from searches puts it back."
+      },
+      "publishes": false,
+      "after": []
+    }
+  }
+}

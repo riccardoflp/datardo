@@ -1,7 +1,8 @@
 //! The process of a run, as the Datardo binary is when started with [`PLAYGROUND_ARGUMENT`] (`playground.run`, T6,
 //! D78): it reads the core's messages on its standard input and writes its own on its standard output, one line of
 //! JSON each, runs the script of the first message, and ends with it. When its input closes (the core is gone, or
-//! has stopped the run), the script is stopped at its next instructions.
+//! has stopped the run), the script is stopped at its next instructions. A first message `statements` instead asks
+//! for the statements of a script (`playground.statements`): the process answers them and ends, running nothing.
 
 use std::io::{self, BufRead, Write};
 use std::process::ExitCode;
@@ -10,7 +11,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::messages::{FromRun, RunStart, ToRun};
-use crate::run::{Channel, Ending, Incoming, Limits, Stop, run_script};
+use crate::run::{Channel, Ending, Incoming, Limits, Stop, run_script, script_statements};
 
 /// The argument that starts the Datardo binary as the process of a run.
 pub const PLAYGROUND_ARGUMENT: &str = "--playground";
@@ -24,7 +25,7 @@ pub mod exit {
     pub const ENDED: u8 = 0;
     /// The runtime failed: a fault of Datardo.
     pub const BROKEN: u8 = 1;
-    /// The first message was not `start`, or none came.
+    /// The first message was not `start` or `statements`, or none came.
     pub const NO_START: u8 = 2;
     /// The run lasted longer than its limit.
     pub const TIME_LIMIT: u8 = 3;
@@ -63,8 +64,16 @@ pub fn run_child_with(limits: Limits) -> ExitCode {
     }
     let worker = thread::Builder::new().name("playground-run".into()).stack_size(RUN_THREAD_STACK).spawn(move || {
         let mut channel = StdioChannel { receiver };
-        let start = first_message(&channel.receiver)?;
-        Some(run_script(&start, &mut channel, &limits, &stop))
+        match first_message(&channel.receiver)? {
+            First::Start(start) => Some(run_script(&start, &mut channel, &limits, &stop)),
+            First::Statements(text) => Some(match script_statements(&text, &limits) {
+                Ok(statements) => match channel.post(FromRun::Statements { statements }) {
+                    Ok(()) => Ending::Finished,
+                    Err(_) => Ending::Closed,
+                },
+                Err(problem) => Ending::Broken(problem),
+            }),
+        }
     });
     let ending = match worker.map(thread::JoinHandle::join) {
         Ok(Ok(ending)) => ending,
@@ -83,10 +92,17 @@ pub fn run_child_with(limits: Limits) -> ExitCode {
     })
 }
 
-/// The message `start`, which must come first.
-fn first_message(receiver: &Receiver<ToRun>) -> Option<RunStart> {
+/// What the first message asks for: a run, or the statements of a script.
+enum First {
+    Start(RunStart),
+    Statements(String),
+}
+
+/// The message `start` (or `statements`), which must come first.
+fn first_message(receiver: &Receiver<ToRun>) -> Option<First> {
     match receiver.recv() {
-        Ok(ToRun::Start(start)) => Some(start),
+        Ok(ToRun::Start(start)) => Some(First::Start(start)),
+        Ok(ToRun::Statements { text }) => Some(First::Statements(text)),
         Ok(_) | Err(_) => None,
     }
 }

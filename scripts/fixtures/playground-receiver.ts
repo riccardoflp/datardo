@@ -1,0 +1,197 @@
+// Writes the JSON fixture of the Rust tests of the playground's receiver and relaxed Extended JSON:
+// node scripts/run-ts.mjs "$PWD" scripts/fixtures/playground-receiver.ts core/features/tests/fixtures/playground
+// npx prettier --write core/features/tests/fixtures/playground
+/**
+ * Writes what `callAt`, `memberAt` and `literalAt` give for many scripts (`|` is the caret, offsets in UTF-16 code
+ * units as in JavaScript), and what `relaxedText` writes for many values, so that the Rust gives the same answers.
+ */
+import { writeFileSync } from 'node:fs';
+import { callAt, literalAt, memberAt } from '../../src/features/playground/complete/receiver';
+import { relaxedText } from '../../src/features/playground/results/relaxed';
+import type { Json } from '../../src/shared/engine-request';
+
+const out = process.argv[process.argv.length - 1] ?? '.';
+
+const scripts = [
+  'db.|',
+  'db.orders.fi|',
+  'db.orders.find({ sta| })',
+  'db.orders.find({ status: "paid" }).|',
+  'db.orders.find({}).sort({ | })',
+  'const s = db.getMongo().startSession(); s.|',
+  'const s = db.getMongo().startSession(); s.getDatabase("archive").|',
+  'db.getMongo().|',
+  '// db.|',
+  'use("archive")\ndb.|',
+  'db.orders.find({ | })',
+  'db.orders.find({ a: 1 }, { | })',
+  'db.orders.aggregate([{ $match: { | } }])',
+  'db.orders.aggregate([{ $match: {} }, { $project: { |',
+  'db.getSiblingDB("archive").|',
+  'db.getSiblingDB("archive").logs.|',
+  'db.getSiblingDB("archive").logs.find({ | })',
+  'db.getSiblingDB(name).logs.find({ | })',
+  'db.getCollection("order-items").|',
+  'db.getCollection("order-items").find({ | })',
+  'db.getCollection(name).|',
+  'db["order-items"].|',
+  'db["order-items"].find({ | })',
+  "db['logs'] . archive . |",
+  'db.logs.archive.|',
+  'db.logs.archive.find({ | })',
+  'db . orders . find ( { | } )',
+  'db.orders.find("a|")',
+  "db.orders.find('a|')",
+  'db.orders.find(`a|`)',
+  'db.orders.find(/* | */)',
+  'db.orders.find({ a: /ab|/ })',
+  'db.orders.find({ a: /ab/i, | })',
+  'db.orders.find({ a: 1 / 2, | })',
+  'x = a / b; db.|',
+  'db.orders.find({ "a\\"b": 1, | })',
+  'db.orders.find({}).sort({ a: 1 }).limit(5).|',
+  'db.orders.find({}).sort({ a: 1 }).limit(|)',
+  'db.orders.aggregate([]).|',
+  'db.aggregate([{ $documents: [|] }])',
+  'db.runCommand({ | })',
+  'db.adminCommand({ |',
+  'db.getMongo().getDB("x").|',
+  'db.getMongo().getDB("x").orders.find({ | })',
+  'db.getMongo().startSession().getDatabase("y").orders.find({|})',
+  'const s = db.getMongo().startSession();\nconst d = s.getDatabase("archive");\nd.orders.find({ | })',
+  'const c = db.orders;\nc.|',
+  'const c = db.orders;\nc.find({ | })',
+  'let c = await db.getCollection("x");\nc.|',
+  'var $c = db.orders;\n$c.|',
+  'const a = db.orders; const b = a; const c = b; const d = c; d.|',
+  'const a = db.orders; const b = a; const c = b; c.|',
+  'const a = db.orders; const b = a; const c = b; const d = c; const e = d; e.|',
+  'const cur = db.orders.find({}); cur.|',
+  'const cur = db.orders.find({}); cur.sort({ | })',
+  'const c = db.orders;\nconst c = db.users;\nc.|',
+  'c.|\nconst c = db.orders;',
+  'foo.|',
+  'foo.bar(|)',
+  'print(db.orders.find({ | }))',
+  'db.orders.find({ a: [1, 2, |] })',
+  'db.orders.updateOne({ a: 1 }, { $set: { | } })',
+  'db.orders.updateOne({ a: 1 }, |',
+  '😀 db.orders.find({ 😀: 1, | })',
+  '"😀" + db.|',
+  'db.orders.find({ "😀": "|" })',
+  'db.orders.find({ a: 1 })\n  .|',
+  'db\n  .orders\n  .find({ | })',
+  'db.orders.find({})).|',
+  ')db.|',
+  'db.orders.find(|',
+  'db.orders.find({ a: `x\ny|` })',
+  'db.orders.find({ a: "x\ny|" })',
+  'db.orders.find({ a: 1 } /* c */, { | })',
+  'db.orders.find({ a: 1 } // c\n, { | })',
+  '/* db. */ db.|',
+  '/* db.|',
+  'db.orders.|find',
+  'db.ord|',
+  'db.|orders',
+  '1.|',
+  '.|',
+  ' .|',
+  'db.orders.find().map((d) => d.|)',
+  'db.orders.find({ $where: function () { return this.| } })',
+  'const s = db.getMongo().startSession(); s.getDatabase("archive").orders.find({ | })',
+  'const m = db.getMongo(); m.|',
+  'const m = db.getMongo(); m.startSession().|',
+  'db.getSiblingDB("a").getSiblingDB("b").|',
+  'db.getSiblingDB("a").getCollection("c").|',
+  'db.getSiblingDB("a").getCollection("c").find({|})',
+  'db.getSiblingDB("a").c.aggregate([|])',
+  'db.getSiblingDB( "a" ).|',
+  'db.getSiblingDB("a", 1).|',
+  'db.getSiblingDB("").|',
+  'db.orders.find({ a: b[c], | })',
+  'db.orders.find({ a: f(1, 2), | })',
+  'db.orders.find({ a: x ? /r/ : 1, | })',
+  'db.orders.find({ a: 1 }).sort({ b: -1 }).hint({ | })',
+  'a.b.c.d.e.|',
+  'db.a.b.c.find({ | })',
+  'db.orders.find()[0].|',
+  'db.orders["find"]({ | })',
+  'db.orders.find({ a: "x" }, |)',
+  'constant = db.orders; constant.|',
+  'const x=db.orders;x.|',
+  'const x =\ndb.orders;\nx.|',
+  'const x = (db.orders);\nx.|',
+  'const x = db.orders, y = 2;\nx.|',
+  'const x = db.orders.find(); const y = x;\ny.|',
+  'db.getMongo().getDBNames().|',
+  'db.getName().|',
+  'db.version(|)',
+  'db.orders.countDocuments({ a: { $in: [1, 2] }, | })',
+  "db.orders.find({ a: 'it\\'s', | })",
+  'db.$x.|',
+  'db._x.find({|})',
+];
+
+const receiver = scripts.map((script) => {
+  const offset = script.indexOf('|');
+  const text = script.replace('|', '');
+  return {
+    script,
+    call: callAt(text, offset) ?? null,
+    member: memberAt(text, offset) ?? null,
+    literal: literalAt(text, offset) ?? null,
+  };
+});
+
+// Offsets past the text, at its start and inside a character of two code units.
+const offsets = [
+  { text: 'db.orders.find({ ', offset: 40 },
+  { text: 'db.', offset: 10 },
+  { text: 'db.orders.find({ ', offset: 0 },
+  { text: '😀.x', offset: 1 },
+  { text: 'db.😀', offset: 4 },
+].map(({ text, offset }) => ({
+  text,
+  offset,
+  call: callAt(text, offset) ?? null,
+  member: memberAt(text, offset) ?? null,
+  literal: literalAt(text, offset) ?? null,
+}));
+
+const values: Json[] = [
+  { n: { $numberInt: '5' } },
+  [{ _id: { $oid: '64b7f0c2a1b2c3d4e5f60718' } }],
+  { a: { $numberLong: '9007199254740991' }, b: { $numberLong: '9007199254740992' }, c: { $numberLong: '-12' } },
+  { d: { $numberDouble: '1.5' }, e: { $numberDouble: 'Infinity' }, f: { $numberDouble: 'NaN' } },
+  { g: { $numberDouble: '-0' }, h: { $numberDouble: '-0.0' }, i: { $numberInt: '0' }, j: { $numberDouble: '1e21' } },
+  { k: { $numberDouble: '1e-7' }, l: { $numberDouble: '123456789012345680000' }, m: { $numberDouble: '0.1' } },
+  { n: { $numberDouble: ' 2 ' }, o: { $numberDouble: '0x10' }, p: { $numberInt: '' }, q: { $numberInt: 5 } },
+  { r: { $numberLong: null }, s: { $numberLong: '1.5' }, t: { $numberDouble: '1e400' } },
+  { at: { $date: { $numberLong: '0' } }, late: { $date: { $numberLong: '253402300799999' } } },
+  { past: { $date: { $numberLong: '253402300800000' } }, before: { $date: { $numberLong: '-1' } } },
+  {
+    iso: { $date: '2024-03-15T10:30:00Z' },
+    odd: { $date: { $numberLong: 'x' } },
+    frac: { $date: { $numberLong: '1.7' } },
+  },
+  { nothing: { $date: null }, zero: { $date: { $numberLong: '-0' } } },
+  { $numberInt: '1', extra: true },
+  { b: 1, 2: 'two', 1: 'one', a: { $numberInt: '3' } },
+  { re: { $regularExpression: { pattern: 'a', options: 'i' } }, bin: { $binary: { base64: 'AA==', subType: '00' } } },
+  { nested: [{ x: { $numberInt: '1' } }, [{ $numberLong: '2' }], 'text', null, true, 2.5] },
+  { empty: {}, list: [], text: 'quote " back \\ line \n tab \t ctrl \u0001 😀  ' },
+  { big: 1e21, small: 5e-7, whole: 3, neg: -2.5 },
+  'plain',
+  42,
+  null,
+  [],
+  {},
+  { $oid: 'x' },
+  { $numberInt: '7' },
+  { $date: { $numberLong: '1710498600000' } },
+];
+
+const relaxed = values.map((value) => ({ value, text: relaxedText(value) }));
+
+writeFileSync(`${out}/receiver.json`, `${JSON.stringify({ receiver, offsets }, null, 2)}\n`);
+writeFileSync(`${out}/relaxed.json`, `${JSON.stringify(relaxed, null, 2)}\n`);

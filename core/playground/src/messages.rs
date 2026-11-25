@@ -13,8 +13,10 @@ pub type Json = Value;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunStart {
-    /// The rewritten text (`playground.rewrite`): `(async () => { let __datardoResult; … })()`.
-    pub code: String,
+    /// The text to run, as written: the process rewrites it first (`playground.rewrite`, with the code of
+    /// `src/shared/playground` in its runtime), since the core parses no JavaScript; a text that does not parse ends
+    /// the run at once with `failed`, its syntax error on the line of the script.
+    pub text: String,
     /// The playground's default database, or the one of the last `use("…")` before a selection or a statement.
     pub database: String,
     /// The line of the script on which the text run starts, from 1: errors are reported on the script's lines.
@@ -37,6 +39,12 @@ pub struct RunError {
 pub enum ToRun {
     /// What to run; the first message, and the only one of its kind.
     Start(RunStart),
+    /// Instead of `start`: the statements of a script (`playground.statements`), which the process sends back as
+    /// [`FromRun::Statements`] before it ends. No script runs.
+    Statements {
+        /// The text of the script.
+        text: String,
+    },
     /// The answer to the call `id`: its value.
     Reply {
         /// The number of the call.
@@ -87,12 +95,18 @@ pub enum FromRun {
         /// The script's current database at its end.
         database: String,
     },
+    /// The answer to [`ToRun::Statements`]: the `Statement`s of the script (`{ firstLine, lastLine, start, end }`, the
+    /// offsets in UTF-16 code units), none for a script that does not parse.
+    Statements {
+        /// The statements.
+        statements: Json,
+    },
 }
 
 impl FromRun {
-    /// Whether the message is the last of a run: `done` or `failed`.
+    /// Whether the message is the last of a process: `done`, `failed` or `statements`.
     pub fn is_last(&self) -> bool {
-        matches!(self, FromRun::Done { .. } | FromRun::Failed { .. })
+        matches!(self, FromRun::Done { .. } | FromRun::Failed { .. } | FromRun::Statements { .. })
     }
 }
 
@@ -103,11 +117,13 @@ mod tests {
 
     #[test]
     fn writes_start_with_first_line_in_camel_case() -> Result<(), serde_json::Error> {
-        let start = ToRun::Start(RunStart { code: "1".into(), database: "shop".into(), first_line: 3 });
+        let start = ToRun::Start(RunStart { text: "1".into(), database: "shop".into(), first_line: 3 });
         assert_eq!(
             serde_json::to_value(&start)?,
-            json!({ "kind": "start", "code": "1", "database": "shop", "firstLine": 3 })
+            json!({ "kind": "start", "text": "1", "database": "shop", "firstLine": 3 })
         );
+        let statements = ToRun::Statements { text: "1".into() };
+        assert_eq!(serde_json::to_value(&statements)?, json!({ "kind": "statements", "text": "1" }));
         Ok(())
     }
 

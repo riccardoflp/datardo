@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use datardo_playground::{FromRun, PLAYGROUND_ARGUMENT, PlaygroundProcess, RunError, RunStart, ToRun, exit, run_child};
-use serde_json::{Value, json};
+use serde_json::json;
 
 type Outcome = Result<(), String>;
 type Test = fn() -> Pin<Box<dyn Future<Output = Outcome>>>;
@@ -18,7 +18,8 @@ fn main() -> ExitCode {
     if std::env::args().nth(1).as_deref() == Some(PLAYGROUND_ARGUMENT) {
         return run_child();
     }
-    let tests: [(&str, Test); 4] = [
+    let tests: [(&str, Test); 5] = [
+        ("answers_the_statements_of_a_script_and_ends", || Box::pin(answers_the_statements())),
         ("runs_a_script_in_a_process_of_its_own_and_answers_its_calls", || Box::pin(answers_its_calls())),
         ("reports_the_error_of_the_script_and_its_line", || Box::pin(reports_the_error())),
         ("ends_the_process_of_an_endless_loop_on_stop", || Box::pin(ends_on_stop())),
@@ -57,17 +58,8 @@ fn program() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|error| error.to_string())
 }
 
-/// The text `playground.rewrite` gives a script.
-fn rewritten(source: &str) -> Result<String, String> {
-    let fixtures: serde_json::Map<String, Value> =
-        serde_json::from_str(include_str!("rewritten.json")).map_err(|error| error.to_string())?;
-    fixtures.get(source).and_then(Value::as_str).filter(|code| !code.is_empty()).map(str::to_string).ok_or_else(|| {
-        format!("Add {source:?} to tests/rewritten.json and run node scripts/build-playground-runtime.mjs")
-    })
-}
-
 async fn started(source: &str) -> Result<PlaygroundProcess, String> {
-    let start = RunStart { code: rewritten(source)?, database: "shop".into(), first_line: 1 };
+    let start = RunStart { text: source.into(), database: "shop".into(), first_line: 1 };
     PlaygroundProcess::start(program()?, start).await.map_err(|error| error.to_string())
 }
 
@@ -122,6 +114,19 @@ async fn ends_on_stop() -> Outcome {
     same(next(&mut process).await?, None)?;
     let status = process.wait().await.map_err(|error| error.to_string())?;
     if status.success() { Err("the process ended by itself".into()) } else { Ok(()) }
+}
+
+async fn answers_the_statements() -> Outcome {
+    let statements = PlaygroundProcess::statements(program()?, "use(\"shop\")\ndb.orders.find()")
+        .await
+        .map_err(|error| error.to_string())?;
+    same(
+        statements,
+        json!([
+            { "firstLine": 1, "lastLine": 1, "start": 0, "end": 11 },
+            { "firstLine": 2, "lastLine": 2, "start": 12, "end": 28 },
+        ]),
+    )
 }
 
 async fn ends_when_stalled() -> Outcome {
