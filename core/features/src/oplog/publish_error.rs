@@ -127,3 +127,111 @@ pub fn view(state: &PublishErrorState<'_>) -> PublishErrorView {
         warning,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::oplog::types::{initial_oplog_state, reduce_oplog};
+
+    fn local() -> ConnectionId {
+        ConnectionId::from("c-local")
+    }
+
+    fn stopped() -> String {
+        text::no_answer("cache", 6379.0)
+    }
+
+    fn fail(oplog: &OplogState, connection: &ConnectionId, now: f64, error: &str) -> PublishErrorView {
+        let name = if *connection == local() { "Local" } else { "Other" };
+        view(&PublishErrorState {
+            oplog,
+            connection: connection.clone(),
+            name: name.to_owned(),
+            error: error.to_owned(),
+            secrets: Vec::new(),
+            now,
+        })
+    }
+
+    fn reduced(oplog: OplogState, event: &AppEvent) -> OplogState {
+        match event {
+            AppEvent::Oplog(event) => reduce_oplog(oplog, event),
+            _ => oplog,
+        }
+    }
+
+    mod oplog_publish_error {
+        use super::*;
+
+        #[test]
+        fn warns_naming_the_connection_and_the_error_and_keeps_it_as_the_last_error() {
+            let shown = fail(&initial_oplog_state(), &local(), 1000.0, &stopped());
+            assert_eq!(
+                shown.warning,
+                Some(PublishWarning { level: Level::Warning, text: text::warning("Local", &stopped()) })
+            );
+            let text = shown.warning.as_ref().map(|warning| warning.text.clone()).unwrap_or_default();
+            assert!(text.contains("Local") && text.contains(&stopped()));
+            let after = reduced(initial_oplog_state(), &shown.event);
+            assert_eq!(
+                after.last_errors.get(local().as_str()),
+                Some(&PublishFailure { time: 1000.0, message: stopped() })
+            );
+        }
+
+        #[test]
+        fn shows_one_warning_for_ten_failures_within_30_seconds_and_again_30_seconds_after_the_warning() {
+            let mut oplog = initial_oplog_state();
+            let mut warned = Vec::new();
+            for index in 0..10 {
+                let now = f64::from(index) * 2000.0;
+                let shown = fail(&oplog, &local(), now, &stopped());
+                if shown.warning.is_some() {
+                    warned.push(now);
+                }
+                oplog = reduced(oplog, &shown.event);
+            }
+            assert_eq!(warned, [0.0]);
+            assert!(fail(&oplog, &local(), WARN_EVERY_MS, &stopped()).warning.is_some());
+        }
+
+        #[test]
+        fn warns_for_each_of_two_connections_failing_at_the_same_time() {
+            let first = fail(&initial_oplog_state(), &local(), 5.0, &stopped());
+            let oplog = reduced(initial_oplog_state(), &first.event);
+            assert!(first.warning.is_some());
+            assert!(fail(&oplog, &ConnectionId::from("c-other"), 5.0, &stopped()).warning.is_some());
+        }
+
+        #[test]
+        fn never_shows_the_linked_connection_string_or_its_password() {
+            let oplog = initial_oplog_state();
+            let shown = view(&PublishErrorState {
+                oplog: &oplog,
+                connection: local(),
+                name: "Local".to_owned(),
+                error: "connect ECONNREFUSED redis://admin:s3cret@cache:6379 (s3cret)".to_owned(),
+                secrets: vec!["s3cret".to_owned(), "redis://admin:s3cret@cache:6379".to_owned()],
+                now: 0.0,
+            });
+            let text = shown.warning.map(|warning| warning.text).unwrap_or_default();
+            assert!(!text.contains("s3cret") && !text.contains("admin:"), "{text}");
+            assert_eq!(without_secrets("redis://user:pw@host:1", &[]), "redis://host:1");
+        }
+
+        #[test]
+        fn warns_about_a_linked_connection_removed_since() {
+            let shown = fail(&initial_oplog_state(), &local(), 0.0, text::MISSING_LINK);
+            assert!(shown.warning.is_some_and(|warning| {
+                warning.text.contains("The linked connection is missing: choose it again in the connection.")
+            }));
+        }
+
+        #[test]
+        fn forgets_the_errors_of_a_connection_once_it_is_removed_so_the_next_failure_warns_again() {
+            let oplog = reduced(initial_oplog_state(), &fail(&initial_oplog_state(), &local(), 0.0, &stopped()).event);
+            let forgotten = reduce_oplog(oplog, &OplogStateEvent::Forgotten { connection: local() });
+            assert_eq!(forgotten, initial_oplog_state());
+        }
+    }
+}

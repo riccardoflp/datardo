@@ -164,7 +164,7 @@ pub fn progress(done: f64, total: f64, unit: &str) -> String {
         "{} of {}{}",
         group_thousands(done),
         group_thousands(total),
-        if unit == "" { "".to_owned() } else { format!(" {unit}") }
+        if unit.is_empty() { "".to_owned() } else { format!(" {unit}") }
     )
 }
 

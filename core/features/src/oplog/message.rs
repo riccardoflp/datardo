@@ -119,3 +119,87 @@ pub fn oplog_message(settings: &OplogSettings, collection: &str, event: &OplogEv
         message: json_text(&message),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::oplog::types::default_oplog_settings;
+
+    fn message(collection: &str, event: Json) -> Option<OplogMessage> {
+        let event: OplogEvent = serde_json::from_value(event).ok()?;
+        oplog_message(&default_oplog_settings(), collection, &event)
+    }
+
+    fn sent(channels: &[&str], message: &str) -> Option<OplogMessage> {
+        Some(OplogMessage {
+            channels: channels.iter().map(|channel| (*channel).to_owned()).collect(),
+            message: message.to_owned(),
+        })
+    }
+
+    mod oplog_message {
+        use super::*;
+
+        #[test]
+        fn sends_an_update_to_the_collection_each_namespace_and_the_document_with_its_fields() {
+            let settings = OplogSettings {
+                prefix: "p:".to_owned(),
+                namespaces: vec!["ns1".to_owned(), "ns2".to_owned()],
+                scope: Vec::new(),
+            };
+            let event = OplogEvent::Updated { id: json!("abc"), fields: vec!["a".to_owned(), "b.c".to_owned()] };
+            assert_eq!(
+                oplog_message(&settings, "users", &event),
+                sent(
+                    &["p:users", "p:ns1::users", "p:ns2::users", "p:users::abc"],
+                    "{\"e\":\"u\",\"d\":{\"_id\":\"abc\"},\"f\":[\"a\",\"b.c\"]}"
+                )
+            );
+        }
+
+        #[test]
+        fn sends_an_object_id_as_meteor_writes_it() {
+            assert_eq!(
+                message("users", json!({ "e": "i", "id": { "$oid": "0123456789abcdef01234567" } })),
+                sent(
+                    &["users", "users::0123456789abcdef01234567"],
+                    "{\"e\":\"i\",\"d\":{\"_id\":{\"$type\":\"oid\",\"$value\":\"0123456789abcdef01234567\"}}}"
+                )
+            );
+        }
+
+        #[test]
+        fn sends_a_number_id_as_a_number_its_channel_with_a_tilde() {
+            let expected = sent(&["c", "c::~3"], "{\"e\":\"r\",\"d\":{\"_id\":3}}");
+            assert_eq!(message("c", json!({ "e": "r", "id": 3 })), expected);
+            assert_eq!(message("c", json!({ "e": "r", "id": { "$numberInt": "3" } })), expected);
+        }
+
+        #[test]
+        fn sends_nothing_for_an_id_that_cannot_be_a_meteor_id() {
+            assert_eq!(message("c", json!({ "e": "i", "id": { "a": { "$numberInt": "1" } } })), None);
+        }
+
+        #[test]
+        fn id_stringify_writes_each_id() {
+            let cases = [
+                (MeteorId::Text("abc".to_owned()), "abc"),
+                (MeteorId::Text("-x".to_owned()), "--x"),
+                (MeteorId::Text("~x".to_owned()), "-~x"),
+                (MeteorId::Text("{x".to_owned()), "-{x"),
+                (MeteorId::Text("0123456789abcdef01234567".to_owned()), "-0123456789abcdef01234567"),
+                (MeteorId::Number(5.0), "~5"),
+            ];
+            for (id, text) in cases {
+                assert_eq!(id_stringify(&id), text, "{id:?}");
+            }
+        }
+
+        #[test]
+        fn sends_nothing_for_a_long_beyond_the_safe_integers_and_42_for_a_long_of_42() {
+            assert_eq!(meteor_id(&json!({ "$numberLong": "9007199254740993" })), None);
+            assert_eq!(message("c", json!({ "e": "i", "id": { "$numberLong": "9007199254740993" } })), None);
+            assert_eq!(meteor_id(&json!({ "$numberLong": "42" })), Some(MeteorId::Number(42.0)));
+        }
+    }
+}

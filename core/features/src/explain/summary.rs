@@ -9,6 +9,7 @@ use super::types::{
     ExplainNumbers, ExplainSummary, JsonDocument, PlannerShards, StageAfterQuery, WinningPlanNode, explain_number,
     json_document,
 };
+use crate::js_like::js_entries;
 use datardo_shared::json::Json;
 
 /// How deep the query is looked for: an object nested in more than eight others is not looked at (rule 1).
@@ -25,7 +26,7 @@ fn holder_of<'a>(value: Option<&'a Json>, key: &str, level: usize) -> Option<&'a
             if document.contains_key(key) {
                 return Some(document);
             }
-            document.values().collect()
+            js_entries(document).into_iter().map(|(_, each)| each).collect()
         }
         Json::Array(items) => items.iter().collect(),
         _ => return None,
@@ -146,4 +147,178 @@ pub fn explain_summary(output: &Json) -> ExplainSummary {
         tree: None,
     };
     ExplainSummary { tree, ..summary }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The explain outputs of each test of `summary.test.ts` and `shards.test.ts`, with the summary TypeScript gives
+    /// of each (`scripts/fixtures/explain.ts`).
+    const SUMMARIES: &str = include_str!("../../tests/fixtures/explain/summaries.json");
+
+    fn outputs_of(name: &str) -> Vec<Json> {
+        let cases: Json = serde_json::from_str(SUMMARIES).unwrap_or_default();
+        cases
+            .as_array()
+            .and_then(|cases| cases.iter().find(|case| case["name"] == name))
+            .and_then(|case| case["outputs"].as_array())
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// Every output of the test named `name` gives the summary TypeScript gives.
+    fn sums_up_as_typescript(name: &str) {
+        let outputs = outputs_of(name);
+        assert!(!outputs.is_empty(), "{name}");
+        for case in outputs {
+            let summary = serde_json::to_value(explain_summary(&case["output"])).unwrap_or_default();
+            assert_eq!(summary, case["summary"], "{name}: {}", case["output"]);
+        }
+    }
+
+    mod explain_summary {
+        use super::*;
+
+        #[test]
+        fn sums_up_a_find_with_no_index() {
+            sums_up_as_typescript("sums up a find with no index");
+        }
+
+        #[test]
+        fn sums_up_a_find_served_by_an_index_and_sorted_in_memory() {
+            sums_up_as_typescript("sums up a find served by an index and sorted in memory");
+        }
+
+        #[test]
+        fn makes_the_tree_of_the_slot_based_engine_from_the_query_plan() {
+            sums_up_as_typescript("makes the tree of the slot-based engine from the queryPlan");
+        }
+
+        #[test]
+        fn sums_up_an_aggregate() {
+            sums_up_as_typescript("sums up an aggregate");
+        }
+
+        #[test]
+        fn gives_a_stage_with_two_inputs_its_two_children() {
+            sums_up_as_typescript("gives a stage with two inputs its two children");
+        }
+
+        #[test]
+        fn gives_an_empty_summary_and_never_fails() {
+            sums_up_as_typescript("gives an empty summary and never fails");
+        }
+
+        #[test]
+        fn lists_an_index_used_by_two_stages_once() {
+            sums_up_as_typescript("lists an index used by two stages once");
+        }
+
+        #[test]
+        fn counts_only_a_stage_named_sort_as_an_in_memory_sort() {
+            sums_up_as_typescript("counts only a stage named SORT as an in-memory sort");
+        }
+
+        #[test]
+        fn treats_a_query_planner_nested_in_nine_objects_as_none_and_finds_it_in_eight() {
+            sums_up_as_typescript("treats a queryPlanner nested in nine objects as none, and finds it in eight");
+        }
+
+        #[test]
+        fn leaves_out_a_number_given_as_a_long_rather_than_showing_it_as_0() {
+            sums_up_as_typescript("leaves out a number given as a Long rather than showing it as 0");
+        }
+
+        #[test]
+        fn reads_a_recorded_collscan_of_mongodb_8_2() {
+            sums_up_as_typescript("reads a recorded COLLSCAN of MongoDB 8.2");
+        }
+
+        #[test]
+        fn reads_a_recorded_ixscan_sorted_in_memory_with_its_rejected_plan() {
+            sums_up_as_typescript("reads a recorded IXSCAN sorted in memory, with its rejected plan");
+        }
+
+        #[test]
+        fn reads_a_recorded_plan_with_two_inputs_under_subplan() {
+            sums_up_as_typescript("reads a recorded plan with two inputs under SUBPLAN");
+        }
+
+        #[test]
+        fn reads_a_recorded_find_by_id_served_by_the_express_path() {
+            sums_up_as_typescript("reads a recorded find by _id served by the express path");
+        }
+
+        #[test]
+        fn reads_a_recorded_aggregate_whose_group_runs_in_the_slot_based_engine() {
+            sums_up_as_typescript("reads a recorded aggregate whose $group runs in the slot-based engine");
+        }
+
+        #[test]
+        fn reads_a_recorded_aggregate_whose_later_stages_run_outside_the_query() {
+            sums_up_as_typescript("reads a recorded aggregate whose later stages run outside the query");
+        }
+    }
+
+    mod explain_shards {
+        use super::*;
+        use crate::explain::shards::shard_nodes;
+        use crate::explain::types::{PlannerShards, WinningPlanNode};
+        use serde_json::json;
+
+        fn stages(node: &WinningPlanNode, into: &mut Vec<String>) {
+            into.push(node.stage.clone());
+            node.children.iter().for_each(|child| stages(child, into));
+        }
+
+        #[test]
+        fn gives_one_shard_without_statistics_its_plan_under_a_shard_node() {
+            sums_up_as_typescript("gives one shard without statistics its plan under a SHARD node");
+        }
+
+        #[test]
+        fn gives_each_of_two_shards_its_numbers_and_its_plan_the_second_taken_from_the_query_planner() {
+            sums_up_as_typescript("gives each of two shards its numbers and its plan");
+        }
+
+        #[test]
+        fn gives_a_shard_with_neither_stages_nor_a_plan_a_shard_node_with_its_name_and_no_child() {
+            let stage = json!({ "stage": "SHARD_MERGE", "shards": [{ "shardName": "sh3", "nReturned": { "$numberInt": "0" } }] });
+            let nodes = shard_nodes(stage.as_object().unwrap_or(&JsonDocument::new()), &PlannerShards::new());
+            assert_eq!(
+                serde_json::to_value(nodes.first()).unwrap_or_default(),
+                json!({ "stage": "SHARD", "details": [{ "name": "shardName", "value": "sh3" }], "children": [], "returned": 0 })
+            );
+        }
+
+        #[test]
+        fn gives_a_shard_without_shard_name_a_shard_node_without_details() {
+            let stage = json!({ "stage": "SINGLE_SHARD", "shards": [{ "winningPlan": { "stage": "COLLSCAN" } }] });
+            let nodes = shard_nodes(stage.as_object().unwrap_or(&JsonDocument::new()), &PlannerShards::new());
+            let node = nodes.first();
+            assert_eq!(node.map(|node| node.details.len()), Some(0));
+            assert_eq!(
+                node.map(|node| node.children.iter().map(|child| child.stage.as_str()).collect::<Vec<_>>()),
+                Some(vec!["COLLSCAN"])
+            );
+        }
+
+        #[test]
+        fn gives_no_shard_node_on_a_collection_that_is_not_sharded() {
+            for name in [
+                "reads a recorded COLLSCAN of MongoDB 8.2",
+                "reads a recorded IXSCAN sorted in memory, with its rejected plan",
+                "reads a recorded plan with two inputs under SUBPLAN",
+                "reads a recorded aggregate whose $group runs in the slot-based engine",
+            ] {
+                let output = outputs_of(name).first().map(|case| case["output"].clone()).unwrap_or_default();
+                let mut found = Vec::new();
+                if let Some(tree) = explain_summary(&output).tree {
+                    stages(&tree, &mut found);
+                }
+                assert!(!found.is_empty() && !found.iter().any(|stage| stage.starts_with("SHARD")), "{name}");
+            }
+        }
+    }
 }

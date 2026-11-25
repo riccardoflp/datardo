@@ -4,7 +4,7 @@
 
 use crate::unicode::{DIGITS, FOLDS, MARKS, SLUGS};
 use datardo_shared::json::{Json, JsonObject};
-use datardo_shared::text_units::{is_js_space, js_number_text, js_trim};
+use datardo_shared::text_units::{js_number_text, js_trim};
 
 /// A value as `JSON.stringify` writes it: no spaces, numbers as JavaScript writes them.
 pub(crate) fn json_text(value: &Json) -> String {
@@ -66,11 +66,6 @@ pub(crate) fn js_entries(object: &JsonObject) -> Vec<(&String, &Json)> {
         .map(|(_, entry)| entry)
         .chain(object.iter().filter(|(key, _)| array_index(key).is_none()))
         .collect()
-}
-
-/// Whether a value is a JSON object: not an array, not `null`.
-pub(crate) fn is_record(value: &Json) -> bool {
-    value.is_object()
 }
 
 /// A text as `Number(text)` reads it: trimmed, empty as 0, a decimal number, `Infinity`, or `0x`, `0o`, `0b` and
@@ -199,11 +194,6 @@ pub(crate) fn slug_of_character(character: char) -> String {
         return if lower.is_ascii_lowercase() || lower.is_ascii_digit() { lower.to_string() } else { "-".to_owned() };
     }
     in_table(SLUGS, character).map_or_else(|| "-".to_owned(), str::to_owned)
-}
-
-/// Whether a character is one `\s` of a regular expression matches.
-pub(crate) fn is_regex_space(character: char) -> bool {
-    is_js_space(character)
 }
 
 /// `Math.round`: the nearest whole number, a half rounded up (towards +∞).

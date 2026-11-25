@@ -50,3 +50,51 @@ pub fn change_events(before: &[Json], after: &[Json]) -> Vec<OplogEvent> {
     }
     events
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn int(value: i32) -> Json {
+        json!({ "$numberInt": value.to_string() })
+    }
+
+    fn events(before: &Json, after: &Json) -> Json {
+        let list = |value: &Json| value.as_array().cloned().unwrap_or_default();
+        serde_json::to_value(change_events(&list(before), &list(after))).unwrap_or_default()
+    }
+
+    mod oplog_changes {
+        use super::*;
+
+        #[test]
+        fn gives_the_events_of_each_case() {
+            let (one, two, three, four) = (int(1), int(2), int(3), int(4));
+            let cases = [
+                (
+                    "an update, an insert and a removal",
+                    json!([{ "_id": one, "a": one }, { "_id": two, "a": one }]),
+                    json!([{ "_id": one, "a": two, "b": one }, { "_id": three }]),
+                    json!([{ "e": "u", "id": one, "fields": ["a", "b"] }, { "e": "i", "id": three }, { "e": "r", "id": two }]),
+                ),
+                ("nothing changed", json!([{ "_id": one, "a": one }]), json!([{ "_id": one, "a": one }]), json!([])),
+                (
+                    "an Int32 that became a Double",
+                    json!([{ "_id": one, "n": { "$numberInt": "1" } }]),
+                    json!([{ "_id": one, "n": { "$numberDouble": "1.0" } }]),
+                    json!([{ "e": "u", "id": one, "fields": ["n"] }]),
+                ),
+                (
+                    "the same document twice after",
+                    json!([]),
+                    json!([{ "_id": four }, { "_id": four }]),
+                    json!([{ "e": "i", "id": four }]),
+                ),
+            ];
+            for (name, before, after, expected) in cases {
+                assert_eq!(events(&before, &after), expected, "{name}");
+            }
+        }
+    }
+}
