@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What Datardo's page may ask of Tauri itself: to hear the core's events. The bridge's commands are Datardo's own.",
+  "windows": ["main"],
+  "permissions": ["core:event:default"]
+}

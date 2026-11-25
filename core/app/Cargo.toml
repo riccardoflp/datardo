@@ -1,0 +1,26 @@
+[package]
+name = "datardo"
+description = "Datardo, the application: its window, drawn by the system's web view, and the bridge to the core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "datardo"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+datardo-shared.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

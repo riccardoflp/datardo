@@ -22,7 +22,6 @@ aes-gcm.workspace = true
 pbkdf2.workspace = true
 sha1.workspace = true
 sha2.workspace = true
-hmac.workspace = true
 getrandom.workspace = true
 zeroize.workspace = true
 
