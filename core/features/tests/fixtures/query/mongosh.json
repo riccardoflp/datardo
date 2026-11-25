@@ -1,0 +1,5940 @@
+{
+  "everyType": {
+    "string": "paid",
+    "multiline": "line one\nline two",
+    "int32": {
+      "$numberInt": "5"
+    },
+    "int32Negative": {
+      "$numberInt": "-2147483648"
+    },
+    "int64": {
+      "$numberLong": "5"
+    },
+    "int64Big": {
+      "$numberLong": "9007199254740993"
+    },
+    "int64Negative": {
+      "$numberLong": "-9223372036854775808"
+    },
+    "double": {
+      "$numberDouble": "5.0"
+    },
+    "doubleFraction": {
+      "$numberDouble": "42.5"
+    },
+    "doubleBig": {
+      "$numberDouble": "1e+21"
+    },
+    "doubleWhole": {
+      "$numberDouble": "3000000000.0"
+    },
+    "doubleSmall": {
+      "$numberDouble": "1.5e-7"
+    },
+    "doubleNegativeZero": {
+      "$numberDouble": "-0.0"
+    },
+    "doubleNaN": {
+      "$numberDouble": "NaN"
+    },
+    "doubleInfinity": {
+      "$numberDouble": "Infinity"
+    },
+    "doubleMinusInfinity": {
+      "$numberDouble": "-Infinity"
+    },
+    "decimal": {
+      "$numberDecimal": "12.50"
+    },
+    "decimalNaN": {
+      "$numberDecimal": "NaN"
+    },
+    "boolean": true,
+    "null": null,
+    "objectId": {
+      "$oid": "65f1c0de65f1c0de65f1c0de"
+    },
+    "date": {
+      "$date": {
+        "$numberLong": "1710498600000"
+      }
+    },
+    "dateBefore1970": {
+      "$date": {
+        "$numberLong": "-1000"
+      }
+    },
+    "dateFar": {
+      "$date": {
+        "$numberLong": "253402300800000"
+      }
+    },
+    "dateBeyondJavaScript": {
+      "$date": {
+        "$numberLong": "9000000000000000000"
+      }
+    },
+    "regex": {
+      "$regularExpression": {
+        "pattern": "^mario",
+        "options": "i"
+      }
+    },
+    "regexSlash": {
+      "$regularExpression": {
+        "pattern": "a/b",
+        "options": "i"
+      }
+    },
+    "uuid": {
+      "$binary": {
+        "base64": "D4+tW9nLRp+hZXCGdyiVDg==",
+        "subType": "04"
+      }
+    },
+    "binary": {
+      "$binary": {
+        "base64": "aGVsbG8=",
+        "subType": "00"
+      }
+    },
+    "binaryUuidOld": {
+      "$binary": {
+        "base64": "BwcHBwcHBwcHBwcHBwcHBw==",
+        "subType": "03"
+      }
+    },
+    "binaryMd5": {
+      "$binary": {
+        "base64": "CQkJCQkJCQkJCQkJCQkJCQ==",
+        "subType": "05"
+      }
+    },
+    "timestamp": {
+      "$timestamp": {
+        "t": 1700000000,
+        "i": 1
+      }
+    },
+    "minKey": {
+      "$minKey": 1
+    },
+    "maxKey": {
+      "$maxKey": 1
+    },
+    "undefined": {
+      "$undefined": true
+    },
+    "symbol": {
+      "$symbol": "x"
+    },
+    "code": {
+      "$code": "function () { return 1 }"
+    },
+    "codeWithScope": {
+      "$code": "x + 1",
+      "$scope": {
+        "x": {
+          "$numberInt": "1"
+        }
+      }
+    },
+    "dbRef": {
+      "$ref": "users",
+      "$id": {
+        "$oid": "65f1c0de65f1c0de65f1c0de"
+      }
+    },
+    "dbRefWithDatabase": {
+      "$ref": "users",
+      "$id": {
+        "$numberInt": "7"
+      },
+      "$db": "shop"
+    },
+    "array": [
+      {
+        "$numberInt": "1"
+      },
+      {
+        "$numberLong": "1"
+      },
+      {
+        "$numberDouble": "2.0"
+      }
+    ],
+    "emptyArray": [],
+    "document": {
+      "city": "Milano",
+      "zip": "20100",
+      "geo": {
+        "lat": {
+          "$numberDouble": "41.9"
+        }
+      }
+    },
+    "emptyDocument": {},
+    "keys": {
+      "status": {
+        "$numberInt": "1"
+      },
+      "$gte": {
+        "$numberInt": "5"
+      },
+      "address.city": {
+        "$numberInt": "1"
+      },
+      "2fa": true
+    }
+  },
+  "parsed": [
+    {
+      "text": "{ a: 1 }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "a": {
+            "$numberInt": "1"
+          }
+        }
+      }
+    },
+    {
+      "text": "{ b: 1, \"2\": 2, \"1\": 3, a: 4, \"01\": 5, \"4294967295\": 6, \"4294967294\": 7 }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "1": {
+            "$numberInt": "3"
+          },
+          "2": {
+            "$numberInt": "2"
+          },
+          "4294967294": {
+            "$numberInt": "7"
+          },
+          "b": {
+            "$numberInt": "1"
+          },
+          "a": {
+            "$numberInt": "4"
+          },
+          "01": {
+            "$numberInt": "5"
+          },
+          "4294967295": {
+            "$numberInt": "6"
+          }
+        }
+      }
+    },
+    {
+      "text": "{ a: 1, a: 2, b: 3 }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "a": {
+            "$numberInt": "2"
+          },
+          "b": {
+            "$numberInt": "3"
+          }
+        }
+      }
+    },
+    {
+      "text": "0x1F",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberInt": "31"
+        }
+      }
+    },
+    {
+      "text": "-0x10",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberInt": "-16"
+        }
+      }
+    },
+    {
+      "text": "0XFFFFFFFFFFFFFFFFFFFF",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "1.2089258196146292e+24"
+        }
+      }
+    },
+    {
+      "text": "0x8000000000000000",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "9223372036854776000.0"
+        }
+      }
+    },
+    {
+      "text": "-0x8000000000000000",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberLong": "-9223372036854775808"
+        }
+      }
+    },
+    {
+      "text": "1e400",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "Infinity"
+        }
+      }
+    },
+    {
+      "text": "-1e400",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "-Infinity"
+        }
+      }
+    },
+    {
+      "text": "1e-400",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "0.0"
+        }
+      }
+    },
+    {
+      "text": "123456789012345678901234567890",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "1.2345678901234568e+29"
+        }
+      }
+    },
+    {
+      "text": "-9223372036854775809",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "-9223372036854776000.0"
+        }
+      }
+    },
+    {
+      "text": "9223372036854775807",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberLong": "9223372036854775807"
+        }
+      }
+    },
+    {
+      "text": "1.7976931348623157e308",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "1.7976931348623157e+308"
+        }
+      }
+    },
+    {
+      "text": "5e-324",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "5e-324"
+        }
+      }
+    },
+    {
+      "text": "0.1",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "0.1"
+        }
+      }
+    },
+    {
+      "text": ".1e1",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "1.0"
+        }
+      }
+    },
+    {
+      "text": "1.e2",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "100.0"
+        }
+      }
+    },
+    {
+      "text": "00012",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberInt": "12"
+        }
+      }
+    },
+    {
+      "text": "-0",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberInt": "0"
+        }
+      }
+    },
+    {
+      "text": "-0.0",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "-0.0"
+        }
+      }
+    },
+    {
+      "text": "+Infinity",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "Infinity"
+        }
+      }
+    },
+    {
+      "text": "+NaN",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "NaN"
+        }
+      }
+    },
+    {
+      "text": "0x",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"x\".",
+          "offset": 1,
+          "line": 1,
+          "column": 2
+        }
+      }
+    },
+    {
+      "text": "0xZ",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"x\".",
+          "offset": 1,
+          "line": 1,
+          "column": 2
+        }
+      }
+    },
+    {
+      "text": "1e",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"e\".",
+          "offset": 1,
+          "line": 1,
+          "column": 2
+        }
+      }
+    },
+    {
+      "text": "1e+",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"e\".",
+          "offset": 1,
+          "line": 1,
+          "column": 2
+        }
+      }
+    },
+    {
+      "text": "-",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"-\".",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "+",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"+\".",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": ".",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \".\".",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "..5",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \".\".",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "-x",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"-\".",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "Infinity",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "Infinity"
+        }
+      }
+    },
+    {
+      "text": "-NaN",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "NaN"
+        }
+      }
+    },
+    {
+      "text": "\"\\x4\"",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid escape in the string.",
+          "offset": 3,
+          "line": 1,
+          "column": 4
+        }
+      }
+    },
+    {
+      "text": "\"\\u12\"",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid escape in the string.",
+          "offset": 3,
+          "line": 1,
+          "column": 4
+        }
+      }
+    },
+    {
+      "text": "\"\\u00e9\\uD83D\\uDE00\"",
+      "parsed": {
+        "ok": true,
+        "value": "é😀"
+      }
+    },
+    {
+      "text": "\"a\\\nb\"",
+      "parsed": {
+        "ok": true,
+        "value": "ab"
+      }
+    },
+    {
+      "text": "\"a\\\r\nb\"",
+      "parsed": {
+        "ok": true,
+        "value": "ab"
+      }
+    },
+    {
+      "text": "\"\\0\"",
+      "parsed": {
+        "ok": true,
+        "value": "\u0000"
+      }
+    },
+    {
+      "text": "\"\\01\"",
+      "parsed": {
+        "ok": true,
+        "value": "01"
+      }
+    },
+    {
+      "text": "\"\\q\\v\\b\\f\"",
+      "parsed": {
+        "ok": true,
+        "value": "q\u000b\b\f"
+      }
+    },
+    {
+      "text": "\"abc",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The string is not closed on its line.",
+          "offset": 4,
+          "line": 1,
+          "column": 5
+        }
+      }
+    },
+    {
+      "text": "\"abc\\",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The string is not closed on its line.",
+          "offset": 6,
+          "line": 1,
+          "column": 6
+        }
+      }
+    },
+    {
+      "text": "\"ab\nc\"",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The string is not closed on its line.",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "'x\"y'",
+      "parsed": {
+        "ok": true,
+        "value": "x\"y"
+      }
+    },
+    {
+      "text": "\"😀\"",
+      "parsed": {
+        "ok": true,
+        "value": "😀"
+      }
+    },
+    {
+      "text": "😀",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"\\ud83d\".",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "{ 😀: 1 }",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"\\ud83d\".",
+          "offset": 2,
+          "line": 1,
+          "column": 3
+        }
+      }
+    },
+    {
+      "text": "{ é: 1, ü2: 2, ½: 3, x٣: 4 }",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"½\".",
+          "offset": 15,
+          "line": 1,
+          "column": 16
+        }
+      }
+    },
+    {
+      "text": "{ $a_1: 1 }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$a_1": {
+            "$numberInt": "1"
+          }
+        }
+      }
+    },
+    {
+      "text": "/a[/]b/gimsuxyz",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$regularExpression": {
+            "pattern": "a[/]b",
+            "options": "imsux"
+          }
+        }
+      }
+    },
+    {
+      "text": "/a\\/b/",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$regularExpression": {
+            "pattern": "a/b",
+            "options": ""
+          }
+        }
+      }
+    },
+    {
+      "text": "/a\\",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The regular expression is not closed on its line.",
+          "offset": 3,
+          "line": 1,
+          "column": 4
+        }
+      }
+    },
+    {
+      "text": "/a[\\]",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The regular expression is not closed on its line.",
+          "offset": 5,
+          "line": 1,
+          "column": 6
+        }
+      }
+    },
+    {
+      "text": "/[",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The regular expression is not closed on its line.",
+          "offset": 2,
+          "line": 1,
+          "column": 3
+        }
+      }
+    },
+    {
+      "text": "/a\nb/",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The regular expression is not closed on its line.",
+          "offset": 2,
+          "line": 1,
+          "column": 3
+        }
+      }
+    },
+    {
+      "text": "/\\d+/ms",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$regularExpression": {
+            "pattern": "\\d+",
+            "options": "ms"
+          }
+        }
+      }
+    },
+    {
+      "text": "/a/xxim",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$regularExpression": {
+            "pattern": "a",
+            "options": "imx"
+          }
+        }
+      }
+    },
+    {
+      "text": "/* open",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The comment is not closed.",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "// only",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The text is empty.",
+          "offset": 7,
+          "line": 1,
+          "column": 8
+        }
+      }
+    },
+    {
+      "text": "{ a: 1 } extra",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"e\".",
+          "offset": 9,
+          "line": 1,
+          "column": 10
+        }
+      }
+    },
+    {
+      "text": "[1, 2",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The text ends early.",
+          "offset": 5,
+          "line": 1,
+          "column": 6
+        }
+      }
+    },
+    {
+      "text": "[1,,2]",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \",\".",
+          "offset": 3,
+          "line": 1,
+          "column": 4
+        }
+      }
+    },
+    {
+      "text": "{ a }",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"}\".",
+          "offset": 4,
+          "line": 1,
+          "column": 5
+        }
+      }
+    },
+    {
+      "text": "{ a: }",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"}\".",
+          "offset": 5,
+          "line": 1,
+          "column": 6
+        }
+      }
+    },
+    {
+      "text": "{ \"a\" 1 }",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"1\".",
+          "offset": 6,
+          "line": 1,
+          "column": 7
+        }
+      }
+    },
+    {
+      "text": "{ 1: 2 }",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"1\".",
+          "offset": 2,
+          "line": 1,
+          "column": 3
+        }
+      }
+    },
+    {
+      "text": "{,}",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \",\".",
+          "offset": 1,
+          "line": 1,
+          "column": 2
+        }
+      }
+    },
+    {
+      "text": "new Date(\"2024-03-15\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710460800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "new Date(\"2024-03-15T10:30\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710498600000"
+          }
+        }
+      }
+    },
+    {
+      "text": "new Date(\"2024-03-15T10:30:00.123456\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710498600123"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-03-15T24:00:00Z\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710547200000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-03-15T24:00:01Z\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \"2024-03-15T24:00:01Z\"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"+275760-09-13T00:00:00Z\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "8640000000000000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"+275760-09-13T00:00:00.001Z\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \"+275760-09-13T00:00:00.001Z\"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"-271821-04-20T00:00:00Z\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "-8640000000000000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"-000000-01-01T00:00:00Z\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \"-000000-01-01T00:00:00Z\"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"-000001-01-01T00:00:00Z\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "-62198755200000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1704067200000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-03\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1709251200000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-13-01\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \"2024-13-01\"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-02-30\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1709251200000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-03-15T10:30:00+0130\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710493200000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-03-15T10:30:00.5-05:00\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710516600500"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"Mar 15 2024\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710460800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"March 15, 2024 10:30:00 GMT+0100\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710495000000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"15 March 2024\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710460800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024/03/15\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710460800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"3/15/2024\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710460800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"3/15/24 10:30 PM\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710541800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"Jan 5\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "978652800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"Fri, 15 Mar 2024 10:30:00 GMT\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710498600000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"Fri Mar 15 2024 10:30:00 GMT+0100 (CET)\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710495000000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-03-15 10:30:00\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710498600000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-03-15 10:30:00 UTC\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710498600000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-03-15T10:30:00 PST\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \"2024-03-15T10:30:00 PST\"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"12:30 Mar 15 2024 EST\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710523800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"Mar 15 2024 12:00 am\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710460800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"Mar 15 2024 13:00 pm\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \"Mar 15 2024 13:00 pm\"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"99-01-01\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "915148800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"49/1/1\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "2493072000000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"1/1/50\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "-631152000000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \"\"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\" \")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \" \"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"x 2024\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1704067200000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024 x\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \"2024 x\"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"Mar 15 2024 10:30:00.5\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710498600500"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"Mar 15 2024 10::\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710496800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-03-15T10:30:00.123Z \")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \"2024-03-15T10:30:00.123Z \"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"Mar 15 2024 GMT-8\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710489600000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"Mar 15 2024 GMT+05:30\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710441000000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"Mar 15 2024 10:30 +123456\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \"Mar 15 2024 10:30 +123456\"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-03-15T10:30:00Z\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710498600000"
+          }
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"2024-03-15T10\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Invalid date: \"2024-03-15T10\"",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "0"
+          }
+        }
+      }
+    },
+    {
+      "text": "Date(-5)",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "-5"
+          }
+        }
+      }
+    },
+    {
+      "text": "Date(9223372036854775808)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Date.",
+          "offset": 5,
+          "line": 1,
+          "column": 6
+        }
+      }
+    },
+    {
+      "text": "Date(1.5)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Date.",
+          "offset": 5,
+          "line": 1,
+          "column": 6
+        }
+      }
+    },
+    {
+      "text": "Date(\"1.5\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "978652800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "Date(0x10)",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "16"
+          }
+        }
+      }
+    },
+    {
+      "text": "Date(ISODate())",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Date.",
+          "offset": 5,
+          "line": 1,
+          "column": 6
+        }
+      }
+    },
+    {
+      "text": "ISODate(1, 2)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of ISODate.",
+          "offset": 11,
+          "line": 1,
+          "column": 12
+        }
+      }
+    },
+    {
+      "text": "NumberLong(\" 12 \")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberLong": "12"
+        }
+      }
+    },
+    {
+      "text": "NumberLong(\"0x10\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberLong": "16"
+        }
+      }
+    },
+    {
+      "text": "NumberLong(9223372036854775808)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of NumberLong.",
+          "offset": 11,
+          "line": 1,
+          "column": 12
+        }
+      }
+    },
+    {
+      "text": "NumberLong(-9223372036854775808)",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberLong": "-9223372036854775808"
+        }
+      }
+    },
+    {
+      "text": "NumberLong(\"1.0\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of NumberLong.",
+          "offset": 11,
+          "line": 1,
+          "column": 12
+        }
+      }
+    },
+    {
+      "text": "NumberLong()",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of NumberLong.",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "NumberInt(2147483648)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of NumberInt.",
+          "offset": 10,
+          "line": 1,
+          "column": 11
+        }
+      }
+    },
+    {
+      "text": "NumberInt(\"-2147483648\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberInt": "-2147483648"
+        }
+      }
+    },
+    {
+      "text": "NumberInt(1, 2)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of NumberInt.",
+          "offset": 13,
+          "line": 1,
+          "column": 14
+        }
+      }
+    },
+    {
+      "text": "Double(\" 1e3 \")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "1000.0"
+        }
+      }
+    },
+    {
+      "text": "Double(\"+5\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "5.0"
+        }
+      }
+    },
+    {
+      "text": "Double(-0)",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "-0.0"
+        }
+      }
+    },
+    {
+      "text": "Double(\"0x10\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Double.",
+          "offset": 7,
+          "line": 1,
+          "column": 8
+        }
+      }
+    },
+    {
+      "text": "Double(NaN)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Double.",
+          "offset": 7,
+          "line": 1,
+          "column": 8
+        }
+      }
+    },
+    {
+      "text": "Double(\"-Infinity\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "-Infinity"
+        }
+      }
+    },
+    {
+      "text": "Double(.5e-3)",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDouble": "0.0005"
+        }
+      }
+    },
+    {
+      "text": "NumberDecimal(\"1E+3\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDecimal": "1E+3"
+        }
+      }
+    },
+    {
+      "text": "NumberDecimal(1.50)",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDecimal": "1.50"
+        }
+      }
+    },
+    {
+      "text": "NumberDecimal(\"x\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of NumberDecimal.",
+          "offset": 14,
+          "line": 1,
+          "column": 15
+        }
+      }
+    },
+    {
+      "text": "Decimal128(\"-NaN\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberDecimal": "-NaN"
+        }
+      }
+    },
+    {
+      "text": "BinData(4, \"AAAAAAAAAAAAAAAAAAAAAA==\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$binary": {
+            "base64": "AAAAAAAAAAAAAAAAAAAAAA==",
+            "subType": "04"
+          }
+        }
+      }
+    },
+    {
+      "text": "BinData(256, \"AA==\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of BinData.",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "BinData(-1, \"AA==\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of BinData.",
+          "offset": 8,
+          "line": 1,
+          "column": 9
+        }
+      }
+    },
+    {
+      "text": "BinData(0, \"AB==\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$binary": {
+            "base64": "AA==",
+            "subType": "00"
+          }
+        }
+      }
+    },
+    {
+      "text": "BinData(0, \"A===\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of BinData.",
+          "offset": 11,
+          "line": 1,
+          "column": 12
+        }
+      }
+    },
+    {
+      "text": "BinData(0, \"AAA\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of BinData.",
+          "offset": 11,
+          "line": 1,
+          "column": 12
+        }
+      }
+    },
+    {
+      "text": "BinData(0)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of BinData.",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "BinData(0, \"\", 1)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of BinData.",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "BinData(\"3\", \"AQID\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$binary": {
+            "base64": "AQID",
+            "subType": "03"
+          }
+        }
+      }
+    },
+    {
+      "text": "HexData(1, \"abc\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of HexData.",
+          "offset": 11,
+          "line": 1,
+          "column": 12
+        }
+      }
+    },
+    {
+      "text": "HexData(255, \"\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$binary": {
+            "base64": "",
+            "subType": "ff"
+          }
+        }
+      }
+    },
+    {
+      "text": "MD5(\"5D41402ABC4B2A76B9719D911017C592\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$binary": {
+            "base64": "XUFAKrxLKna5cZ2REBfFkg==",
+            "subType": "05"
+          }
+        }
+      }
+    },
+    {
+      "text": "UUID(\"0f8fad5b-d9cb-469f-a165-70867728950\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of UUID.",
+          "offset": 5,
+          "line": 1,
+          "column": 6
+        }
+      }
+    },
+    {
+      "text": "UUID(1)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of UUID.",
+          "offset": 5,
+          "line": 1,
+          "column": 6
+        }
+      }
+    },
+    {
+      "text": "Timestamp({ t: 1, i: 2 })",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$timestamp": {
+            "t": 1,
+            "i": 2
+          }
+        }
+      }
+    },
+    {
+      "text": "Timestamp({ t: 1 })",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Timestamp.",
+          "offset": 10,
+          "line": 1,
+          "column": 11
+        }
+      }
+    },
+    {
+      "text": "Timestamp({ t: 1, i: 2, x: 3 })",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Timestamp.",
+          "offset": 10,
+          "line": 1,
+          "column": 11
+        }
+      }
+    },
+    {
+      "text": "Timestamp(1.5, 1)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Timestamp.",
+          "offset": 10,
+          "line": 1,
+          "column": 11
+        }
+      }
+    },
+    {
+      "text": "Timestamp(-1, 1)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Timestamp.",
+          "offset": 10,
+          "line": 1,
+          "column": 11
+        }
+      }
+    },
+    {
+      "text": "Timestamp(4294967295, 4294967296)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Timestamp.",
+          "offset": 22,
+          "line": 1,
+          "column": 23
+        }
+      }
+    },
+    {
+      "text": "Timestamp(1)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Timestamp.",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "Timestamp(\"1\", \"2\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Timestamp.",
+          "offset": 10,
+          "line": 1,
+          "column": 11
+        }
+      }
+    },
+    {
+      "text": "Timestamp(NumberLong(1), 2)",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$timestamp": {
+            "t": 1,
+            "i": 2
+          }
+        }
+      }
+    },
+    {
+      "text": "MinKey()",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$minKey": 1
+        }
+      }
+    },
+    {
+      "text": "MinKey(1)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of MinKey.",
+          "offset": 7,
+          "line": 1,
+          "column": 8
+        }
+      }
+    },
+    {
+      "text": "MaxKey ( )",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$maxKey": 1
+        }
+      }
+    },
+    {
+      "text": "DBRef(\"a\", 1, \"b\", 4)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of DBRef.",
+          "offset": 19,
+          "line": 1,
+          "column": 20
+        }
+      }
+    },
+    {
+      "text": "DBRef(1, 2)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of DBRef.",
+          "offset": 6,
+          "line": 1,
+          "column": 7
+        }
+      }
+    },
+    {
+      "text": "DBRef(\"a\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of DBRef.",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "DBRef(\"a\", 1, 2)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of DBRef.",
+          "offset": 14,
+          "line": 1,
+          "column": 15
+        }
+      }
+    },
+    {
+      "text": "Code(\"x\", { a: 1 })",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$code": "x",
+          "$scope": {
+            "a": {
+              "$numberInt": "1"
+            }
+          }
+        }
+      }
+    },
+    {
+      "text": "Code(\"x\", 1)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Code.",
+          "offset": 10,
+          "line": 1,
+          "column": 11
+        }
+      }
+    },
+    {
+      "text": "Code(1)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Code.",
+          "offset": 5,
+          "line": 1,
+          "column": 6
+        }
+      }
+    },
+    {
+      "text": "Code(\"x\", {}, 3)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of Code.",
+          "offset": 14,
+          "line": 1,
+          "column": 15
+        }
+      }
+    },
+    {
+      "text": "BSONSymbol(\"s\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$symbol": "s"
+        }
+      }
+    },
+    {
+      "text": "BSONSymbol(1)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of BSONSymbol.",
+          "offset": 11,
+          "line": 1,
+          "column": 12
+        }
+      }
+    },
+    {
+      "text": "ObjectId(\"65F1C0DE65F1C0DE65F1C0DE\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$oid": "65f1c0de65f1c0de65f1c0de"
+        }
+      }
+    },
+    {
+      "text": "ObjectId(1)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of ObjectId.",
+          "offset": 9,
+          "line": 1,
+          "column": 10
+        }
+      }
+    },
+    {
+      "text": "ObjectId(\"a\", \"b\")",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Wrong argument of ObjectId.",
+          "offset": 14,
+          "line": 1,
+          "column": 15
+        }
+      }
+    },
+    {
+      "text": "new ObjectId (\"65f1c0de65f1c0de65f1c0de\")",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$oid": "65f1c0de65f1c0de65f1c0de"
+        }
+      }
+    },
+    {
+      "text": "new Foo()",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unknown name: new Foo.",
+          "offset": 4,
+          "line": 1,
+          "column": 5
+        }
+      }
+    },
+    {
+      "text": "new 5",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unknown name: new 5.",
+          "offset": 4,
+          "line": 1,
+          "column": 5
+        }
+      }
+    },
+    {
+      "text": "new",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \"\".",
+          "offset": 3,
+          "line": 1,
+          "column": 4
+        }
+      }
+    },
+    {
+      "text": "Date",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The text ends early.",
+          "offset": 4,
+          "line": 1,
+          "column": 5
+        }
+      }
+    },
+    {
+      "text": "ISODate",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The text ends early.",
+          "offset": 7,
+          "line": 1,
+          "column": 8
+        }
+      }
+    },
+    {
+      "text": "ObjectId(",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The text ends early.",
+          "offset": 9,
+          "line": 1,
+          "column": 10
+        }
+      }
+    },
+    {
+      "text": "ObjectId(\"65f1c0de65f1c0de65f1c0de\"",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The text ends early.",
+          "offset": 35,
+          "line": 1,
+          "column": 36
+        }
+      }
+    },
+    {
+      "text": "ObjectId(,)",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unexpected \",\".",
+          "offset": 9,
+          "line": 1,
+          "column": 10
+        }
+      }
+    },
+    {
+      "text": "{ \"$date\": \"2024-03-15\" }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710460800000"
+          }
+        }
+      }
+    },
+    {
+      "text": "{ \"$date\": \"nope\" }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": "nope"
+        }
+      }
+    },
+    {
+      "text": "{ \"$date\": 1710498600000.7 }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "1710498600000"
+          }
+        }
+      }
+    },
+    {
+      "text": "{ \"$date\": -0.5 }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "0"
+          }
+        }
+      }
+    },
+    {
+      "text": "{ \"$date\": { \"$numberInt\": \"5\" } }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "5"
+          }
+        }
+      }
+    },
+    {
+      "text": "{ \"$date\": { \"$numberDouble\": \"NaN\" } }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "NaN"
+          }
+        }
+      }
+    },
+    {
+      "text": "{ \"$date\": { \"$numberLong\": \"5\" } }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": {
+            "$numberLong": "5"
+          }
+        }
+      }
+    },
+    {
+      "text": "{ \"$date\": true }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$date": true
+        }
+      }
+    },
+    {
+      "text": "{ \"$uuid\": \"nope\" }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$uuid": "nope"
+        }
+      }
+    },
+    {
+      "text": "{ \"$uuid\": 5 }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$uuid": {
+            "$numberInt": "5"
+          }
+        }
+      }
+    },
+    {
+      "text": "{ \"$timestamp\": { \"t\": { \"$numberInt\": \"5\" }, \"i\": \"x\" } }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$timestamp": {
+            "t": 5,
+            "i": "x"
+          }
+        }
+      }
+    },
+    {
+      "text": "{ \"$timestamp\": 5 }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$timestamp": {
+            "t": null,
+            "i": null
+          }
+        }
+      }
+    },
+    {
+      "text": "{ \"$timestamp\": {} }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$timestamp": {
+            "t": null,
+            "i": null
+          }
+        }
+      }
+    },
+    {
+      "text": "{ \"$minKey\": { \"$numberInt\": \"1\" } }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$minKey": 1
+        }
+      }
+    },
+    {
+      "text": "{ \"$maxKey\": \"x\" }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$maxKey": "x"
+        }
+      }
+    },
+    {
+      "text": "{ \"$numberInt\": \"5\", \"x\": 1 }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberInt": "5",
+          "x": {
+            "$numberInt": "1"
+          }
+        }
+      }
+    },
+    {
+      "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+      "parsed": {
+        "ok": true
+      }
+    },
+    {
+      "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "The value nests too deeply.",
+          "offset": 200,
+          "line": 1,
+          "column": 201
+        }
+      }
+    },
+    {
+      "text": "true",
+      "parsed": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "text": "false",
+      "parsed": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "text": "null",
+      "parsed": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "text": "undefined",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$undefined": true
+        }
+      }
+    },
+    {
+      "text": "truex",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unknown name: truex.",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "﻿ 1  ",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberInt": "1"
+        }
+      }
+    },
+    {
+      "text": " 1",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "$numberInt": "1"
+        }
+      }
+    },
+    {
+      "text": "{a:1}//x\n",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "a": {
+            "$numberInt": "1"
+          }
+        }
+      }
+    },
+    {
+      "text": "a.b",
+      "parsed": {
+        "ok": false,
+        "error": {
+          "message": "Unknown name: a.",
+          "offset": 0,
+          "line": 1,
+          "column": 1
+        }
+      }
+    },
+    {
+      "text": "{ x: \"  \" }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "x": "  "
+        }
+      }
+    },
+    {
+      "text": "\"\\u2028\"",
+      "parsed": {
+        "ok": true,
+        "value": " "
+      }
+    },
+    {
+      "text": "{ \"\": 1 }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "": {
+            "$numberInt": "1"
+          }
+        }
+      }
+    },
+    {
+      "text": "{ \"a b\": 1, \"c-d\": 2, _e: 3, $f: 4, \"7g\": 5 }",
+      "parsed": {
+        "ok": true,
+        "value": {
+          "a b": {
+            "$numberInt": "1"
+          },
+          "c-d": {
+            "$numberInt": "2"
+          },
+          "_e": {
+            "$numberInt": "3"
+          },
+          "$f": {
+            "$numberInt": "4"
+          },
+          "7g": {
+            "$numberInt": "5"
+          }
+        }
+      }
+    }
+  ],
+  "formatted": [
+    {
+      "value": "paid",
+      "texts": {
+        "one-line": "\"paid\"",
+        "filter": "\"paid\"",
+        "pretty": "\"paid\"",
+        "indented": "\"paid\""
+      },
+      "narrow": "\"paid\""
+    },
+    {
+      "value": "line one\nline two",
+      "texts": {
+        "one-line": "\"line one\\nline two\"",
+        "filter": "\"line one\\nline two\"",
+        "pretty": "\"line one\\nline two\"",
+        "indented": "\"line one\\nline two\""
+      },
+      "narrow": "\"line one\\nline two\""
+    },
+    {
+      "value": {
+        "$numberInt": "5"
+      },
+      "texts": {
+        "one-line": "5",
+        "filter": "5",
+        "pretty": "5",
+        "indented": "5"
+      },
+      "narrow": "5"
+    },
+    {
+      "value": {
+        "$numberInt": "-2147483648"
+      },
+      "texts": {
+        "one-line": "-2147483648",
+        "filter": "-2147483648",
+        "pretty": "-2147483648",
+        "indented": "-2147483648"
+      },
+      "narrow": "-2147483648"
+    },
+    {
+      "value": {
+        "$numberLong": "5"
+      },
+      "texts": {
+        "one-line": "NumberLong(5)",
+        "filter": "NumberLong(5)",
+        "pretty": "NumberLong(5)",
+        "indented": "NumberLong(5)"
+      },
+      "narrow": "NumberLong(5)"
+    },
+    {
+      "value": {
+        "$numberLong": "9007199254740993"
+      },
+      "texts": {
+        "one-line": "NumberLong(\"9007199254740993\")",
+        "filter": "NumberLong(\"9007199254740993\")",
+        "pretty": "NumberLong(\"9007199254740993\")",
+        "indented": "NumberLong(\"9007199254740993\")"
+      },
+      "narrow": "NumberLong(\"9007199254740993\")"
+    },
+    {
+      "value": {
+        "$numberLong": "-9223372036854775808"
+      },
+      "texts": {
+        "one-line": "NumberLong(\"-9223372036854775808\")",
+        "filter": "NumberLong(\"-9223372036854775808\")",
+        "pretty": "NumberLong(\"-9223372036854775808\")",
+        "indented": "NumberLong(\"-9223372036854775808\")"
+      },
+      "narrow": "NumberLong(\"-9223372036854775808\")"
+    },
+    {
+      "value": {
+        "$numberDouble": "5.0"
+      },
+      "texts": {
+        "one-line": "Double(5)",
+        "filter": "Double(5)",
+        "pretty": "Double(5)",
+        "indented": "Double(5)"
+      },
+      "narrow": "Double(5)"
+    },
+    {
+      "value": {
+        "$numberDouble": "42.5"
+      },
+      "texts": {
+        "one-line": "42.5",
+        "filter": "42.5",
+        "pretty": "42.5",
+        "indented": "42.5"
+      },
+      "narrow": "42.5"
+    },
+    {
+      "value": {
+        "$numberDouble": "1e+21"
+      },
+      "texts": {
+        "one-line": "Double(1e+21)",
+        "filter": "Double(1e+21)",
+        "pretty": "Double(1e+21)",
+        "indented": "Double(1e+21)"
+      },
+      "narrow": "Double(1e+21)"
+    },
+    {
+      "value": {
+        "$numberDouble": "3000000000.0"
+      },
+      "texts": {
+        "one-line": "Double(3000000000)",
+        "filter": "Double(3000000000)",
+        "pretty": "Double(3000000000)",
+        "indented": "Double(3000000000)"
+      },
+      "narrow": "Double(3000000000)"
+    },
+    {
+      "value": {
+        "$numberDouble": "1.5e-7"
+      },
+      "texts": {
+        "one-line": "1.5e-7",
+        "filter": "1.5e-7",
+        "pretty": "1.5e-7",
+        "indented": "1.5e-7"
+      },
+      "narrow": "1.5e-7"
+    },
+    {
+      "value": {
+        "$numberDouble": "-0.0"
+      },
+      "texts": {
+        "one-line": "Double(-0)",
+        "filter": "Double(-0)",
+        "pretty": "Double(-0)",
+        "indented": "Double(-0)"
+      },
+      "narrow": "Double(-0)"
+    },
+    {
+      "value": {
+        "$numberDouble": "NaN"
+      },
+      "texts": {
+        "one-line": "NaN",
+        "filter": "NaN",
+        "pretty": "NaN",
+        "indented": "NaN"
+      },
+      "narrow": "NaN"
+    },
+    {
+      "value": {
+        "$numberDouble": "Infinity"
+      },
+      "texts": {
+        "one-line": "Infinity",
+        "filter": "Infinity",
+        "pretty": "Infinity",
+        "indented": "Infinity"
+      },
+      "narrow": "Infinity"
+    },
+    {
+      "value": {
+        "$numberDouble": "-Infinity"
+      },
+      "texts": {
+        "one-line": "-Infinity",
+        "filter": "-Infinity",
+        "pretty": "-Infinity",
+        "indented": "-Infinity"
+      },
+      "narrow": "-Infinity"
+    },
+    {
+      "value": {
+        "$numberDecimal": "12.50"
+      },
+      "texts": {
+        "one-line": "NumberDecimal(\"12.50\")",
+        "filter": "NumberDecimal(\"12.50\")",
+        "pretty": "NumberDecimal(\"12.50\")",
+        "indented": "NumberDecimal(\"12.50\")"
+      },
+      "narrow": "NumberDecimal(\"12.50\")"
+    },
+    {
+      "value": {
+        "$numberDecimal": "NaN"
+      },
+      "texts": {
+        "one-line": "NumberDecimal(\"NaN\")",
+        "filter": "NumberDecimal(\"NaN\")",
+        "pretty": "NumberDecimal(\"NaN\")",
+        "indented": "NumberDecimal(\"NaN\")"
+      },
+      "narrow": "NumberDecimal(\"NaN\")"
+    },
+    {
+      "value": true,
+      "texts": {
+        "one-line": "true",
+        "filter": "true",
+        "pretty": "true",
+        "indented": "true"
+      },
+      "narrow": "true"
+    },
+    {
+      "value": null,
+      "texts": {
+        "one-line": "null",
+        "filter": "null",
+        "pretty": "null",
+        "indented": "null"
+      },
+      "narrow": "null"
+    },
+    {
+      "value": {
+        "$oid": "65f1c0de65f1c0de65f1c0de"
+      },
+      "texts": {
+        "one-line": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")",
+        "filter": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")",
+        "pretty": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")",
+        "indented": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")"
+      },
+      "narrow": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710498600000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "-1000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"1969-12-31T23:59:59.000Z\")",
+        "filter": "ISODate(\"1969-12-31T23:59:59.000Z\")",
+        "pretty": "ISODate(\"1969-12-31T23:59:59.000Z\")",
+        "indented": "ISODate(\"1969-12-31T23:59:59.000Z\")"
+      },
+      "narrow": "ISODate(\"1969-12-31T23:59:59.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "253402300800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"+010000-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"+010000-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"+010000-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"+010000-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"+010000-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "9000000000000000000"
+        }
+      },
+      "texts": {
+        "one-line": "new Date(9000000000000000000)",
+        "filter": "new Date(9000000000000000000)",
+        "pretty": "new Date(9000000000000000000)",
+        "indented": "new Date(9000000000000000000)"
+      },
+      "narrow": "new Date(9000000000000000000)"
+    },
+    {
+      "value": {
+        "$regularExpression": {
+          "pattern": "^mario",
+          "options": "i"
+        }
+      },
+      "texts": {
+        "one-line": "/^mario/i",
+        "filter": "/^mario/i",
+        "pretty": "/^mario/i",
+        "indented": "/^mario/i"
+      },
+      "narrow": "/^mario/i"
+    },
+    {
+      "value": {
+        "$regularExpression": {
+          "pattern": "a/b",
+          "options": "i"
+        }
+      },
+      "texts": {
+        "one-line": "/a\\/b/i",
+        "filter": "/a\\/b/i",
+        "pretty": "/a\\/b/i",
+        "indented": "/a\\/b/i"
+      },
+      "narrow": "/a\\/b/i"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "D4+tW9nLRp+hZXCGdyiVDg==",
+          "subType": "04"
+        }
+      },
+      "texts": {
+        "one-line": "UUID(\"0f8fad5b-d9cb-469f-a165-70867728950e\")",
+        "filter": "UUID(\"0f8fad5b-d9cb-469f-a165-70867728950e\")",
+        "pretty": "UUID(\"0f8fad5b-d9cb-469f-a165-70867728950e\")",
+        "indented": "UUID(\"0f8fad5b-d9cb-469f-a165-70867728950e\")"
+      },
+      "narrow": "UUID(\"0f8fad5b-d9cb-469f-a165-70867728950e\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "aGVsbG8=",
+          "subType": "00"
+        }
+      },
+      "texts": {
+        "one-line": "BinData(0, \"aGVsbG8=\")",
+        "filter": "BinData(0, \"aGVsbG8=\")",
+        "pretty": "BinData(0, \"aGVsbG8=\")",
+        "indented": "BinData(0, \"aGVsbG8=\")"
+      },
+      "narrow": "BinData(0, \"aGVsbG8=\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "BwcHBwcHBwcHBwcHBwcHBw==",
+          "subType": "03"
+        }
+      },
+      "texts": {
+        "one-line": "BinData(3, \"BwcHBwcHBwcHBwcHBwcHBw==\")",
+        "filter": "BinData(3, \"BwcHBwcHBwcHBwcHBwcHBw==\")",
+        "pretty": "BinData(3, \"BwcHBwcHBwcHBwcHBwcHBw==\")",
+        "indented": "BinData(3, \"BwcHBwcHBwcHBwcHBwcHBw==\")"
+      },
+      "narrow": "BinData(3, \"BwcHBwcHBwcHBwcHBwcHBw==\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "CQkJCQkJCQkJCQkJCQkJCQ==",
+          "subType": "05"
+        }
+      },
+      "texts": {
+        "one-line": "BinData(5, \"CQkJCQkJCQkJCQkJCQkJCQ==\")",
+        "filter": "BinData(5, \"CQkJCQkJCQkJCQkJCQkJCQ==\")",
+        "pretty": "BinData(5, \"CQkJCQkJCQkJCQkJCQkJCQ==\")",
+        "indented": "BinData(5, \"CQkJCQkJCQkJCQkJCQkJCQ==\")"
+      },
+      "narrow": "BinData(5, \"CQkJCQkJCQkJCQkJCQkJCQ==\")"
+    },
+    {
+      "value": {
+        "$timestamp": {
+          "t": 1700000000,
+          "i": 1
+        }
+      },
+      "texts": {
+        "one-line": "Timestamp({ t: 1700000000, i: 1 })",
+        "filter": "Timestamp({ t: 1700000000, i: 1 })",
+        "pretty": "Timestamp({ t: 1700000000, i: 1 })",
+        "indented": "Timestamp({ t: 1700000000, i: 1 })"
+      },
+      "narrow": "Timestamp({ t: 1700000000, i: 1 })"
+    },
+    {
+      "value": {
+        "$minKey": 1
+      },
+      "texts": {
+        "one-line": "MinKey()",
+        "filter": "MinKey()",
+        "pretty": "MinKey()",
+        "indented": "MinKey()"
+      },
+      "narrow": "MinKey()"
+    },
+    {
+      "value": {
+        "$maxKey": 1
+      },
+      "texts": {
+        "one-line": "MaxKey()",
+        "filter": "MaxKey()",
+        "pretty": "MaxKey()",
+        "indented": "MaxKey()"
+      },
+      "narrow": "MaxKey()"
+    },
+    {
+      "value": {
+        "$undefined": true
+      },
+      "texts": {
+        "one-line": "undefined",
+        "filter": "undefined",
+        "pretty": "undefined",
+        "indented": "undefined"
+      },
+      "narrow": "undefined"
+    },
+    {
+      "value": {
+        "$symbol": "x"
+      },
+      "texts": {
+        "one-line": "BSONSymbol(\"x\")",
+        "filter": "BSONSymbol(\"x\")",
+        "pretty": "BSONSymbol(\"x\")",
+        "indented": "BSONSymbol(\"x\")"
+      },
+      "narrow": "BSONSymbol(\"x\")"
+    },
+    {
+      "value": {
+        "$code": "function () { return 1 }"
+      },
+      "texts": {
+        "one-line": "Code(\"function () { return 1 }\")",
+        "filter": "Code(\"function () { return 1 }\")",
+        "pretty": "Code(\"function () { return 1 }\")",
+        "indented": "Code(\"function () { return 1 }\")"
+      },
+      "narrow": "Code(\"function () { return 1 }\")"
+    },
+    {
+      "value": {
+        "$code": "x + 1",
+        "$scope": {
+          "x": {
+            "$numberInt": "1"
+          }
+        }
+      },
+      "texts": {
+        "one-line": "Code(\"x + 1\", { x: 1 })",
+        "filter": "Code(\"x + 1\", { x: 1 })",
+        "pretty": "Code(\"x + 1\", { x: 1 })",
+        "indented": "Code(\"x + 1\", { x: 1 })"
+      },
+      "narrow": "Code(\"x + 1\", { x: 1 })"
+    },
+    {
+      "value": {
+        "$ref": "users",
+        "$id": {
+          "$oid": "65f1c0de65f1c0de65f1c0de"
+        }
+      },
+      "texts": {
+        "one-line": "{ $ref: \"users\", $id: ObjectId(\"65f1c0de65f1c0de65f1c0de\") }",
+        "filter": "{ $ref: \"users\", $id: ObjectId(\"65f1c0de65f1c0de65f1c0de\") }",
+        "pretty": "{ $ref: \"users\", $id: ObjectId(\"65f1c0de65f1c0de65f1c0de\") }",
+        "indented": "{\n  $ref: \"users\",\n  $id: ObjectId(\"65f1c0de65f1c0de65f1c0de\")\n}"
+      },
+      "narrow": "{\n  $ref: \"users\",\n  $id: ObjectId(\"65f1c0de65f1c0de65f1c0de\")\n}"
+    },
+    {
+      "value": {
+        "$ref": "users",
+        "$id": {
+          "$numberInt": "7"
+        },
+        "$db": "shop"
+      },
+      "texts": {
+        "one-line": "{ $ref: \"users\", $id: 7, $db: \"shop\" }",
+        "filter": "{ $ref: \"users\", $id: 7, $db: \"shop\" }",
+        "pretty": "{ $ref: \"users\", $id: 7, $db: \"shop\" }",
+        "indented": "{\n  $ref: \"users\",\n  $id: 7,\n  $db: \"shop\"\n}"
+      },
+      "narrow": "{\n  $ref: \"users\",\n  $id: 7,\n  $db: \"shop\"\n}"
+    },
+    {
+      "value": [
+        {
+          "$numberInt": "1"
+        },
+        {
+          "$numberLong": "1"
+        },
+        {
+          "$numberDouble": "2.0"
+        }
+      ],
+      "texts": {
+        "one-line": "[1, NumberLong(1), Double(2)]",
+        "filter": "[1, NumberLong(1), Double(2)]",
+        "pretty": "[1, NumberLong(1), Double(2)]",
+        "indented": "[\n  1,\n  NumberLong(1),\n  Double(2)\n]"
+      },
+      "narrow": "[\n  1,\n  NumberLong(1),\n  Double(2)\n]"
+    },
+    {
+      "value": [],
+      "texts": {
+        "one-line": "[]",
+        "filter": "[]",
+        "pretty": "[]",
+        "indented": "[]"
+      },
+      "narrow": "[]"
+    },
+    {
+      "value": {
+        "city": "Milano",
+        "zip": "20100",
+        "geo": {
+          "lat": {
+            "$numberDouble": "41.9"
+          }
+        }
+      },
+      "texts": {
+        "one-line": "{ city: \"Milano\", zip: \"20100\", geo: { lat: 41.9 } }",
+        "filter": "{ city: \"Milano\", zip: \"20100\", geo: { lat: 41.9 } }",
+        "pretty": "{ city: \"Milano\", zip: \"20100\", geo: { lat: 41.9 } }",
+        "indented": "{\n  city: \"Milano\",\n  zip: \"20100\",\n  geo: {\n    lat: 41.9\n  }\n}"
+      },
+      "narrow": "{\n  city: \"Milano\",\n  zip: \"20100\",\n  geo: { lat: 41.9 }\n}"
+    },
+    {
+      "value": {},
+      "texts": {
+        "one-line": "{}",
+        "filter": "{}",
+        "pretty": "{}",
+        "indented": "{}"
+      },
+      "narrow": "{}"
+    },
+    {
+      "value": {
+        "status": {
+          "$numberInt": "1"
+        },
+        "$gte": {
+          "$numberInt": "5"
+        },
+        "address.city": {
+          "$numberInt": "1"
+        },
+        "2fa": true
+      },
+      "texts": {
+        "one-line": "{ status: 1, $gte: 5, \"address.city\": 1, \"2fa\": true }",
+        "filter": "{ status: 1, $gte: 5, \"address.city\": 1, \"2fa\": true }",
+        "pretty": "{ status: 1, $gte: 5, \"address.city\": 1, \"2fa\": true }",
+        "indented": "{\n  status: 1,\n  $gte: 5,\n  \"address.city\": 1,\n  \"2fa\": true\n}"
+      },
+      "narrow": "{\n  status: 1,\n  $gte: 5,\n  \"address.city\": 1,\n  \"2fa\": true\n}"
+    },
+    {
+      "value": {
+        "a": {
+          "$numberInt": "1"
+        }
+      },
+      "texts": {
+        "one-line": "{ a: 1 }",
+        "filter": "{ a: 1 }",
+        "pretty": "{ a: 1 }",
+        "indented": "{\n  a: 1\n}"
+      },
+      "narrow": "{ a: 1 }"
+    },
+    {
+      "value": {
+        "1": {
+          "$numberInt": "3"
+        },
+        "2": {
+          "$numberInt": "2"
+        },
+        "4294967294": {
+          "$numberInt": "7"
+        },
+        "b": {
+          "$numberInt": "1"
+        },
+        "a": {
+          "$numberInt": "4"
+        },
+        "01": {
+          "$numberInt": "5"
+        },
+        "4294967295": {
+          "$numberInt": "6"
+        }
+      },
+      "texts": {
+        "one-line": "{ \"1\": 3, \"2\": 2, \"4294967294\": 7, b: 1, a: 4, \"01\": 5, \"4294967295\": 6 }",
+        "filter": "{\n  \"1\": 3,\n  \"2\": 2,\n  \"4294967294\": 7,\n  b: 1,\n  a: 4,\n  \"01\": 5,\n  \"4294967295\": 6\n}",
+        "pretty": "{ \"1\": 3, \"2\": 2, \"4294967294\": 7, b: 1, a: 4, \"01\": 5, \"4294967295\": 6 }",
+        "indented": "{\n  \"1\": 3,\n  \"2\": 2,\n  \"4294967294\": 7,\n  b: 1,\n  a: 4,\n  \"01\": 5,\n  \"4294967295\": 6\n}"
+      },
+      "narrow": "{\n  \"1\": 3,\n  \"2\": 2,\n  \"4294967294\": 7,\n  b: 1,\n  a: 4,\n  \"01\": 5,\n  \"4294967295\": 6\n}"
+    },
+    {
+      "value": {
+        "a": {
+          "$numberInt": "2"
+        },
+        "b": {
+          "$numberInt": "3"
+        }
+      },
+      "texts": {
+        "one-line": "{ a: 2, b: 3 }",
+        "filter": "{ a: 2, b: 3 }",
+        "pretty": "{ a: 2, b: 3 }",
+        "indented": "{\n  a: 2,\n  b: 3\n}"
+      },
+      "narrow": "{ a: 2, b: 3 }"
+    },
+    {
+      "value": {
+        "$numberInt": "31"
+      },
+      "texts": {
+        "one-line": "31",
+        "filter": "31",
+        "pretty": "31",
+        "indented": "31"
+      },
+      "narrow": "31"
+    },
+    {
+      "value": {
+        "$numberInt": "-16"
+      },
+      "texts": {
+        "one-line": "-16",
+        "filter": "-16",
+        "pretty": "-16",
+        "indented": "-16"
+      },
+      "narrow": "-16"
+    },
+    {
+      "value": {
+        "$numberDouble": "1.2089258196146292e+24"
+      },
+      "texts": {
+        "one-line": "Double(1.2089258196146292e+24)",
+        "filter": "Double(1.2089258196146292e+24)",
+        "pretty": "Double(1.2089258196146292e+24)",
+        "indented": "Double(1.2089258196146292e+24)"
+      },
+      "narrow": "Double(1.2089258196146292e+24)"
+    },
+    {
+      "value": {
+        "$numberDouble": "9223372036854776000.0"
+      },
+      "texts": {
+        "one-line": "Double(9223372036854776000)",
+        "filter": "Double(9223372036854776000)",
+        "pretty": "Double(9223372036854776000)",
+        "indented": "Double(9223372036854776000)"
+      },
+      "narrow": "Double(9223372036854776000)"
+    },
+    {
+      "value": {
+        "$numberLong": "-9223372036854775808"
+      },
+      "texts": {
+        "one-line": "NumberLong(\"-9223372036854775808\")",
+        "filter": "NumberLong(\"-9223372036854775808\")",
+        "pretty": "NumberLong(\"-9223372036854775808\")",
+        "indented": "NumberLong(\"-9223372036854775808\")"
+      },
+      "narrow": "NumberLong(\"-9223372036854775808\")"
+    },
+    {
+      "value": {
+        "$numberDouble": "Infinity"
+      },
+      "texts": {
+        "one-line": "Infinity",
+        "filter": "Infinity",
+        "pretty": "Infinity",
+        "indented": "Infinity"
+      },
+      "narrow": "Infinity"
+    },
+    {
+      "value": {
+        "$numberDouble": "-Infinity"
+      },
+      "texts": {
+        "one-line": "-Infinity",
+        "filter": "-Infinity",
+        "pretty": "-Infinity",
+        "indented": "-Infinity"
+      },
+      "narrow": "-Infinity"
+    },
+    {
+      "value": {
+        "$numberDouble": "0.0"
+      },
+      "texts": {
+        "one-line": "Double(0)",
+        "filter": "Double(0)",
+        "pretty": "Double(0)",
+        "indented": "Double(0)"
+      },
+      "narrow": "Double(0)"
+    },
+    {
+      "value": {
+        "$numberDouble": "1.2345678901234568e+29"
+      },
+      "texts": {
+        "one-line": "Double(1.2345678901234568e+29)",
+        "filter": "Double(1.2345678901234568e+29)",
+        "pretty": "Double(1.2345678901234568e+29)",
+        "indented": "Double(1.2345678901234568e+29)"
+      },
+      "narrow": "Double(1.2345678901234568e+29)"
+    },
+    {
+      "value": {
+        "$numberDouble": "-9223372036854776000.0"
+      },
+      "texts": {
+        "one-line": "Double(-9223372036854776000)",
+        "filter": "Double(-9223372036854776000)",
+        "pretty": "Double(-9223372036854776000)",
+        "indented": "Double(-9223372036854776000)"
+      },
+      "narrow": "Double(-9223372036854776000)"
+    },
+    {
+      "value": {
+        "$numberLong": "9223372036854775807"
+      },
+      "texts": {
+        "one-line": "NumberLong(\"9223372036854775807\")",
+        "filter": "NumberLong(\"9223372036854775807\")",
+        "pretty": "NumberLong(\"9223372036854775807\")",
+        "indented": "NumberLong(\"9223372036854775807\")"
+      },
+      "narrow": "NumberLong(\"9223372036854775807\")"
+    },
+    {
+      "value": {
+        "$numberDouble": "1.7976931348623157e+308"
+      },
+      "texts": {
+        "one-line": "Double(1.7976931348623157e+308)",
+        "filter": "Double(1.7976931348623157e+308)",
+        "pretty": "Double(1.7976931348623157e+308)",
+        "indented": "Double(1.7976931348623157e+308)"
+      },
+      "narrow": "Double(1.7976931348623157e+308)"
+    },
+    {
+      "value": {
+        "$numberDouble": "5e-324"
+      },
+      "texts": {
+        "one-line": "5e-324",
+        "filter": "5e-324",
+        "pretty": "5e-324",
+        "indented": "5e-324"
+      },
+      "narrow": "5e-324"
+    },
+    {
+      "value": {
+        "$numberDouble": "0.1"
+      },
+      "texts": {
+        "one-line": "0.1",
+        "filter": "0.1",
+        "pretty": "0.1",
+        "indented": "0.1"
+      },
+      "narrow": "0.1"
+    },
+    {
+      "value": {
+        "$numberDouble": "1.0"
+      },
+      "texts": {
+        "one-line": "Double(1)",
+        "filter": "Double(1)",
+        "pretty": "Double(1)",
+        "indented": "Double(1)"
+      },
+      "narrow": "Double(1)"
+    },
+    {
+      "value": {
+        "$numberDouble": "100.0"
+      },
+      "texts": {
+        "one-line": "Double(100)",
+        "filter": "Double(100)",
+        "pretty": "Double(100)",
+        "indented": "Double(100)"
+      },
+      "narrow": "Double(100)"
+    },
+    {
+      "value": {
+        "$numberInt": "12"
+      },
+      "texts": {
+        "one-line": "12",
+        "filter": "12",
+        "pretty": "12",
+        "indented": "12"
+      },
+      "narrow": "12"
+    },
+    {
+      "value": {
+        "$numberInt": "0"
+      },
+      "texts": {
+        "one-line": "0",
+        "filter": "0",
+        "pretty": "0",
+        "indented": "0"
+      },
+      "narrow": "0"
+    },
+    {
+      "value": {
+        "$numberDouble": "-0.0"
+      },
+      "texts": {
+        "one-line": "Double(-0)",
+        "filter": "Double(-0)",
+        "pretty": "Double(-0)",
+        "indented": "Double(-0)"
+      },
+      "narrow": "Double(-0)"
+    },
+    {
+      "value": {
+        "$numberDouble": "Infinity"
+      },
+      "texts": {
+        "one-line": "Infinity",
+        "filter": "Infinity",
+        "pretty": "Infinity",
+        "indented": "Infinity"
+      },
+      "narrow": "Infinity"
+    },
+    {
+      "value": {
+        "$numberDouble": "NaN"
+      },
+      "texts": {
+        "one-line": "NaN",
+        "filter": "NaN",
+        "pretty": "NaN",
+        "indented": "NaN"
+      },
+      "narrow": "NaN"
+    },
+    {
+      "value": {
+        "$numberDouble": "Infinity"
+      },
+      "texts": {
+        "one-line": "Infinity",
+        "filter": "Infinity",
+        "pretty": "Infinity",
+        "indented": "Infinity"
+      },
+      "narrow": "Infinity"
+    },
+    {
+      "value": {
+        "$numberDouble": "NaN"
+      },
+      "texts": {
+        "one-line": "NaN",
+        "filter": "NaN",
+        "pretty": "NaN",
+        "indented": "NaN"
+      },
+      "narrow": "NaN"
+    },
+    {
+      "value": "é😀",
+      "texts": {
+        "one-line": "\"é😀\"",
+        "filter": "\"é😀\"",
+        "pretty": "\"é😀\"",
+        "indented": "\"é😀\""
+      },
+      "narrow": "\"é😀\""
+    },
+    {
+      "value": "ab",
+      "texts": {
+        "one-line": "\"ab\"",
+        "filter": "\"ab\"",
+        "pretty": "\"ab\"",
+        "indented": "\"ab\""
+      },
+      "narrow": "\"ab\""
+    },
+    {
+      "value": "ab",
+      "texts": {
+        "one-line": "\"ab\"",
+        "filter": "\"ab\"",
+        "pretty": "\"ab\"",
+        "indented": "\"ab\""
+      },
+      "narrow": "\"ab\""
+    },
+    {
+      "value": "\u0000",
+      "texts": {
+        "one-line": "\"\\u0000\"",
+        "filter": "\"\\u0000\"",
+        "pretty": "\"\\u0000\"",
+        "indented": "\"\\u0000\""
+      },
+      "narrow": "\"\\u0000\""
+    },
+    {
+      "value": "01",
+      "texts": {
+        "one-line": "\"01\"",
+        "filter": "\"01\"",
+        "pretty": "\"01\"",
+        "indented": "\"01\""
+      },
+      "narrow": "\"01\""
+    },
+    {
+      "value": "q\u000b\b\f",
+      "texts": {
+        "one-line": "\"q\\u000b\\b\\f\"",
+        "filter": "\"q\\u000b\\b\\f\"",
+        "pretty": "\"q\\u000b\\b\\f\"",
+        "indented": "\"q\\u000b\\b\\f\""
+      },
+      "narrow": "\"q\\u000b\\b\\f\""
+    },
+    {
+      "value": "x\"y",
+      "texts": {
+        "one-line": "\"x\\\"y\"",
+        "filter": "\"x\\\"y\"",
+        "pretty": "\"x\\\"y\"",
+        "indented": "\"x\\\"y\""
+      },
+      "narrow": "\"x\\\"y\""
+    },
+    {
+      "value": "😀",
+      "texts": {
+        "one-line": "\"😀\"",
+        "filter": "\"😀\"",
+        "pretty": "\"😀\"",
+        "indented": "\"😀\""
+      },
+      "narrow": "\"😀\""
+    },
+    {
+      "value": {
+        "$a_1": {
+          "$numberInt": "1"
+        }
+      },
+      "texts": {
+        "one-line": "{ $a_1: 1 }",
+        "filter": "{ $a_1: 1 }",
+        "pretty": "{ $a_1: 1 }",
+        "indented": "{\n  $a_1: 1\n}"
+      },
+      "narrow": "{ $a_1: 1 }"
+    },
+    {
+      "value": {
+        "$regularExpression": {
+          "pattern": "a[/]b",
+          "options": "imsux"
+        }
+      },
+      "texts": {
+        "one-line": "/a[\\/]b/imsux",
+        "filter": "/a[\\/]b/imsux",
+        "pretty": "/a[\\/]b/imsux",
+        "indented": "/a[\\/]b/imsux"
+      },
+      "narrow": "/a[\\/]b/imsux"
+    },
+    {
+      "value": {
+        "$regularExpression": {
+          "pattern": "a/b",
+          "options": ""
+        }
+      },
+      "texts": {
+        "one-line": "/a\\/b/",
+        "filter": "/a\\/b/",
+        "pretty": "/a\\/b/",
+        "indented": "/a\\/b/"
+      },
+      "narrow": "/a\\/b/"
+    },
+    {
+      "value": {
+        "$regularExpression": {
+          "pattern": "\\d+",
+          "options": "ms"
+        }
+      },
+      "texts": {
+        "one-line": "/\\d+/ms",
+        "filter": "/\\d+/ms",
+        "pretty": "/\\d+/ms",
+        "indented": "/\\d+/ms"
+      },
+      "narrow": "/\\d+/ms"
+    },
+    {
+      "value": {
+        "$regularExpression": {
+          "pattern": "a",
+          "options": "imx"
+        }
+      },
+      "texts": {
+        "one-line": "/a/imx",
+        "filter": "/a/imx",
+        "pretty": "/a/imx",
+        "indented": "/a/imx"
+      },
+      "narrow": "/a/imx"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710460800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710498600000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710498600123"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T10:30:00.123Z\")",
+        "filter": "ISODate(\"2024-03-15T10:30:00.123Z\")",
+        "pretty": "ISODate(\"2024-03-15T10:30:00.123Z\")",
+        "indented": "ISODate(\"2024-03-15T10:30:00.123Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T10:30:00.123Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710547200000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-16T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-16T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-16T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-16T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-16T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "8640000000000000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"+275760-09-13T00:00:00.000Z\")",
+        "filter": "ISODate(\"+275760-09-13T00:00:00.000Z\")",
+        "pretty": "ISODate(\"+275760-09-13T00:00:00.000Z\")",
+        "indented": "ISODate(\"+275760-09-13T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"+275760-09-13T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "-8640000000000000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"-271821-04-20T00:00:00.000Z\")",
+        "filter": "ISODate(\"-271821-04-20T00:00:00.000Z\")",
+        "pretty": "ISODate(\"-271821-04-20T00:00:00.000Z\")",
+        "indented": "ISODate(\"-271821-04-20T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"-271821-04-20T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "-62198755200000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"-000001-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"-000001-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"-000001-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"-000001-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"-000001-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1704067200000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1709251200000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1709251200000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710493200000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T09:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T09:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T09:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T09:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T09:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710516600500"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T15:30:00.500Z\")",
+        "filter": "ISODate(\"2024-03-15T15:30:00.500Z\")",
+        "pretty": "ISODate(\"2024-03-15T15:30:00.500Z\")",
+        "indented": "ISODate(\"2024-03-15T15:30:00.500Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T15:30:00.500Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710460800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710495000000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T09:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T09:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T09:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T09:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T09:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710460800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710460800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710460800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710541800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T22:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T22:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T22:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T22:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T22:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "978652800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2001-01-05T00:00:00.000Z\")",
+        "filter": "ISODate(\"2001-01-05T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2001-01-05T00:00:00.000Z\")",
+        "indented": "ISODate(\"2001-01-05T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2001-01-05T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710498600000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710495000000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T09:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T09:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T09:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T09:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T09:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710498600000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710498600000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710523800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T17:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T17:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T17:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T17:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T17:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710460800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "915148800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"1999-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"1999-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"1999-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"1999-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"1999-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "2493072000000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2049-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"2049-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2049-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"2049-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2049-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "-631152000000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"1950-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"1950-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"1950-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"1950-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"1950-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1704067200000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710498600500"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T10:30:00.500Z\")",
+        "filter": "ISODate(\"2024-03-15T10:30:00.500Z\")",
+        "pretty": "ISODate(\"2024-03-15T10:30:00.500Z\")",
+        "indented": "ISODate(\"2024-03-15T10:30:00.500Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T10:30:00.500Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710496800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T10:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T10:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T10:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T10:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T10:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710489600000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T08:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T08:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T08:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T08:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T08:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710441000000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-14T18:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-14T18:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-14T18:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-14T18:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-14T18:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710498600000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "0"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"1970-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"1970-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "-5"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"1969-12-31T23:59:59.995Z\")",
+        "filter": "ISODate(\"1969-12-31T23:59:59.995Z\")",
+        "pretty": "ISODate(\"1969-12-31T23:59:59.995Z\")",
+        "indented": "ISODate(\"1969-12-31T23:59:59.995Z\")"
+      },
+      "narrow": "ISODate(\"1969-12-31T23:59:59.995Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "978652800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2001-01-05T00:00:00.000Z\")",
+        "filter": "ISODate(\"2001-01-05T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2001-01-05T00:00:00.000Z\")",
+        "indented": "ISODate(\"2001-01-05T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2001-01-05T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "16"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"1970-01-01T00:00:00.016Z\")",
+        "filter": "ISODate(\"1970-01-01T00:00:00.016Z\")",
+        "pretty": "ISODate(\"1970-01-01T00:00:00.016Z\")",
+        "indented": "ISODate(\"1970-01-01T00:00:00.016Z\")"
+      },
+      "narrow": "ISODate(\"1970-01-01T00:00:00.016Z\")"
+    },
+    {
+      "value": {
+        "$numberLong": "12"
+      },
+      "texts": {
+        "one-line": "NumberLong(12)",
+        "filter": "NumberLong(12)",
+        "pretty": "NumberLong(12)",
+        "indented": "NumberLong(12)"
+      },
+      "narrow": "NumberLong(12)"
+    },
+    {
+      "value": {
+        "$numberLong": "16"
+      },
+      "texts": {
+        "one-line": "NumberLong(16)",
+        "filter": "NumberLong(16)",
+        "pretty": "NumberLong(16)",
+        "indented": "NumberLong(16)"
+      },
+      "narrow": "NumberLong(16)"
+    },
+    {
+      "value": {
+        "$numberLong": "-9223372036854775808"
+      },
+      "texts": {
+        "one-line": "NumberLong(\"-9223372036854775808\")",
+        "filter": "NumberLong(\"-9223372036854775808\")",
+        "pretty": "NumberLong(\"-9223372036854775808\")",
+        "indented": "NumberLong(\"-9223372036854775808\")"
+      },
+      "narrow": "NumberLong(\"-9223372036854775808\")"
+    },
+    {
+      "value": {
+        "$numberInt": "-2147483648"
+      },
+      "texts": {
+        "one-line": "-2147483648",
+        "filter": "-2147483648",
+        "pretty": "-2147483648",
+        "indented": "-2147483648"
+      },
+      "narrow": "-2147483648"
+    },
+    {
+      "value": {
+        "$numberDouble": "1000.0"
+      },
+      "texts": {
+        "one-line": "Double(1000)",
+        "filter": "Double(1000)",
+        "pretty": "Double(1000)",
+        "indented": "Double(1000)"
+      },
+      "narrow": "Double(1000)"
+    },
+    {
+      "value": {
+        "$numberDouble": "5.0"
+      },
+      "texts": {
+        "one-line": "Double(5)",
+        "filter": "Double(5)",
+        "pretty": "Double(5)",
+        "indented": "Double(5)"
+      },
+      "narrow": "Double(5)"
+    },
+    {
+      "value": {
+        "$numberDouble": "-0.0"
+      },
+      "texts": {
+        "one-line": "Double(-0)",
+        "filter": "Double(-0)",
+        "pretty": "Double(-0)",
+        "indented": "Double(-0)"
+      },
+      "narrow": "Double(-0)"
+    },
+    {
+      "value": {
+        "$numberDouble": "-Infinity"
+      },
+      "texts": {
+        "one-line": "-Infinity",
+        "filter": "-Infinity",
+        "pretty": "-Infinity",
+        "indented": "-Infinity"
+      },
+      "narrow": "-Infinity"
+    },
+    {
+      "value": {
+        "$numberDouble": "0.0005"
+      },
+      "texts": {
+        "one-line": "0.0005",
+        "filter": "0.0005",
+        "pretty": "0.0005",
+        "indented": "0.0005"
+      },
+      "narrow": "0.0005"
+    },
+    {
+      "value": {
+        "$numberDecimal": "1E+3"
+      },
+      "texts": {
+        "one-line": "NumberDecimal(\"1E+3\")",
+        "filter": "NumberDecimal(\"1E+3\")",
+        "pretty": "NumberDecimal(\"1E+3\")",
+        "indented": "NumberDecimal(\"1E+3\")"
+      },
+      "narrow": "NumberDecimal(\"1E+3\")"
+    },
+    {
+      "value": {
+        "$numberDecimal": "1.50"
+      },
+      "texts": {
+        "one-line": "NumberDecimal(\"1.50\")",
+        "filter": "NumberDecimal(\"1.50\")",
+        "pretty": "NumberDecimal(\"1.50\")",
+        "indented": "NumberDecimal(\"1.50\")"
+      },
+      "narrow": "NumberDecimal(\"1.50\")"
+    },
+    {
+      "value": {
+        "$numberDecimal": "-NaN"
+      },
+      "texts": {
+        "one-line": "NumberDecimal(\"-NaN\")",
+        "filter": "NumberDecimal(\"-NaN\")",
+        "pretty": "NumberDecimal(\"-NaN\")",
+        "indented": "NumberDecimal(\"-NaN\")"
+      },
+      "narrow": "NumberDecimal(\"-NaN\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "AAAAAAAAAAAAAAAAAAAAAA==",
+          "subType": "04"
+        }
+      },
+      "texts": {
+        "one-line": "UUID(\"00000000-0000-0000-0000-000000000000\")",
+        "filter": "UUID(\"00000000-0000-0000-0000-000000000000\")",
+        "pretty": "UUID(\"00000000-0000-0000-0000-000000000000\")",
+        "indented": "UUID(\"00000000-0000-0000-0000-000000000000\")"
+      },
+      "narrow": "UUID(\"00000000-0000-0000-0000-000000000000\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "AA==",
+          "subType": "00"
+        }
+      },
+      "texts": {
+        "one-line": "BinData(0, \"AA==\")",
+        "filter": "BinData(0, \"AA==\")",
+        "pretty": "BinData(0, \"AA==\")",
+        "indented": "BinData(0, \"AA==\")"
+      },
+      "narrow": "BinData(0, \"AA==\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "AQID",
+          "subType": "03"
+        }
+      },
+      "texts": {
+        "one-line": "BinData(3, \"AQID\")",
+        "filter": "BinData(3, \"AQID\")",
+        "pretty": "BinData(3, \"AQID\")",
+        "indented": "BinData(3, \"AQID\")"
+      },
+      "narrow": "BinData(3, \"AQID\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "",
+          "subType": "ff"
+        }
+      },
+      "texts": {
+        "one-line": "BinData(255, \"\")",
+        "filter": "BinData(255, \"\")",
+        "pretty": "BinData(255, \"\")",
+        "indented": "BinData(255, \"\")"
+      },
+      "narrow": "BinData(255, \"\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "XUFAKrxLKna5cZ2REBfFkg==",
+          "subType": "05"
+        }
+      },
+      "texts": {
+        "one-line": "BinData(5, \"XUFAKrxLKna5cZ2REBfFkg==\")",
+        "filter": "BinData(5, \"XUFAKrxLKna5cZ2REBfFkg==\")",
+        "pretty": "BinData(5, \"XUFAKrxLKna5cZ2REBfFkg==\")",
+        "indented": "BinData(5, \"XUFAKrxLKna5cZ2REBfFkg==\")"
+      },
+      "narrow": "BinData(5, \"XUFAKrxLKna5cZ2REBfFkg==\")"
+    },
+    {
+      "value": {
+        "$timestamp": {
+          "t": 1,
+          "i": 2
+        }
+      },
+      "texts": {
+        "one-line": "Timestamp({ t: 1, i: 2 })",
+        "filter": "Timestamp({ t: 1, i: 2 })",
+        "pretty": "Timestamp({ t: 1, i: 2 })",
+        "indented": "Timestamp({ t: 1, i: 2 })"
+      },
+      "narrow": "Timestamp({ t: 1, i: 2 })"
+    },
+    {
+      "value": {
+        "$timestamp": {
+          "t": 1,
+          "i": 2
+        }
+      },
+      "texts": {
+        "one-line": "Timestamp({ t: 1, i: 2 })",
+        "filter": "Timestamp({ t: 1, i: 2 })",
+        "pretty": "Timestamp({ t: 1, i: 2 })",
+        "indented": "Timestamp({ t: 1, i: 2 })"
+      },
+      "narrow": "Timestamp({ t: 1, i: 2 })"
+    },
+    {
+      "value": {
+        "$minKey": 1
+      },
+      "texts": {
+        "one-line": "MinKey()",
+        "filter": "MinKey()",
+        "pretty": "MinKey()",
+        "indented": "MinKey()"
+      },
+      "narrow": "MinKey()"
+    },
+    {
+      "value": {
+        "$maxKey": 1
+      },
+      "texts": {
+        "one-line": "MaxKey()",
+        "filter": "MaxKey()",
+        "pretty": "MaxKey()",
+        "indented": "MaxKey()"
+      },
+      "narrow": "MaxKey()"
+    },
+    {
+      "value": {
+        "$code": "x",
+        "$scope": {
+          "a": {
+            "$numberInt": "1"
+          }
+        }
+      },
+      "texts": {
+        "one-line": "Code(\"x\", { a: 1 })",
+        "filter": "Code(\"x\", { a: 1 })",
+        "pretty": "Code(\"x\", { a: 1 })",
+        "indented": "Code(\"x\", { a: 1 })"
+      },
+      "narrow": "Code(\"x\", { a: 1 })"
+    },
+    {
+      "value": {
+        "$symbol": "s"
+      },
+      "texts": {
+        "one-line": "BSONSymbol(\"s\")",
+        "filter": "BSONSymbol(\"s\")",
+        "pretty": "BSONSymbol(\"s\")",
+        "indented": "BSONSymbol(\"s\")"
+      },
+      "narrow": "BSONSymbol(\"s\")"
+    },
+    {
+      "value": {
+        "$oid": "65f1c0de65f1c0de65f1c0de"
+      },
+      "texts": {
+        "one-line": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")",
+        "filter": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")",
+        "pretty": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")",
+        "indented": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")"
+      },
+      "narrow": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")"
+    },
+    {
+      "value": {
+        "$oid": "65f1c0de65f1c0de65f1c0de"
+      },
+      "texts": {
+        "one-line": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")",
+        "filter": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")",
+        "pretty": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")",
+        "indented": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")"
+      },
+      "narrow": "ObjectId(\"65f1c0de65f1c0de65f1c0de\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710460800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T00:00:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": "nope"
+      },
+      "texts": {
+        "one-line": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"1970-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"1970-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "1710498600000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "0"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"1970-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"1970-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "5"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"1970-01-01T00:00:00.005Z\")",
+        "filter": "ISODate(\"1970-01-01T00:00:00.005Z\")",
+        "pretty": "ISODate(\"1970-01-01T00:00:00.005Z\")",
+        "indented": "ISODate(\"1970-01-01T00:00:00.005Z\")"
+      },
+      "narrow": "ISODate(\"1970-01-01T00:00:00.005Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "NaN"
+        }
+      },
+      "texts": {
+        "one-line": "new Date(NaN)",
+        "filter": "new Date(NaN)",
+        "pretty": "new Date(NaN)",
+        "indented": "new Date(NaN)"
+      },
+      "narrow": "new Date(NaN)"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "5"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"1970-01-01T00:00:00.005Z\")",
+        "filter": "ISODate(\"1970-01-01T00:00:00.005Z\")",
+        "pretty": "ISODate(\"1970-01-01T00:00:00.005Z\")",
+        "indented": "ISODate(\"1970-01-01T00:00:00.005Z\")"
+      },
+      "narrow": "ISODate(\"1970-01-01T00:00:00.005Z\")"
+    },
+    {
+      "value": {
+        "$date": true
+      },
+      "texts": {
+        "one-line": "{ $date: true }",
+        "filter": "{ $date: true }",
+        "pretty": "{ $date: true }",
+        "indented": "{\n  $date: true\n}"
+      },
+      "narrow": "{ $date: true }"
+    },
+    {
+      "value": {
+        "$uuid": "nope"
+      },
+      "texts": {
+        "one-line": "UUID(\"nope----\")",
+        "filter": "UUID(\"nope----\")",
+        "pretty": "UUID(\"nope----\")",
+        "indented": "UUID(\"nope----\")"
+      },
+      "narrow": "UUID(\"nope----\")"
+    },
+    {
+      "value": {
+        "$uuid": {
+          "$numberInt": "5"
+        }
+      },
+      "texts": {
+        "one-line": "{ $uuid: 5 }",
+        "filter": "{ $uuid: 5 }",
+        "pretty": "{ $uuid: 5 }",
+        "indented": "{\n  $uuid: 5\n}"
+      },
+      "narrow": "{ $uuid: 5 }"
+    },
+    {
+      "value": {
+        "$timestamp": {
+          "t": 5,
+          "i": "x"
+        }
+      },
+      "texts": {
+        "one-line": "Timestamp({ t: 5, i: NaN })",
+        "filter": "Timestamp({ t: 5, i: NaN })",
+        "pretty": "Timestamp({ t: 5, i: NaN })",
+        "indented": "Timestamp({ t: 5, i: NaN })"
+      },
+      "narrow": "Timestamp({ t: 5, i: NaN })"
+    },
+    {
+      "value": {
+        "$timestamp": {
+          "t": null,
+          "i": null
+        }
+      },
+      "texts": {
+        "one-line": "Timestamp({ t: 0, i: 0 })",
+        "filter": "Timestamp({ t: 0, i: 0 })",
+        "pretty": "Timestamp({ t: 0, i: 0 })",
+        "indented": "Timestamp({ t: 0, i: 0 })"
+      },
+      "narrow": "Timestamp({ t: 0, i: 0 })"
+    },
+    {
+      "value": {
+        "$timestamp": {
+          "t": null,
+          "i": null
+        }
+      },
+      "texts": {
+        "one-line": "Timestamp({ t: 0, i: 0 })",
+        "filter": "Timestamp({ t: 0, i: 0 })",
+        "pretty": "Timestamp({ t: 0, i: 0 })",
+        "indented": "Timestamp({ t: 0, i: 0 })"
+      },
+      "narrow": "Timestamp({ t: 0, i: 0 })"
+    },
+    {
+      "value": {
+        "$minKey": 1
+      },
+      "texts": {
+        "one-line": "MinKey()",
+        "filter": "MinKey()",
+        "pretty": "MinKey()",
+        "indented": "MinKey()"
+      },
+      "narrow": "MinKey()"
+    },
+    {
+      "value": {
+        "$maxKey": "x"
+      },
+      "texts": {
+        "one-line": "{ $maxKey: \"x\" }",
+        "filter": "{ $maxKey: \"x\" }",
+        "pretty": "{ $maxKey: \"x\" }",
+        "indented": "{\n  $maxKey: \"x\"\n}"
+      },
+      "narrow": "{ $maxKey: \"x\" }"
+    },
+    {
+      "value": {
+        "$numberInt": "5",
+        "x": {
+          "$numberInt": "1"
+        }
+      },
+      "texts": {
+        "one-line": "{ $numberInt: \"5\", x: 1 }",
+        "filter": "{ $numberInt: \"5\", x: 1 }",
+        "pretty": "{ $numberInt: \"5\", x: 1 }",
+        "indented": "{\n  $numberInt: \"5\",\n  x: 1\n}"
+      },
+      "narrow": "{\n  $numberInt: \"5\",\n  x: 1\n}"
+    },
+    {
+      "value": true,
+      "texts": {
+        "one-line": "true",
+        "filter": "true",
+        "pretty": "true",
+        "indented": "true"
+      },
+      "narrow": "true"
+    },
+    {
+      "value": false,
+      "texts": {
+        "one-line": "false",
+        "filter": "false",
+        "pretty": "false",
+        "indented": "false"
+      },
+      "narrow": "false"
+    },
+    {
+      "value": null,
+      "texts": {
+        "one-line": "null",
+        "filter": "null",
+        "pretty": "null",
+        "indented": "null"
+      },
+      "narrow": "null"
+    },
+    {
+      "value": {
+        "$undefined": true
+      },
+      "texts": {
+        "one-line": "undefined",
+        "filter": "undefined",
+        "pretty": "undefined",
+        "indented": "undefined"
+      },
+      "narrow": "undefined"
+    },
+    {
+      "value": {
+        "$numberInt": "1"
+      },
+      "texts": {
+        "one-line": "1",
+        "filter": "1",
+        "pretty": "1",
+        "indented": "1"
+      },
+      "narrow": "1"
+    },
+    {
+      "value": {
+        "$numberInt": "1"
+      },
+      "texts": {
+        "one-line": "1",
+        "filter": "1",
+        "pretty": "1",
+        "indented": "1"
+      },
+      "narrow": "1"
+    },
+    {
+      "value": {
+        "a": {
+          "$numberInt": "1"
+        }
+      },
+      "texts": {
+        "one-line": "{ a: 1 }",
+        "filter": "{ a: 1 }",
+        "pretty": "{ a: 1 }",
+        "indented": "{\n  a: 1\n}"
+      },
+      "narrow": "{ a: 1 }"
+    },
+    {
+      "value": {
+        "x": "  "
+      },
+      "texts": {
+        "one-line": "{ x: \"  \" }",
+        "filter": "{ x: \"  \" }",
+        "pretty": "{ x: \"  \" }",
+        "indented": "{\n  x: \"  \"\n}"
+      },
+      "narrow": "{ x: \"  \" }"
+    },
+    {
+      "value": " ",
+      "texts": {
+        "one-line": "\" \"",
+        "filter": "\" \"",
+        "pretty": "\" \"",
+        "indented": "\" \""
+      },
+      "narrow": "\" \""
+    },
+    {
+      "value": {
+        "": {
+          "$numberInt": "1"
+        }
+      },
+      "texts": {
+        "one-line": "{ \"\": 1 }",
+        "filter": "{ \"\": 1 }",
+        "pretty": "{ \"\": 1 }",
+        "indented": "{\n  \"\": 1\n}"
+      },
+      "narrow": "{ \"\": 1 }"
+    },
+    {
+      "value": {
+        "a b": {
+          "$numberInt": "1"
+        },
+        "c-d": {
+          "$numberInt": "2"
+        },
+        "_e": {
+          "$numberInt": "3"
+        },
+        "$f": {
+          "$numberInt": "4"
+        },
+        "7g": {
+          "$numberInt": "5"
+        }
+      },
+      "texts": {
+        "one-line": "{ \"a b\": 1, \"c-d\": 2, _e: 3, $f: 4, \"7g\": 5 }",
+        "filter": "{ \"a b\": 1, \"c-d\": 2, _e: 3, $f: 4, \"7g\": 5 }",
+        "pretty": "{ \"a b\": 1, \"c-d\": 2, _e: 3, $f: 4, \"7g\": 5 }",
+        "indented": "{\n  \"a b\": 1,\n  \"c-d\": 2,\n  _e: 3,\n  $f: 4,\n  \"7g\": 5\n}"
+      },
+      "narrow": "{\n  \"a b\": 1,\n  \"c-d\": 2,\n  _e: 3,\n  $f: 4,\n  \"7g\": 5\n}"
+    },
+    {
+      "value": {
+        "$numberLong": "007"
+      },
+      "texts": {
+        "one-line": "NumberLong(7)",
+        "filter": "NumberLong(7)",
+        "pretty": "NumberLong(7)",
+        "indented": "NumberLong(7)"
+      },
+      "narrow": "NumberLong(7)"
+    },
+    {
+      "value": {
+        "$numberLong": "-0"
+      },
+      "texts": {
+        "one-line": "NumberLong(0)",
+        "filter": "NumberLong(0)",
+        "pretty": "NumberLong(0)",
+        "indented": "NumberLong(0)"
+      },
+      "narrow": "NumberLong(0)"
+    },
+    {
+      "value": {
+        "$numberLong": "x1"
+      },
+      "texts": {
+        "one-line": "NumberLong(\"x1\")",
+        "filter": "NumberLong(\"x1\")",
+        "pretty": "NumberLong(\"x1\")",
+        "indented": "NumberLong(\"x1\")"
+      },
+      "narrow": "NumberLong(\"x1\")"
+    },
+    {
+      "value": {
+        "$numberLong": "-9007199254740991"
+      },
+      "texts": {
+        "one-line": "NumberLong(-9007199254740991)",
+        "filter": "NumberLong(-9007199254740991)",
+        "pretty": "NumberLong(-9007199254740991)",
+        "indented": "NumberLong(-9007199254740991)"
+      },
+      "narrow": "NumberLong(-9007199254740991)"
+    },
+    {
+      "value": {
+        "$numberLong": "-9007199254740992"
+      },
+      "texts": {
+        "one-line": "NumberLong(\"-9007199254740992\")",
+        "filter": "NumberLong(\"-9007199254740992\")",
+        "pretty": "NumberLong(\"-9007199254740992\")",
+        "indented": "NumberLong(\"-9007199254740992\")"
+      },
+      "narrow": "NumberLong(\"-9007199254740992\")"
+    },
+    {
+      "value": {
+        "$numberDouble": "-0.0"
+      },
+      "texts": {
+        "one-line": "Double(-0)",
+        "filter": "Double(-0)",
+        "pretty": "Double(-0)",
+        "indented": "Double(-0)"
+      },
+      "narrow": "Double(-0)"
+    },
+    {
+      "value": {
+        "$numberDouble": "1e-7"
+      },
+      "texts": {
+        "one-line": "1e-7",
+        "filter": "1e-7",
+        "pretty": "1e-7",
+        "indented": "1e-7"
+      },
+      "narrow": "1e-7"
+    },
+    {
+      "value": {
+        "$numberDouble": "junk"
+      },
+      "texts": {
+        "one-line": "NaN",
+        "filter": "NaN",
+        "pretty": "NaN",
+        "indented": "NaN"
+      },
+      "narrow": "NaN"
+    },
+    {
+      "value": {
+        "$numberDouble": " 5 "
+      },
+      "texts": {
+        "one-line": "Double(5)",
+        "filter": "Double(5)",
+        "pretty": "Double(5)",
+        "indented": "Double(5)"
+      },
+      "narrow": "Double(5)"
+    },
+    {
+      "value": {
+        "$numberDouble": "0x10"
+      },
+      "texts": {
+        "one-line": "Double(16)",
+        "filter": "Double(16)",
+        "pretty": "Double(16)",
+        "indented": "Double(16)"
+      },
+      "narrow": "Double(16)"
+    },
+    {
+      "value": {
+        "$date": "2024-03-15T10:30:00Z"
+      },
+      "texts": {
+        "one-line": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "filter": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "pretty": "ISODate(\"2024-03-15T10:30:00.000Z\")",
+        "indented": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+      },
+      "narrow": "ISODate(\"2024-03-15T10:30:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": "nope"
+      },
+      "texts": {
+        "one-line": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"1970-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"1970-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"1970-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": 1.9
+      },
+      "texts": {
+        "one-line": "ISODate(\"1970-01-01T00:00:00.001Z\")",
+        "filter": "ISODate(\"1970-01-01T00:00:00.001Z\")",
+        "pretty": "ISODate(\"1970-01-01T00:00:00.001Z\")",
+        "indented": "ISODate(\"1970-01-01T00:00:00.001Z\")"
+      },
+      "narrow": "ISODate(\"1970-01-01T00:00:00.001Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "8640000000000001"
+        }
+      },
+      "texts": {
+        "one-line": "new Date(8640000000000001)",
+        "filter": "new Date(8640000000000001)",
+        "pretty": "new Date(8640000000000001)",
+        "indented": "new Date(8640000000000001)"
+      },
+      "narrow": "new Date(8640000000000001)"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "8640000000000000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"+275760-09-13T00:00:00.000Z\")",
+        "filter": "ISODate(\"+275760-09-13T00:00:00.000Z\")",
+        "pretty": "ISODate(\"+275760-09-13T00:00:00.000Z\")",
+        "indented": "ISODate(\"+275760-09-13T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"+275760-09-13T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "-62198755200000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"-000001-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"-000001-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"-000001-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"-000001-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"-000001-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "253402300800000"
+        }
+      },
+      "texts": {
+        "one-line": "ISODate(\"+010000-01-01T00:00:00.000Z\")",
+        "filter": "ISODate(\"+010000-01-01T00:00:00.000Z\")",
+        "pretty": "ISODate(\"+010000-01-01T00:00:00.000Z\")",
+        "indented": "ISODate(\"+010000-01-01T00:00:00.000Z\")"
+      },
+      "narrow": "ISODate(\"+010000-01-01T00:00:00.000Z\")"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "01"
+        }
+      },
+      "texts": {
+        "one-line": "new Date(01)",
+        "filter": "new Date(01)",
+        "pretty": "new Date(01)",
+        "indented": "new Date(01)"
+      },
+      "narrow": "new Date(01)"
+    },
+    {
+      "value": {
+        "$date": {
+          "$numberLong": "abc"
+        }
+      },
+      "texts": {
+        "one-line": "new Date(abc)",
+        "filter": "new Date(abc)",
+        "pretty": "new Date(abc)",
+        "indented": "new Date(abc)"
+      },
+      "narrow": "new Date(abc)"
+    },
+    {
+      "value": {
+        "$uuid": "ABCDEF"
+      },
+      "texts": {
+        "one-line": "UUID(\"abcdef----\")",
+        "filter": "UUID(\"abcdef----\")",
+        "pretty": "UUID(\"abcdef----\")",
+        "indented": "UUID(\"abcdef----\")"
+      },
+      "narrow": "UUID(\"abcdef----\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "AAAAAAAAAAAAAAAAAAAAAA==",
+          "subType": "04"
+        }
+      },
+      "texts": {
+        "one-line": "UUID(\"00000000-0000-0000-0000-000000000000\")",
+        "filter": "UUID(\"00000000-0000-0000-0000-000000000000\")",
+        "pretty": "UUID(\"00000000-0000-0000-0000-000000000000\")",
+        "indented": "UUID(\"00000000-0000-0000-0000-000000000000\")"
+      },
+      "narrow": "UUID(\"00000000-0000-0000-0000-000000000000\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "AAAA",
+          "subType": "04"
+        }
+      },
+      "texts": {
+        "one-line": "BinData(4, \"AAAA\")",
+        "filter": "BinData(4, \"AAAA\")",
+        "pretty": "BinData(4, \"AAAA\")",
+        "indented": "BinData(4, \"AAAA\")"
+      },
+      "narrow": "BinData(4, \"AAAA\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "AAAA",
+          "subType": "0x4"
+        }
+      },
+      "texts": {
+        "one-line": "BinData(4, \"AAAA\")",
+        "filter": "BinData(4, \"AAAA\")",
+        "pretty": "BinData(4, \"AAAA\")",
+        "indented": "BinData(4, \"AAAA\")"
+      },
+      "narrow": "BinData(4, \"AAAA\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "AAAA",
+          "subType": "zz"
+        }
+      },
+      "texts": {
+        "one-line": "BinData(NaN, \"AAAA\")",
+        "filter": "BinData(NaN, \"AAAA\")",
+        "pretty": "BinData(NaN, \"AAAA\")",
+        "indented": "BinData(NaN, \"AAAA\")"
+      },
+      "narrow": "BinData(NaN, \"AAAA\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "AAAA",
+          "subType": " -1f"
+        }
+      },
+      "texts": {
+        "one-line": "BinData(-31, \"AAAA\")",
+        "filter": "BinData(-31, \"AAAA\")",
+        "pretty": "BinData(-31, \"AAAA\")",
+        "indented": "BinData(-31, \"AAAA\")"
+      },
+      "narrow": "BinData(-31, \"AAAA\")"
+    },
+    {
+      "value": {
+        "$binary": {
+          "base64": "AAAA",
+          "subType": ""
+        }
+      },
+      "texts": {
+        "one-line": "BinData(NaN, \"AAAA\")",
+        "filter": "BinData(NaN, \"AAAA\")",
+        "pretty": "BinData(NaN, \"AAAA\")",
+        "indented": "BinData(NaN, \"AAAA\")"
+      },
+      "narrow": "BinData(NaN, \"AAAA\")"
+    },
+    {
+      "value": {
+        "$timestamp": {
+          "t": "5",
+          "i": null
+        }
+      },
+      "texts": {
+        "one-line": "Timestamp({ t: 5, i: 0 })",
+        "filter": "Timestamp({ t: 5, i: 0 })",
+        "pretty": "Timestamp({ t: 5, i: 0 })",
+        "indented": "Timestamp({ t: 5, i: 0 })"
+      },
+      "narrow": "Timestamp({ t: 5, i: 0 })"
+    },
+    {
+      "value": {
+        "$timestamp": {
+          "t": [7],
+          "i": {
+            "a": 1
+          }
+        }
+      },
+      "texts": {
+        "one-line": "Timestamp({ t: 7, i: NaN })",
+        "filter": "Timestamp({ t: 7, i: NaN })",
+        "pretty": "Timestamp({ t: 7, i: NaN })",
+        "indented": "Timestamp({ t: 7, i: NaN })"
+      },
+      "narrow": "Timestamp({ t: 7, i: NaN })"
+    },
+    {
+      "value": {
+        "$timestamp": {
+          "t": [],
+          "i": [1, 2]
+        }
+      },
+      "texts": {
+        "one-line": "Timestamp({ t: 0, i: NaN })",
+        "filter": "Timestamp({ t: 0, i: NaN })",
+        "pretty": "Timestamp({ t: 0, i: NaN })",
+        "indented": "Timestamp({ t: 0, i: NaN })"
+      },
+      "narrow": "Timestamp({ t: 0, i: NaN })"
+    },
+    {
+      "value": {
+        "$timestamp": {
+          "t": true,
+          "i": "0x10"
+        }
+      },
+      "texts": {
+        "one-line": "Timestamp({ t: 1, i: 16 })",
+        "filter": "Timestamp({ t: 1, i: 16 })",
+        "pretty": "Timestamp({ t: 1, i: 16 })",
+        "indented": "Timestamp({ t: 1, i: 16 })"
+      },
+      "narrow": "Timestamp({ t: 1, i: 16 })"
+    },
+    {
+      "value": {
+        "$regularExpression": {
+          "pattern": "a\\/b/c\\",
+          "options": "x"
+        }
+      },
+      "texts": {
+        "one-line": "/a\\/b\\/c\\/x",
+        "filter": "/a\\/b\\/c\\/x",
+        "pretty": "/a\\/b\\/c\\/x",
+        "indented": "/a\\/b\\/c\\/x"
+      },
+      "narrow": "/a\\/b\\/c\\/x"
+    },
+    {
+      "value": {
+        "$regularExpression": {
+          "pattern": "a"
+        }
+      },
+      "texts": {
+        "one-line": "/a/",
+        "filter": "/a/",
+        "pretty": "/a/",
+        "indented": "/a/"
+      },
+      "narrow": "/a/"
+    },
+    {
+      "value": {
+        "$code": "x",
+        "$scope": {
+          "a": {
+            "b": [1]
+          }
+        }
+      },
+      "texts": {
+        "one-line": "Code(\"x\", { a: { b: [1] } })",
+        "filter": "Code(\"x\", { a: { b: [1] } })",
+        "pretty": "Code(\"x\", { a: { b: [1] } })",
+        "indented": "Code(\"x\", { a: { b: [1] } })"
+      },
+      "narrow": "Code(\"x\", { a: { b: [1] } })"
+    },
+    {
+      "value": {
+        "$dbPointer": {
+          "$ref": "a",
+          "$id": 1
+        }
+      },
+      "texts": {
+        "one-line": "{ $dbPointer: { $ref: \"a\", $id: 1 } }",
+        "filter": "{ $dbPointer: { $ref: \"a\", $id: 1 } }",
+        "pretty": "{ $dbPointer: { $ref: \"a\", $id: 1 } }",
+        "indented": "{\n  $dbPointer: {\n    $ref: \"a\",\n    $id: 1\n  }\n}"
+      },
+      "narrow": "{ $dbPointer: { $ref: \"a\", $id: 1 } }"
+    },
+    {
+      "value": {
+        "$minKey": 2
+      },
+      "texts": {
+        "one-line": "{ $minKey: 2 }",
+        "filter": "{ $minKey: 2 }",
+        "pretty": "{ $minKey: 2 }",
+        "indented": "{\n  $minKey: 2\n}"
+      },
+      "narrow": "{ $minKey: 2 }"
+    },
+    {
+      "value": {
+        "$undefined": false
+      },
+      "texts": {
+        "one-line": "{ $undefined: false }",
+        "filter": "{ $undefined: false }",
+        "pretty": "{ $undefined: false }",
+        "indented": "{\n  $undefined: false\n}"
+      },
+      "narrow": "{\n  $undefined: false\n}"
+    },
+    {
+      "value": {
+        "1": 3,
+        "2": 2,
+        "b": 1
+      },
+      "texts": {
+        "one-line": "{ \"1\": 3, \"2\": 2, b: 1 }",
+        "filter": "{ \"1\": 3, \"2\": 2, b: 1 }",
+        "pretty": "{ \"1\": 3, \"2\": 2, b: 1 }",
+        "indented": "{\n  \"1\": 3,\n  \"2\": 2,\n  b: 1\n}"
+      },
+      "narrow": "{\n  \"1\": 3,\n  \"2\": 2,\n  b: 1\n}"
+    },
+    {
+      "value": [1.5, 0, 1e21, 1e-7, 4096.5],
+      "texts": {
+        "one-line": "[1.5, 0, 1e+21, 1e-7, 4096.5]",
+        "filter": "[1.5, 0, 1e+21, 1e-7, 4096.5]",
+        "pretty": "[1.5, 0, 1e+21, 1e-7, 4096.5]",
+        "indented": "[\n  1.5,\n  0,\n  1e+21,\n  1e-7,\n  4096.5\n]"
+      },
+      "narrow": "[\n  1.5,\n  0,\n  1e+21,\n  1e-7,\n  4096.5\n]"
+    },
+    {
+      "value": {
+        "a\"b": "c\\d\u0001 "
+      },
+      "texts": {
+        "one-line": "{ \"a\\\"b\": \"c\\\\d\\u0001 \" }",
+        "filter": "{ \"a\\\"b\": \"c\\\\d\\u0001 \" }",
+        "pretty": "{ \"a\\\"b\": \"c\\\\d\\u0001 \" }",
+        "indented": "{\n  \"a\\\"b\": \"c\\\\d\\u0001 \"\n}"
+      },
+      "narrow": "{\n  \"a\\\"b\": \"c\\\\d\\u0001 \"\n}"
+    },
+    {
+      "value": {
+        "long": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "nested": {
+          "deeper": {
+            "deepest": ["yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"]
+          }
+        }
+      },
+      "texts": {
+        "one-line": "{ long: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", nested: { deeper: { deepest: [\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\", \"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"] } } }",
+        "filter": "{\n  long: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  nested: { deeper: { deepest: [\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\", \"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"] } }\n}",
+        "pretty": "{\n  long: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  nested: {\n    deeper: {\n      deepest: [\n        \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\",\n        \"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"\n      ]\n    }\n  }\n}",
+        "indented": "{\n  long: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  nested: {\n    deeper: {\n      deepest: [\n        \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\",\n        \"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"\n      ]\n    }\n  }\n}"
+      },
+      "narrow": "{\n  long: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  nested: {\n    deeper: {\n      deepest: [\n        \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\",\n        \"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"\n      ]\n    }\n  }\n}"
+    },
+    {
+      "value": {
+        "é": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "texts": {
+        "one-line": "{ \"é\": \"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\" }",
+        "filter": "{\n  \"é\": \"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"\n}",
+        "pretty": "{\n  \"é\": \"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"\n}",
+        "indented": "{\n  \"é\": \"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"\n}"
+      },
+      "narrow": "{\n  \"é\": \"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"\n}"
+    },
+    {
+      "value": ["😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"],
+      "texts": {
+        "one-line": "[\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"]",
+        "filter": "[\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"]",
+        "pretty": "[\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"]",
+        "indented": "[\n  \"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"\n]"
+      },
+      "narrow": "[\n  \"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"\n]"
+    },
+    {
+      "value": {
+        "emptyA": [],
+        "emptyO": {},
+        "n": null
+      },
+      "texts": {
+        "one-line": "{ emptyA: [], emptyO: {}, n: null }",
+        "filter": "{ emptyA: [], emptyO: {}, n: null }",
+        "pretty": "{ emptyA: [], emptyO: {}, n: null }",
+        "indented": "{\n  emptyA: [],\n  emptyO: {},\n  n: null\n}"
+      },
+      "narrow": "{\n  emptyA: [],\n  emptyO: {},\n  n: null\n}"
+    }
+  ],
+  "dates": [
+    {
+      "text": "2024-03-15",
+      "time": "1710460800000"
+    },
+    {
+      "text": "2024-03-15T10:30",
+      "time": "1710498600000"
+    },
+    {
+      "text": "2024-03-15T10:30Z",
+      "time": "1710498600000"
+    },
+    {
+      "text": "2024-03-15T10:30:00.123456789Z",
+      "time": "1710498600123"
+    },
+    {
+      "text": "Mar 15 2024",
+      "time": "1710460800000"
+    },
+    {
+      "text": "Jan 5",
+      "time": "978652800000"
+    },
+    {
+      "text": "jan",
+      "time": "NaN"
+    },
+    {
+      "text": "Tuesday March 15 2024",
+      "time": "1710460800000"
+    },
+    {
+      "text": "(comment) 2024-03-15",
+      "time": "1710460800000"
+    },
+    {
+      "text": "2024-03-15 (x",
+      "time": "1710460800000"
+    },
+    {
+      "text": "Mar 15 2024)",
+      "time": "NaN"
+    },
+    {
+      "text": "15.3.2024",
+      "time": "NaN"
+    },
+    {
+      "text": "10.30.2024",
+      "time": "1730246400000"
+    },
+    {
+      "text": "Mar 15 2024 10:30:15.123",
+      "time": "1710498615123"
+    },
+    {
+      "text": "Mar 15 2024 10:30.5",
+      "time": "NaN"
+    },
+    {
+      "text": "Mar 15 2024 1:2:3",
+      "time": "1710464523000"
+    },
+    {
+      "text": "Mar 15 2024 10:30:00 +0530",
+      "time": "1710478800000"
+    },
+    {
+      "text": "Mar 15 2024 UTC+1",
+      "time": "1710457200000"
+    },
+    {
+      "text": "Mar 15 2024 Z",
+      "time": "1710460800000"
+    },
+    {
+      "text": "Mar 15 2024 T",
+      "time": "NaN"
+    },
+    {
+      "text": "2024-03-15T",
+      "time": "NaN"
+    },
+    {
+      "text": "2024-03-15T1",
+      "time": "NaN"
+    },
+    {
+      "text": "T10:30",
+      "time": "NaN"
+    },
+    {
+      "text": "+002024-03-15",
+      "time": "1710460800000"
+    },
+    {
+      "text": "-002024-03-15T00:00:00Z",
+      "time": "-126032112000000"
+    },
+    {
+      "text": "20240315",
+      "time": "NaN"
+    },
+    {
+      "text": "2024-3-15",
+      "time": "1710460800000"
+    },
+    {
+      "text": "Sat, 01 Jan 2000 00:00:00 GMT",
+      "time": "946684800000"
+    },
+    {
+      "text": "1 1 1",
+      "time": "978307200000"
+    },
+    {
+      "text": "1 1 1 1",
+      "time": "NaN"
+    },
+    {
+      "text": "Mar 32 2024",
+      "time": "NaN"
+    },
+    {
+      "text": "Feb 29 2023",
+      "time": "1677628800000"
+    },
+    {
+      "text": "12/31/1999 23:59:59",
+      "time": "946684799000"
+    },
+    {
+      "text": "12/31/1999 24:00",
+      "time": "946684800000"
+    },
+    {
+      "text": "Mar 15 2024 12 pm",
+      "time": "NaN"
+    },
+    {
+      "text": "Mar 15 2024 12:00 PM",
+      "time": "1710504000000"
+    },
+    {
+      "text": "Mar 15 2024 0:00 AM",
+      "time": "1710460800000"
+    },
+    {
+      "text": "December 17, 1995 03:24:00",
+      "time": "819170640000"
+    },
+    {
+      "text": "1995-12-17T03:24:00",
+      "time": "819170640000"
+    },
+    {
+      "text": "Thu, 01 Jan 1970 00:00:00 GMT-0400",
+      "time": "14400000"
+    },
+    {
+      "text": "x",
+      "time": "NaN"
+    },
+    {
+      "text": "",
+      "time": "NaN"
+    },
+    {
+      "text": "2024-03-15\u00002",
+      "time": "1710460800000"
+    },
+    {
+      "text": "Mar 15 2024",
+      "time": "1710460800000"
+    },
+    {
+      "text": "2024-03-15T10:30:00.000+24:00",
+      "time": "NaN"
+    },
+    {
+      "text": "2024-03-15T10:30:00.000+23:59",
+      "time": "1710412260000"
+    },
+    {
+      "text": "Mar 15 2024 GMT+123",
+      "time": "1710455820000"
+    },
+    {
+      "text": "Mar 15 2024 GMT+12345",
+      "time": "NaN"
+    },
+    {
+      "text": "Mar 15 2024 10:30 GMT+",
+      "time": "NaN"
+    },
+    {
+      "text": "1000000-01-01",
+      "time": "NaN"
+    },
+    {
+      "text": "Mar 15 999999999",
+      "time": "NaN"
+    },
+    {
+      "text": "+999999-01-01",
+      "time": "NaN"
+    },
+    {
+      "text": "Mar 15 275760",
+      "time": "8639984275200000"
+    },
+    {
+      "text": "Sep 13 275760 00:00:00 GMT",
+      "time": "8640000000000000"
+    },
+    {
+      "text": "Sep 13 275760 00:00:00",
+      "time": "8640000000000000"
+    },
+    {
+      "text": "Sep 14 275760 00:00:00",
+      "time": "NaN"
+    },
+    {
+      "text": "Sep 23 275760",
+      "time": "NaN"
+    },
+    {
+      "text": "Sep 24 275760 00:00:00",
+      "time": "NaN"
+    }
+  ],
+  "iso": [
+    {
+      "time": 0,
+      "iso": "1970-01-01T00:00:00.000Z"
+    },
+    {
+      "time": -1,
+      "iso": "1969-12-31T23:59:59.999Z"
+    },
+    {
+      "time": 1,
+      "iso": "1970-01-01T00:00:00.001Z"
+    },
+    {
+      "time": 1710498600123,
+      "iso": "2024-03-15T10:30:00.123Z"
+    },
+    {
+      "time": -62198755200000,
+      "iso": "-000001-01-01T00:00:00.000Z"
+    },
+    {
+      "time": 253402300800000,
+      "iso": "+010000-01-01T00:00:00.000Z"
+    },
+    {
+      "time": 8640000000000000,
+      "iso": "+275760-09-13T00:00:00.000Z"
+    },
+    {
+      "time": -8640000000000000,
+      "iso": "-271821-04-20T00:00:00.000Z"
+    },
+    {
+      "time": -1000,
+      "iso": "1969-12-31T23:59:59.000Z"
+    },
+    {
+      "time": 951782400000,
+      "iso": "2000-02-29T00:00:00.000Z"
+    },
+    {
+      "time": -62135596800001,
+      "iso": "0000-12-31T23:59:59.999Z"
+    }
+  ],
+  "numbers": [
+    {
+      "text": "",
+      "number": "0"
+    },
+    {
+      "text": " ",
+      "number": "0"
+    },
+    {
+      "text": " 12 ",
+      "number": "12"
+    },
+    {
+      "text": "0x1F",
+      "number": "31"
+    },
+    {
+      "text": "0X1f",
+      "number": "31"
+    },
+    {
+      "text": "0o17",
+      "number": "15"
+    },
+    {
+      "text": "0b101",
+      "number": "5"
+    },
+    {
+      "text": "-0x10",
+      "number": "NaN"
+    },
+    {
+      "text": "0x",
+      "number": "NaN"
+    },
+    {
+      "text": "1e3",
+      "number": "1000"
+    },
+    {
+      "text": ".5",
+      "number": "0.5"
+    },
+    {
+      "text": "5.",
+      "number": "5"
+    },
+    {
+      "text": ".",
+      "number": "NaN"
+    },
+    {
+      "text": "+5",
+      "number": "5"
+    },
+    {
+      "text": "-5",
+      "number": "-5"
+    },
+    {
+      "text": "+-5",
+      "number": "NaN"
+    },
+    {
+      "text": "Infinity",
+      "number": "Infinity"
+    },
+    {
+      "text": "-Infinity",
+      "number": "-Infinity"
+    },
+    {
+      "text": "+Infinity",
+      "number": "Infinity"
+    },
+    {
+      "text": "infinity",
+      "number": "NaN"
+    },
+    {
+      "text": "NaN",
+      "number": "NaN"
+    },
+    {
+      "text": "1_000",
+      "number": "NaN"
+    },
+    {
+      "text": "1e",
+      "number": "NaN"
+    },
+    {
+      "text": "1e+",
+      "number": "NaN"
+    },
+    {
+      "text": "00012",
+      "number": "12"
+    },
+    {
+      "text": "0xffffffffffffffffffffffffffffffffffffffff",
+      "number": "1.461501637330903e+48"
+    },
+    {
+      "text": "0b11111111111111111111111111111111111111111111111111111111111111111111111111111111",
+      "number": "1.2089258196146292e+24"
+    },
+    {
+      "text": "0x1fffffffffffff",
+      "number": "9007199254740991"
+    },
+    {
+      "text": "0x20000000000001",
+      "number": "9007199254740992"
+    },
+    {
+      "text": "0x20000000000003",
+      "number": "9007199254740996"
+    },
+    {
+      "text": "0x200000000000011",
+      "number": "144115188075855900"
+    },
+    {
+      "text": "9007199254740993",
+      "number": "9007199254740992"
+    },
+    {
+      "text": "1e-400",
+      "number": "0"
+    },
+    {
+      "text": "  7 ﻿",
+      "number": "7"
+    }
+  ]
+}
