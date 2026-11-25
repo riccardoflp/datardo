@@ -821,7 +821,9 @@ The rule of [D22](#d22--dependencies-from-a-list-with-their-licenses-checked) ho
 `Cargo.toml` lists, from crates.io, pinned by `Cargo.lock`, every license checked by `cargo deny` against the allowed
 list, the notices in the installer. The list at the start: `tauri` 2, `tokio`, `serde` and `serde_json`; `mongodb` and
 `bson` (the official driver; `bson` keeps `Int32` and `Double`, `Long` and `Decimal128` apart, and writes canonical
-Extended JSON); `redis` (RESP3, pub/sub, cluster, TLS); `russh` for the tunnels; `keyring` for the key of the secret
+Extended JSON); no Redis client crate: the engines speak RESP2 and RESP3 themselves, for the plain client, the console and pub/sub
+alike, so that every reply keeps its type and its bytes; `rustls` with `tokio-rustls` and `rustls-native-certs` for TLS;
+`russh` for the tunnels; `tokio-util` and `futures-util`; `keyring` for the key of the secret
 storage ([D26](#d26--secrets-are-encrypted-with-a-key-of-the-systems-keychain-or-not-kept) stands: the file is
 encrypted with a key the keychain holds, and only Electron's `safeStorage` goes); `ts-rs` for the types of the bridge;
 `rmcp` for the MCP server; `rquickjs` for the playground; `@tauri-apps/api` in the window, the only package it gains ([D78](#d78--the-playground-runs-in-quickjs-in-a-process-of-its-own)). The window keeps the
