@@ -6,3 +6,4 @@
 //! for a read.
 
 pub mod registry;
+pub mod task;
