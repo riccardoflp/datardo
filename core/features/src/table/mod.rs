@@ -4,3 +4,7 @@ pub mod matching;
 pub mod page_window;
 pub mod parts;
 pub mod text;
+pub mod types;
+
+#[cfg(test)]
+pub(crate) mod testing;
