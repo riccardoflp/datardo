@@ -6,3 +6,7 @@
 //! for a read.
 
 pub mod registry;
+
+pub mod connection;
+pub mod history;
+pub mod javascript;
