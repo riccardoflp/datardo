@@ -5,6 +5,7 @@
 //! Pure: no driver, no Tauri, no clock, no file, no environment. What a feature needs is in its context, or it asks
 //! for a read.
 
+pub mod gridfs;
 pub mod query;
 pub mod registry;
 pub mod task;
