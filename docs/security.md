@@ -82,8 +82,9 @@ fuses and the permissions of the data folder ([platform](platform.md)).
 | The MCP access token | `mcp/token` | the MCP server; the setup that copies it into a client's configuration | the Log |
 | Passwords of new server users | not kept | shown once, with **Copy password** | anywhere after the page is closed, and the steps shown or logged |
 
-The secret storage is one file of the data folder, each value encrypted with Electron's `safeStorage`, whose key the
-system's keychain holds. Only the main process reads it.
+The secret storage is one file of the data folder, each value encrypted with AES-256-GCM under a key the system's
+keychain holds (Electron's `safeStorage` in the Electron application; the Rust application reads those values once and
+encrypts them again). Only the core reads it.
 
 ## Input that is not trusted
 

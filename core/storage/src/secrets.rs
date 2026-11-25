@@ -422,7 +422,7 @@ pub(crate) mod tests {
     }
 
     mod the_secrets_of_the_electron_application {
-        //! The file recorded at version 1 (`core/storage/fixtures/stored/secrets/v1/secrets.json`) is as the Electron
+        //! The file recorded at version 1 (`test/fixtures/stored/secrets/v1/secrets.json`) is as the Electron
         //! application writes it on Linux: `connection/c-1/*` in `v11` with the secret service's password
         //! `dGVzdC1zYWZlLXN0b3JhZ2U=`, `connection/c-2/string` in `v10`, and `mcp/token` in `v11` with another
         //! password, which cannot be read.
@@ -433,7 +433,7 @@ pub(crate) mod tests {
         use zeroize::Zeroizing;
 
         fn recorded() -> String {
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/stored/secrets/v1/secrets.json");
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/fixtures/stored/secrets/v1/secrets.json");
             read(&path)
         }
 

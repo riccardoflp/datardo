@@ -18,7 +18,7 @@ Every file below is JSON in UTF-8 with LF line endings, an object whose first fi
 | --- | --- | --- | --- |
 | `settings.json` | The settings the user changed, by their full names; a setting left at its default is not written | `settings.page` | No, though losing it only brings the defaults back |
 | `connections.json` | The saved connections, with nothing secret: id, name, engine, folder, color (a preset's name or a custom `#rrggbb`), the colors of its databases and collections (`databaseColors`, `collectionColors`), what it excludes from searches (`excluded`, `exclusions`), read-only, whether the undo history is kept, the hosts as shown, whether TLS and SSH are used and the SSH host and user, the queries folder, the linked Redis connection and the redis-oplog options | `connection.add`, `connection.remove` and the other cards of that area | **No**: the user's connections |
-| `secrets.json` | The secrets, each value encrypted with Electron's `safeStorage` and written in base64: `connection/<id>/string`, `connection/<id>/options`, `mcp/token` ([security](security.md#secrets)) | `connection.secrets`, `mcp.server` | **No**. Not written at all on a system without a keychain ([D26](decisions.md#d26--secrets-are-encrypted-with-a-key-of-the-systems-keychain-or-not-kept)) |
+| `secrets.json` | The secrets, each value encrypted with AES-256-GCM under a key the system's keychain holds (version 2; Electron's `safeStorage` until version 1, those values kept under `electron` until they are read once) and written in base64: `connection/<id>/string`, `connection/<id>/options`, `mcp/token` ([security](security.md#secrets)) | `connection.secrets`, `mcp.server` | **No**. Not written at all on a system without a keychain ([D26](decisions.md#d26--secrets-are-encrypted-with-a-key-of-the-systems-keychain-or-not-kept)) |
 | `known-hosts.json` | The SSH host keys the user confirmed, by host and port | `connection.trust-host-key`, `connection.connect` | Losing it asks again: safe, but surprising |
 | `window.json` | The window's place, size and maximized state, the widths of the islands and of the query pane (`queryPaneWidth`, from M40), which islands are closed, the view of the inspector island (`inspectorView`, from M41) | `window.remember`, `query.position`, `nav.inspector` | Yes |
 | `session.json` | The open tabs with their groups and what each shows (the target, the filter, the section, the choices of a page's controls), the selected connection, the page of the rail | `tab.restore` | Yes: Datardo opens on Home |
@@ -128,8 +128,9 @@ asks for its password again and says why.
 
 | File | From | To | What changes | Function | Test |
 | --- | --- | --- | --- | --- | --- |
+| `secrets.json` | 1 | 2 | The values encrypted by Electron's `safeStorage` move, as they are, under `electron`; the Rust application reads each once and writes it again under `values` with its own key ([Q148](decisions.md#open-questions)) | `secrets` migration in `core/storage/src/secrets.rs` | `test/fixtures/stored/secrets/v1/`, read by `datardo-storage`'s tests |
 
-None yet: version 1 is the first. The rule for each one (R15.2):
+The rule for each one (R15.2):
 
 - the function is `src/storage/migrations/<file>/v<from>-to-v<to>.ts`, pure, from the old object to the new one;
 - a file recorded from the old version is added to `test/fixtures/stored/<file>/v<from>/` in the same commit, and a
