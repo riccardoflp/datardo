@@ -1,0 +1,16 @@
+//! Ported from `src/features/runner/index.ts`
+//! The runner area: the errors in the product's words, the notifications and the Log. Derivations and views are not
+//! listed in [`features`].
+
+pub mod error;
+pub mod log;
+pub mod notify;
+pub mod text;
+
+use datardo_shared::feature::RunnableFeature;
+
+/// The features of this area the runner can start.
+#[must_use]
+pub fn features() -> Vec<RunnableFeature> {
+    vec![RunnableFeature::Operation(log::OPEN)]
+}

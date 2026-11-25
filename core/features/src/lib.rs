@@ -6,12 +6,38 @@
 //! for a read.
 
 pub mod advisor;
+pub mod backup;
 pub mod chart;
+pub mod codegen;
+pub mod command;
 pub mod compare;
+pub mod document;
+pub mod explain;
+pub mod field;
+pub mod home;
+pub mod key;
+pub mod manage;
 pub mod mcp;
+pub mod nav;
+pub mod oplog;
+pub mod palette;
+pub mod pubsub;
 pub mod registry;
 pub mod relation;
+pub mod runner;
+pub mod saved_query;
 pub mod schema;
+pub mod search;
+pub mod settings;
+pub mod structure;
+pub mod tab;
+pub mod table;
 pub mod transfer;
+pub mod undo;
 pub mod user;
+pub mod value;
+pub mod watch;
 pub mod window;
+
+mod js_like;
+mod unicode;
