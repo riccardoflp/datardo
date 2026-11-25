@@ -6,6 +6,8 @@
 //! for a read.
 
 pub mod chart;
+pub mod compare;
+pub mod mcp;
 pub mod registry;
 pub mod relation;
 pub mod schema;
