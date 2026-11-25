@@ -824,7 +824,7 @@ list, the notices in the installer. The list at the start: `tauri` 2, `tokio`, `
 Extended JSON); `redis` (RESP3, pub/sub, cluster, TLS); `russh` for the tunnels; `keyring` for the key of the secret
 storage ([D26](#d26--secrets-are-encrypted-with-a-key-of-the-systems-keychain-or-not-kept) stands: the file is
 encrypted with a key the keychain holds, and only Electron's `safeStorage` goes); `ts-rs` for the types of the bridge;
-`rmcp` for the MCP server; `rquickjs` for the playground ([D78](#d78--the-playground-runs-in-quickjs-in-a-process-of-its-own)). The window keeps the
+`rmcp` for the MCP server; `rquickjs` for the playground; `@tauri-apps/api` in the window, the only package it gains ([D78](#d78--the-playground-runs-in-quickjs-in-a-process-of-its-own)). The window keeps the
 packages of D22 that draw. The crates Tauri brings have licenses outside the allowed list (Q149).
 *Decided on 2026-11-25 while recording D75 to D78: to confirm.*
 
