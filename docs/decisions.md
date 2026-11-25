@@ -15,6 +15,8 @@ memory, but nothing of Mongoster reused, two to three times the work, and three 
 Tauri 2 with the core in a Node process beside it (two runtimes to package and update for a small gain); a native Rust
 interface with egui, as Gitardo Desktop (the lightest, but tables, editors with autocomplete, charts and diagrams would
 be written by hand). The cost: an installer of about 100 MB, and more memory than a native program.
+*Replaced by [D75](#d75--tauri-2-with-a-core-in-rust-the-window-stays-react); the Electron application follows it until the switch of
+[D77](#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it).*
 
 ## D2 — TypeScript everywhere; Mongoster is ported, not rewritten in a clean room
 
@@ -24,6 +26,8 @@ that already has the right shape (parsing and formatting values, the archive for
 design is not ported: Mongoster's host classes mix decisions with VS Code calls, and Datardo's features are functions
 ([D9](#d9--every-feature-is-a-function-and-the-runner-carries-it-out)). The cost: a ported file must be reshaped to
 the rules of this repository before it is committed, not pasted.
+*Its first sentence is replaced by [D75](#d75--tauri-2-with-a-core-in-rust-the-window-stays-react): the core is Rust, the window stays TypeScript. Mongoster may still
+be read, and its behavior is ported.*
 
 ## D3 — React for the window, styles from tokens, no component library
 
@@ -189,6 +193,7 @@ BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, BlueOak-1.0.0, CC0-1.0, and CC-BY-
 since [D47](#d47--the-unlicense-joins-the-allowed-licenses)), comes from the npm registry, and is pinned by the
 lockfile; the notices of what is bundled are written into the installer. The list at the start: `mongodb`, `redis`, `ssh2`, `json5`, `acorn`, `chart.js`, `react`, `react-dom`, Radix Primitives, the
 CodeMirror 6 packages, `@tanstack/react-virtual`, `@vscode/codicons`.
+*Its list is replaced by [D79](#d79--the-crates-of-the-core) for the Rust application; its rule stays.*
 
 ## D23 — Codicons for every icon
 
@@ -463,7 +468,7 @@ whole, Mongoster's Node core (its backups and archive format, the playground's p
 rather than rewritten, and the UI tests drive the window on the three systems. Rejected: Tauri 2 with the window in
 TypeScript and the core in Rust (about a quarter of what was built rewritten, and every later area that is not a view
 written in Rust), and Tauri 2 with everything in Rust. The cost stays D1's: an installer of about 100 MB.
-*Decided by the author on 2026-11-19.*
+*Decided by the author on 2026-11-19. Replaced by [D75](#d75--tauri-2-with-a-core-in-rust-the-window-stays-react).*
 
 ## D53 — The tree counts estimates, and a Redis database opens on its name and expands on its arrow
 
@@ -752,6 +757,75 @@ the later ones mark it. A card that one milestone names by itself is no longer t
 takes its whole area. Rejected: a copy of the card for the new milestone (two cards for one function), and moving the
 card to the new milestone (the history of the earlier one would change).
 *Decided on 2026-11-24 for M37 to M42: to confirm.*
+
+## D75 — Tauri 2 with a core in Rust; the window stays React
+
+Datardo becomes a Tauri 2 application, the stack of Agentardo. Everything that is not drawing (the runner, the
+features, the engines, storage, the scheduler, the MCP server) is Rust; the window stays React and TypeScript, drawn by
+the system's web view, and the views already built are reused and improved. Why: performance (no Chromium and no Node
+beside the window, so less memory and a faster start; schema analysis, comparisons, CSV and backups run on threads with
+no garbage collector) and a sturdier base (types and lifetimes checked when building, outcomes matched exhaustively, no
+`undefined`). This replaces [D1](#d1--a-desktop-application-of-its-own-on-electron), the first sentence of
+[D2](#d2--typescript-everywhere-mongoster-is-ported-not-rewritten-in-a-clean-room) and
+[D52](#d52--electron-stays-after-m4); Mongoster may still be read, and its behavior is ported into Rust. Rejected:
+Electron with the core in a Rust process beside it (the installer and the memory stay those of Chromium); a native Rust
+interface with egui, as Gitardo Desktop (the window built through 42 milestones would be thrown away). The cost: the
+core, about 170,000 lines of TypeScript, is written again; three system web views to test (WebView2, WKWebView, and
+WebKitGTK, which is slower than Chromium on large tables); the tests of the window leave Playwright (Q147).
+*Decided by the author on 2026-11-25.*
+
+## D76 — Every feature is a Rust function; the window draws
+
+The [feature contract](feature-contract.md) keeps its shape: a feature is a pure Rust function that returns an outcome
+(ask, read, refuse or run), and only the runner changes anything
+([D9](#d9--every-feature-is-a-function-and-the-runner-carries-it-out)). Operations, Reads, Derivations and Views are
+Rust, in crates with no driver and no Tauri, as `features` and `shared` are today; so is the reducer of the app's state.
+The window keeps its components, its styles and its editor; what crosses the bridge has TypeScript types generated from
+the Rust ones, never written twice. Text from the user is parsed in the core by one Rust parser and never evaluated; the
+window keeps a TypeScript tokenizer of mongosh syntax and Redis commands only to color and complete in CodeMirror, tested
+against the same cases. Rejected: the features left in TypeScript in the window (the core would check plans the window
+builds, and half of the product would keep its present base). The cost: a parser in two languages, for two jobs.
+*Decided by the author on 2026-11-25.*
+
+## D77 — The Rust application is built beside the Electron one, then replaces it
+
+The Tauri application is built from a new start on the branch `rust` of this repository, area by area, from the same
+cards; `main` keeps the Electron application, which gets fixes only, merged into `rust` as they land. When the Rust
+application meets every card's acceptance lines, it replaces the Electron one in one release, which opens the same
+data folder and the same stored files with their migrations ([data](data.md)); the secret storage is read once from
+Electron's format (Q148). Before its first area, the branch writes again for Rust the architecture, the code rules, the
+feature contract and the testing page. Rejected: moving the Electron application to Rust one area at a time (usable at
+every step, but a core in two languages and a bridge between them for months). The cost: for months two products, the
+new one incomplete, and every fix of `main` merged into a branch that moves away from it.
+*Decided by the author on 2026-11-25; the branch `rust` is to confirm.*
+
+## D78 — The playground runs in QuickJS, in a process of its own
+
+The code of a playground runs in QuickJS, embedded through `rquickjs`, in a process of its own: the Datardo binary
+started again for the run, given nothing but messages, and ended by **Stop**, as today
+([architecture](architecture.md#processes-and-threads)). Each call to the database goes as a message to the core, which
+runs it through the engine. The script sees what it sees today, the names of the runtime and of the language, with no
+module, file, timer or network: QuickJS has none unless they are given, and none is. The process, not the engine, is
+what keeps the script from the core and its secrets, since QuickJS is written in C. Datardo then ships no Node at all.
+Rejected: a Node runtime shipped beside Datardo (the runtime of the playground reused as it is, but about 40 MB more in
+the installer and a Node to keep updated); V8 through `deno_core` (long builds and a larger binary, for scripts that
+gain little from its speed); QuickJS on a thread of the core (no second process, but a fault of the engine would reach
+the core). The cost: the runtime of the playground is moved to another engine (Q150), and a script that is heavy on
+computation runs slower than in Node.
+*Decided by the author on 2026-11-25; the process of its own is to confirm.*
+
+## D79 — The crates of the core
+
+The rule of [D22](#d22--dependencies-from-a-list-with-their-licenses-checked) holds for Cargo: what runs is what
+`Cargo.toml` lists, from crates.io, pinned by `Cargo.lock`, every license checked by `cargo deny` against the allowed
+list, the notices in the installer. The list at the start: `tauri` 2, `tokio`, `serde` and `serde_json`; `mongodb` and
+`bson` (the official driver; `bson` keeps `Int32` and `Double`, `Long` and `Decimal128` apart, and writes canonical
+Extended JSON); `redis` (RESP3, pub/sub, cluster, TLS); `russh` for the tunnels; `keyring` for the key of the secret
+storage ([D26](#d26--secrets-are-encrypted-with-a-key-of-the-systems-keychain-or-not-kept) stands: the file is
+encrypted with a key the keychain holds, and only Electron's `safeStorage` goes); `ts-rs` for the types of the bridge;
+`rmcp` for the MCP server; `rquickjs` for the playground ([D78](#d78--the-playground-runs-in-quickjs-in-a-process-of-its-own)). The window keeps the
+packages of D22 that draw. The crates Tauri brings have licenses outside the allowed list (Q149).
+*Decided on 2026-11-25 while recording D75 to D78: to confirm.*
 
 ## Open questions
 
@@ -1682,3 +1756,28 @@ Raised while the catalog was written; each names the cards that hold the current
   output (`transfer.export`, `task.show`) shows files of earlier sessions, and `gridfs.open` checks the type of its
   copies only. Should both also refuse a path the main process did not make? Proposed: yes for the copies of
   `gridfs.open`, which are all in its private folder.
+- **Q146** — With the Views in Rust ([D76](#d76--every-feature-is-a-rust-function-the-window-draws)), the core computes
+  the view of each open page when the app's state changes and sends it to the window, which keeps only its own state
+  (what is hovered, scrolled or being typed). The Views could instead stay in TypeScript and be computed in the window
+  from the state the core sends: less traffic on the bridge, but a part of the product in TypeScript. Should they?
+  Proposed: no. Until the author answers, D76 holds.
+- **Q147** — Playwright cannot drive Tauri's web views. `tauri-driver` (WebDriver) drives WebView2 on Windows and
+  WebKitGTK on Linux, and nothing drives WKWebView on macOS. Proposed: the tests of the window run through WebDriver on
+  Windows and Linux, with axe-core injected in the page; macOS is checked by hand before a release. Until the author
+  answers, [D24](#d24--tests-against-real-servers-and-the-built-application-driven-through-its-window) holds for the
+  Electron application only.
+- **Q148** — At the switch ([D77](#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)), the
+  passwords kept by the Electron application are in a file encrypted by `safeStorage`, whose key is protected by DPAPI
+  on Windows, by the Keychain on macOS and by the secret service on Linux. The Rust application can read that file once
+  and write it again with its own key, or ask for every password again. Proposed: read it once, and ask only for those
+  it cannot read.
+- **Q149** — The crates that Tauri and the drivers bring use licenses outside the allowed list: Unicode-3.0 (almost
+  every crate, through `unicode-ident`), Zlib, CDLA-Permissive-2.0 (the roots of `webpki-roots`) and MPL-2.0 (a copyleft
+  per file, met by shipping those files unchanged with their notice). Should they be allowed? Proposed: yes, all four,
+  with the crates that need them listed after the first `cargo deny`.
+- **Q150** — The runtime of the playground today is TypeScript run by Node: the rewrite of the script (with `acorn`),
+  its BSON values (with `bson`), its cursors and what it prints. In QuickJS
+  ([D78](#d78--the-playground-runs-in-quickjs-in-a-process-of-its-own)) it can stay JavaScript, bundled into the binary and loaded
+  into each run, without `node:vm`, which a fresh context of QuickJS replaces; or it can be written in Rust and given to
+  QuickJS as classes. Proposed: it stays JavaScript, so scripts behave as they do today, and only the messages to the
+  core are written again.
