@@ -1,0 +1,86 @@
+//! The window area: Datardo's one window, its frame, size and place, the tray icon, quitting, and the check for a
+//! newer version.
+
+pub mod check_update;
+pub mod close;
+pub mod frame;
+pub mod full_screen;
+pub mod open_data_folder;
+pub mod open_link;
+pub mod placement;
+pub mod quit;
+pub mod recover;
+pub mod remember;
+pub mod single_instance;
+pub mod size;
+pub mod text;
+pub mod tray;
+pub mod types;
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+pub(crate) mod testing {
+    //! What the unit tests of the window area share (`test/unit/window/context.ts`): a context made from a state, and
+    //! the texts of a plan's steps.
+
+    use datardo_shared::feature::{Answers, Context, Outcome, Plan, Platform, StartedBy, first_answers};
+    use datardo_shared::ids::FeatureId;
+    use datardo_shared::json::Json;
+    use datardo_shared::state::runner::Work;
+    use datardo_shared::state::{AppState, initial_state};
+    use datardo_shared::target::Target;
+    use std::sync::Arc;
+
+    /// The app's state on `platform`, changed by `change`.
+    pub fn state_with(platform: Platform, change: impl FnOnce(&mut AppState)) -> AppState {
+        let mut state = initial_state();
+        state.app.platform = platform;
+        change(&mut state);
+        state
+    }
+
+    /// A context for `feature` on Windows, at a fixed time, with the state changed by `change`.
+    pub fn context_for(feature: &str, change: impl FnOnce(&mut AppState)) -> Context {
+        context_on(feature, Platform::Windows, change)
+    }
+
+    /// A context for `feature` on `platform`, at a fixed time.
+    pub fn context_on(feature: &str, platform: Platform, change: impl FnOnce(&mut AppState)) -> Context {
+        Context {
+            feature: FeatureId::from(feature),
+            now: 1_700_000_000_000.0,
+            platform,
+            started_by: StartedBy::User,
+            place: None,
+            target: Target::App,
+            state: Arc::new(state_with(platform, change)),
+        }
+    }
+
+    /// The answers of a feature started with `args`.
+    pub fn started_with(args: Json) -> Answers {
+        first_answers(args)
+    }
+
+    /// The plan of an outcome that runs.
+    pub fn plan_of(outcome: Outcome) -> Plan {
+        match outcome {
+            Outcome::Run { plan } => *plan,
+            other => panic!("Expected a plan, got {other:?}"),
+        }
+    }
+
+    /// The texts of the steps of an outcome that runs.
+    pub fn step_texts(outcome: Outcome) -> Vec<String> {
+        plan_of(outcome).steps.iter().map(|step| step.text().to_owned()).collect()
+    }
+
+    /// An item of work in progress.
+    pub fn work(id: &str, feature: &str, title: &str, started: f64) -> Work {
+        serde_json::from_value(serde_json::json!({ "id": id, "feature": feature, "title": title, "started": started }))
+            .unwrap()
+    }
+
+    /// Nothing changed in the state.
+    pub fn nothing(_: &mut AppState) {}
+}

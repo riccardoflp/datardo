@@ -1,0 +1,2460 @@
+{
+  "now": 1749988800000,
+  "randoms": [
+    {
+      "seed": "42",
+      "numbers": [
+        0.8786876145750284,
+        0.40245301905088127,
+        0.39786360948346555,
+        0.5280246422626078,
+        0.5700749065726995,
+        0.701021776534617,
+        0.5697881544474512,
+        0.3058356619440019,
+        0.040826447773724794,
+        0.4997115528676659,
+        0.8080806417856365,
+        0.9726934027858078
+      ]
+    },
+    {
+      "seed": "abc",
+      "numbers": [
+        0.8435336351394653,
+        0.8750259440857917,
+        0.47709502116777003,
+        0.4864165992476046,
+        0.32351488270796835,
+        0.02408516057766974,
+        0.2635712146293372,
+        0.5462398978415877,
+        0.7513974010944366,
+        0.37404195801354945,
+        0.6308783614076674,
+        0.32328184810467064
+      ]
+    },
+    {
+      "seed": "",
+      "numbers": [
+        0.11529152351431549,
+        0.11355750914663076,
+        0.523753639543429,
+        0.9361718473955989,
+        0.17640693136490881,
+        0.7753522074781358,
+        0.9826677574310452,
+        0.2749704895541072,
+        0.6165407032240182,
+        0.13728858111426234,
+        0.3047074545174837,
+        0.961444218410179
+      ]
+    },
+    {
+      "seed": "Ünïcødé😀",
+      "numbers": [
+        0.6635994296520948,
+        0.46101458673365414,
+        0.024061852833256125,
+        0.6910975421778858,
+        0.8043572255410254,
+        0.5406941492110491,
+        0.2912073745392263,
+        0.4500714032910764,
+        0.4190223708283156,
+        0.7360588477458805,
+        0.2150799841620028,
+        0.371276423567906
+      ]
+    },
+    {
+      "seed": "0",
+      "numbers": [
+        0.6223415364511311,
+        0.8566735382191837,
+        0.7781283182557672,
+        0.18845806294120848,
+        0.7010919118765742,
+        0.721117083914578,
+        0.6834588155616075,
+        0.9739248803816736,
+        0.7393031874671578,
+        0.9302555634640157,
+        0.9566734917461872,
+        0.547255273675546
+      ]
+    },
+    {
+      "seed": "123456789",
+      "numbers": [
+        0.8993249465711415,
+        0.11258065840229392,
+        0.9286333648487926,
+        0.5508119044825435,
+        0.31609450560063124,
+        0.28744467766955495,
+        0.9961537925992161,
+        0.4063787879422307,
+        0.8952371124178171,
+        0.3722783965058625,
+        0.26138008176349103,
+        0.23532307613641024
+      ]
+    },
+    {
+      "seed": "seed\nsalt",
+      "numbers": [
+        0.09125224896706641,
+        0.9520655570086092,
+        0.5805739555507898,
+        0.1501994961872697,
+        0.5096026291139424,
+        0.034501884365454316,
+        0.6467637727037072,
+        0.8546426682732999,
+        0.4779382236301899,
+        0.7953555728308856,
+        0.9238761791493744,
+        0.08214233070611954
+      ]
+    }
+  ],
+  "draws": [
+    {
+      "seed": "42",
+      "below": [
+        878,
+        402,
+        397,
+        528,
+        570
+      ],
+      "digits": "753048",
+      "hexChars": "f949826d63",
+      "uuid": "7292d2c7-b7ea-4c03-991d-9b4f05bcbba1",
+      "numberLike": [
+        "4",
+        "949",
+        "592115370"
+      ],
+      "word": [
+        "coffee",
+        "delta"
+      ],
+      "wordNear": "national",
+      "slug": [
+        "rapid-eye-experience",
+        "plan_whole"
+      ],
+      "username": [
+        "csuzuki08",
+        "mferrari73",
+        "jthompson77"
+      ],
+      "mimic": [
+        "BA-21xn",
+        "+39 368 8202858",
+        "bffaDEDF81",
+        "t😀C1é",
+        "ORD-7069"
+      ],
+      "weighted": [
+        "a",
+        "b",
+        "b",
+        "c",
+        "c"
+      ]
+    },
+    {
+      "seed": "abc",
+      "below": [
+        843,
+        875,
+        477,
+        486,
+        323
+      ],
+      "digits": "025736",
+      "hexChars": "5102b4fa2f",
+      "uuid": "df5ac682-d5bd-4d51-9868-c70f782b7c7f",
+      "numberLike": [
+        "3",
+        "635",
+        "978829474"
+      ],
+      "word": [
+        "reason",
+        "theta"
+      ],
+      "wordNear": "interest",
+      "slug": [
+        "action-clear-education",
+        "head_rapid"
+      ],
+      "username": [
+        "sandra.garcia",
+        "mwalker66",
+        "ana154"
+      ],
+      "mimic": [
+        "RQ-52es",
+        "+39 322 2954652",
+        "cdacDABA77",
+        "l😀G2é",
+        "ORD-9522"
+      ],
+      "weighted": [
+        "c",
+        "b",
+        "b",
+        "c",
+        "b"
+      ]
+    },
+    {
+      "seed": "",
+      "below": [
+        115,
+        113,
+        523,
+        936,
+        176
+      ],
+      "digits": "792613",
+      "hexChars": "f25f9c0ffa",
+      "uuid": "740e1bb8-1af3-4369-b602-14a71585b758",
+      "numberLike": [
+        "1",
+        "744",
+        "294430141"
+      ],
+      "word": [
+        "similar",
+        "eta"
+      ],
+      "wordNear": "morning",
+      "slug": [
+        "view-ready-action",
+        "case_product"
+      ],
+      "username": [
+        "paul362",
+        "lars.anderson",
+        "amanda345"
+      ],
+      "mimic": [
+        "XC-54iq",
+        "+39 129 4947547",
+        "ebcfABDE62",
+        "p😀H9é",
+        "ORD-8672"
+      ],
+      "weighted": [
+        "b",
+        "a",
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "seed": "Ünïcødé😀",
+      "below": [
+        663,
+        461,
+        24,
+        691,
+        804
+      ],
+      "digits": "524472",
+      "hexChars": "5e57512f3f",
+      "uuid": "8c9c3e52-c784-4fad-a001-4d6ed88f81a4",
+      "numberLike": [
+        "1",
+        "943",
+        "301359077"
+      ],
+      "word": [
+        "river",
+        "alpha"
+      ],
+      "wordNear": "special",
+      "slug": [
+        "room-result-figure",
+        "way_best"
+      ],
+      "username": [
+        "daniel552",
+        "thomas.nguyen",
+        "thomas538"
+      ],
+      "mimic": [
+        "MD-44pr",
+        "+39 790 1964026",
+        "cecaBDAE60",
+        "b😀H6é",
+        "ORD-8323"
+      ],
+      "weighted": [
+        "b",
+        "c",
+        "a",
+        "a",
+        "b"
+      ]
+    },
+    {
+      "seed": "0",
+      "below": [
+        622,
+        856,
+        778,
+        188,
+        701
+      ],
+      "digits": "769799",
+      "hexChars": "88bd56be74",
+      "uuid": "7a2ffbff-8446-4e42-928c-422ae828bbb1",
+      "numberLike": [
+        "3",
+        "411",
+        "714740976"
+      ],
+      "word": [
+        "member",
+        "gamma"
+      ],
+      "wordNear": "society",
+      "slug": [
+        "product-room-news",
+        "end_number"
+      ],
+      "username": [
+        "sarah331",
+        "elena806",
+        "jhall21"
+      ],
+      "mimic": [
+        "LN-26xa",
+        "+39 591 5647623",
+        "ecbcEDEF04",
+        "m😀F5é",
+        "ORD-7157"
+      ],
+      "weighted": [
+        "c",
+        "a",
+        "a",
+        "a",
+        "b"
+      ]
+    },
+    {
+      "seed": "123456789",
+      "below": [
+        899,
+        112,
+        928,
+        550,
+        316
+      ],
+      "digits": "294832",
+      "hexChars": "3ef553707a",
+      "uuid": "225c904c-f950-4619-ae6a-8e0d2a1539c2",
+      "numberLike": [
+        "2",
+        "948",
+        "906448881"
+      ],
+      "word": [
+        "open",
+        "zeta"
+      ],
+      "wordNear": "interest",
+      "slug": [
+        "show-street-name",
+        "price_type"
+      ],
+      "username": [
+        "mwang70",
+        "joshua826",
+        "john816"
+      ],
+      "mimic": [
+        "HS-21fg",
+        "+39 808 2403627",
+        "adbcDADE81",
+        "g😀S4é",
+        "ORD-2772"
+      ],
+      "weighted": [
+        "c",
+        "c",
+        "c",
+        "c",
+        "a"
+      ]
+    },
+    {
+      "seed": "seed\nsalt",
+      "below": [
+        91,
+        952,
+        580,
+        150,
+        509
+      ],
+      "digits": "068479",
+      "hexChars": "1eb28ec1f9",
+      "uuid": "1267f35a-78b4-4d51-bad8-eab28c88d4b9",
+      "numberLike": [
+        "7",
+        "399",
+        "779272838"
+      ],
+      "word": [
+        "project",
+        "eta"
+      ],
+      "wordNear": "decision",
+      "slug": [
+        "leader-classic-thing",
+        "blue_main"
+      ],
+      "username": [
+        "betty.hall",
+        "charles.hernandez",
+        "paul.young"
+      ],
+      "mimic": [
+        "FV-06gl",
+        "+39 821 6694699",
+        "deecCFFA44",
+        "x😀H1é",
+        "ORD-8314"
+      ],
+      "weighted": [
+        "b",
+        "a",
+        "c",
+        "b",
+        "c"
+      ]
+    }
+  ],
+  "helpers": {
+    "capital": [
+      "Hello",
+      "SSa",
+      "",
+      "Éclair",
+      "😀x"
+    ],
+    "ascii": [
+      "oseuller",
+      "francois.o_k",
+      "r",
+      "aeiouncsz"
+    ],
+    "hex": [
+      "00ff",
+      "ffffffff",
+      "03",
+      "11",
+      "240",
+      "a"
+    ],
+    "nameKey": [
+      "firstname",
+      "email",
+      "addressline2",
+      "sername"
+    ],
+    "vocabulary": [
+      "hello",
+      "world",
+      "again",
+      "ça",
+      "va",
+      "quoted",
+      "paren",
+      "yy"
+    ],
+    "lengthsOf": [
+      {
+        "min": 5,
+        "max": 20,
+        "avg": 10
+      },
+      {
+        "min": 2,
+        "max": 4,
+        "avg": 2.6666666666666665
+      }
+    ]
+  },
+  "strings": [
+    {
+      "seed": "42",
+      "name": "uuid",
+      "examples": [],
+      "values": [
+        "e6689b94-07cf-4498-a6d6-37292d2c7b7e",
+        "3c03b91d-9b4f-45bc-9ba1-77f84b06df05",
+        "dfe0ee22-19bc-44f0-a34b-be7b21043e85",
+        "ee303c8e-3df1-4c9e-92b1-1c0af065dee1",
+        "96f5e456-acdc-458e-ae10-20cebaa6dbb0",
+        "fd330e23-fcfc-4fe4-b1bd-9567628c2510",
+        "a82a43a3-17f4-4c3a-a318-01bb0314ee5e",
+        "767ef90e-525e-4d49-a511-2d2c63b8c53a"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "ref",
+      "examples": [
+        "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+        "9b2c1a10-0000-4000-8000-000000000001"
+      ],
+      "values": [
+        "e6689b94-07cf-4498-a6d6-37292d2c7b7e",
+        "3c03b91d-9b4f-45bc-9ba1-77f84b06df05",
+        "dfe0ee22-19bc-44f0-a34b-be7b21043e85",
+        "ee303c8e-3df1-4c9e-92b1-1c0af065dee1",
+        "96f5e456-acdc-458e-ae10-20cebaa6dbb0",
+        "fd330e23-fcfc-4fe4-b1bd-9567628c2510",
+        "a82a43a3-17f4-4c3a-a318-01bb0314ee5e",
+        "767ef90e-525e-4d49-a511-2d2c63b8c53a"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "ref",
+      "examples": [
+        "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
+        "9B2C1A10-0000-4000-8000-000000000001"
+      ],
+      "values": [
+        "E6689B94-07CF-4498-A6D6-37292D2C7B7E",
+        "3C03B91D-9B4F-45BC-9BA1-77F84B06DF05",
+        "DFE0EE22-19BC-44F0-A34B-BE7B21043E85",
+        "EE303C8E-3DF1-4C9E-92B1-1C0AF065DEE1",
+        "96F5E456-ACDC-458E-AE10-20CEBAA6DBB0",
+        "FD330E23-FCFC-4FE4-B1BD-9567628C2510",
+        "A82A43A3-17F4-4C3A-A318-01BB0314EE5E",
+        "767EF90E-525E-4D49-A511-2D2C63B8C53A"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "email",
+      "examples": [],
+      "values": [
+        "mlewis@example.org",
+        "melissa30@example.org",
+        "hugo26@example.org",
+        "susan_robinson4@example.com",
+        "laura18@example.com",
+        "ava49@example.org",
+        "sarah.romano@example.com",
+        "lucas.baker@example.net"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "contact",
+      "examples": [
+        "ada@shop.io",
+        "bob@Example.COM",
+        "x@y.org"
+      ],
+      "values": [
+        "mlewis@example.com",
+        "melissa30@example.com",
+        "hugo26@example.com",
+        "susan_robinson4@shop.io",
+        "laura18@shop.io",
+        "ava49@example.com",
+        "sarah.romano@shop.io",
+        "lucas.baker@y.org"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "website",
+      "examples": [],
+      "values": [
+        "https://www.example.com/clear",
+        "https://www.example.com/role",
+        "https://www.example.com/development",
+        "https://www.example.com/ground",
+        "https://www.example.com/table",
+        "https://www.example.com/source",
+        "https://www.example.com/star",
+        "https://www.example.com/reason"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "link",
+      "examples": [
+        "https://shop.io/products/123/view",
+        "https://shop.io/products/456/view",
+        "https://shop.io/products/lamp-red/view",
+        "https://shop.io/products/789/view?x=1"
+      ],
+      "values": [
+        "https://shop.io/products/435/view",
+        "https://shop.io/products/source-star/view",
+        "https://shop.io/products/048/view",
+        "https://shop.io/products/626/view",
+        "https://shop.io/products/friend-rate/view",
+        "https://shop.io/products/424/view",
+        "https://shop.io/products/618/view",
+        "https://shop.io/products/747/view"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "at",
+      "examples": [
+        "2024-01-02",
+        "2024-03-04",
+        "2023-12-31"
+      ],
+      "values": [
+        "2024-01-25",
+        "2024-02-02",
+        "2024-02-13",
+        "2024-01-19",
+        "2024-01-31",
+        "2024-03-02",
+        "2024-01-18",
+        "2024-02-02"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "at",
+      "examples": [
+        "2024-01-02T10:20:30Z",
+        "2024-02-02T11:00:00.123Z",
+        "2024-01-05T08:09:10.5+01:00"
+      ],
+      "values": [
+        "2024-01-14T22:01:54.0+01:00",
+        "2024-01-18T19:32:22.685Z",
+        "2024-01-24T04:21:48.234Z",
+        "2024-01-11T22:05:05.105Z",
+        "2024-01-17T22:27:21Z",
+        "2024-02-01T14:39:57.4+01:00",
+        "2024-01-11T10:37:46.452Z",
+        "2024-01-18T17:55:04.673Z"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "at",
+      "examples": [
+        "2024-01-02 10:20Z",
+        "2024-01-02 10:20+0200",
+        "2024-01-02T10:20:30.123456-05:00"
+      ],
+      "values": [
+        "2023-11-27T22:59:00.407000-05:00",
+        "2024-01-12 16:51+0200",
+        "2024-03-15 17:22+0200",
+        "2023-10-23 18:15+0200",
+        "2024-01-02 09:18Z",
+        "2024-06-22T16:35:59.614000-05:00",
+        "2023-10-18 03:45+0200",
+        "2024-01-11 21:49+0200"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "at",
+      "examples": [
+        "2024-01-02T10:20:30",
+        "2024-01-02T10:20"
+      ],
+      "values": [
+        "2023-11-27T22:09",
+        "2024-01-12T15:09:39",
+        "2024-03-15T14:27",
+        "2023-10-23T18:06",
+        "2024-01-02T07:49:03",
+        "2024-06-22T11:47",
+        "2023-10-18T03:43",
+        "2024-01-11T20:08"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "phone",
+      "examples": [],
+      "values": [
+        "+1 555-843-5575",
+        "+1 555-304-8962",
+        "+1 555-651-4842",
+        "+1 555-416-1817",
+        "+1 555-474-9627",
+        "+1 555-027-6185",
+        "+1 555-729-0368",
+        "+1 555-776-0449"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "tel",
+      "examples": [
+        "+39 333 1234567",
+        "+1 (555) 123-4567",
+        "06/1234567"
+      ],
+      "values": [
+        "43/5575304",
+        "96/2651484",
+        "+39 416 1817474",
+        "62/7027618",
+        "+1 (729) 036-8776",
+        "+39 449 5270389",
+        "+39 338 9808911",
+        "+39 577 3390023"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "code",
+      "examples": [
+        "ORD-0001",
+        "ORD-0002",
+        "ORD-1234",
+        "ORD-99999"
+      ],
+      "values": [
+        "KKN-57530",
+        "ORD-8962",
+        "ORD-5148",
+        "ORD-2416",
+        "ORD-8174",
+        "ORD-4962",
+        "BGS-61857",
+        "ORD-9036"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "id",
+      "examples": [
+        "u123",
+        "u456",
+        "x789"
+      ],
+      "values": [
+        "k355",
+        "o304",
+        "z626",
+        "e484",
+        "l161",
+        "e747",
+        "x627",
+        "g761"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "first_name",
+      "examples": [],
+      "values": [
+        "Mei",
+        "Mark",
+        "Mark",
+        "Kevin",
+        "Melissa",
+        "Emma",
+        "Melissa",
+        "Daniel"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "lastName",
+      "examples": [],
+      "values": [
+        "Suzuki",
+        "Lewis",
+        "Lewis",
+        "Hill",
+        "Adams",
+        "Rossi",
+        "Adams",
+        "Thompson"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "username",
+      "examples": [],
+      "values": [
+        "mlewis35",
+        "john.scott",
+        "susan.robinson",
+        "barbara474",
+        "fmoore70",
+        "yuki903",
+        "elena044",
+        "aperez70"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "author",
+      "examples": [],
+      "values": [
+        "Mei Lewis",
+        "Mark Hill",
+        "Melissa Rossi",
+        "Melissa Thompson",
+        "John Scott",
+        "Hugo Larsen",
+        "Luca Lee",
+        "Julia Nguyen"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "fullName",
+      "examples": [],
+      "values": [
+        "Mei Lewis",
+        "Mark Hill",
+        "Melissa Rossi",
+        "Melissa Thompson",
+        "John Scott",
+        "Hugo Larsen",
+        "Luca Lee",
+        "Julia Nguyen"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "who",
+      "examples": [
+        "James Smith",
+        "Mary Jones",
+        "Zed Unknown",
+        "Anne-Marie O'Neil Jr."
+      ],
+      "values": [
+        "Mei Lewis",
+        "Mark Hill",
+        "Melissa Rossi",
+        "Melissa Thompson",
+        "John Scott",
+        "Hugo Larsen",
+        "Luca Lee",
+        "Julia Nguyen"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "city",
+      "examples": [],
+      "values": [
+        "Melbourne",
+        "Barcelona",
+        "Barcelona",
+        "Stockholm",
+        "Copenhagen",
+        "Mumbai",
+        "Copenhagen",
+        "San Francisco"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "country",
+      "examples": [
+        "IT",
+        "FR"
+      ],
+      "values": [
+        "ZA",
+        "NO",
+        "SE",
+        "PL",
+        "MX",
+        "KR",
+        "MX",
+        "CH"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "country",
+      "examples": [],
+      "values": [
+        "South Africa",
+        "Norway",
+        "Sweden",
+        "Poland",
+        "Mexico",
+        "South Korea",
+        "Mexico",
+        "Switzerland"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "street",
+      "examples": [
+        "12 Main Street",
+        "7 Oak Lane"
+      ],
+      "values": [
+        "4 Oak Lane",
+        "57 Main Street",
+        "7 Oak Lane",
+        "3 Oak Lane",
+        "54 Main Street",
+        "9 Oak Lane",
+        "3 Oak Lane",
+        "5 Oak Lane"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "address",
+      "examples": [],
+      "values": [
+        "220 Church Lane",
+        "133 Station Boulevard",
+        "143 Lake Street",
+        "125 Bridge Court",
+        "153 Lake Drive",
+        "132 Cedar Lane",
+        "217 Church Avenue",
+        "115 Cedar Drive"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "hash",
+      "examples": [
+        "deadbeef01",
+        "cafebabe22",
+        "0123456789"
+      ],
+      "values": [
+        "e6689b9407",
+        "cf949826d6",
+        "37292d2c7b",
+        "7ea3c03b91",
+        "d9b4f05bcb",
+        "ba177f84b0",
+        "6df055dfe0",
+        "ee2219bc54"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "hash",
+      "examples": [
+        "DEADBEEF01",
+        "CAFEBABE22"
+      ],
+      "values": [
+        "E6689B9407",
+        "CF949826D6",
+        "37292D2C7B",
+        "7EA3C03B91",
+        "D9B4F05BCB",
+        "BA177F84B0",
+        "6DF055DFE0",
+        "EE2219BC54"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "sku",
+      "examples": [
+        "ab1",
+        "cd2",
+        "xyz",
+        "k9"
+      ],
+      "values": [
+        "k3",
+        "oso",
+        "ac8",
+        "p2",
+        "nek",
+        "l2",
+        "bd1",
+        "e7"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "slug",
+      "examples": [
+        "red-lamp",
+        "blue-chair-big",
+        "green-table",
+        "tiny-mug",
+        "old-sofa",
+        "new-desk"
+      ],
+      "values": [
+        "table-old",
+        "chair-chair",
+        "chair-mug",
+        "private",
+        "interest",
+        "green-red",
+        "chair-mug",
+        "table-green"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "tag",
+      "examples": [
+        "fooBar",
+        "bazQux",
+        "helloWorld"
+      ],
+      "values": [
+        "development",
+        "ground",
+        "whole",
+        "modern",
+        "green",
+        "source",
+        "private",
+        "national"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "tag",
+      "examples": [
+        "FOO",
+        "BAR_BAZ",
+        "QUX"
+      ],
+      "values": [
+        "GROUND",
+        "STAR",
+        "HAND",
+        "QUIET",
+        "RESULT",
+        "RATE",
+        "VOICE",
+        "VIEW"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "tag",
+      "examples": [
+        "Alpha",
+        "Beta",
+        "Gamma"
+      ],
+      "values": [
+        "Role",
+        "Ground",
+        "Source",
+        "Reason",
+        "Quiet",
+        "Data",
+        "Phone",
+        "Friend"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "note",
+      "examples": [
+        "The quick brown fox.",
+        "Jumps over the lazy dog!",
+        "A simple test of words?"
+      ],
+      "values": [
+        "Jumps lazy lazy the test.",
+        "Fox lazy jumps over over.",
+        "Quick brown over over.",
+        "Brown the simple quick.",
+        "Simple words fox test.",
+        "Over words fox the of.",
+        "Of recent of head quick.",
+        "Test fox world brown."
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "title",
+      "examples": [
+        "Big Red Lamp",
+        "Small Blue Chair",
+        "Huge Green Table",
+        "Tiny Mug",
+        "Old Sofa"
+      ],
+      "values": [
+        "Huge Tiny",
+        "Huge Sofa Small",
+        "Chair Chair",
+        "Green Mug Mug Tiny",
+        "Small Big Tiny Red",
+        "Small Way",
+        "Tiny Table Chair",
+        "Small Big Mug Eye"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "description",
+      "examples": [],
+      "values": [
+        "role development",
+        "table source",
+        "reason hand",
+        "quiet smart",
+        "result phone",
+        "friend rate",
+        "voice city view",
+        "phone"
+      ]
+    },
+    {
+      "seed": "42",
+      "name": "misc",
+      "examples": [
+        "é",
+        "ü"
+      ],
+      "values": [
+        "role",
+        "rate",
+        "kind",
+        "way",
+        "eye",
+        "plan",
+        "game",
+        "day"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "uuid",
+      "examples": [],
+      "values": [
+        "de775048-c5a5-402b-bfa2-fdf5ac682d5b",
+        "cd513868-c70f-482b-9c7f-449f844db69d",
+        "7e52f61f-c319-466a-8ee0-3f2d1286caa8",
+        "2b5344e9-6a93-4906-a032-cb733e833e76",
+        "5dd26a15-1409-4714-8e9b-8ef10928aa28",
+        "bc7252f2-84fb-4ae4-b038-e41781c7d786",
+        "d02c3840-b7b7-4b6e-963f-763031491eb0",
+        "6c45e00b-f4bc-40c0-a11f-75bb6573bc3c"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "ref",
+      "examples": [
+        "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+        "9b2c1a10-0000-4000-8000-000000000001"
+      ],
+      "values": [
+        "de775048-c5a5-402b-bfa2-fdf5ac682d5b",
+        "cd513868-c70f-482b-9c7f-449f844db69d",
+        "7e52f61f-c319-466a-8ee0-3f2d1286caa8",
+        "2b5344e9-6a93-4906-a032-cb733e833e76",
+        "5dd26a15-1409-4714-8e9b-8ef10928aa28",
+        "bc7252f2-84fb-4ae4-b038-e41781c7d786",
+        "d02c3840-b7b7-4b6e-963f-763031491eb0",
+        "6c45e00b-f4bc-40c0-a11f-75bb6573bc3c"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "ref",
+      "examples": [
+        "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
+        "9B2C1A10-0000-4000-8000-000000000001"
+      ],
+      "values": [
+        "DE775048-C5A5-402B-BFA2-FDF5AC682D5B",
+        "CD513868-C70F-482B-9C7F-449F844DB69D",
+        "7E52F61F-C319-466A-8EE0-3F2D1286CAA8",
+        "2B5344E9-6A93-4906-A032-CB733E833E76",
+        "5DD26A15-1409-4714-8E9B-8EF10928AA28",
+        "BC7252F2-84FB-4AE4-B038-E41781C7D786",
+        "D02C3840-B7B7-4B6E-963F-763031491EB0",
+        "6C45E00B-F4BC-40C0-A11F-75BB6573BC3C"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "email",
+      "examples": [],
+      "values": [
+        "ysuzuki@example.org",
+        "njohnson@example.org",
+        "olivia30@example.com",
+        "eferrari@example.net",
+        "francesca_wilson8@example.net",
+        "anthony_mitchell3@example.org",
+        "ddubois@example.net",
+        "hugo_colombo3@example.com"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "contact",
+      "examples": [
+        "ada@shop.io",
+        "bob@Example.COM",
+        "x@y.org"
+      ],
+      "values": [
+        "ysuzuki@example.com",
+        "njohnson@example.com",
+        "olivia30@shop.io",
+        "eferrari@y.org",
+        "francesca_wilson8@y.org",
+        "anthony_mitchell3@example.com",
+        "ddubois@y.org",
+        "hugo_colombo3@shop.io"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "website",
+      "examples": [],
+      "values": [
+        "https://www.example.com/early",
+        "https://www.example.com/clear",
+        "https://www.example.com/building",
+        "https://www.example.com/model",
+        "https://www.example.com/air",
+        "https://www.example.com/day",
+        "https://www.example.com/office",
+        "https://www.example.com/center"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "link",
+      "examples": [
+        "https://shop.io/products/123/view",
+        "https://shop.io/products/456/view",
+        "https://shop.io/products/lamp-red/view",
+        "https://shop.io/products/789/view?x=1"
+      ],
+      "values": [
+        "https://shop.io/products/844/view",
+        "https://shop.io/products/025/view",
+        "https://shop.io/products/363/view",
+        "https://shop.io/products/017/view",
+        "https://shop.io/products/961/view",
+        "https://shop.io/products/893/view",
+        "https://shop.io/products/bright-control/view",
+        "https://shop.io/products/business-early/view"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "at",
+      "examples": [
+        "2024-01-02",
+        "2024-03-04",
+        "2023-12-31"
+      ],
+      "values": [
+        "2024-02-25",
+        "2024-01-31",
+        "2024-01-01",
+        "2024-02-03",
+        "2024-01-23",
+        "2024-01-20",
+        "2024-01-03",
+        "2024-02-15"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "at",
+      "examples": [
+        "2024-01-02T10:20:30Z",
+        "2024-02-02T11:00:00.123Z",
+        "2024-01-05T08:09:10.5+01:00"
+      ],
+      "values": [
+        "2024-01-29T13:56:13.4+01:00",
+        "2024-01-17T12:33:21.086Z",
+        "2024-01-03T04:16:36Z",
+        "2024-01-19T09:06:13Z",
+        "2024-01-14T00:52:30.5+01:00",
+        "2024-01-12T11:04:34.319Z",
+        "2024-01-04T03:02:51Z",
+        "2024-01-25T02:02:09Z"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "at",
+      "examples": [
+        "2024-01-02 10:20Z",
+        "2024-01-02 10:20+0200",
+        "2024-01-02T10:20:30.123456-05:00"
+      ],
+      "values": [
+        "2024-05-18T02:41:32.943000-05:00",
+        "2023-12-28 13:04+0200",
+        "2023-07-13 02:54Z",
+        "2024-01-19 08:06Z",
+        "2023-11-17T14:35:07.087000-05:00",
+        "2023-10-30 02:47+0200",
+        "2023-07-24 06:15Z",
+        "2024-03-26 07:49Z"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "at",
+      "examples": [
+        "2024-01-02T10:20:30",
+        "2024-01-02T10:20"
+      ],
+      "values": [
+        "2024-05-17T22:34",
+        "2023-12-28T11:40:22",
+        "2023-07-13T04:44:29",
+        "2024-01-19T06:17:22",
+        "2023-11-17T13:58",
+        "2023-10-30T02:31",
+        "2023-07-24T07:52:36",
+        "2024-03-26T04:43:04"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "phone",
+      "examples": [],
+      "values": [
+        "+1 555-884-4302",
+        "+1 555-573-6300",
+        "+1 555-172-9619",
+        "+1 555-893-6835",
+        "+1 555-183-7878",
+        "+1 555-312-5357",
+        "+1 555-409-4517",
+        "+1 555-474-9335"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "tel",
+      "examples": [
+        "+39 333 1234567",
+        "+1 (555) 123-4567",
+        "06/1234567"
+      ],
+      "values": [
+        "84/4302573",
+        "+1 (300) 172-9619",
+        "93/6835183",
+        "87/8312535",
+        "40/9451747",
+        "+1 (933) 595-3387",
+        "+1 (683) 483-1930",
+        "72/0543466"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "code",
+      "examples": [
+        "ORD-0001",
+        "ORD-0002",
+        "ORD-1234",
+        "ORD-99999"
+      ],
+      "values": [
+        "WMM-30257",
+        "ORD-6300",
+        "ORD-7296",
+        "ORD-9893",
+        "ORD-8351",
+        "ITV-78312",
+        "ORD-3574",
+        "ORD-9451"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "id",
+      "examples": [
+        "u123",
+        "u456",
+        "x789"
+      ],
+      "values": [
+        "w443",
+        "g573",
+        "i001",
+        "h961",
+        "w936",
+        "k518",
+        "t878",
+        "c253"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "first_name",
+      "examples": [],
+      "values": [
+        "Yuki",
+        "Mei",
+        "Andrew",
+        "Michelle",
+        "Nancy",
+        "Mary",
+        "Charles",
+        "Amanda"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "lastName",
+      "examples": [],
+      "values": [
+        "Dubois",
+        "Suzuki",
+        "Wright",
+        "Scott",
+        "White",
+        "Johnson",
+        "Jackson",
+        "Flores"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "username",
+      "examples": [],
+      "values": [
+        "yuki.suzuki",
+        "olivia001",
+        "lisa.patel",
+        "francesca183",
+        "hugo.colombo",
+        "jcolombo40",
+        "lucas.scott",
+        "lars.green"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "author",
+      "examples": [],
+      "values": [
+        "Yuki Suzuki",
+        "Andrew Scott",
+        "Nancy Johnson",
+        "Charles Flores",
+        "Olivia Clark",
+        "Giulia White",
+        "Robert Brown",
+        "Elizabeth Ferrari"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "fullName",
+      "examples": [],
+      "values": [
+        "Yuki Suzuki",
+        "Andrew Scott",
+        "Nancy Johnson",
+        "Charles Flores",
+        "Olivia Clark",
+        "Giulia White",
+        "Robert Brown",
+        "Elizabeth Ferrari"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "who",
+      "examples": [
+        "James Smith",
+        "Mary Jones",
+        "Zed Unknown",
+        "Anne-Marie O'Neil Jr."
+      ],
+      "values": [
+        "Yuki Suzuki",
+        "Andrew Scott",
+        "Nancy Johnson",
+        "Charles Flores",
+        "Olivia Clark",
+        "Giulia White",
+        "Robert Brown",
+        "Elizabeth Ferrari"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "city",
+      "examples": [],
+      "values": [
+        "Dubai",
+        "Bangkok",
+        "Prague",
+        "Prague",
+        "Seattle",
+        "New York",
+        "Chicago",
+        "Oslo"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "country",
+      "examples": [
+        "IT",
+        "FR"
+      ],
+      "values": [
+        "NZ",
+        "ZA",
+        "IE",
+        "IE",
+        "CH",
+        "US",
+        "NL",
+        "CA"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "country",
+      "examples": [],
+      "values": [
+        "New Zealand",
+        "South Africa",
+        "Ireland",
+        "Ireland",
+        "Switzerland",
+        "United States",
+        "Netherlands",
+        "Canada"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "street",
+      "examples": [
+        "12 Main Street",
+        "7 Oak Lane"
+      ],
+      "values": [
+        "8 Oak Lane",
+        "53 Main Street",
+        "12 Main Street",
+        "59 Main Street",
+        "4 Oak Lane",
+        "3 Oak Lane",
+        "14 Main Street",
+        "75 Main Street"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "address",
+      "examples": [],
+      "values": [
+        "211 Spring Lane",
+        "122 Hill Street",
+        "66 River Way",
+        "94 Garden Road",
+        "17 Oak Avenue",
+        "183 Lake Court",
+        "166 Cedar Court",
+        "216 Forest Road"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "hash",
+      "examples": [
+        "deadbeef01",
+        "cafebabe22",
+        "0123456789"
+      ],
+      "values": [
+        "de775048c5",
+        "a5102b4fa2",
+        "fdf5ac682d",
+        "5bdcd51386",
+        "8c70f782b7",
+        "c7f449f844",
+        "db69d57e52",
+        "f61fc31976"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "hash",
+      "examples": [
+        "DEADBEEF01",
+        "CAFEBABE22"
+      ],
+      "values": [
+        "DE775048C5",
+        "A5102B4FA2",
+        "FDF5AC682D",
+        "5BDCD51386",
+        "8C70F782B7",
+        "C7F449F844",
+        "DB69D57E52",
+        "F61FC31976"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "sku",
+      "examples": [
+        "ab1",
+        "cd2",
+        "xyz",
+        "k9"
+      ],
+      "values": [
+        "w4",
+        "ba2",
+        "tjq",
+        "aa1",
+        "hzr",
+        "ff9",
+        "de3",
+        "dvi"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "slug",
+      "examples": [
+        "red-lamp",
+        "blue-chair-big",
+        "green-table",
+        "tiny-mug",
+        "old-sofa",
+        "new-desk"
+      ],
+      "values": [
+        "experience",
+        "table-tiny",
+        "control",
+        "chair-big",
+        "player-chair",
+        "table-red",
+        "table-old",
+        "green-green"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "tag",
+      "examples": [
+        "fooBar",
+        "bazQux",
+        "helloWorld"
+      ],
+      "values": [
+        "building",
+        "office",
+        "effect",
+        "service",
+        "experience",
+        "control",
+        "business",
+        "control"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "tag",
+      "examples": [
+        "FOO",
+        "BAR_BAZ",
+        "QUX"
+      ],
+      "values": [
+        "CLEAR",
+        "MODEL",
+        "DAY",
+        "STONE",
+        "LAND",
+        "WORK",
+        "HUGE",
+        "PAPER"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "tag",
+      "examples": [
+        "Alpha",
+        "Beta",
+        "Gamma"
+      ],
+      "values": [
+        "Clear",
+        "Model",
+        "Office",
+        "Stone",
+        "Land",
+        "Work",
+        "Month",
+        "Result"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "note",
+      "examples": [
+        "The quick brown fox.",
+        "Jumps over the lazy dog!",
+        "A simple test of words?"
+      ],
+      "values": [
+        "Over fox fox test dog.",
+        "Simple words brown.",
+        "Dog jumps quick jumps.",
+        "Jumps brown jumps test.",
+        "Words lazy simple test.",
+        "Reason dog project fox.",
+        "Over test over jumps.",
+        "Words brown lazy jumps."
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "title",
+      "examples": [
+        "Big Red Lamp",
+        "Small Blue Chair",
+        "Huge Green Table",
+        "Tiny Mug",
+        "Old Sofa"
+      ],
+      "values": [
+        "Huge Big",
+        "Blue Big",
+        "Sofa Lamp Whole",
+        "Mug Huge",
+        "Tiny Mug Blue",
+        "Blue Mug Big",
+        "Lamp Huge",
+        "Reason"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "description",
+      "examples": [],
+      "values": [
+        "clear building",
+        "air day",
+        "stone effect",
+        "air work child",
+        "winter",
+        "fresh",
+        "fresh",
+        "experience support"
+      ]
+    },
+    {
+      "seed": "abc",
+      "name": "misc",
+      "examples": [
+        "é",
+        "ü"
+      ],
+      "values": [
+        "air",
+        "huge",
+        "blue",
+        "hand",
+        "best",
+        "head",
+        "end",
+        "end"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "uuid",
+      "examples": [],
+      "values": [
+        "118e2cf4-924f-45f9-80ff-a740e1bb81af",
+        "d3692602-14a7-4585-8758-c0b3de9ac4d0",
+        "6ebebfe6-7e71-47d0-8494-df34e5ea8806",
+        "679be187-5a34-47f6-b86b-c46f02aca494",
+        "dab34123-9dec-40f7-9664-2619f0225ba2",
+        "87a9141b-24cc-4d4d-94b0-d1f4f847698c",
+        "1a74a04e-c85e-4d7c-b2e7-5a9376943e54",
+        "b9047bf3-6a1b-4ef0-b895-109be01a458f"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "ref",
+      "examples": [
+        "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+        "9b2c1a10-0000-4000-8000-000000000001"
+      ],
+      "values": [
+        "118e2cf4-924f-45f9-80ff-a740e1bb81af",
+        "d3692602-14a7-4585-8758-c0b3de9ac4d0",
+        "6ebebfe6-7e71-47d0-8494-df34e5ea8806",
+        "679be187-5a34-47f6-b86b-c46f02aca494",
+        "dab34123-9dec-40f7-9664-2619f0225ba2",
+        "87a9141b-24cc-4d4d-94b0-d1f4f847698c",
+        "1a74a04e-c85e-4d7c-b2e7-5a9376943e54",
+        "b9047bf3-6a1b-4ef0-b895-109be01a458f"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "ref",
+      "examples": [
+        "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
+        "9B2C1A10-0000-4000-8000-000000000001"
+      ],
+      "values": [
+        "118E2CF4-924F-45F9-80FF-A740E1BB81AF",
+        "D3692602-14A7-4585-8758-C0B3DE9AC4D0",
+        "6EBEBFE6-7E71-47D0-8494-DF34E5EA8806",
+        "679BE187-5A34-47F6-B86B-C46F02ACA494",
+        "DAB34123-9DEC-40F7-9664-2619F0225BA2",
+        "87A9141B-24CC-4D4D-94B0-D1F4F847698C",
+        "1A74A04E-C85E-4D7C-B2E7-5A9376943E54",
+        "B9047BF3-6A1B-4EF0-B895-109BE01A458F"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "email",
+      "examples": [],
+      "values": [
+        "william91@example.net",
+        "lars13@example.net",
+        "susan_thompson5@example.net",
+        "james_singh6@example.org",
+        "lisa_smith0@example.net",
+        "emma.hill@example.net",
+        "ingrid_anderson2@example.org",
+        "bhernandez@example.com"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "contact",
+      "examples": [
+        "ada@shop.io",
+        "bob@Example.COM",
+        "x@y.org"
+      ],
+      "values": [
+        "william91@y.org",
+        "lars13@y.org",
+        "susan_thompson5@y.org",
+        "james_singh6@example.com",
+        "lisa_smith0@y.org",
+        "emma.hill@y.org",
+        "ingrid_anderson2@example.com",
+        "bhernandez@shop.io"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "website",
+      "examples": [],
+      "values": [
+        "https://www.example.com/room",
+        "https://www.example.com/water",
+        "https://www.example.com/space",
+        "https://www.example.com/final",
+        "https://www.example.com/house",
+        "https://www.example.com/yellow",
+        "https://www.example.com/solid",
+        "https://www.example.com/health"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "link",
+      "examples": [
+        "https://shop.io/products/123/view",
+        "https://shop.io/products/456/view",
+        "https://shop.io/products/lamp-red/view",
+        "https://shop.io/products/789/view?x=1"
+      ],
+      "values": [
+        "https://shop.io/products/159/view",
+        "https://shop.io/products/792/view",
+        "https://shop.io/products/book-morning/view",
+        "https://shop.io/products/139/view",
+        "https://shop.io/products/orange-year/view",
+        "https://shop.io/products/964/view",
+        "https://shop.io/products/090/view",
+        "https://shop.io/products/source-ground/view"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "at",
+      "examples": [
+        "2024-01-02",
+        "2024-03-04",
+        "2023-12-31"
+      ],
+      "values": [
+        "2024-01-07",
+        "2024-02-28",
+        "2024-02-18",
+        "2024-01-17",
+        "2024-01-08",
+        "2024-03-01",
+        "2024-01-20",
+        "2024-02-05"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "at",
+      "examples": [
+        "2024-01-02T10:20:30Z",
+        "2024-02-02T11:00:00.123Z",
+        "2024-01-05T08:09:10.5+01:00"
+      ],
+      "values": [
+        "2024-01-05T22:54:11Z",
+        "2024-01-31T11:28:11.518Z",
+        "2024-01-26T11:42:51Z",
+        "2024-01-10T23:06:02.6+01:00",
+        "2024-01-06T16:34:29.126Z",
+        "2024-02-01T06:17:20Z",
+        "2024-01-12T07:47:23Z",
+        "2024-01-19T22:02:44.1+01:00"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "at",
+      "examples": [
+        "2024-01-02 10:20Z",
+        "2024-01-02 10:20+0200",
+        "2024-01-02T10:20:30.123456-05:00"
+      ],
+      "values": [
+        "2023-08-14 17:10Z",
+        "2024-06-09 09:17+0200",
+        "2024-04-11 19:14Z",
+        "2023-10-12T12:24:09.447000-05:00",
+        "2023-08-23 08:38+0200",
+        "2024-06-18 14:14Z",
+        "2023-10-28 12:12Z",
+        "2024-01-25T16:03:46.031000-05:00"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "at",
+      "examples": [
+        "2024-01-02T10:20:30",
+        "2024-01-02T10:20"
+      ],
+      "values": [
+        "2023-08-14T18:22:21",
+        "2024-06-09T04:44",
+        "2024-04-11T15:49:00",
+        "2023-10-12T12:28",
+        "2023-08-23T09:41",
+        "2024-06-18T09:31:04",
+        "2023-10-28T11:58:22",
+        "2024-01-25T14:07"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "phone",
+      "examples": [],
+      "values": [
+        "+1 555-115-9179",
+        "+1 555-261-3913",
+        "+1 555-957-0996",
+        "+1 555-420-9067",
+        "+1 555-516-9182",
+        "+1 555-351-3011",
+        "+1 555-264-0353",
+        "+1 555-643-5707"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "tel",
+      "examples": [
+        "+39 333 1234567",
+        "+1 (555) 123-4567",
+        "06/1234567"
+      ],
+      "values": [
+        "+39 159 1792613",
+        "13/9570996",
+        "+1 (209) 067-5169",
+        "+39 823 5130112",
+        "+1 (403) 536-4357",
+        "+39 728 9568380",
+        "+39 486 9798349",
+        "+1 (064) 800-3628"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "code",
+      "examples": [
+        "ORD-0001",
+        "ORD-0002",
+        "ORD-1234",
+        "ORD-99999"
+      ],
+      "values": [
+        "ORD-1591",
+        "ZHQ-13913",
+        "OUA-99642",
+        "ORD-9067",
+        "ORD-1691",
+        "FJO-13011",
+        "ORD-6403",
+        "ORD-3643"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "id",
+      "examples": [
+        "u123",
+        "u456",
+        "x789"
+      ],
+      "values": [
+        "c591",
+        "z261",
+        "y139",
+        "u099",
+        "m209",
+        "r751",
+        "z182",
+        "o130"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "first_name",
+      "examples": [],
+      "values": [
+        "William",
+        "William",
+        "Rachel",
+        "Fatima",
+        "Richard",
+        "Liam",
+        "Lars",
+        "Karen"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "lastName",
+      "examples": [],
+      "values": [
+        "Rodriguez",
+        "Rodriguez",
+        "Nguyen",
+        "Wang",
+        "Gonzalez",
+        "Romano",
+        "Larsen",
+        "Martin"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "username",
+      "examples": [],
+      "values": [
+        "wrodriguez59",
+        "luca.martinez",
+        "lsmith99",
+        "priya516",
+        "jschneider23",
+        "richard.davis",
+        "nancy570",
+        "jessica683"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "author",
+      "examples": [],
+      "values": [
+        "William Rodriguez",
+        "Rachel Wang",
+        "Richard Romano",
+        "Lars Martin",
+        "Luca Martinez",
+        "Lisa Patel",
+        "Susan Thompson",
+        "Ana Green"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "fullName",
+      "examples": [],
+      "values": [
+        "William Rodriguez",
+        "Rachel Wang",
+        "Richard Romano",
+        "Lars Martin",
+        "Luca Martinez",
+        "Lisa Patel",
+        "Susan Thompson",
+        "Ana Green"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "who",
+      "examples": [
+        "James Smith",
+        "Mary Jones",
+        "Zed Unknown",
+        "Anne-Marie O'Neil Jr."
+      ],
+      "values": [
+        "William Rodriguez",
+        "Rachel Wang",
+        "Richard Romano",
+        "Lars Martin",
+        "Luca Martinez",
+        "Lisa Patel",
+        "Susan Thompson",
+        "Ana Green"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "city",
+      "examples": [],
+      "values": [
+        "Berlin",
+        "Berlin",
+        "Stockholm",
+        "Turin",
+        "Milan",
+        "Buenos Aires",
+        "Florence",
+        "Los Angeles"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "country",
+      "examples": [
+        "IT",
+        "FR"
+      ],
+      "values": [
+        "DE",
+        "DE",
+        "PL",
+        "TR",
+        "ES",
+        "IN",
+        "SG",
+        "BE"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "country",
+      "examples": [],
+      "values": [
+        "Germany",
+        "Germany",
+        "Poland",
+        "Turkey",
+        "Spain",
+        "India",
+        "Singapore",
+        "Belgium"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "street",
+      "examples": [
+        "12 Main Street",
+        "7 Oak Lane"
+      ],
+      "values": [
+        "20 Main Street",
+        "9 Oak Lane",
+        "79 Main Street",
+        "3 Oak Lane",
+        "2 Oak Lane",
+        "96 Main Street",
+        "38 Main Street",
+        "6 Oak Lane"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "address",
+      "examples": [],
+      "values": [
+        "29 Pine Drive",
+        "235 Cedar Way",
+        "246 Washington Drive",
+        "35 Lake Court",
+        "46 Lake Court",
+        "141 Market Street",
+        "239 Meadow Boulevard",
+        "120 Lake Street"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "hash",
+      "examples": [
+        "deadbeef01",
+        "cafebabe22",
+        "0123456789"
+      ],
+      "values": [
+        "118e2cf492",
+        "4f25f9c0ff",
+        "a740e1bb81",
+        "af3d369260",
+        "214a71585b",
+        "758c0b3de9",
+        "ac4d036ebe",
+        "bfe67e71a7"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "hash",
+      "examples": [
+        "DEADBEEF01",
+        "CAFEBABE22"
+      ],
+      "values": [
+        "118E2CF492",
+        "4F25F9C0FF",
+        "A740E1BB81",
+        "AF3D369260",
+        "214A71585B",
+        "758C0B3DE9",
+        "AC4D036EBE",
+        "BFE67E71A7"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "sku",
+      "examples": [
+        "ab1",
+        "cd2",
+        "xyz",
+        "k9"
+      ],
+      "values": [
+        "ad9",
+        "ef2",
+        "dhy",
+        "bf5",
+        "a9",
+        "r4",
+        "af0",
+        "snd"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "slug",
+      "examples": [
+        "red-lamp",
+        "blue-chair-big",
+        "green-table",
+        "tiny-mug",
+        "old-sofa",
+        "new-desk"
+      ],
+      "values": [
+        "activity",
+        "smart-mug",
+        "street-green",
+        "chair-old",
+        "thing-red",
+        "development",
+        "chair-report",
+        "global-red"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "tag",
+      "examples": [
+        "fooBar",
+        "bazQux",
+        "helloWorld"
+      ],
+      "values": [
+        "water",
+        "yellow",
+        "activity",
+        "building",
+        "natural",
+        "source",
+        "support",
+        "controlNumber"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "tag",
+      "examples": [
+        "FOO",
+        "BAR_BAZ",
+        "QUX"
+      ],
+      "values": [
+        "BOOK",
+        "SMART",
+        "YEAR",
+        "SMART",
+        "RESULT",
+        "CASE",
+        "SOURCE",
+        "MONEY"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "tag",
+      "examples": [
+        "Alpha",
+        "Beta",
+        "Gamma"
+      ],
+      "values": [
+        "Water",
+        "Final",
+        "Solid",
+        "Book",
+        "Moment",
+        "Orange",
+        "Huge",
+        "Step"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "note",
+      "examples": [
+        "The quick brown fox.",
+        "Jumps over the lazy dog!",
+        "A simple test of words?"
+      ],
+      "values": [
+        "Lazy house words dog.",
+        "Words fox activity the.",
+        "Step fox of simple lazy.",
+        "Words test jumps quick.",
+        "Brown fox over fox fox.",
+        "Jumps test simple of.",
+        "Fox the over simple.",
+        "Jumps words the over the."
+      ]
+    },
+    {
+      "seed": "",
+      "name": "title",
+      "examples": [
+        "Big Red Lamp",
+        "Small Blue Chair",
+        "Huge Green Table",
+        "Tiny Mug",
+        "Old Sofa"
+      ],
+      "values": [
+        "Sofa Mug",
+        "Sofa Blue",
+        "Big Smart",
+        "Big Case",
+        "Red Sofa",
+        "Blue Red Big",
+        "Red Green Table",
+        "Tiny Old Street"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "description",
+      "examples": [],
+      "values": [
+        "water",
+        "house yellow solid",
+        "picture",
+        "morning",
+        "service moment smart",
+        "orange year",
+        "smart step building",
+        "year"
+      ]
+    },
+    {
+      "seed": "",
+      "name": "misc",
+      "examples": [
+        "é",
+        "ü"
+      ],
+      "values": [
+        "room",
+        "year",
+        "job",
+        "air",
+        "part",
+        "game",
+        "view",
+        "plan"
+      ]
+    }
+  ]
+}
