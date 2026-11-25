@@ -1,0 +1,1212 @@
+{
+  "receiver": [
+    {
+      "script": "db.|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 3
+      },
+      "literal": null
+    },
+    {
+      "script": "db.orders.fi|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "orders",
+        "prefix": "fi",
+        "start": 10
+      },
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ sta| })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ status: \"paid\" }).|",
+      "call": null,
+      "member": {
+        "kind": "cursor",
+        "prefix": "",
+        "start": 35
+      },
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({}).sort({ | })",
+      "call": {
+        "collection": "orders",
+        "method": "sort",
+        "cursorOf": "find",
+        "argumentIndex": 0,
+        "argumentStart": 24
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "const s = db.getMongo().startSession(); s.|",
+      "call": null,
+      "member": {
+        "kind": "session",
+        "prefix": "",
+        "start": 42
+      },
+      "literal": null
+    },
+    {
+      "script": "const s = db.getMongo().startSession(); s.getDatabase(\"archive\").|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 65,
+        "database": "archive"
+      },
+      "literal": null
+    },
+    {
+      "script": "db.getMongo().|",
+      "call": null,
+      "member": {
+        "kind": "mongo",
+        "prefix": "",
+        "start": 14
+      },
+      "literal": null
+    },
+    {
+      "script": "// db.|",
+      "call": null,
+      "member": null,
+      "literal": "//"
+    },
+    {
+      "script": "use(\"archive\")\ndb.|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 18
+      },
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: 1 }, { | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 1,
+        "argumentStart": 24
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.aggregate([{ $match: { | } }])",
+      "call": {
+        "collection": "orders",
+        "method": "aggregate",
+        "argumentIndex": 0,
+        "argumentStart": 20
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.aggregate([{ $match: {} }, { $project: { |",
+      "call": {
+        "collection": "orders",
+        "method": "aggregate",
+        "argumentIndex": 0,
+        "argumentStart": 20
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.getSiblingDB(\"archive\").|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 27,
+        "database": "archive"
+      },
+      "literal": null
+    },
+    {
+      "script": "db.getSiblingDB(\"archive\").logs.|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "logs",
+        "prefix": "",
+        "start": 32,
+        "database": "archive"
+      },
+      "literal": null
+    },
+    {
+      "script": "db.getSiblingDB(\"archive\").logs.find({ | })",
+      "call": {
+        "collection": "logs",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 37,
+        "database": "archive"
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.getSiblingDB(name).logs.find({ | })",
+      "call": {
+        "collection": "logs",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 32
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.getCollection(\"order-items\").|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "order-items",
+        "prefix": "",
+        "start": 32
+      },
+      "literal": null
+    },
+    {
+      "script": "db.getCollection(\"order-items\").find({ | })",
+      "call": {
+        "collection": "order-items",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 37
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.getCollection(name).|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db[\"order-items\"].|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "order-items",
+        "prefix": "",
+        "start": 18
+      },
+      "literal": null
+    },
+    {
+      "script": "db[\"order-items\"].find({ | })",
+      "call": {
+        "collection": "order-items",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 23
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db['logs'] . archive . |",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "logs.archive",
+        "prefix": "",
+        "start": 23
+      },
+      "literal": null
+    },
+    {
+      "script": "db.logs.archive.|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "logs.archive",
+        "prefix": "",
+        "start": 16
+      },
+      "literal": null
+    },
+    {
+      "script": "db.logs.archive.find({ | })",
+      "call": {
+        "collection": "logs.archive",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 21
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db . orders . find ( { | } )",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 20
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find(\"a|\")",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": "\""
+    },
+    {
+      "script": "db.orders.find('a|')",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": "'"
+    },
+    {
+      "script": "db.orders.find(`a|`)",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": "`"
+    },
+    {
+      "script": "db.orders.find(/* | */)",
+      "call": null,
+      "member": null,
+      "literal": "/*"
+    },
+    {
+      "script": "db.orders.find({ a: /ab|/ })",
+      "call": null,
+      "member": null,
+      "literal": "/"
+    },
+    {
+      "script": "db.orders.find({ a: /ab/i, | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: 1 / 2, | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "x = a / b; db.|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 14
+      },
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ \"a\\\"b\": 1, | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({}).sort({ a: 1 }).limit(5).|",
+      "call": null,
+      "member": {
+        "kind": "cursor",
+        "prefix": "",
+        "start": 43
+      },
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({}).sort({ a: 1 }).limit(|)",
+      "call": {
+        "collection": "orders",
+        "method": "limit",
+        "cursorOf": "find",
+        "argumentIndex": 0,
+        "argumentStart": 40
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.aggregate([]).|",
+      "call": null,
+      "member": {
+        "kind": "cursor",
+        "prefix": "",
+        "start": 24
+      },
+      "literal": null
+    },
+    {
+      "script": "db.aggregate([{ $documents: [|] }])",
+      "call": {
+        "method": "aggregate",
+        "argumentIndex": 0,
+        "argumentStart": 13
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.runCommand({ | })",
+      "call": {
+        "method": "runCommand",
+        "argumentIndex": 0,
+        "argumentStart": 14
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.adminCommand({ |",
+      "call": {
+        "method": "adminCommand",
+        "argumentIndex": 0,
+        "argumentStart": 16
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.getMongo().getDB(\"x\").|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 25,
+        "database": "x"
+      },
+      "literal": null
+    },
+    {
+      "script": "db.getMongo().getDB(\"x\").orders.find({ | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 37,
+        "database": "x"
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.getMongo().startSession().getDatabase(\"y\").orders.find({|})",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 58,
+        "database": "y"
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "const s = db.getMongo().startSession();\nconst d = s.getDatabase(\"archive\");\nd.orders.find({ | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 90,
+        "database": "archive"
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "const c = db.orders;\nc.|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "orders",
+        "prefix": "",
+        "start": 23
+      },
+      "literal": null
+    },
+    {
+      "script": "const c = db.orders;\nc.find({ | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 28
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "let c = await db.getCollection(\"x\");\nc.|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "x",
+        "prefix": "",
+        "start": 39
+      },
+      "literal": null
+    },
+    {
+      "script": "var $c = db.orders;\n$c.|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "const a = db.orders; const b = a; const c = b; const d = c; d.|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "orders",
+        "prefix": "",
+        "start": 62
+      },
+      "literal": null
+    },
+    {
+      "script": "const a = db.orders; const b = a; const c = b; c.|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "orders",
+        "prefix": "",
+        "start": 49
+      },
+      "literal": null
+    },
+    {
+      "script": "const a = db.orders; const b = a; const c = b; const d = c; const e = d; e.|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "const cur = db.orders.find({}); cur.|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "const cur = db.orders.find({}); cur.sort({ | })",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "const c = db.orders;\nconst c = db.users;\nc.|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "users",
+        "prefix": "",
+        "start": 43
+      },
+      "literal": null
+    },
+    {
+      "script": "c.|\nconst c = db.orders;",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "foo.|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "foo.bar(|)",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "print(db.orders.find({ | }))",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 21
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: [1, 2, |] })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.updateOne({ a: 1 }, { $set: { | } })",
+      "call": {
+        "collection": "orders",
+        "method": "updateOne",
+        "argumentIndex": 1,
+        "argumentStart": 29
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.updateOne({ a: 1 }, |",
+      "call": {
+        "collection": "orders",
+        "method": "updateOne",
+        "argumentIndex": 1,
+        "argumentStart": 29
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "😀 db.orders.find({ 😀: 1, | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 18
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "\"😀\" + db.|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 10
+      },
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ \"😀\": \"|\" })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": "\""
+    },
+    {
+      "script": "db.orders.find({ a: 1 })\n  .|",
+      "call": null,
+      "member": {
+        "kind": "cursor",
+        "prefix": "",
+        "start": 28
+      },
+      "literal": null
+    },
+    {
+      "script": "db\n  .orders\n  .find({ | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 21
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({})).|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": ")db.|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 4
+      },
+      "literal": null
+    },
+    {
+      "script": "db.orders.find(|",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: `x\ny|` })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": "`"
+    },
+    {
+      "script": "db.orders.find({ a: \"x\ny|\" })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: 1 } /* c */, { | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 1,
+        "argumentStart": 32
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: 1 } // c\n, { | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 1,
+        "argumentStart": 30
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "/* db. */ db.|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 13
+      },
+      "literal": null
+    },
+    {
+      "script": "/* db.|",
+      "call": null,
+      "member": null,
+      "literal": "/*"
+    },
+    {
+      "script": "db.orders.|find",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "orders",
+        "prefix": "",
+        "start": 10
+      },
+      "literal": null
+    },
+    {
+      "script": "db.ord|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "ord",
+        "start": 3
+      },
+      "literal": null
+    },
+    {
+      "script": "db.|orders",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 3
+      },
+      "literal": null
+    },
+    {
+      "script": "1.|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": ".|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": " .|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find().map((d) => d.|)",
+      "call": {
+        "collection": "orders",
+        "method": "map",
+        "cursorOf": "find",
+        "argumentIndex": 0,
+        "argumentStart": 21
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ $where: function () { return this.| } })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "const s = db.getMongo().startSession(); s.getDatabase(\"archive\").orders.find({ | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 77,
+        "database": "archive"
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "const m = db.getMongo(); m.|",
+      "call": null,
+      "member": {
+        "kind": "mongo",
+        "prefix": "",
+        "start": 27
+      },
+      "literal": null
+    },
+    {
+      "script": "const m = db.getMongo(); m.startSession().|",
+      "call": null,
+      "member": {
+        "kind": "session",
+        "prefix": "",
+        "start": 42
+      },
+      "literal": null
+    },
+    {
+      "script": "db.getSiblingDB(\"a\").getSiblingDB(\"b\").|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 39,
+        "database": "b"
+      },
+      "literal": null
+    },
+    {
+      "script": "db.getSiblingDB(\"a\").getCollection(\"c\").|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "c",
+        "prefix": "",
+        "start": 40,
+        "database": "a"
+      },
+      "literal": null
+    },
+    {
+      "script": "db.getSiblingDB(\"a\").getCollection(\"c\").find({|})",
+      "call": {
+        "collection": "c",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 45,
+        "database": "a"
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.getSiblingDB(\"a\").c.aggregate([|])",
+      "call": {
+        "collection": "c",
+        "method": "aggregate",
+        "argumentIndex": 0,
+        "argumentStart": 33,
+        "database": "a"
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.getSiblingDB( \"a\" ).|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 23,
+        "database": "a"
+      },
+      "literal": null
+    },
+    {
+      "script": "db.getSiblingDB(\"a\", 1).|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 24
+      },
+      "literal": null
+    },
+    {
+      "script": "db.getSiblingDB(\"\").|",
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 20
+      },
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: b[c], | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: f(1, 2), | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: x ? /r/ : 1, | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: 1 }).sort({ b: -1 }).hint({ | })",
+      "call": {
+        "collection": "orders",
+        "method": "hint",
+        "cursorOf": "find",
+        "argumentIndex": 0,
+        "argumentStart": 46
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "a.b.c.d.e.|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.a.b.c.find({ | })",
+      "call": {
+        "collection": "a.b.c",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 14
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find()[0].|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders[\"find\"]({ | })",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: \"x\" }, |)",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 1,
+        "argumentStart": 26
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "constant = db.orders; constant.|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "const x=db.orders;x.|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "orders",
+        "prefix": "",
+        "start": 20
+      },
+      "literal": null
+    },
+    {
+      "script": "const x =\ndb.orders;\nx.|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "orders",
+        "prefix": "",
+        "start": 23
+      },
+      "literal": null
+    },
+    {
+      "script": "const x = (db.orders);\nx.|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "const x = db.orders, y = 2;\nx.|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "orders",
+        "prefix": "",
+        "start": 30
+      },
+      "literal": null
+    },
+    {
+      "script": "const x = db.orders.find(); const y = x;\ny.|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.getMongo().getDBNames().|",
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.getName().|",
+      "call": null,
+      "member": {
+        "kind": "cursor",
+        "prefix": "",
+        "start": 13
+      },
+      "literal": null
+    },
+    {
+      "script": "db.version(|)",
+      "call": {
+        "method": "version",
+        "argumentIndex": 0,
+        "argumentStart": 11
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.countDocuments({ a: { $in: [1, 2] }, | })",
+      "call": {
+        "collection": "orders",
+        "method": "countDocuments",
+        "argumentIndex": 0,
+        "argumentStart": 25
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.orders.find({ a: 'it\\'s', | })",
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "script": "db.$x.|",
+      "call": null,
+      "member": {
+        "kind": "collection",
+        "collection": "$x",
+        "prefix": "",
+        "start": 6
+      },
+      "literal": null
+    },
+    {
+      "script": "db._x.find({|})",
+      "call": {
+        "collection": "_x",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 11
+      },
+      "member": null,
+      "literal": null
+    }
+  ],
+  "offsets": [
+    {
+      "text": "db.orders.find({ ",
+      "offset": 40,
+      "call": {
+        "collection": "orders",
+        "method": "find",
+        "argumentIndex": 0,
+        "argumentStart": 15
+      },
+      "member": null,
+      "literal": null
+    },
+    {
+      "text": "db.",
+      "offset": 10,
+      "call": null,
+      "member": {
+        "kind": "db",
+        "prefix": "",
+        "start": 10
+      },
+      "literal": null
+    },
+    {
+      "text": "db.orders.find({ ",
+      "offset": 0,
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "text": "😀.x",
+      "offset": 1,
+      "call": null,
+      "member": null,
+      "literal": null
+    },
+    {
+      "text": "db.😀",
+      "offset": 4,
+      "call": null,
+      "member": null,
+      "literal": null
+    }
+  ]
+}

@@ -6,6 +6,7 @@
 //! for a read.
 
 pub mod gridfs;
+pub mod playground;
 pub mod query;
 pub mod registry;
 pub mod task;
