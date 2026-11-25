@@ -1,5 +1,6 @@
 /**
- * The start of the window process: mirrors the app's state, then draws Datardo into the page.
+ * The start of the window process: installs the bridge when the page runs on Tauri (Electron's preload installs its
+ * own), mirrors the app's state, then draws Datardo into the page.
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -9,8 +10,12 @@ import '@fontsource-variable/jetbrains-mono';
 import './theme/tokens.css';
 import './theme/base.css';
 import { App } from './app';
+import { installTauriBridge, runsUnderTauri } from './bridge/tauri';
 import { connectState } from './state/store';
 
+if (runsUnderTauri()) {
+  installTauriBridge();
+}
 const root = document.getElementById('root');
 if (root === null) {
   throw new Error('The page of the window has no root element.');

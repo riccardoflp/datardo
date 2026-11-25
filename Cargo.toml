@@ -18,8 +18,30 @@ datardo-features = { path = "core/features" }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"
+# D75: the application and its build.
+tauri = "2"
+tauri-build = "2"
+# D79: the core's asynchronous work; Tauri runs on the same runtime.
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"] }
+# D78: the playground's scripts.
+rquickjs = { version = "0.14", default-features = false, features = ["std"] }
+# The storage of the core (`datardo-storage`): the keychain (D79), gzip for the undo history, the ciphers of the secret
+# storage and of Electron's `safeStorage` read once (Q148), random bytes.
+keyring = "4.2"
+keyring-core = "1.1"
+flate2 = "1.1"
+aes = "0.9"
+cbc = "0.2"
+aes-gcm = "0.11"
+pbkdf2 = "0.13"
+sha1 = "0.11"
+sha2 = "0.11"
+getrandom = "0.4"
+zeroize = "1.9"
+windows-dpapi = "0.2"
+tempfile = "3.27"
+# The engines (`datardo-engines`): the MongoDB driver and BSON, SSH, TLS, cancellation and futures.
 datardo-engines = { path = "core/engines" }
-tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync", "fs"] }
 tokio-util = "0.7"
 futures-util = { version = "0.3", features = ["io"] }
 mongodb = { version = "3.10", default-features = false, features = ["compat-3-3-0", "bson-3", "rustls-tls", "dns-resolver", "cert-key-password"] }

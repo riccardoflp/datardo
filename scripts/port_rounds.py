@@ -21,16 +21,28 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORTED = re.compile(r"^//! Ported from `(src/features/[^`]+\.ts)`", re.MULTILINE)
 
 
+CORE_ROOTS = ("src/main/", "src/runner/", "src/engines/", "src/storage/")
+
+
 def graph() -> dict[str, set[str]]:
-    """The feature files and the feature files each imports, from dependency-cruiser."""
+    """The feature files the core uses, and the feature files each imports, from dependency-cruiser. A file only the
+    window reaches is not ported: the window keeps calling it in TypeScript (D76)."""
     out = subprocess.run(
-        ["npx", "depcruise", "src/features", "--config", ".dependency-cruiser.cjs", "--output-type", "json"],
+        ["npx", "depcruise", "src", "--config", ".dependency-cruiser.cjs", "--output-type", "json"],
         cwd=ROOT,
         capture_output=True,
         text=True,
         check=True,
     ).stdout
     modules = json.loads(out)["modules"]
+    imports = {m["source"]: [d["resolved"] for d in m["dependencies"]] for m in modules}
+    used: set[str] = set()
+    stack = [s for s in imports if s.startswith(CORE_ROOTS)]
+    while stack:
+        source = stack.pop()
+        if source not in used:
+            used.add(source)
+            stack.extend(imports.get(source, []))
     return {
         m["source"]: {
             d["resolved"]
@@ -38,7 +50,7 @@ def graph() -> dict[str, set[str]]:
             if d["resolved"].startswith("src/features/") and d["resolved"] != m["source"]
         }
         for m in modules
-        if m["source"].startswith("src/features/") and m["source"].endswith(".ts")
+        if m["source"].startswith("src/features/") and m["source"].endswith(".ts") and m["source"] in used
     }
 
 

@@ -10,3 +10,5 @@ docs
 .claude
 # Saved query files recorded from Mongoster keep their bytes: they are compared byte for byte.
 test/fixtures/saved-query
+# The runtime of the playground for QuickJS, written by scripts/build-playground-runtime.mjs.
+core/playground/runtime

@@ -22,6 +22,8 @@ export const allowedDependencies = [
   // D66: the fonts of the interface and of code.
   '@fontsource-variable/inter',
   '@fontsource-variable/jetbrains-mono',
+  // D75: the window's bridge to the Rust core on Tauri.
+  '@tauri-apps/api',
 ];
 
 function files(folder, extensions) {
