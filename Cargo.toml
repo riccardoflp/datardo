@@ -18,6 +18,11 @@ datardo-features = { path = "core/features" }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"
+# D75: the application and its build.
+tauri = "2"
+tauri-build = "2"
+# D79: the core's asynchronous work; Tauri runs on the same runtime.
+tokio = { version = "1", features = ["sync", "macros", "rt-multi-thread"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
