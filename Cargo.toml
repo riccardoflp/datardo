@@ -18,6 +18,8 @@ datardo-features = { path = "core/features" }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"
+rquickjs = { version = "0.14", default-features = false, features = ["std"] }
+tokio = { version = "1", features = ["io-util", "process", "rt", "sync", "time"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
