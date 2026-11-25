@@ -1,0 +1,17 @@
+[package]
+name = "datardo-features"
+description = "Every Operation and Read of Datardo's catalog, and the Derivations they use, as pure functions."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+datardo-shared.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

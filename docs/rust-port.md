@@ -1,0 +1,84 @@
+# The port to Rust
+
+Datardo's core moves from TypeScript on Electron to Rust on Tauri 2
+([D75](decisions.md#d75--tauri-2-with-a-core-in-rust-the-window-stays-react) to
+[D79](decisions.md#d79--the-crates-of-the-core)). This page is how the port is done, on the branch `rust`
+([D77](decisions.md#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)); it is replaced by
+the architecture and the code rules once the port is complete.
+
+## What moves and what stays
+
+| TypeScript, today                                       | Rust, on `rust`                                         |
+| ------------------------------------------------------- | ------------------------------------------------------- |
+| `src/shared` (types, values, the reducer of the state)  | `core/shared` (`datardo-shared`)                        |
+| `src/features`: the Operations, the Reads, what they use | `core/features` (`datardo-features`), one module an area |
+| `src/engines` (MongoDB, Redis, TLS, SSH tunnels)        | `core/engines` (`datardo-engines`)                      |
+| `src/storage` (the data folder, the secret storage)     | `core/storage` (`datardo-storage`)                      |
+| `src/runner`                                            | `core/runner` (`datardo-runner`)                        |
+| `src/main`, `src/preload` (Electron)                    | `core/app` (`datardo`, the Tauri application)           |
+| the playground's process (`node:vm`)                    | `core/playground` (QuickJS, a process of its own)       |
+| `src/ui`                                                | stays, built by Vite, reaching the core through `src/ui/bridge` |
+
+The window keeps calling, while it draws, the TypeScript it calls today: the Views, the texts, the types, the
+tokenizers of the editor and the mirror of the app's state
+([D76](decisions.md#d76--every-feature-is-a-rust-function-the-window-draws)). Those files of `src/features` and
+`src/shared` stay; what only the main process used is deleted once its Rust port runs.
+
+## The one rule: the same JSON
+
+The window is not rewritten. Whatever crosses the bridge (the app's state and its events, the result of a Read, a
+question, a notification) must be **exactly the JSON the TypeScript core sends today**: the same field names, the same
+`kind` tags, a field that TypeScript leaves out left out. The TypeScript types are the specification; the Rust types
+mirror them.
+
+- Structs: `#[serde(rename_all = "camelCase")]`; an optional field is `Option<T>` with
+  `#[serde(default, skip_serializing_if = "Option::is_none")]`.
+- Unions tagged by `kind`: `#[serde(tag = "kind", rename_all = "kebab-case")]` (or `lowercase`, as the tags are
+  written). Unions of string literals: a plain enum with `rename_all`.
+- A JavaScript `number` is `f64` unless it is always a whole count (then `u32`, `u64`, `i64`); write whole numbers
+  as integers (`datardo_shared::json::js_number`, `serialize_js_number`): `3`, never `3.0`.
+- `Uint8Array` is `datardo_shared::json::Bytes`; `bigint` is `datardo_shared::json::BigInt`. Both cross as tagged
+  objects that `src/ui/bridge/codec.ts` turns back.
+- JSON values are `datardo_shared::json::Json` (`serde_json::Value` with the order of keys kept). MongoDB values are
+  canonical Extended JSON, as in TypeScript.
+- An object used as a record (`Readonly<Record<string, T>>`) is `BTreeMap<String, T>` when its order does not matter
+  to the window, `IndexMap`-like `JsonObject` when it does.
+
+## Features
+
+A feature is an `OperationFeature` or a `ReadFeature` of `datardo_shared::feature`, with plain functions:
+
+- `plan(&Context, &Answers) -> Decided<Outcome>`;
+- `request(&Context, &Json) -> Decided<ReadStart>`, `parse(&[Reply], &Json) -> Decided<Json>`, `after`.
+
+What threw in TypeScript returns `Err(Failure)`. A refusal stays an `Outcome::Refuse`, its code written whole:
+`refuse("document.delete/read-only", …)`. Each area's module exports `pub fn features() -> Vec<RunnableFeature>`, and
+`registry.rs` lists the areas. A Derivation is a plain public function. The texts of the interface are copied word for
+word from the TypeScript (`text.ts` files), as `const` or functions.
+
+## Code
+
+- Edition 2024, `cargo fmt` (width 120), `cargo clippy --all-targets -- -D warnings` clean.
+- No `unsafe`. No `unwrap`, `expect` or `panic!` outside tests: return a `Failure`, or prove it cannot happen with a
+  pattern.
+- `shared` and `features` are pure: no driver, no Tauri, no clock, no file, no environment, no thread.
+- Comments say what and why, as in the TypeScript, in English; every public item has a doc comment.
+- Identifiers are written whole, never built from parts.
+- Dependencies: only those of D79 and those the main session has added to `Cargo.toml` of the workspace. A crate that
+  is missing is asked for, not added.
+
+## Tests
+
+The unit tests of what is ported are ported with it, from `test/unit/<area>`: one Rust test per `it`, its name the
+`it`'s words in snake case, in a module named after the `describe` (the card's identifier, `document_delete`). Where
+TypeScript compared values, compare the JSON the Rust gives with the JSON written in the test. Integration tests
+(`test/integration`) are ported per crate, against the servers [testing](testing.md) says how to find.
+
+Build in a target folder of your own on the Linux disk, not on `/mnt/d`:
+`CARGO_TARGET_DIR=$HOME/.cache/datardo-target/<your branch> cargo test -p <crate>`.
+
+## Work in parallel
+
+Each piece is built by an agent in a worktree of its own, on a branch from `rust`, committed there with one imperative
+sentence per commit; the main session merges into `rust`. An agent touches only the files of its piece; a change it
+needs elsewhere (a type of `shared`, a dependency) is said in its report.

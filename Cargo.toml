@@ -1,0 +1,40 @@
+# The core of Datardo in Rust (D75 to D79): the shared types, the features, the engines, storage, the runner, the
+# playground's process and the application. The window stays in `src/ui`, built by Vite.
+[workspace]
+resolver = "3"
+members = ["core/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+authors = ["Riccardo Filippozzi"]
+publish = false
+
+[workspace.dependencies]
+datardo-shared = { path = "core/shared" }
+datardo-features = { path = "core/features" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.22"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+dbg_macro = "warn"
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true

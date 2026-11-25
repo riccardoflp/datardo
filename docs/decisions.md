@@ -778,10 +778,11 @@ WebKitGTK, which is slower than Chromium on large tables); the tests of the wind
 
 The [feature contract](feature-contract.md) keeps its shape: a feature is a pure Rust function that returns an outcome
 (ask, read, refuse or run), and only the runner changes anything
-([D9](#d9--every-feature-is-a-function-and-the-runner-carries-it-out)). Operations, Reads, Derivations and Views are
-Rust, in crates with no driver and no Tauri, as `features` and `shared` are today; so is the reducer of the app's state.
-The window keeps its components, its styles and its editor; what crosses the bridge has TypeScript types generated from
-the Rust ones, never written twice. Text from the user is parsed in the core by one Rust parser and never evaluated; the
+([D9](#d9--every-feature-is-a-function-and-the-runner-carries-it-out)). Every Operation and Read, and the Derivations
+they use, are Rust, in crates with no driver and no Tauri, as `features` and `shared` are today; so is the reducer of
+the app's state that the core keeps. The window keeps its components, its styles and its editor, and the code it calls
+while it draws: the Views, the texts of the interface, the types of what crosses the bridge, and the mirror of the
+app's state it reduces from the core's events, each checked against the core by tests on the same cases. Text from the user is parsed in the core by one Rust parser and never evaluated; the
 window keeps a TypeScript tokenizer of mongosh syntax and Redis commands only to color and complete in CodeMirror, tested
 against the same cases. Rejected: the features left in TypeScript in the window (the core would check plans the window
 builds, and half of the product would keep its present base). The cost: a parser in two languages, for two jobs.
@@ -797,7 +798,7 @@ Electron's format (Q148). Before its first area, the branch writes again for Rus
 feature contract and the testing page. Rejected: moving the Electron application to Rust one area at a time (usable at
 every step, but a core in two languages and a bridge between them for months). The cost: for months two products, the
 new one incomplete, and every fix of `main` merged into a branch that moves away from it.
-*Decided by the author on 2026-11-25; the branch `rust` is to confirm.*
+*Decided by the author on 2026-11-25; the branch `rust` was confirmed the same day.*
 
 ## D78 — The playground runs in QuickJS, in a process of its own
 
@@ -1760,7 +1761,8 @@ Raised while the catalog was written; each names the cards that hold the current
   the view of each open page when the app's state changes and sends it to the window, which keeps only its own state
   (what is hovered, scrolled or being typed). The Views could instead stay in TypeScript and be computed in the window
   from the state the core sends: less traffic on the bridge, but a part of the product in TypeScript. Should they?
-  Proposed: no. Until the author answers, D76 holds.
+  Proposed: no. *Answered on 2026-11-25 by [D76](#d76--every-feature-is-a-rust-function-the-window-draws)*: the
+  author's choice kept the Views, the texts and the types in the window, which calls them while it draws.
 - **Q147** — Playwright cannot drive Tauri's web views. `tauri-driver` (WebDriver) drives WebView2 on Windows and
   WebKitGTK on Linux, and nothing drives WKWebView on macOS. Proposed: the tests of the window run through WebDriver on
   Windows and Linux, with axe-core injected in the page; macOS is checked by hand before a release. Until the author

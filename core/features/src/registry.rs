@@ -1,0 +1,35 @@
+//! Every feature the runner can start, by its identifier: the Operations and the Reads of every area. Each area lists
+//! its own in its `features()`; a new area adds one line to [`areas`].
+
+use datardo_shared::feature::RunnableFeature;
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+/// The features of every area, as each area lists them.
+fn areas() -> Vec<Vec<RunnableFeature>> {
+    vec![]
+}
+
+/// Every runnable feature, by its identifier.
+#[must_use]
+pub fn features() -> &'static HashMap<&'static str, RunnableFeature> {
+    static FEATURES: OnceLock<HashMap<&'static str, RunnableFeature>> = OnceLock::new();
+    FEATURES.get_or_init(|| areas().into_iter().flatten().map(|feature| (feature.id(), feature)).collect())
+}
+
+/// The feature with this identifier.
+#[must_use]
+pub fn feature(id: &str) -> Option<RunnableFeature> {
+    features().get(id).copied()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_two_features_share_an_identifier() {
+        let all: Vec<_> = areas().into_iter().flatten().collect();
+        assert_eq!(all.len(), features().len());
+    }
+}
