@@ -82,3 +82,18 @@ Build in a target folder of your own on the Linux disk, not on `/mnt/d`:
 Each piece is built by an agent in a worktree of its own, on a branch from `rust`, committed there with one imperative
 sentence per commit; the main session merges into `rust`. An agent touches only the files of its piece; a change it
 needs elsewhere (a type of `shared`, a dependency) is said in its report.
+
+## Rounds of the features
+
+The files of `src/features` import one another across areas, so they are ported in rounds: in each round, an area
+takes the files whose imports are already ported (or taken by the same area in the same round), and areas are grouped
+into batches for one agent each. `python scripts/port_rounds.py` prints the next round; it knows a file is ported when
+a Rust module begins with the line ``//! Ported from `src/features/<path>.ts` `` (one line per file the module ports).
+
+- `src/features/<area>/<path>.ts` becomes `core/features/src/<area>/<path>.rs`, dashes as underscores; a file named
+  `index.ts` becomes the folder's `mod.rs`; a name that is a Rust keyword takes a trailing underscore (`type_.rs`).
+- The first round that ports a file of an area writes its `mod.rs` and the line `pub mod <area>;` in `lib.rs`; later
+  rounds add their modules to it. The area's `features()` is written with its `index.ts`, and then listed in
+  `registry.rs`.
+- The unit tests of a file go at the end of its module, in `#[cfg(test)] mod tests`; the helpers of
+  `test/unit/<area>/context.ts` and the like go in the area's `#[cfg(test)] pub(crate) mod testing`.
