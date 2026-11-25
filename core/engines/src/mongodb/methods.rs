@@ -10,7 +10,7 @@ use crate::mongodb::commands::{
     aggregate_command, count_pipeline, find_command, has_write_stage, list_collections_command, list_indexes_command,
     with_count_options,
 };
-use crate::mongodb::ejson::{from_extended, to_canonical};
+use crate::mongodb::ejson::{from_extended, promoted_document, to_canonical};
 use crate::mongodb::forms::{document, documents};
 use crate::mongodb::handles::Handles;
 use crate::mongodb::unwritable::check_writable;
@@ -155,7 +155,7 @@ async fn base_method(call: &mut Call<'_>) -> Option<Result<Bson, EngineError>> {
     let method = call.request.method.clone();
     if method == "runCommand" {
         let command = document(call.arg(0));
-        return Some(call.command(command, None).await.map(Bson::Document));
+        return Some(call.command(command, None).await.map(|reply| Bson::Document(promoted_document(reply))));
     }
     if method == "aggregate" {
         return Some(aggregate(call).await);

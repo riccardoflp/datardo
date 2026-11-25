@@ -5,6 +5,7 @@
 use crate::error::EngineError;
 use crate::mongodb::call::{Call, array_of};
 use crate::mongodb::commands::{list_indexes_command, sort_of};
+use crate::mongodb::ejson::promoted_document;
 use crate::mongodb::forms::{document, documents, plain_number};
 use bson::{Bson, Document, doc};
 
@@ -144,7 +145,7 @@ async fn statistics(call: &mut Call<'_>, collection: &str) -> Result<Bson, Engin
         }
         None => command.extend(document(call.arg(0))),
     }
-    call.command(command, None).await.map(Bson::Document)
+    call.command(command, None).await.map(|reply| Bson::Document(promoted_document(reply)))
 }
 
 /// Carries out one of these methods on the request's collection; none when the method is not one of them.

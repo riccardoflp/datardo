@@ -171,6 +171,27 @@ pub fn js_number_bson(value: f64) -> Bson {
     Bson::Double(value)
 }
 
+/// A reply of a command as the TypeScript driver gave it: `db.command` read its reply with the values promoted, so a
+/// whole double and a long within 53 bits came back as numbers of JavaScript, written as an `Int32` when they fit.
+#[must_use]
+pub fn promoted(value: Bson) -> Bson {
+    match value {
+        Bson::Double(number) => js_number_bson(number),
+        Bson::Int64(number) if number.unsigned_abs() <= 1 << 53 => {
+            i32::try_from(number).map_or(Bson::Int64(number), Bson::Int32)
+        }
+        Bson::Document(document) => Bson::Document(promoted_document(document)),
+        Bson::Array(items) => Bson::Array(items.into_iter().map(promoted).collect()),
+        other => other,
+    }
+}
+
+/// A document of a command's reply as the TypeScript driver gave it (see [`promoted`]).
+#[must_use]
+pub fn promoted_document(document: Document) -> Document {
+    document.into_iter().map(|(key, value)| (key, promoted(value))).collect()
+}
+
 /// A count as the number of JavaScript the driver gave.
 #[must_use]
 pub fn count_bson(count: u64) -> Bson {
@@ -544,6 +565,31 @@ mod tests {
             );
             assert_eq!(bson_bytes(&json!({ "a": { "$numberInt": "1" } })).unwrap_or_default().len(), 12);
             assert!(new_object_id().get("$oid").and_then(Json::as_str).is_some_and(|hex| hex.len() == 24));
+        }
+
+        #[test]
+        fn of_a_command_reply_are_promoted_as_the_typescript_driver_promoted_them() {
+            let reply = bson::doc! {
+                "ok": 1.0,
+                "ratio": 0.5,
+                "size": 4_096_i64,
+                "huge": 9_007_199_254_740_993_i64,
+                "big": 5_000_000_000_i64,
+                "nested": [{ "n": 2.0 }],
+                "price": Bson::Decimal128("1.50".parse().unwrap_or(bson::Decimal128::from_bytes([0; 16]))),
+            };
+            assert_eq!(
+                to_canonical(&Bson::Document(promoted_document(reply))),
+                json!({
+                    "ok": { "$numberInt": "1" },
+                    "ratio": { "$numberDouble": "0.5" },
+                    "size": { "$numberInt": "4096" },
+                    "huge": { "$numberLong": "9007199254740993" },
+                    "big": { "$numberLong": "5000000000" },
+                    "nested": [{ "n": { "$numberInt": "2" } }],
+                    "price": { "$numberDecimal": "1.50" },
+                })
+            );
         }
     }
 }

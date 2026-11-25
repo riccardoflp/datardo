@@ -8,6 +8,7 @@
 use crate::error::EngineError;
 use crate::mongodb::call::{Call, array_of};
 use crate::mongodb::commands::list_collections_command;
+use crate::mongodb::ejson::promoted_document;
 use crate::mongodb::forms::{document, documents, plain_number};
 use bson::{Bson, Document, doc};
 
@@ -31,7 +32,7 @@ async fn create(call: &mut Call<'_>) -> Result<Bson, EngineError> {
     } else {
         command.extend(document(call.arg(1)));
     }
-    call.command(command, None).await.map(Bson::Document)
+    call.command(command, None).await.map(|reply| Bson::Document(promoted_document(reply)))
 }
 
 async fn admin(call: &mut Call<'_>, command: Document) -> Result<Document, EngineError> {
@@ -60,9 +61,9 @@ async fn connection_method(call: &mut Call<'_>) -> Option<Result<Bson, EngineErr
         "serverStatus" => {
             let mut command = doc! { "serverStatus": 1 };
             command.extend(document(first.as_ref()));
-            admin(call, command).await.map(Bson::Document)
+            admin(call, command).await.map(|reply| Bson::Document(promoted_document(reply)))
         }
-        "hostInfo" => admin(call, doc! { "hostInfo": 1 }).await.map(Bson::Document),
+        "hostInfo" => admin(call, doc! { "hostInfo": 1 }).await.map(|reply| Bson::Document(promoted_document(reply))),
         "currentOp" => {
             // `currentOp(true)` lists idle connections and system operations too, as `$all`.
             let mut command = doc! { "currentOp": 1 };
@@ -72,7 +73,7 @@ async fn connection_method(call: &mut Call<'_>) -> Option<Result<Bson, EngineErr
                 }
                 other => command.extend(document(other.as_ref())),
             }
-            admin(call, command).await.map(Bson::Document)
+            admin(call, command).await.map(|reply| Bson::Document(promoted_document(reply)))
         }
         "version" => admin(call, doc! { "buildInfo": 1 }).await.map(|reply| match reply.get("version") {
             Some(Bson::String(version)) => Bson::String(version.clone()),
@@ -85,7 +86,7 @@ async fn connection_method(call: &mut Call<'_>) -> Option<Result<Bson, EngineErr
         "getDBs" => {
             let mut command = doc! { "listDatabases": 1 };
             command.extend(document(first.as_ref()));
-            admin(call, command).await.map(Bson::Document)
+            admin(call, command).await.map(|reply| Bson::Document(promoted_document(reply)))
         }
         _ => return None,
     };
@@ -100,7 +101,8 @@ pub(crate) async fn database_method(call: &mut Call<'_>) -> Option<Result<Bson, 
     let reply = match call.request.method.as_str() {
         "createCollection" | "createView" => create(call).await,
         "dropDatabase" => match call.command(doc! { "dropDatabase": 1 }, None).await {
-            Ok(mut reply) => {
+            Ok(reply) => {
+                let mut reply = promoted_document(reply);
                 reply.insert("dropped", call.request.database.clone());
                 Ok(Bson::Document(reply))
             }
@@ -129,7 +131,7 @@ pub(crate) async fn database_method(call: &mut Call<'_>) -> Option<Result<Bson, 
                 }
                 None => command.extend(document(call.arg(0))),
             }
-            call.command(command, None).await.map(Bson::Document)
+            call.command(command, None).await.map(|reply| Bson::Document(promoted_document(reply)))
         }
         _ => return connection_method(call).await,
     };

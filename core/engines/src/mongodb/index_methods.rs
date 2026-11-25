@@ -6,6 +6,7 @@
 
 use crate::error::EngineError;
 use crate::mongodb::call::{Call, array_of};
+use crate::mongodb::ejson::promoted_document;
 use crate::mongodb::forms::{document, documents, index_descriptions, indexes_given, search_index_description};
 use bson::{Bson, Document, doc};
 
@@ -102,12 +103,12 @@ pub(crate) async fn index_method(call: &mut Call<'_>) -> Option<Result<Bson, Eng
         "dropIndex" => call
             .command(doc! { "dropIndexes": &collection, "index": first.unwrap_or(Bson::Null) }, None)
             .await
-            .map(Bson::Document),
+            .map(|reply| Bson::Document(promoted_document(reply))),
         // No argument drops every index but `_id_`; a name, a key pattern or an array of names drops those.
         "dropIndexes" => call
             .command(doc! { "dropIndexes": &collection, "index": first.filter(|index| !matches!(index, Bson::Null)).unwrap_or_else(|| Bson::from("*")) }, None)
             .await
-            .map(Bson::Document),
+            .map(|reply| Bson::Document(promoted_document(reply))),
         _ => return search_index_method(call, &collection).await,
     };
     Some(reply)
