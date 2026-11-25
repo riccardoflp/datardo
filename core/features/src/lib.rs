@@ -5,4 +5,6 @@
 //! Pure: no driver, no Tauri, no clock, no file, no environment. What a feature needs is in its context, or it asks
 //! for a read.
 
+pub mod chart;
 pub mod registry;
+pub mod schema;
