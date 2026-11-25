@@ -1,0 +1,4467 @@
+{
+ "customerIds": [
+  {
+   "$oid": "0000000000000000000c0000"
+  },
+  {
+   "$oid": "0000000000000000000c0001"
+  },
+  {
+   "$oid": "0000000000000000000c0002"
+  },
+  {
+   "$oid": "0000000000000000000c0003"
+  },
+  {
+   "$oid": "0000000000000000000c0004"
+  },
+  {
+   "$oid": "0000000000000000000c0005"
+  },
+  {
+   "$oid": "0000000000000000000c0006"
+  },
+  {
+   "$oid": "0000000000000000000c0007"
+  },
+  {
+   "$oid": "0000000000000000000c0008"
+  },
+  {
+   "$oid": "0000000000000000000c0009"
+  },
+  {
+   "$oid": "0000000000000000000c0010"
+  },
+  {
+   "$oid": "0000000000000000000c0011"
+  },
+  {
+   "$oid": "0000000000000000000c0012"
+  },
+  {
+   "$oid": "0000000000000000000c0013"
+  },
+  {
+   "$oid": "0000000000000000000c0014"
+  },
+  {
+   "$oid": "0000000000000000000c0015"
+  },
+  {
+   "$oid": "0000000000000000000c0016"
+  },
+  {
+   "$oid": "0000000000000000000c0017"
+  },
+  {
+   "$oid": "0000000000000000000c0018"
+  },
+  {
+   "$oid": "0000000000000000000c0019"
+  },
+  {
+   "$oid": "0000000000000000000c0020"
+  },
+  {
+   "$oid": "0000000000000000000c0021"
+  },
+  {
+   "$oid": "0000000000000000000c0022"
+  },
+  {
+   "$oid": "0000000000000000000c0023"
+  },
+  {
+   "$oid": "0000000000000000000c0024"
+  },
+  {
+   "$oid": "0000000000000000000c0025"
+  },
+  {
+   "$oid": "0000000000000000000c0026"
+  },
+  {
+   "$oid": "0000000000000000000c0027"
+  },
+  {
+   "$oid": "0000000000000000000c0028"
+  },
+  {
+   "$oid": "0000000000000000000c0029"
+  },
+  {
+   "$oid": "0000000000000000000c0030"
+  },
+  {
+   "$oid": "0000000000000000000c0031"
+  },
+  {
+   "$oid": "0000000000000000000c0032"
+  },
+  {
+   "$oid": "0000000000000000000c0033"
+  },
+  {
+   "$oid": "0000000000000000000c0034"
+  },
+  {
+   "$oid": "0000000000000000000c0035"
+  },
+  {
+   "$oid": "0000000000000000000c0036"
+  },
+  {
+   "$oid": "0000000000000000000c0037"
+  },
+  {
+   "$oid": "0000000000000000000c0038"
+  },
+  {
+   "$oid": "0000000000000000000c0039"
+  },
+  {
+   "$oid": "0000000000000000000c0040"
+  },
+  {
+   "$oid": "0000000000000000000c0041"
+  },
+  {
+   "$oid": "0000000000000000000c0042"
+  },
+  {
+   "$oid": "0000000000000000000c0043"
+  },
+  {
+   "$oid": "0000000000000000000c0044"
+  }
+ ],
+ "shopGraph": {
+  "database": "shop",
+  "sample": 100,
+  "collections": [
+   {
+    "name": "customers",
+    "view": false,
+    "sampled": 1,
+    "fields": [
+     {
+      "path": "_id",
+      "label": "_id",
+      "depth": 0,
+      "types": [
+       "objectId"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "objectId",
+        "values": [
+         {
+          "$oid": "000000000000000000000001"
+         }
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     {
+      "path": "name",
+      "label": "name",
+      "depth": 0,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "Ada"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     {
+      "path": "email",
+      "label": "email",
+      "depth": 0,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "ada@example.com"
+        ]
+       }
+      ],
+      "dbrefs": []
+     }
+    ],
+    "unique": [
+     "email"
+    ]
+   },
+   {
+    "name": "orders",
+    "view": false,
+    "sampled": 1,
+    "fields": [
+     {
+      "path": "_id",
+      "label": "_id",
+      "depth": 0,
+      "types": [
+       "objectId"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "objectId",
+        "values": [
+         {
+          "$oid": "000000000000000000000002"
+         }
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     {
+      "path": "customerId",
+      "label": "customerId",
+      "depth": 0,
+      "types": [
+       "objectId"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "objectId",
+        "values": [
+         {
+          "$oid": "000000000000000000000001"
+         }
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     {
+      "path": "productId",
+      "label": "productId",
+      "depth": 0,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "P-1"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     {
+      "path": "total",
+      "label": "total",
+      "depth": 0,
+      "types": [
+       "double"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "number",
+        "values": [
+         {
+          "$numberDouble": "12.5"
+         }
+        ]
+       }
+      ],
+      "dbrefs": []
+     }
+    ],
+    "unique": []
+   },
+   {
+    "name": "products",
+    "view": false,
+    "sampled": 1,
+    "fields": [
+     {
+      "path": "_id",
+      "label": "_id",
+      "depth": 0,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "P-1"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     {
+      "path": "name",
+      "label": "name",
+      "depth": 0,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "Lamp"
+        ]
+       }
+      ],
+      "dbrefs": []
+     }
+    ],
+    "unique": []
+   }
+  ],
+  "relations": [
+   {
+    "from": "orders",
+    "field": "customerId",
+    "fieldLabel": "customerId",
+    "to": "customers",
+    "toField": "_id",
+    "several": false,
+    "kind": "reference",
+    "found": 20,
+    "lookedUp": 20
+   },
+   {
+    "from": "orders",
+    "field": "productId",
+    "fieldLabel": "productId",
+    "to": "products",
+    "toField": "_id",
+    "several": false,
+    "kind": "reference",
+    "found": 20,
+    "lookedUp": 20
+   }
+  ]
+ },
+ "scenarios": {
+  "shop": {
+   "samples": [
+    {
+     "name": "customers",
+     "view": false,
+     "sampled": 10,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000c0000"
+          },
+          {
+           "$oid": "0000000000000000000c0001"
+          },
+          {
+           "$oid": "0000000000000000000c0002"
+          },
+          {
+           "$oid": "0000000000000000000c0003"
+          },
+          {
+           "$oid": "0000000000000000000c0004"
+          },
+          {
+           "$oid": "0000000000000000000c0005"
+          },
+          {
+           "$oid": "0000000000000000000c0006"
+          },
+          {
+           "$oid": "0000000000000000000c0007"
+          },
+          {
+           "$oid": "0000000000000000000c0008"
+          },
+          {
+           "$oid": "0000000000000000000c0009"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "email",
+       "label": "email",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "c0@example.com",
+          "c1@example.com",
+          "c2@example.com",
+          "c3@example.com",
+          "c4@example.com",
+          "c5@example.com",
+          "c6@example.com",
+          "c7@example.com",
+          "c8@example.com",
+          "c9@example.com"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "name",
+       "label": "name",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "Ada"
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": [
+      "email"
+     ]
+    },
+    {
+     "name": "orders",
+     "view": false,
+     "sampled": 45,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000a0000"
+          },
+          {
+           "$oid": "0000000000000000000a0001"
+          },
+          {
+           "$oid": "0000000000000000000a0002"
+          },
+          {
+           "$oid": "0000000000000000000a0003"
+          },
+          {
+           "$oid": "0000000000000000000a0004"
+          },
+          {
+           "$oid": "0000000000000000000a0005"
+          },
+          {
+           "$oid": "0000000000000000000a0006"
+          },
+          {
+           "$oid": "0000000000000000000a0007"
+          },
+          {
+           "$oid": "0000000000000000000a0008"
+          },
+          {
+           "$oid": "0000000000000000000a0009"
+          },
+          {
+           "$oid": "0000000000000000000a0010"
+          },
+          {
+           "$oid": "0000000000000000000a0011"
+          },
+          {
+           "$oid": "0000000000000000000a0012"
+          },
+          {
+           "$oid": "0000000000000000000a0013"
+          },
+          {
+           "$oid": "0000000000000000000a0014"
+          },
+          {
+           "$oid": "0000000000000000000a0015"
+          },
+          {
+           "$oid": "0000000000000000000a0016"
+          },
+          {
+           "$oid": "0000000000000000000a0017"
+          },
+          {
+           "$oid": "0000000000000000000a0018"
+          },
+          {
+           "$oid": "0000000000000000000a0019"
+          },
+          {
+           "$oid": "0000000000000000000a0020"
+          },
+          {
+           "$oid": "0000000000000000000a0021"
+          },
+          {
+           "$oid": "0000000000000000000a0022"
+          },
+          {
+           "$oid": "0000000000000000000a0023"
+          },
+          {
+           "$oid": "0000000000000000000a0024"
+          },
+          {
+           "$oid": "0000000000000000000a0025"
+          },
+          {
+           "$oid": "0000000000000000000a0026"
+          },
+          {
+           "$oid": "0000000000000000000a0027"
+          },
+          {
+           "$oid": "0000000000000000000a0028"
+          },
+          {
+           "$oid": "0000000000000000000a0029"
+          },
+          {
+           "$oid": "0000000000000000000a0030"
+          },
+          {
+           "$oid": "0000000000000000000a0031"
+          },
+          {
+           "$oid": "0000000000000000000a0032"
+          },
+          {
+           "$oid": "0000000000000000000a0033"
+          },
+          {
+           "$oid": "0000000000000000000a0034"
+          },
+          {
+           "$oid": "0000000000000000000a0035"
+          },
+          {
+           "$oid": "0000000000000000000a0036"
+          },
+          {
+           "$oid": "0000000000000000000a0037"
+          },
+          {
+           "$oid": "0000000000000000000a0038"
+          },
+          {
+           "$oid": "0000000000000000000a0039"
+          },
+          {
+           "$oid": "0000000000000000000a0040"
+          },
+          {
+           "$oid": "0000000000000000000a0041"
+          },
+          {
+           "$oid": "0000000000000000000a0042"
+          },
+          {
+           "$oid": "0000000000000000000a0043"
+          },
+          {
+           "$oid": "0000000000000000000a0044"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "customerId",
+       "label": "customerId",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000c0000"
+          },
+          {
+           "$oid": "0000000000000000000c0001"
+          },
+          {
+           "$oid": "0000000000000000000c0002"
+          },
+          {
+           "$oid": "0000000000000000000c0003"
+          },
+          {
+           "$oid": "0000000000000000000c0004"
+          },
+          {
+           "$oid": "0000000000000000000c0005"
+          },
+          {
+           "$oid": "0000000000000000000c0006"
+          },
+          {
+           "$oid": "0000000000000000000c0007"
+          },
+          {
+           "$oid": "0000000000000000000c0008"
+          },
+          {
+           "$oid": "0000000000000000000c0009"
+          },
+          {
+           "$oid": "0000000000000000000c0010"
+          },
+          {
+           "$oid": "0000000000000000000c0011"
+          },
+          {
+           "$oid": "0000000000000000000c0012"
+          },
+          {
+           "$oid": "0000000000000000000c0013"
+          },
+          {
+           "$oid": "0000000000000000000c0014"
+          },
+          {
+           "$oid": "0000000000000000000c0015"
+          },
+          {
+           "$oid": "0000000000000000000c0016"
+          },
+          {
+           "$oid": "0000000000000000000c0017"
+          },
+          {
+           "$oid": "0000000000000000000c0018"
+          },
+          {
+           "$oid": "0000000000000000000c0019"
+          },
+          {
+           "$oid": "0000000000000000000c0020"
+          },
+          {
+           "$oid": "0000000000000000000c0021"
+          },
+          {
+           "$oid": "0000000000000000000c0022"
+          },
+          {
+           "$oid": "0000000000000000000c0023"
+          },
+          {
+           "$oid": "0000000000000000000c0024"
+          },
+          {
+           "$oid": "0000000000000000000c0025"
+          },
+          {
+           "$oid": "0000000000000000000c0026"
+          },
+          {
+           "$oid": "0000000000000000000c0027"
+          },
+          {
+           "$oid": "0000000000000000000c0028"
+          },
+          {
+           "$oid": "0000000000000000000c0029"
+          },
+          {
+           "$oid": "0000000000000000000c0030"
+          },
+          {
+           "$oid": "0000000000000000000c0031"
+          },
+          {
+           "$oid": "0000000000000000000c0032"
+          },
+          {
+           "$oid": "0000000000000000000c0033"
+          },
+          {
+           "$oid": "0000000000000000000c0034"
+          },
+          {
+           "$oid": "0000000000000000000c0035"
+          },
+          {
+           "$oid": "0000000000000000000c0036"
+          },
+          {
+           "$oid": "0000000000000000000c0037"
+          },
+          {
+           "$oid": "0000000000000000000c0038"
+          },
+          {
+           "$oid": "0000000000000000000c0039"
+          },
+          {
+           "$oid": "0000000000000000000c0040"
+          },
+          {
+           "$oid": "0000000000000000000c0041"
+          },
+          {
+           "$oid": "0000000000000000000c0042"
+          },
+          {
+           "$oid": "0000000000000000000c0043"
+          },
+          {
+           "$oid": "0000000000000000000c0044"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "items",
+       "label": "items",
+       "depth": 0,
+       "types": [
+        "array",
+        "object"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [],
+       "dbrefs": []
+      },
+      {
+       "path": "items.productId",
+       "label": "items[].productId",
+       "depth": 1,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": true,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "P-0",
+          "P-1",
+          "P-2",
+          "P-3",
+          "P-4",
+          "P-5",
+          "P-6",
+          "P-7",
+          "P-8",
+          "P-9",
+          "P-10",
+          "P-11",
+          "P-12",
+          "P-13",
+          "P-14",
+          "P-15",
+          "P-16",
+          "P-17",
+          "P-18",
+          "P-19",
+          "P-20",
+          "P-21",
+          "P-22",
+          "P-23",
+          "P-24",
+          "P-25",
+          "P-26",
+          "P-27",
+          "P-28",
+          "P-29",
+          "P-30",
+          "P-31",
+          "P-32",
+          "P-33",
+          "P-34",
+          "P-35",
+          "P-36",
+          "P-37",
+          "P-38",
+          "P-39",
+          "P-40",
+          "P-41",
+          "P-42",
+          "P-43",
+          "P-44"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "status",
+       "label": "status",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "paid"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "total",
+       "label": "total",
+       "depth": 0,
+       "types": [
+        "double"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "number",
+         "values": [
+          {
+           "$numberDouble": "12.5"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "storeId",
+       "label": "storeId",
+       "depth": 0,
+       "types": [
+        "int"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "number",
+         "values": [
+          {
+           "$numberInt": "0"
+          },
+          {
+           "$numberInt": "1"
+          },
+          {
+           "$numberInt": "2"
+          },
+          {
+           "$numberInt": "3"
+          },
+          {
+           "$numberInt": "4"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "customerEmail",
+       "label": "customerEmail",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "c0@example.com",
+          "c1@example.com",
+          "c2@example.com",
+          "c3@example.com",
+          "c4@example.com",
+          "c5@example.com",
+          "c6@example.com",
+          "c7@example.com",
+          "c8@example.com",
+          "c9@example.com",
+          "c10@example.com",
+          "c11@example.com",
+          "c12@example.com",
+          "c13@example.com",
+          "c14@example.com",
+          "c15@example.com",
+          "c16@example.com",
+          "c17@example.com",
+          "c18@example.com",
+          "c19@example.com",
+          "c20@example.com",
+          "c21@example.com",
+          "c22@example.com",
+          "c23@example.com",
+          "c24@example.com",
+          "c25@example.com",
+          "c26@example.com",
+          "c27@example.com",
+          "c28@example.com",
+          "c29@example.com",
+          "c30@example.com",
+          "c31@example.com",
+          "c32@example.com",
+          "c33@example.com",
+          "c34@example.com",
+          "c35@example.com",
+          "c36@example.com",
+          "c37@example.com",
+          "c38@example.com",
+          "c39@example.com",
+          "c40@example.com",
+          "c41@example.com",
+          "c42@example.com",
+          "c43@example.com",
+          "c44@example.com"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "email",
+       "label": "email",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "o0@example.com",
+          "o1@example.com",
+          "o2@example.com",
+          "o3@example.com",
+          "o4@example.com",
+          "o5@example.com",
+          "o6@example.com",
+          "o7@example.com",
+          "o8@example.com",
+          "o9@example.com",
+          "o10@example.com",
+          "o11@example.com",
+          "o12@example.com",
+          "o13@example.com",
+          "o14@example.com",
+          "o15@example.com",
+          "o16@example.com",
+          "o17@example.com",
+          "o18@example.com",
+          "o19@example.com",
+          "o20@example.com",
+          "o21@example.com",
+          "o22@example.com",
+          "o23@example.com",
+          "o24@example.com",
+          "o25@example.com",
+          "o26@example.com",
+          "o27@example.com",
+          "o28@example.com",
+          "o29@example.com",
+          "o30@example.com",
+          "o31@example.com",
+          "o32@example.com",
+          "o33@example.com",
+          "o34@example.com",
+          "o35@example.com",
+          "o36@example.com",
+          "o37@example.com",
+          "o38@example.com",
+          "o39@example.com",
+          "o40@example.com",
+          "o41@example.com",
+          "o42@example.com",
+          "o43@example.com",
+          "o44@example.com"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "code",
+       "label": "code",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "K0",
+          "K1",
+          "K2",
+          "K3",
+          "K4",
+          "K5",
+          "K6",
+          "K7",
+          "K8",
+          "K9",
+          "K10",
+          "K11",
+          "K12",
+          "K13",
+          "K14",
+          "K15",
+          "K16",
+          "K17",
+          "K18",
+          "K19",
+          "K20",
+          "K21",
+          "K22",
+          "K23",
+          "K24",
+          "K25",
+          "K26",
+          "K27",
+          "K28",
+          "K29",
+          "K30",
+          "K31",
+          "K32",
+          "K33",
+          "K34",
+          "K35",
+          "K36",
+          "K37",
+          "K38",
+          "K39",
+          "K40",
+          "K41",
+          "K42",
+          "K43",
+          "K44"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "ref",
+       "label": "ref",
+       "depth": 0,
+       "types": [
+        "objectId",
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000f0000"
+          },
+          {
+           "$oid": "0000000000000000000f0002"
+          },
+          {
+           "$oid": "0000000000000000000f0004"
+          },
+          {
+           "$oid": "0000000000000000000f0006"
+          },
+          {
+           "$oid": "0000000000000000000f0008"
+          },
+          {
+           "$oid": "0000000000000000000f0010"
+          },
+          {
+           "$oid": "0000000000000000000f0012"
+          },
+          {
+           "$oid": "0000000000000000000f0014"
+          },
+          {
+           "$oid": "0000000000000000000f0016"
+          },
+          {
+           "$oid": "0000000000000000000f0018"
+          },
+          {
+           "$oid": "0000000000000000000f0020"
+          },
+          {
+           "$oid": "0000000000000000000f0022"
+          },
+          {
+           "$oid": "0000000000000000000f0024"
+          },
+          {
+           "$oid": "0000000000000000000f0026"
+          },
+          {
+           "$oid": "0000000000000000000f0028"
+          },
+          {
+           "$oid": "0000000000000000000f0030"
+          },
+          {
+           "$oid": "0000000000000000000f0032"
+          },
+          {
+           "$oid": "0000000000000000000f0034"
+          },
+          {
+           "$oid": "0000000000000000000f0036"
+          },
+          {
+           "$oid": "0000000000000000000f0038"
+          },
+          {
+           "$oid": "0000000000000000000f0040"
+          },
+          {
+           "$oid": "0000000000000000000f0042"
+          },
+          {
+           "$oid": "0000000000000000000f0044"
+          }
+         ]
+        },
+        {
+         "type": "string",
+         "values": [
+          "R-1",
+          "R-3",
+          "R-5",
+          "R-7",
+          "R-9",
+          "R-11",
+          "R-13",
+          "R-15",
+          "R-17",
+          "R-19",
+          "R-21",
+          "R-23",
+          "R-25",
+          "R-27",
+          "R-29",
+          "R-31",
+          "R-33",
+          "R-35",
+          "R-37",
+          "R-39",
+          "R-41",
+          "R-43"
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": []
+    },
+    {
+     "name": "products",
+     "view": false,
+     "sampled": 3,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "P-0",
+          "P-1",
+          "P-2"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "code",
+       "label": "code",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "K0",
+          "K1",
+          "K2"
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": []
+    },
+    {
+     "name": "stores",
+     "view": false,
+     "sampled": 2,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "long"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "number",
+         "values": [
+          {
+           "$numberLong": "0"
+          },
+          {
+           "$numberLong": "1"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": []
+    }
+   ],
+   "candidates": [
+    {
+     "collection": "orders",
+     "field": {
+      "path": "customerId",
+      "label": "customerId",
+      "depth": 0,
+      "types": [
+       "objectId"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "objectId",
+        "values": [
+         {
+          "$oid": "0000000000000000000c0000"
+         },
+         {
+          "$oid": "0000000000000000000c0001"
+         },
+         {
+          "$oid": "0000000000000000000c0002"
+         },
+         {
+          "$oid": "0000000000000000000c0003"
+         },
+         {
+          "$oid": "0000000000000000000c0004"
+         },
+         {
+          "$oid": "0000000000000000000c0005"
+         },
+         {
+          "$oid": "0000000000000000000c0006"
+         },
+         {
+          "$oid": "0000000000000000000c0007"
+         },
+         {
+          "$oid": "0000000000000000000c0008"
+         },
+         {
+          "$oid": "0000000000000000000c0009"
+         },
+         {
+          "$oid": "0000000000000000000c0010"
+         },
+         {
+          "$oid": "0000000000000000000c0011"
+         },
+         {
+          "$oid": "0000000000000000000c0012"
+         },
+         {
+          "$oid": "0000000000000000000c0013"
+         },
+         {
+          "$oid": "0000000000000000000c0014"
+         },
+         {
+          "$oid": "0000000000000000000c0015"
+         },
+         {
+          "$oid": "0000000000000000000c0016"
+         },
+         {
+          "$oid": "0000000000000000000c0017"
+         },
+         {
+          "$oid": "0000000000000000000c0018"
+         },
+         {
+          "$oid": "0000000000000000000c0019"
+         },
+         {
+          "$oid": "0000000000000000000c0020"
+         },
+         {
+          "$oid": "0000000000000000000c0021"
+         },
+         {
+          "$oid": "0000000000000000000c0022"
+         },
+         {
+          "$oid": "0000000000000000000c0023"
+         },
+         {
+          "$oid": "0000000000000000000c0024"
+         },
+         {
+          "$oid": "0000000000000000000c0025"
+         },
+         {
+          "$oid": "0000000000000000000c0026"
+         },
+         {
+          "$oid": "0000000000000000000c0027"
+         },
+         {
+          "$oid": "0000000000000000000c0028"
+         },
+         {
+          "$oid": "0000000000000000000c0029"
+         },
+         {
+          "$oid": "0000000000000000000c0030"
+         },
+         {
+          "$oid": "0000000000000000000c0031"
+         },
+         {
+          "$oid": "0000000000000000000c0032"
+         },
+         {
+          "$oid": "0000000000000000000c0033"
+         },
+         {
+          "$oid": "0000000000000000000c0034"
+         },
+         {
+          "$oid": "0000000000000000000c0035"
+         },
+         {
+          "$oid": "0000000000000000000c0036"
+         },
+         {
+          "$oid": "0000000000000000000c0037"
+         },
+         {
+          "$oid": "0000000000000000000c0038"
+         },
+         {
+          "$oid": "0000000000000000000c0039"
+         },
+         {
+          "$oid": "0000000000000000000c0040"
+         },
+         {
+          "$oid": "0000000000000000000c0041"
+         },
+         {
+          "$oid": "0000000000000000000c0042"
+         },
+         {
+          "$oid": "0000000000000000000c0043"
+         },
+         {
+          "$oid": "0000000000000000000c0044"
+         }
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "objectId",
+     "values": [
+      {
+       "$oid": "0000000000000000000c0000"
+      },
+      {
+       "$oid": "0000000000000000000c0001"
+      },
+      {
+       "$oid": "0000000000000000000c0002"
+      },
+      {
+       "$oid": "0000000000000000000c0003"
+      },
+      {
+       "$oid": "0000000000000000000c0004"
+      },
+      {
+       "$oid": "0000000000000000000c0005"
+      },
+      {
+       "$oid": "0000000000000000000c0006"
+      },
+      {
+       "$oid": "0000000000000000000c0007"
+      },
+      {
+       "$oid": "0000000000000000000c0008"
+      },
+      {
+       "$oid": "0000000000000000000c0009"
+      },
+      {
+       "$oid": "0000000000000000000c0010"
+      },
+      {
+       "$oid": "0000000000000000000c0011"
+      },
+      {
+       "$oid": "0000000000000000000c0012"
+      },
+      {
+       "$oid": "0000000000000000000c0013"
+      },
+      {
+       "$oid": "0000000000000000000c0014"
+      },
+      {
+       "$oid": "0000000000000000000c0015"
+      },
+      {
+       "$oid": "0000000000000000000c0016"
+      },
+      {
+       "$oid": "0000000000000000000c0017"
+      },
+      {
+       "$oid": "0000000000000000000c0018"
+      },
+      {
+       "$oid": "0000000000000000000c0019"
+      }
+     ],
+     "targets": [
+      {
+       "collection": "customers",
+       "field": "_id"
+      },
+      {
+       "collection": "orders",
+       "field": "_id"
+      }
+     ]
+    },
+    {
+     "collection": "orders",
+     "field": {
+      "path": "items.productId",
+      "label": "items[].productId",
+      "depth": 1,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": true,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "P-0",
+         "P-1",
+         "P-2",
+         "P-3",
+         "P-4",
+         "P-5",
+         "P-6",
+         "P-7",
+         "P-8",
+         "P-9",
+         "P-10",
+         "P-11",
+         "P-12",
+         "P-13",
+         "P-14",
+         "P-15",
+         "P-16",
+         "P-17",
+         "P-18",
+         "P-19",
+         "P-20",
+         "P-21",
+         "P-22",
+         "P-23",
+         "P-24",
+         "P-25",
+         "P-26",
+         "P-27",
+         "P-28",
+         "P-29",
+         "P-30",
+         "P-31",
+         "P-32",
+         "P-33",
+         "P-34",
+         "P-35",
+         "P-36",
+         "P-37",
+         "P-38",
+         "P-39",
+         "P-40",
+         "P-41",
+         "P-42",
+         "P-43",
+         "P-44"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "string",
+     "values": [
+      "P-0",
+      "P-1",
+      "P-2",
+      "P-3",
+      "P-4",
+      "P-5",
+      "P-6",
+      "P-7",
+      "P-8",
+      "P-9",
+      "P-10",
+      "P-11",
+      "P-12",
+      "P-13",
+      "P-14",
+      "P-15",
+      "P-16",
+      "P-17",
+      "P-18",
+      "P-19"
+     ],
+     "targets": [
+      {
+       "collection": "products",
+       "field": "_id"
+      }
+     ]
+    },
+    {
+     "collection": "orders",
+     "field": {
+      "path": "storeId",
+      "label": "storeId",
+      "depth": 0,
+      "types": [
+       "int"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "number",
+        "values": [
+         {
+          "$numberInt": "0"
+         },
+         {
+          "$numberInt": "1"
+         },
+         {
+          "$numberInt": "2"
+         },
+         {
+          "$numberInt": "3"
+         },
+         {
+          "$numberInt": "4"
+         }
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "number",
+     "values": [
+      {
+       "$numberInt": "0"
+      },
+      {
+       "$numberInt": "1"
+      },
+      {
+       "$numberInt": "2"
+      },
+      {
+       "$numberInt": "3"
+      },
+      {
+       "$numberInt": "4"
+      }
+     ],
+     "targets": [
+      {
+       "collection": "stores",
+       "field": "_id"
+      }
+     ]
+    },
+    {
+     "collection": "orders",
+     "field": {
+      "path": "customerEmail",
+      "label": "customerEmail",
+      "depth": 0,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "c0@example.com",
+         "c1@example.com",
+         "c2@example.com",
+         "c3@example.com",
+         "c4@example.com",
+         "c5@example.com",
+         "c6@example.com",
+         "c7@example.com",
+         "c8@example.com",
+         "c9@example.com",
+         "c10@example.com",
+         "c11@example.com",
+         "c12@example.com",
+         "c13@example.com",
+         "c14@example.com",
+         "c15@example.com",
+         "c16@example.com",
+         "c17@example.com",
+         "c18@example.com",
+         "c19@example.com",
+         "c20@example.com",
+         "c21@example.com",
+         "c22@example.com",
+         "c23@example.com",
+         "c24@example.com",
+         "c25@example.com",
+         "c26@example.com",
+         "c27@example.com",
+         "c28@example.com",
+         "c29@example.com",
+         "c30@example.com",
+         "c31@example.com",
+         "c32@example.com",
+         "c33@example.com",
+         "c34@example.com",
+         "c35@example.com",
+         "c36@example.com",
+         "c37@example.com",
+         "c38@example.com",
+         "c39@example.com",
+         "c40@example.com",
+         "c41@example.com",
+         "c42@example.com",
+         "c43@example.com",
+         "c44@example.com"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "string",
+     "values": [
+      "c0@example.com",
+      "c1@example.com",
+      "c2@example.com",
+      "c3@example.com",
+      "c4@example.com",
+      "c5@example.com",
+      "c6@example.com",
+      "c7@example.com",
+      "c8@example.com",
+      "c9@example.com",
+      "c10@example.com",
+      "c11@example.com",
+      "c12@example.com",
+      "c13@example.com",
+      "c14@example.com",
+      "c15@example.com",
+      "c16@example.com",
+      "c17@example.com",
+      "c18@example.com",
+      "c19@example.com"
+     ],
+     "targets": [
+      {
+       "collection": "customers",
+       "field": "email"
+      }
+     ]
+    },
+    {
+     "collection": "orders",
+     "field": {
+      "path": "email",
+      "label": "email",
+      "depth": 0,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "o0@example.com",
+         "o1@example.com",
+         "o2@example.com",
+         "o3@example.com",
+         "o4@example.com",
+         "o5@example.com",
+         "o6@example.com",
+         "o7@example.com",
+         "o8@example.com",
+         "o9@example.com",
+         "o10@example.com",
+         "o11@example.com",
+         "o12@example.com",
+         "o13@example.com",
+         "o14@example.com",
+         "o15@example.com",
+         "o16@example.com",
+         "o17@example.com",
+         "o18@example.com",
+         "o19@example.com",
+         "o20@example.com",
+         "o21@example.com",
+         "o22@example.com",
+         "o23@example.com",
+         "o24@example.com",
+         "o25@example.com",
+         "o26@example.com",
+         "o27@example.com",
+         "o28@example.com",
+         "o29@example.com",
+         "o30@example.com",
+         "o31@example.com",
+         "o32@example.com",
+         "o33@example.com",
+         "o34@example.com",
+         "o35@example.com",
+         "o36@example.com",
+         "o37@example.com",
+         "o38@example.com",
+         "o39@example.com",
+         "o40@example.com",
+         "o41@example.com",
+         "o42@example.com",
+         "o43@example.com",
+         "o44@example.com"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "string",
+     "values": [
+      "o0@example.com",
+      "o1@example.com",
+      "o2@example.com",
+      "o3@example.com",
+      "o4@example.com",
+      "o5@example.com",
+      "o6@example.com",
+      "o7@example.com",
+      "o8@example.com",
+      "o9@example.com",
+      "o10@example.com",
+      "o11@example.com",
+      "o12@example.com",
+      "o13@example.com",
+      "o14@example.com",
+      "o15@example.com",
+      "o16@example.com",
+      "o17@example.com",
+      "o18@example.com",
+      "o19@example.com"
+     ],
+     "targets": [
+      {
+       "collection": "customers",
+       "field": "email"
+      }
+     ]
+    },
+    {
+     "collection": "orders",
+     "field": {
+      "path": "ref",
+      "label": "ref",
+      "depth": 0,
+      "types": [
+       "objectId",
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "objectId",
+        "values": [
+         {
+          "$oid": "0000000000000000000f0000"
+         },
+         {
+          "$oid": "0000000000000000000f0002"
+         },
+         {
+          "$oid": "0000000000000000000f0004"
+         },
+         {
+          "$oid": "0000000000000000000f0006"
+         },
+         {
+          "$oid": "0000000000000000000f0008"
+         },
+         {
+          "$oid": "0000000000000000000f0010"
+         },
+         {
+          "$oid": "0000000000000000000f0012"
+         },
+         {
+          "$oid": "0000000000000000000f0014"
+         },
+         {
+          "$oid": "0000000000000000000f0016"
+         },
+         {
+          "$oid": "0000000000000000000f0018"
+         },
+         {
+          "$oid": "0000000000000000000f0020"
+         },
+         {
+          "$oid": "0000000000000000000f0022"
+         },
+         {
+          "$oid": "0000000000000000000f0024"
+         },
+         {
+          "$oid": "0000000000000000000f0026"
+         },
+         {
+          "$oid": "0000000000000000000f0028"
+         },
+         {
+          "$oid": "0000000000000000000f0030"
+         },
+         {
+          "$oid": "0000000000000000000f0032"
+         },
+         {
+          "$oid": "0000000000000000000f0034"
+         },
+         {
+          "$oid": "0000000000000000000f0036"
+         },
+         {
+          "$oid": "0000000000000000000f0038"
+         },
+         {
+          "$oid": "0000000000000000000f0040"
+         },
+         {
+          "$oid": "0000000000000000000f0042"
+         },
+         {
+          "$oid": "0000000000000000000f0044"
+         }
+        ]
+       },
+       {
+        "type": "string",
+        "values": [
+         "R-1",
+         "R-3",
+         "R-5",
+         "R-7",
+         "R-9",
+         "R-11",
+         "R-13",
+         "R-15",
+         "R-17",
+         "R-19",
+         "R-21",
+         "R-23",
+         "R-25",
+         "R-27",
+         "R-29",
+         "R-31",
+         "R-33",
+         "R-35",
+         "R-37",
+         "R-39",
+         "R-41",
+         "R-43"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "objectId",
+     "values": [
+      {
+       "$oid": "0000000000000000000f0000"
+      },
+      {
+       "$oid": "0000000000000000000f0002"
+      },
+      {
+       "$oid": "0000000000000000000f0004"
+      },
+      {
+       "$oid": "0000000000000000000f0006"
+      },
+      {
+       "$oid": "0000000000000000000f0008"
+      },
+      {
+       "$oid": "0000000000000000000f0010"
+      },
+      {
+       "$oid": "0000000000000000000f0012"
+      },
+      {
+       "$oid": "0000000000000000000f0014"
+      },
+      {
+       "$oid": "0000000000000000000f0016"
+      },
+      {
+       "$oid": "0000000000000000000f0018"
+      },
+      {
+       "$oid": "0000000000000000000f0020"
+      },
+      {
+       "$oid": "0000000000000000000f0022"
+      },
+      {
+       "$oid": "0000000000000000000f0024"
+      },
+      {
+       "$oid": "0000000000000000000f0026"
+      },
+      {
+       "$oid": "0000000000000000000f0028"
+      },
+      {
+       "$oid": "0000000000000000000f0030"
+      },
+      {
+       "$oid": "0000000000000000000f0032"
+      },
+      {
+       "$oid": "0000000000000000000f0034"
+      },
+      {
+       "$oid": "0000000000000000000f0036"
+      },
+      {
+       "$oid": "0000000000000000000f0038"
+      }
+     ],
+     "targets": [
+      {
+       "collection": "customers",
+       "field": "_id"
+      },
+      {
+       "collection": "orders",
+       "field": "_id"
+      }
+     ]
+    }
+   ]
+  },
+  "shopCode": {
+   "samples": [
+    {
+     "name": "customers",
+     "view": false,
+     "sampled": 10,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000c0000"
+          },
+          {
+           "$oid": "0000000000000000000c0001"
+          },
+          {
+           "$oid": "0000000000000000000c0002"
+          },
+          {
+           "$oid": "0000000000000000000c0003"
+          },
+          {
+           "$oid": "0000000000000000000c0004"
+          },
+          {
+           "$oid": "0000000000000000000c0005"
+          },
+          {
+           "$oid": "0000000000000000000c0006"
+          },
+          {
+           "$oid": "0000000000000000000c0007"
+          },
+          {
+           "$oid": "0000000000000000000c0008"
+          },
+          {
+           "$oid": "0000000000000000000c0009"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "email",
+       "label": "email",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "c0@example.com",
+          "c1@example.com",
+          "c2@example.com",
+          "c3@example.com",
+          "c4@example.com",
+          "c5@example.com",
+          "c6@example.com",
+          "c7@example.com",
+          "c8@example.com",
+          "c9@example.com"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "name",
+       "label": "name",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "Ada"
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": [
+      "email"
+     ]
+    },
+    {
+     "name": "orders",
+     "view": false,
+     "sampled": 45,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000a0000"
+          },
+          {
+           "$oid": "0000000000000000000a0001"
+          },
+          {
+           "$oid": "0000000000000000000a0002"
+          },
+          {
+           "$oid": "0000000000000000000a0003"
+          },
+          {
+           "$oid": "0000000000000000000a0004"
+          },
+          {
+           "$oid": "0000000000000000000a0005"
+          },
+          {
+           "$oid": "0000000000000000000a0006"
+          },
+          {
+           "$oid": "0000000000000000000a0007"
+          },
+          {
+           "$oid": "0000000000000000000a0008"
+          },
+          {
+           "$oid": "0000000000000000000a0009"
+          },
+          {
+           "$oid": "0000000000000000000a0010"
+          },
+          {
+           "$oid": "0000000000000000000a0011"
+          },
+          {
+           "$oid": "0000000000000000000a0012"
+          },
+          {
+           "$oid": "0000000000000000000a0013"
+          },
+          {
+           "$oid": "0000000000000000000a0014"
+          },
+          {
+           "$oid": "0000000000000000000a0015"
+          },
+          {
+           "$oid": "0000000000000000000a0016"
+          },
+          {
+           "$oid": "0000000000000000000a0017"
+          },
+          {
+           "$oid": "0000000000000000000a0018"
+          },
+          {
+           "$oid": "0000000000000000000a0019"
+          },
+          {
+           "$oid": "0000000000000000000a0020"
+          },
+          {
+           "$oid": "0000000000000000000a0021"
+          },
+          {
+           "$oid": "0000000000000000000a0022"
+          },
+          {
+           "$oid": "0000000000000000000a0023"
+          },
+          {
+           "$oid": "0000000000000000000a0024"
+          },
+          {
+           "$oid": "0000000000000000000a0025"
+          },
+          {
+           "$oid": "0000000000000000000a0026"
+          },
+          {
+           "$oid": "0000000000000000000a0027"
+          },
+          {
+           "$oid": "0000000000000000000a0028"
+          },
+          {
+           "$oid": "0000000000000000000a0029"
+          },
+          {
+           "$oid": "0000000000000000000a0030"
+          },
+          {
+           "$oid": "0000000000000000000a0031"
+          },
+          {
+           "$oid": "0000000000000000000a0032"
+          },
+          {
+           "$oid": "0000000000000000000a0033"
+          },
+          {
+           "$oid": "0000000000000000000a0034"
+          },
+          {
+           "$oid": "0000000000000000000a0035"
+          },
+          {
+           "$oid": "0000000000000000000a0036"
+          },
+          {
+           "$oid": "0000000000000000000a0037"
+          },
+          {
+           "$oid": "0000000000000000000a0038"
+          },
+          {
+           "$oid": "0000000000000000000a0039"
+          },
+          {
+           "$oid": "0000000000000000000a0040"
+          },
+          {
+           "$oid": "0000000000000000000a0041"
+          },
+          {
+           "$oid": "0000000000000000000a0042"
+          },
+          {
+           "$oid": "0000000000000000000a0043"
+          },
+          {
+           "$oid": "0000000000000000000a0044"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "customerId",
+       "label": "customerId",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000c0000"
+          },
+          {
+           "$oid": "0000000000000000000c0001"
+          },
+          {
+           "$oid": "0000000000000000000c0002"
+          },
+          {
+           "$oid": "0000000000000000000c0003"
+          },
+          {
+           "$oid": "0000000000000000000c0004"
+          },
+          {
+           "$oid": "0000000000000000000c0005"
+          },
+          {
+           "$oid": "0000000000000000000c0006"
+          },
+          {
+           "$oid": "0000000000000000000c0007"
+          },
+          {
+           "$oid": "0000000000000000000c0008"
+          },
+          {
+           "$oid": "0000000000000000000c0009"
+          },
+          {
+           "$oid": "0000000000000000000c0010"
+          },
+          {
+           "$oid": "0000000000000000000c0011"
+          },
+          {
+           "$oid": "0000000000000000000c0012"
+          },
+          {
+           "$oid": "0000000000000000000c0013"
+          },
+          {
+           "$oid": "0000000000000000000c0014"
+          },
+          {
+           "$oid": "0000000000000000000c0015"
+          },
+          {
+           "$oid": "0000000000000000000c0016"
+          },
+          {
+           "$oid": "0000000000000000000c0017"
+          },
+          {
+           "$oid": "0000000000000000000c0018"
+          },
+          {
+           "$oid": "0000000000000000000c0019"
+          },
+          {
+           "$oid": "0000000000000000000c0020"
+          },
+          {
+           "$oid": "0000000000000000000c0021"
+          },
+          {
+           "$oid": "0000000000000000000c0022"
+          },
+          {
+           "$oid": "0000000000000000000c0023"
+          },
+          {
+           "$oid": "0000000000000000000c0024"
+          },
+          {
+           "$oid": "0000000000000000000c0025"
+          },
+          {
+           "$oid": "0000000000000000000c0026"
+          },
+          {
+           "$oid": "0000000000000000000c0027"
+          },
+          {
+           "$oid": "0000000000000000000c0028"
+          },
+          {
+           "$oid": "0000000000000000000c0029"
+          },
+          {
+           "$oid": "0000000000000000000c0030"
+          },
+          {
+           "$oid": "0000000000000000000c0031"
+          },
+          {
+           "$oid": "0000000000000000000c0032"
+          },
+          {
+           "$oid": "0000000000000000000c0033"
+          },
+          {
+           "$oid": "0000000000000000000c0034"
+          },
+          {
+           "$oid": "0000000000000000000c0035"
+          },
+          {
+           "$oid": "0000000000000000000c0036"
+          },
+          {
+           "$oid": "0000000000000000000c0037"
+          },
+          {
+           "$oid": "0000000000000000000c0038"
+          },
+          {
+           "$oid": "0000000000000000000c0039"
+          },
+          {
+           "$oid": "0000000000000000000c0040"
+          },
+          {
+           "$oid": "0000000000000000000c0041"
+          },
+          {
+           "$oid": "0000000000000000000c0042"
+          },
+          {
+           "$oid": "0000000000000000000c0043"
+          },
+          {
+           "$oid": "0000000000000000000c0044"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "items",
+       "label": "items",
+       "depth": 0,
+       "types": [
+        "array",
+        "object"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [],
+       "dbrefs": []
+      },
+      {
+       "path": "items.productId",
+       "label": "items[].productId",
+       "depth": 1,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": true,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "P-0",
+          "P-1",
+          "P-2",
+          "P-3",
+          "P-4",
+          "P-5",
+          "P-6",
+          "P-7",
+          "P-8",
+          "P-9",
+          "P-10",
+          "P-11",
+          "P-12",
+          "P-13",
+          "P-14",
+          "P-15",
+          "P-16",
+          "P-17",
+          "P-18",
+          "P-19",
+          "P-20",
+          "P-21",
+          "P-22",
+          "P-23",
+          "P-24",
+          "P-25",
+          "P-26",
+          "P-27",
+          "P-28",
+          "P-29",
+          "P-30",
+          "P-31",
+          "P-32",
+          "P-33",
+          "P-34",
+          "P-35",
+          "P-36",
+          "P-37",
+          "P-38",
+          "P-39",
+          "P-40",
+          "P-41",
+          "P-42",
+          "P-43",
+          "P-44"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "status",
+       "label": "status",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "paid"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "total",
+       "label": "total",
+       "depth": 0,
+       "types": [
+        "double"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "number",
+         "values": [
+          {
+           "$numberDouble": "12.5"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "storeId",
+       "label": "storeId",
+       "depth": 0,
+       "types": [
+        "int"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "number",
+         "values": [
+          {
+           "$numberInt": "0"
+          },
+          {
+           "$numberInt": "1"
+          },
+          {
+           "$numberInt": "2"
+          },
+          {
+           "$numberInt": "3"
+          },
+          {
+           "$numberInt": "4"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "customerEmail",
+       "label": "customerEmail",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "c0@example.com",
+          "c1@example.com",
+          "c2@example.com",
+          "c3@example.com",
+          "c4@example.com",
+          "c5@example.com",
+          "c6@example.com",
+          "c7@example.com",
+          "c8@example.com",
+          "c9@example.com",
+          "c10@example.com",
+          "c11@example.com",
+          "c12@example.com",
+          "c13@example.com",
+          "c14@example.com",
+          "c15@example.com",
+          "c16@example.com",
+          "c17@example.com",
+          "c18@example.com",
+          "c19@example.com",
+          "c20@example.com",
+          "c21@example.com",
+          "c22@example.com",
+          "c23@example.com",
+          "c24@example.com",
+          "c25@example.com",
+          "c26@example.com",
+          "c27@example.com",
+          "c28@example.com",
+          "c29@example.com",
+          "c30@example.com",
+          "c31@example.com",
+          "c32@example.com",
+          "c33@example.com",
+          "c34@example.com",
+          "c35@example.com",
+          "c36@example.com",
+          "c37@example.com",
+          "c38@example.com",
+          "c39@example.com",
+          "c40@example.com",
+          "c41@example.com",
+          "c42@example.com",
+          "c43@example.com",
+          "c44@example.com"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "email",
+       "label": "email",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "o0@example.com",
+          "o1@example.com",
+          "o2@example.com",
+          "o3@example.com",
+          "o4@example.com",
+          "o5@example.com",
+          "o6@example.com",
+          "o7@example.com",
+          "o8@example.com",
+          "o9@example.com",
+          "o10@example.com",
+          "o11@example.com",
+          "o12@example.com",
+          "o13@example.com",
+          "o14@example.com",
+          "o15@example.com",
+          "o16@example.com",
+          "o17@example.com",
+          "o18@example.com",
+          "o19@example.com",
+          "o20@example.com",
+          "o21@example.com",
+          "o22@example.com",
+          "o23@example.com",
+          "o24@example.com",
+          "o25@example.com",
+          "o26@example.com",
+          "o27@example.com",
+          "o28@example.com",
+          "o29@example.com",
+          "o30@example.com",
+          "o31@example.com",
+          "o32@example.com",
+          "o33@example.com",
+          "o34@example.com",
+          "o35@example.com",
+          "o36@example.com",
+          "o37@example.com",
+          "o38@example.com",
+          "o39@example.com",
+          "o40@example.com",
+          "o41@example.com",
+          "o42@example.com",
+          "o43@example.com",
+          "o44@example.com"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "code",
+       "label": "code",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "K0",
+          "K1",
+          "K2",
+          "K3",
+          "K4",
+          "K5",
+          "K6",
+          "K7",
+          "K8",
+          "K9",
+          "K10",
+          "K11",
+          "K12",
+          "K13",
+          "K14",
+          "K15",
+          "K16",
+          "K17",
+          "K18",
+          "K19",
+          "K20",
+          "K21",
+          "K22",
+          "K23",
+          "K24",
+          "K25",
+          "K26",
+          "K27",
+          "K28",
+          "K29",
+          "K30",
+          "K31",
+          "K32",
+          "K33",
+          "K34",
+          "K35",
+          "K36",
+          "K37",
+          "K38",
+          "K39",
+          "K40",
+          "K41",
+          "K42",
+          "K43",
+          "K44"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "ref",
+       "label": "ref",
+       "depth": 0,
+       "types": [
+        "objectId",
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000f0000"
+          },
+          {
+           "$oid": "0000000000000000000f0002"
+          },
+          {
+           "$oid": "0000000000000000000f0004"
+          },
+          {
+           "$oid": "0000000000000000000f0006"
+          },
+          {
+           "$oid": "0000000000000000000f0008"
+          },
+          {
+           "$oid": "0000000000000000000f0010"
+          },
+          {
+           "$oid": "0000000000000000000f0012"
+          },
+          {
+           "$oid": "0000000000000000000f0014"
+          },
+          {
+           "$oid": "0000000000000000000f0016"
+          },
+          {
+           "$oid": "0000000000000000000f0018"
+          },
+          {
+           "$oid": "0000000000000000000f0020"
+          },
+          {
+           "$oid": "0000000000000000000f0022"
+          },
+          {
+           "$oid": "0000000000000000000f0024"
+          },
+          {
+           "$oid": "0000000000000000000f0026"
+          },
+          {
+           "$oid": "0000000000000000000f0028"
+          },
+          {
+           "$oid": "0000000000000000000f0030"
+          },
+          {
+           "$oid": "0000000000000000000f0032"
+          },
+          {
+           "$oid": "0000000000000000000f0034"
+          },
+          {
+           "$oid": "0000000000000000000f0036"
+          },
+          {
+           "$oid": "0000000000000000000f0038"
+          },
+          {
+           "$oid": "0000000000000000000f0040"
+          },
+          {
+           "$oid": "0000000000000000000f0042"
+          },
+          {
+           "$oid": "0000000000000000000f0044"
+          }
+         ]
+        },
+        {
+         "type": "string",
+         "values": [
+          "R-1",
+          "R-3",
+          "R-5",
+          "R-7",
+          "R-9",
+          "R-11",
+          "R-13",
+          "R-15",
+          "R-17",
+          "R-19",
+          "R-21",
+          "R-23",
+          "R-25",
+          "R-27",
+          "R-29",
+          "R-31",
+          "R-33",
+          "R-35",
+          "R-37",
+          "R-39",
+          "R-41",
+          "R-43"
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": []
+    },
+    {
+     "name": "products",
+     "view": false,
+     "sampled": 3,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "P-0",
+          "P-1",
+          "P-2"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "code",
+       "label": "code",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "K0",
+          "K1",
+          "K2"
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": [
+      "code"
+     ]
+    },
+    {
+     "name": "stores",
+     "view": false,
+     "sampled": 2,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "long"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "number",
+         "values": [
+          {
+           "$numberLong": "0"
+          },
+          {
+           "$numberLong": "1"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": []
+    }
+   ],
+   "candidates": [
+    {
+     "collection": "orders",
+     "field": {
+      "path": "customerId",
+      "label": "customerId",
+      "depth": 0,
+      "types": [
+       "objectId"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "objectId",
+        "values": [
+         {
+          "$oid": "0000000000000000000c0000"
+         },
+         {
+          "$oid": "0000000000000000000c0001"
+         },
+         {
+          "$oid": "0000000000000000000c0002"
+         },
+         {
+          "$oid": "0000000000000000000c0003"
+         },
+         {
+          "$oid": "0000000000000000000c0004"
+         },
+         {
+          "$oid": "0000000000000000000c0005"
+         },
+         {
+          "$oid": "0000000000000000000c0006"
+         },
+         {
+          "$oid": "0000000000000000000c0007"
+         },
+         {
+          "$oid": "0000000000000000000c0008"
+         },
+         {
+          "$oid": "0000000000000000000c0009"
+         },
+         {
+          "$oid": "0000000000000000000c0010"
+         },
+         {
+          "$oid": "0000000000000000000c0011"
+         },
+         {
+          "$oid": "0000000000000000000c0012"
+         },
+         {
+          "$oid": "0000000000000000000c0013"
+         },
+         {
+          "$oid": "0000000000000000000c0014"
+         },
+         {
+          "$oid": "0000000000000000000c0015"
+         },
+         {
+          "$oid": "0000000000000000000c0016"
+         },
+         {
+          "$oid": "0000000000000000000c0017"
+         },
+         {
+          "$oid": "0000000000000000000c0018"
+         },
+         {
+          "$oid": "0000000000000000000c0019"
+         },
+         {
+          "$oid": "0000000000000000000c0020"
+         },
+         {
+          "$oid": "0000000000000000000c0021"
+         },
+         {
+          "$oid": "0000000000000000000c0022"
+         },
+         {
+          "$oid": "0000000000000000000c0023"
+         },
+         {
+          "$oid": "0000000000000000000c0024"
+         },
+         {
+          "$oid": "0000000000000000000c0025"
+         },
+         {
+          "$oid": "0000000000000000000c0026"
+         },
+         {
+          "$oid": "0000000000000000000c0027"
+         },
+         {
+          "$oid": "0000000000000000000c0028"
+         },
+         {
+          "$oid": "0000000000000000000c0029"
+         },
+         {
+          "$oid": "0000000000000000000c0030"
+         },
+         {
+          "$oid": "0000000000000000000c0031"
+         },
+         {
+          "$oid": "0000000000000000000c0032"
+         },
+         {
+          "$oid": "0000000000000000000c0033"
+         },
+         {
+          "$oid": "0000000000000000000c0034"
+         },
+         {
+          "$oid": "0000000000000000000c0035"
+         },
+         {
+          "$oid": "0000000000000000000c0036"
+         },
+         {
+          "$oid": "0000000000000000000c0037"
+         },
+         {
+          "$oid": "0000000000000000000c0038"
+         },
+         {
+          "$oid": "0000000000000000000c0039"
+         },
+         {
+          "$oid": "0000000000000000000c0040"
+         },
+         {
+          "$oid": "0000000000000000000c0041"
+         },
+         {
+          "$oid": "0000000000000000000c0042"
+         },
+         {
+          "$oid": "0000000000000000000c0043"
+         },
+         {
+          "$oid": "0000000000000000000c0044"
+         }
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "objectId",
+     "values": [
+      {
+       "$oid": "0000000000000000000c0000"
+      },
+      {
+       "$oid": "0000000000000000000c0001"
+      },
+      {
+       "$oid": "0000000000000000000c0002"
+      },
+      {
+       "$oid": "0000000000000000000c0003"
+      },
+      {
+       "$oid": "0000000000000000000c0004"
+      },
+      {
+       "$oid": "0000000000000000000c0005"
+      },
+      {
+       "$oid": "0000000000000000000c0006"
+      },
+      {
+       "$oid": "0000000000000000000c0007"
+      },
+      {
+       "$oid": "0000000000000000000c0008"
+      },
+      {
+       "$oid": "0000000000000000000c0009"
+      },
+      {
+       "$oid": "0000000000000000000c0010"
+      },
+      {
+       "$oid": "0000000000000000000c0011"
+      },
+      {
+       "$oid": "0000000000000000000c0012"
+      },
+      {
+       "$oid": "0000000000000000000c0013"
+      },
+      {
+       "$oid": "0000000000000000000c0014"
+      },
+      {
+       "$oid": "0000000000000000000c0015"
+      },
+      {
+       "$oid": "0000000000000000000c0016"
+      },
+      {
+       "$oid": "0000000000000000000c0017"
+      },
+      {
+       "$oid": "0000000000000000000c0018"
+      },
+      {
+       "$oid": "0000000000000000000c0019"
+      }
+     ],
+     "targets": [
+      {
+       "collection": "customers",
+       "field": "_id"
+      },
+      {
+       "collection": "orders",
+       "field": "_id"
+      }
+     ]
+    },
+    {
+     "collection": "orders",
+     "field": {
+      "path": "items.productId",
+      "label": "items[].productId",
+      "depth": 1,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": true,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "P-0",
+         "P-1",
+         "P-2",
+         "P-3",
+         "P-4",
+         "P-5",
+         "P-6",
+         "P-7",
+         "P-8",
+         "P-9",
+         "P-10",
+         "P-11",
+         "P-12",
+         "P-13",
+         "P-14",
+         "P-15",
+         "P-16",
+         "P-17",
+         "P-18",
+         "P-19",
+         "P-20",
+         "P-21",
+         "P-22",
+         "P-23",
+         "P-24",
+         "P-25",
+         "P-26",
+         "P-27",
+         "P-28",
+         "P-29",
+         "P-30",
+         "P-31",
+         "P-32",
+         "P-33",
+         "P-34",
+         "P-35",
+         "P-36",
+         "P-37",
+         "P-38",
+         "P-39",
+         "P-40",
+         "P-41",
+         "P-42",
+         "P-43",
+         "P-44"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "string",
+     "values": [
+      "P-0",
+      "P-1",
+      "P-2",
+      "P-3",
+      "P-4",
+      "P-5",
+      "P-6",
+      "P-7",
+      "P-8",
+      "P-9",
+      "P-10",
+      "P-11",
+      "P-12",
+      "P-13",
+      "P-14",
+      "P-15",
+      "P-16",
+      "P-17",
+      "P-18",
+      "P-19"
+     ],
+     "targets": [
+      {
+       "collection": "products",
+       "field": "_id"
+      }
+     ]
+    },
+    {
+     "collection": "orders",
+     "field": {
+      "path": "storeId",
+      "label": "storeId",
+      "depth": 0,
+      "types": [
+       "int"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "number",
+        "values": [
+         {
+          "$numberInt": "0"
+         },
+         {
+          "$numberInt": "1"
+         },
+         {
+          "$numberInt": "2"
+         },
+         {
+          "$numberInt": "3"
+         },
+         {
+          "$numberInt": "4"
+         }
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "number",
+     "values": [
+      {
+       "$numberInt": "0"
+      },
+      {
+       "$numberInt": "1"
+      },
+      {
+       "$numberInt": "2"
+      },
+      {
+       "$numberInt": "3"
+      },
+      {
+       "$numberInt": "4"
+      }
+     ],
+     "targets": [
+      {
+       "collection": "stores",
+       "field": "_id"
+      }
+     ]
+    },
+    {
+     "collection": "orders",
+     "field": {
+      "path": "customerEmail",
+      "label": "customerEmail",
+      "depth": 0,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "c0@example.com",
+         "c1@example.com",
+         "c2@example.com",
+         "c3@example.com",
+         "c4@example.com",
+         "c5@example.com",
+         "c6@example.com",
+         "c7@example.com",
+         "c8@example.com",
+         "c9@example.com",
+         "c10@example.com",
+         "c11@example.com",
+         "c12@example.com",
+         "c13@example.com",
+         "c14@example.com",
+         "c15@example.com",
+         "c16@example.com",
+         "c17@example.com",
+         "c18@example.com",
+         "c19@example.com",
+         "c20@example.com",
+         "c21@example.com",
+         "c22@example.com",
+         "c23@example.com",
+         "c24@example.com",
+         "c25@example.com",
+         "c26@example.com",
+         "c27@example.com",
+         "c28@example.com",
+         "c29@example.com",
+         "c30@example.com",
+         "c31@example.com",
+         "c32@example.com",
+         "c33@example.com",
+         "c34@example.com",
+         "c35@example.com",
+         "c36@example.com",
+         "c37@example.com",
+         "c38@example.com",
+         "c39@example.com",
+         "c40@example.com",
+         "c41@example.com",
+         "c42@example.com",
+         "c43@example.com",
+         "c44@example.com"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "string",
+     "values": [
+      "c0@example.com",
+      "c1@example.com",
+      "c2@example.com",
+      "c3@example.com",
+      "c4@example.com",
+      "c5@example.com",
+      "c6@example.com",
+      "c7@example.com",
+      "c8@example.com",
+      "c9@example.com",
+      "c10@example.com",
+      "c11@example.com",
+      "c12@example.com",
+      "c13@example.com",
+      "c14@example.com",
+      "c15@example.com",
+      "c16@example.com",
+      "c17@example.com",
+      "c18@example.com",
+      "c19@example.com"
+     ],
+     "targets": [
+      {
+       "collection": "customers",
+       "field": "email"
+      }
+     ]
+    },
+    {
+     "collection": "orders",
+     "field": {
+      "path": "email",
+      "label": "email",
+      "depth": 0,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "o0@example.com",
+         "o1@example.com",
+         "o2@example.com",
+         "o3@example.com",
+         "o4@example.com",
+         "o5@example.com",
+         "o6@example.com",
+         "o7@example.com",
+         "o8@example.com",
+         "o9@example.com",
+         "o10@example.com",
+         "o11@example.com",
+         "o12@example.com",
+         "o13@example.com",
+         "o14@example.com",
+         "o15@example.com",
+         "o16@example.com",
+         "o17@example.com",
+         "o18@example.com",
+         "o19@example.com",
+         "o20@example.com",
+         "o21@example.com",
+         "o22@example.com",
+         "o23@example.com",
+         "o24@example.com",
+         "o25@example.com",
+         "o26@example.com",
+         "o27@example.com",
+         "o28@example.com",
+         "o29@example.com",
+         "o30@example.com",
+         "o31@example.com",
+         "o32@example.com",
+         "o33@example.com",
+         "o34@example.com",
+         "o35@example.com",
+         "o36@example.com",
+         "o37@example.com",
+         "o38@example.com",
+         "o39@example.com",
+         "o40@example.com",
+         "o41@example.com",
+         "o42@example.com",
+         "o43@example.com",
+         "o44@example.com"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "string",
+     "values": [
+      "o0@example.com",
+      "o1@example.com",
+      "o2@example.com",
+      "o3@example.com",
+      "o4@example.com",
+      "o5@example.com",
+      "o6@example.com",
+      "o7@example.com",
+      "o8@example.com",
+      "o9@example.com",
+      "o10@example.com",
+      "o11@example.com",
+      "o12@example.com",
+      "o13@example.com",
+      "o14@example.com",
+      "o15@example.com",
+      "o16@example.com",
+      "o17@example.com",
+      "o18@example.com",
+      "o19@example.com"
+     ],
+     "targets": [
+      {
+       "collection": "customers",
+       "field": "email"
+      }
+     ]
+    },
+    {
+     "collection": "orders",
+     "field": {
+      "path": "code",
+      "label": "code",
+      "depth": 0,
+      "types": [
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "string",
+        "values": [
+         "K0",
+         "K1",
+         "K2",
+         "K3",
+         "K4",
+         "K5",
+         "K6",
+         "K7",
+         "K8",
+         "K9",
+         "K10",
+         "K11",
+         "K12",
+         "K13",
+         "K14",
+         "K15",
+         "K16",
+         "K17",
+         "K18",
+         "K19",
+         "K20",
+         "K21",
+         "K22",
+         "K23",
+         "K24",
+         "K25",
+         "K26",
+         "K27",
+         "K28",
+         "K29",
+         "K30",
+         "K31",
+         "K32",
+         "K33",
+         "K34",
+         "K35",
+         "K36",
+         "K37",
+         "K38",
+         "K39",
+         "K40",
+         "K41",
+         "K42",
+         "K43",
+         "K44"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "string",
+     "values": [
+      "K0",
+      "K1",
+      "K2",
+      "K3",
+      "K4",
+      "K5",
+      "K6",
+      "K7",
+      "K8",
+      "K9",
+      "K10",
+      "K11",
+      "K12",
+      "K13",
+      "K14",
+      "K15",
+      "K16",
+      "K17",
+      "K18",
+      "K19"
+     ],
+     "targets": [
+      {
+       "collection": "products",
+       "field": "code"
+      }
+     ]
+    },
+    {
+     "collection": "orders",
+     "field": {
+      "path": "ref",
+      "label": "ref",
+      "depth": 0,
+      "types": [
+       "objectId",
+       "string"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "objectId",
+        "values": [
+         {
+          "$oid": "0000000000000000000f0000"
+         },
+         {
+          "$oid": "0000000000000000000f0002"
+         },
+         {
+          "$oid": "0000000000000000000f0004"
+         },
+         {
+          "$oid": "0000000000000000000f0006"
+         },
+         {
+          "$oid": "0000000000000000000f0008"
+         },
+         {
+          "$oid": "0000000000000000000f0010"
+         },
+         {
+          "$oid": "0000000000000000000f0012"
+         },
+         {
+          "$oid": "0000000000000000000f0014"
+         },
+         {
+          "$oid": "0000000000000000000f0016"
+         },
+         {
+          "$oid": "0000000000000000000f0018"
+         },
+         {
+          "$oid": "0000000000000000000f0020"
+         },
+         {
+          "$oid": "0000000000000000000f0022"
+         },
+         {
+          "$oid": "0000000000000000000f0024"
+         },
+         {
+          "$oid": "0000000000000000000f0026"
+         },
+         {
+          "$oid": "0000000000000000000f0028"
+         },
+         {
+          "$oid": "0000000000000000000f0030"
+         },
+         {
+          "$oid": "0000000000000000000f0032"
+         },
+         {
+          "$oid": "0000000000000000000f0034"
+         },
+         {
+          "$oid": "0000000000000000000f0036"
+         },
+         {
+          "$oid": "0000000000000000000f0038"
+         },
+         {
+          "$oid": "0000000000000000000f0040"
+         },
+         {
+          "$oid": "0000000000000000000f0042"
+         },
+         {
+          "$oid": "0000000000000000000f0044"
+         }
+        ]
+       },
+       {
+        "type": "string",
+        "values": [
+         "R-1",
+         "R-3",
+         "R-5",
+         "R-7",
+         "R-9",
+         "R-11",
+         "R-13",
+         "R-15",
+         "R-17",
+         "R-19",
+         "R-21",
+         "R-23",
+         "R-25",
+         "R-27",
+         "R-29",
+         "R-31",
+         "R-33",
+         "R-35",
+         "R-37",
+         "R-39",
+         "R-41",
+         "R-43"
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "objectId",
+     "values": [
+      {
+       "$oid": "0000000000000000000f0000"
+      },
+      {
+       "$oid": "0000000000000000000f0002"
+      },
+      {
+       "$oid": "0000000000000000000f0004"
+      },
+      {
+       "$oid": "0000000000000000000f0006"
+      },
+      {
+       "$oid": "0000000000000000000f0008"
+      },
+      {
+       "$oid": "0000000000000000000f0010"
+      },
+      {
+       "$oid": "0000000000000000000f0012"
+      },
+      {
+       "$oid": "0000000000000000000f0014"
+      },
+      {
+       "$oid": "0000000000000000000f0016"
+      },
+      {
+       "$oid": "0000000000000000000f0018"
+      },
+      {
+       "$oid": "0000000000000000000f0020"
+      },
+      {
+       "$oid": "0000000000000000000f0022"
+      },
+      {
+       "$oid": "0000000000000000000f0024"
+      },
+      {
+       "$oid": "0000000000000000000f0026"
+      },
+      {
+       "$oid": "0000000000000000000f0028"
+      },
+      {
+       "$oid": "0000000000000000000f0030"
+      },
+      {
+       "$oid": "0000000000000000000f0032"
+      },
+      {
+       "$oid": "0000000000000000000f0034"
+      },
+      {
+       "$oid": "0000000000000000000f0036"
+      },
+      {
+       "$oid": "0000000000000000000f0038"
+      }
+     ],
+     "targets": [
+      {
+       "collection": "customers",
+       "field": "_id"
+      },
+      {
+       "collection": "orders",
+       "field": "_id"
+      }
+     ]
+    }
+   ]
+  },
+  "twoIdOnly": {
+   "samples": [
+    {
+     "name": "orders",
+     "view": false,
+     "sampled": 3,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000b0000"
+          },
+          {
+           "$oid": "0000000000000000000b0001"
+          },
+          {
+           "$oid": "0000000000000000000b0002"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": []
+    },
+    {
+     "name": "archive",
+     "view": false,
+     "sampled": 3,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000b0000"
+          },
+          {
+           "$oid": "0000000000000000000b0001"
+          },
+          {
+           "$oid": "0000000000000000000b0002"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": []
+    }
+   ],
+   "candidates": []
+  },
+  "accounts": {
+   "samples": [
+    {
+     "name": "accounts",
+     "view": false,
+     "sampled": 100,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "objectId",
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000a0000"
+          },
+          {
+           "$oid": "0000000000000000000a0001"
+          },
+          {
+           "$oid": "0000000000000000000a0002"
+          },
+          {
+           "$oid": "0000000000000000000a0003"
+          },
+          {
+           "$oid": "0000000000000000000a0004"
+          },
+          {
+           "$oid": "0000000000000000000a0005"
+          },
+          {
+           "$oid": "0000000000000000000a0006"
+          },
+          {
+           "$oid": "0000000000000000000a0007"
+          },
+          {
+           "$oid": "0000000000000000000a0008"
+          },
+          {
+           "$oid": "0000000000000000000a0009"
+          },
+          {
+           "$oid": "0000000000000000000a0010"
+          },
+          {
+           "$oid": "0000000000000000000a0011"
+          },
+          {
+           "$oid": "0000000000000000000a0012"
+          },
+          {
+           "$oid": "0000000000000000000a0013"
+          },
+          {
+           "$oid": "0000000000000000000a0014"
+          },
+          {
+           "$oid": "0000000000000000000a0015"
+          },
+          {
+           "$oid": "0000000000000000000a0016"
+          },
+          {
+           "$oid": "0000000000000000000a0017"
+          },
+          {
+           "$oid": "0000000000000000000a0018"
+          },
+          {
+           "$oid": "0000000000000000000a0019"
+          },
+          {
+           "$oid": "0000000000000000000a0020"
+          },
+          {
+           "$oid": "0000000000000000000a0021"
+          },
+          {
+           "$oid": "0000000000000000000a0022"
+          },
+          {
+           "$oid": "0000000000000000000a0023"
+          },
+          {
+           "$oid": "0000000000000000000a0024"
+          },
+          {
+           "$oid": "0000000000000000000a0025"
+          },
+          {
+           "$oid": "0000000000000000000a0026"
+          },
+          {
+           "$oid": "0000000000000000000a0027"
+          },
+          {
+           "$oid": "0000000000000000000a0028"
+          },
+          {
+           "$oid": "0000000000000000000a0029"
+          },
+          {
+           "$oid": "0000000000000000000a0030"
+          },
+          {
+           "$oid": "0000000000000000000a0031"
+          },
+          {
+           "$oid": "0000000000000000000a0032"
+          },
+          {
+           "$oid": "0000000000000000000a0033"
+          },
+          {
+           "$oid": "0000000000000000000a0034"
+          },
+          {
+           "$oid": "0000000000000000000a0035"
+          },
+          {
+           "$oid": "0000000000000000000a0036"
+          },
+          {
+           "$oid": "0000000000000000000a0037"
+          },
+          {
+           "$oid": "0000000000000000000a0038"
+          },
+          {
+           "$oid": "0000000000000000000a0039"
+          },
+          {
+           "$oid": "0000000000000000000a0040"
+          },
+          {
+           "$oid": "0000000000000000000a0041"
+          },
+          {
+           "$oid": "0000000000000000000a0042"
+          },
+          {
+           "$oid": "0000000000000000000a0043"
+          },
+          {
+           "$oid": "0000000000000000000a0044"
+          },
+          {
+           "$oid": "0000000000000000000a0045"
+          },
+          {
+           "$oid": "0000000000000000000a0046"
+          },
+          {
+           "$oid": "0000000000000000000a0047"
+          },
+          {
+           "$oid": "0000000000000000000a0048"
+          },
+          {
+           "$oid": "0000000000000000000a0049"
+          },
+          {
+           "$oid": "0000000000000000000a0050"
+          },
+          {
+           "$oid": "0000000000000000000a0051"
+          },
+          {
+           "$oid": "0000000000000000000a0052"
+          },
+          {
+           "$oid": "0000000000000000000a0053"
+          },
+          {
+           "$oid": "0000000000000000000a0054"
+          },
+          {
+           "$oid": "0000000000000000000a0055"
+          },
+          {
+           "$oid": "0000000000000000000a0056"
+          },
+          {
+           "$oid": "0000000000000000000a0057"
+          },
+          {
+           "$oid": "0000000000000000000a0058"
+          },
+          {
+           "$oid": "0000000000000000000a0059"
+          }
+         ]
+        },
+        {
+         "type": "string",
+         "values": [
+          "A-0",
+          "A-1",
+          "A-2",
+          "A-3",
+          "A-4",
+          "A-5",
+          "A-6",
+          "A-7",
+          "A-8",
+          "A-9",
+          "A-10",
+          "A-11",
+          "A-12",
+          "A-13",
+          "A-14",
+          "A-15",
+          "A-16",
+          "A-17",
+          "A-18",
+          "A-19",
+          "A-20",
+          "A-21",
+          "A-22",
+          "A-23",
+          "A-24",
+          "A-25",
+          "A-26",
+          "A-27",
+          "A-28",
+          "A-29",
+          "A-30",
+          "A-31",
+          "A-32",
+          "A-33",
+          "A-34",
+          "A-35",
+          "A-36",
+          "A-37",
+          "A-38",
+          "A-39"
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": []
+    },
+    {
+     "name": "payments",
+     "view": false,
+     "sampled": 1,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "0000000000000000000000d1"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "accountId",
+       "label": "accountId",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "A-1"
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": []
+    }
+   ],
+   "candidates": []
+  },
+  "logs": {
+   "samples": [
+    {
+     "name": "logs",
+     "view": false,
+     "sampled": 1,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "000000000000000000000001"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "level",
+       "label": "level",
+       "depth": 0,
+       "types": [
+        "string"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "string",
+         "values": [
+          "info"
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "count",
+       "label": "count",
+       "depth": 0,
+       "types": [
+        "int"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "number",
+         "values": [
+          3
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": []
+    }
+   ],
+   "candidates": []
+  },
+  "tree": {
+   "samples": [
+    {
+     "name": "categories",
+     "view": false,
+     "sampled": 1,
+     "fields": [
+      {
+       "path": "_id",
+       "label": "_id",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "000000000000000000000001"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      },
+      {
+       "path": "parentId",
+       "label": "parentId",
+       "depth": 0,
+       "types": [
+        "objectId"
+       ],
+       "share": 1,
+       "several": false,
+       "values": [
+        {
+         "type": "objectId",
+         "values": [
+          {
+           "$oid": "000000000000000000000002"
+          }
+         ]
+        }
+       ],
+       "dbrefs": []
+      }
+     ],
+     "unique": []
+    }
+   ],
+   "candidates": [
+    {
+     "collection": "categories",
+     "field": {
+      "path": "parentId",
+      "label": "parentId",
+      "depth": 0,
+      "types": [
+       "objectId"
+      ],
+      "share": 1,
+      "several": false,
+      "values": [
+       {
+        "type": "objectId",
+        "values": [
+         {
+          "$oid": "000000000000000000000002"
+         }
+        ]
+       }
+      ],
+      "dbrefs": []
+     },
+     "type": "objectId",
+     "values": [
+      {
+       "$oid": "000000000000000000000002"
+      }
+     ],
+     "targets": [
+      {
+       "collection": "categories",
+       "field": "_id"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
