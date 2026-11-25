@@ -6,7 +6,7 @@
 #![allow(dead_code, clippy::missing_panics_doc)]
 
 use datardo_engines::{CancellationToken, ClientSettings, EngineReply, Engines};
-use datardo_shared::engine_request::{ConnectionRequest, EngineName, EngineRequest, MongoRequest};
+use datardo_shared::engine_request::{ConnectionRequest, EngineName, EngineRequest, MongoRequest, RedisRequest};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::Json;
 use serde_json::json;
@@ -302,6 +302,15 @@ impl TestClient {
 
     /// Sends a request; its reply or its error.
     pub async fn result(&self, asked: Asked) -> Result<Json, datardo_engines::EngineError> {
+        self.result_with(asked, &timeout(30)).await
+    }
+
+    /// Sends a request that this token cancels; its reply or its error.
+    pub async fn result_with(
+        &self,
+        asked: Asked,
+        cancel: &CancellationToken,
+    ) -> Result<Json, datardo_engines::EngineError> {
         let request = MongoRequest {
             database: asked.database.unwrap_or_else(|| self.database.clone()),
             collection: asked.collection,
@@ -312,7 +321,7 @@ impl TestClient {
             session: asked.session,
         };
         let request = ConnectionRequest { connection: self.id.clone(), request: EngineRequest::Mongodb(request) };
-        self.engines.send(&request, &timeout(30)).await.map(|reply| match reply {
+        self.engines.send(&request, cancel).await.map(|reply| match reply {
             EngineReply::Mongo(json) => json,
             other => other.to_json(),
         })
@@ -331,6 +340,100 @@ impl TestClient {
         let result = self.result(asked).await;
         assert!(result.is_err(), "it did not fail: {:?}", result.as_ref().ok());
         result.err().map_or(Json::Null, |error| error.to_json())
+    }
+
+    /// The raw driver's client of the same server, to write what the engine cannot.
+    pub async fn driver(uri: &str) -> Option<mongodb::Client> {
+        mongodb::Client::with_uri_str(uri).await.ok()
+    }
+
+    /// Closes the client.
+    pub async fn close(&self) {
+        self.engines.disconnect_all().await;
+    }
+}
+
+/// A file of the test certificates (`test/fixtures/tls`).
+#[must_use]
+pub fn tls_fixture(name: &str) -> String {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test/fixtures/tls").join(name).display().to_string()
+}
+
+/// A TLS server with the test certificate (`localhost`, `127.0.0.1`) that hands each connection to the plain server
+/// at `target`, as long as the test runs; its port.
+pub async fn tls_proxy(target: &str) -> Option<u16> {
+    use rustls::pki_types::pem::PemObject;
+    use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+    let pem = tls_fixture("server.pem");
+    let certificates: Vec<CertificateDer<'static>> =
+        CertificateDer::pem_file_iter(&pem).ok()?.filter_map(Result::ok).collect();
+    let key = PrivateKeyDer::from_pem_file(&pem).ok()?;
+    let config = rustls::ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .with_safe_default_protocol_versions()
+        .ok()?
+        .with_no_client_auth()
+        .with_single_cert(certificates, key)
+        .ok()?;
+    let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(config));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.ok()?;
+    let port = listener.local_addr().ok()?.port();
+    let target = target.to_owned();
+    tokio::spawn(async move {
+        while let Ok((socket, _)) = listener.accept().await {
+            let (acceptor, target) = (acceptor.clone(), target.clone());
+            tokio::spawn(async move {
+                let Ok(mut secure) = acceptor.accept(socket).await else { return };
+                let Ok(mut plain) = tokio::net::TcpStream::connect(&target).await else { return };
+                let _ = tokio::io::copy_bidirectional(&mut secure, &mut plain).await;
+            });
+        }
+    });
+    Some(port)
+}
+
+/// The host and port of a connection string.
+#[must_use]
+pub fn host_of(uri: &str) -> String {
+    let rest = uri.split_once("//").map_or(uri, |(_, rest)| rest);
+    let rest = rest.split_once('@').map_or(rest, |(_, rest)| rest);
+    let host = rest.split(['/', '?']).next().unwrap_or_default();
+    host.split(',').next().unwrap_or_default().to_owned()
+}
+
+/// A client of the Redis engine on the connection `c-test`.
+pub struct RedisClient {
+    /// The engines.
+    pub engines: Arc<Engines>,
+    /// The connection.
+    pub id: ConnectionId,
+}
+
+impl RedisClient {
+    /// The connection's ordinary client.
+    pub async fn open(url: &str) -> Self {
+        let engines = Engines::new();
+        let id = ConnectionId::from("c-test".to_owned());
+        let connected = engines.connect(&id, &settings(EngineName::Redis, url), &timeout(30)).await;
+        assert!(connected.is_ok(), "{connected:?}");
+        Self { engines, id }
+    }
+
+    /// Sends a command; its reply or its error.
+    pub async fn result(&self, request: RedisRequest) -> Result<EngineReply, datardo_engines::EngineError> {
+        let request = ConnectionRequest { connection: self.id.clone(), request: EngineRequest::Redis(request) };
+        self.engines.send(&request, &timeout(30)).await
+    }
+
+    /// Sends a command that must succeed; its reply.
+    pub async fn send(&self, request: RedisRequest) -> Option<EngineReply> {
+        let result = self.result(request).await;
+        assert!(result.is_ok(), "{:?}", result.as_ref().err());
+        result.ok()
+    }
+
+    /// Sends words in database 0 that must succeed; its reply.
+    pub async fn say(&self, words: &[&str]) -> Option<EngineReply> {
+        self.send(datardo_shared::engine_request::redis_command(0, words)).await
     }
 
     /// Closes the client.
