@@ -11,7 +11,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 
 use crate::child::PLAYGROUND_ARGUMENT;
-use crate::messages::{FromRun, RunStart, ToRun};
+use crate::messages::{FromRun, Json, RunStart, ToRun};
 
 /// The variables of the environment the process keeps: none of the user's, but those Windows needs to start it.
 const KEPT_VARIABLES: [&str; 5] = ["SystemRoot", "SYSTEMROOT", "windir", "TEMP", "TMP"];
@@ -31,6 +31,28 @@ pub struct PlaygroundProcess {
 impl PlaygroundProcess {
     /// Starts `program` (the Datardo binary, `std::env::current_exe()`) as the process of a run, and sends it `start`.
     pub async fn start(program: impl AsRef<OsStr>, start: RunStart) -> io::Result<Self> {
+        let mut process = Self::spawn(program)?;
+        process.send(&ToRun::Start(start)).await?;
+        Ok(process)
+    }
+
+    /// The statements of a script (`playground.statements`, for **Run statement**): `program` started as the process
+    /// of a run is sent `statements` in place of `start`, answers them and ends. A list of `{ firstLine, lastLine,
+    /// start, end }`, empty for a script that does not parse.
+    pub async fn statements(program: impl AsRef<OsStr>, text: &str) -> io::Result<Json> {
+        let mut process = Self::spawn(program)?;
+        process.send(&ToRun::Statements { text: text.to_owned() }).await?;
+        let answer = process.next().await;
+        process.stop().await?;
+        match answer? {
+            Some(FromRun::Statements { statements }) => Ok(statements),
+            Some(_) => Err(io::Error::new(io::ErrorKind::InvalidData, "The process did not answer the statements")),
+            None => Err(io::Error::new(io::ErrorKind::UnexpectedEof, "The process ended before the statements")),
+        }
+    }
+
+    /// Starts `program` as the process of a run, which waits for its first message.
+    fn spawn(program: impl AsRef<OsStr>) -> io::Result<Self> {
         let mut command = Command::new(program);
         command
             .arg(PLAYGROUND_ARGUMENT)
@@ -49,9 +71,7 @@ impl PlaygroundProcess {
             .take()
             .ok_or_else(|| io::Error::other("The process of the run has no output"))
             .map(|stdout| BufReader::new(stdout).lines())?;
-        let mut process = PlaygroundProcess { child, input, output };
-        process.send(&ToRun::Start(start)).await?;
-        Ok(process)
+        Ok(PlaygroundProcess { child, input, output })
     }
 
     /// Sends a message to the process: an answer to one of its calls.

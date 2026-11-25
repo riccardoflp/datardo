@@ -1,6 +1,8 @@
 //! The run of a script in QuickJS (`playground.run`, `playground.runtime`, D78): a fresh runtime and context for each
 //! run, into which the runtime of the playground (`runtime/runtime.js`, the TypeScript of `src/main/playground` bundled
-//! by `scripts/build-playground-runtime.mjs`) is loaded, then the rewritten script. The context has the names of the
+//! by `scripts/build-playground-runtime.mjs`) is loaded, then the script, which the runtime rewrites first
+//! (`playground.rewrite`: the core parses no JavaScript; a text that does not parse ends the run with its syntax
+//! error, on the line of the script). The context has the names of the
 //! runtime and of the language, and nothing else: no module loader, no file, no timer, no network, which QuickJS has
 //! none of unless they are given. Each call to the database is a message to the core through a [`Channel`]; the
 //! script ends with its value, or its error and line.
@@ -20,7 +22,7 @@ use std::time::{Duration, Instant};
 use rquickjs::context::EvalOptions;
 use rquickjs::{Context, Ctx, Function, Object, Persistent, Runtime, Value};
 
-use crate::messages::{FromRun, RunStart, ToRun};
+use crate::messages::{FromRun, Json, RunStart, ToRun};
 
 /// The runtime of the playground, bundled for QuickJS.
 pub const RUNTIME_SCRIPT: &str = include_str!("../runtime/runtime.js");
@@ -160,6 +162,29 @@ pub fn run_script(start: &RunStart, channel: &mut dyn Channel, limits: &Limits, 
     ending
 }
 
+/// The statements of a script (`playground.statements`), as the runtime's parser finds them: a list of
+/// `{ firstLine, lastLine, start, end }`, the offsets in UTF-16 code units, empty for a script that does not parse.
+/// The runtime is loaded into a fresh context, as for a run, and nothing of the script runs.
+///
+/// # Errors
+/// What the runtime said when it failed: a fault of Datardo, not of the script.
+pub fn script_statements(text: &str, limits: &Limits) -> Result<Json, String> {
+    let runtime = Runtime::new().map_err(|error| error.to_string())?;
+    runtime.set_memory_limit(limits.memory);
+    runtime.set_max_stack_size(limits.stack);
+    let context = Context::full(&runtime).map_err(|error| error.to_string())?;
+    let host = SharedHost::default();
+    let found = context.with(|ctx| -> Result<String, String> {
+        install_host(&ctx, &host).map_err(|error| failure(&ctx, error))?;
+        ctx.eval_with_options::<(), _>(RUNTIME_SCRIPT, global_code(RUNTIME_FILE))
+            .map_err(|error| failure(&ctx, error))?;
+        let runtime: Object = ctx.globals().get("__datardoRuntime").map_err(|error| failure(&ctx, error))?;
+        let statements: Function = runtime.get("statements").map_err(|error| failure(&ctx, error))?;
+        statements.call((text.to_owned(),)).map_err(|error| failure(&ctx, error))
+    })?;
+    serde_json::from_str(&found).map_err(|error| error.to_string())
+}
+
 /// One run: the engine, and what the run keeps of the script between its turns.
 struct ScriptRun<'a> {
     runtime: &'a Runtime,
@@ -269,7 +294,7 @@ impl ScriptRun<'_> {
     /// Gives the runtime an answer of the core.
     fn deliver(&mut self, message: &ToRun) -> Result<(), String> {
         let id = match message {
-            ToRun::Start(_) => return Ok(()),
+            ToRun::Start(_) | ToRun::Statements { .. } => return Ok(()),
             ToRun::Reply { id, .. } | ToRun::Throw { id, .. } => *id,
         };
         if !self.outstanding.remove(&id) {

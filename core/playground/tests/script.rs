@@ -1,7 +1,8 @@
 //! The script as the process of a run runs it in QuickJS, with a database that answers its calls here: what it sends,
 //! what it prints, and how it ends. Ported from `test/unit/playground/script.test.ts` (`playground.runtime`), with the
-//! cases of QuickJS (`playground.run`): the scripts as `playground.rewrite` gives them (`rewritten.json`, written by
-//! `scripts/build-playground-runtime.mjs`), and the limits and **Stop** of a run.
+//! cases of QuickJS (`playground.run`): the scripts as written, which the runtime rewrites first (`playground.rewrite`),
+//! a text that does not parse, the statements of a script (`playground.statements`), and the limits and **Stop** of a
+//! run.
 
 // The helpers of the tests fail the test that calls them.
 #![allow(clippy::panic, clippy::expect_used)]
@@ -12,7 +13,7 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use datardo_playground::{
-    Channel, Ending, FromRun, Incoming, Json, Limits, RunError, RunStart, Stop, ToRun, run_script,
+    Channel, Ending, FromRun, Incoming, Json, Limits, RunError, RunStart, Stop, ToRun, run_script, script_statements,
 };
 use serde_json::{Value, json};
 
@@ -97,18 +98,8 @@ impl Ran {
     }
 }
 
-/// The text `playground.rewrite` gives a script.
-fn rewritten(source: &str) -> String {
-    let fixtures: serde_json::Map<String, Value> =
-        serde_json::from_str(include_str!("rewritten.json")).expect("rewritten.json is JSON");
-    match fixtures.get(source).and_then(Value::as_str) {
-        Some(code) if !code.is_empty() => code.to_string(),
-        _ => panic!("Add {source:?} to tests/rewritten.json and run node scripts/build-playground-runtime.mjs"),
-    }
-}
-
 fn run_with(source: &str, first_line: u32, limits: &Limits, stop: &Stop, answer: impl FnMut(&Json) -> Answer) -> Ran {
-    let start = RunStart { code: rewritten(source), database: "shop".into(), first_line };
+    let start = RunStart { text: source.into(), database: "shop".into(), first_line };
     let mut database = Database { answer, answers: VecDeque::new(), calls: Vec::new(), printed: Vec::new(), end: None };
     let ending = run_script(&start, &mut database, limits, stop);
     Ran { calls: database.calls, printed: database.printed, end: database.end, ending }
@@ -283,6 +274,41 @@ mod playground_runtime {
 /// limits and **Stop** of a run.
 mod playground_run {
     use super::*;
+
+    #[test]
+    fn starts_nothing_for_a_syntax_error_its_error_is_the_result_on_the_line_of_the_script() {
+        let ran = run("a = 1;\n\ndb.orders.find({", nothing);
+        assert_eq!(ran.ending, Ending::Finished);
+        assert!(ran.calls.is_empty());
+        assert_eq!(
+            ran.end,
+            Some(FromRun::Failed {
+                error: RunError { message: "SyntaxError: Unexpected token".into(), line: Some(3) },
+                database: "shop".into(),
+            })
+        );
+        let moved = run_with("x = 1;\n)", 4, &Limits::default(), &Stop::new(), nothing);
+        assert!(matches!(moved.end, Some(FromRun::Failed { error: RunError { line: Some(5), .. }, .. })));
+    }
+
+    #[test]
+    fn gives_the_statements_of_a_script_and_none_for_one_that_does_not_parse() {
+        let script = "use(\"shop\");\n\nconst a = 1;\ndb.orders\n  .find({})\nprint(a);";
+        assert_eq!(
+            script_statements(script, &Limits::default()),
+            Ok(json!([
+                { "firstLine": 1, "lastLine": 1, "start": 0, "end": 12 },
+                { "firstLine": 3, "lastLine": 3, "start": 14, "end": 26 },
+                { "firstLine": 4, "lastLine": 5, "start": 27, "end": 48 },
+                { "firstLine": 6, "lastLine": 6, "start": 49, "end": 58 },
+            ]))
+        );
+        assert_eq!(
+            script_statements("\"use strict\";\n;\nclass A {}\nx = 1", &Limits::default()),
+            Ok(json!([{ "firstLine": 4, "lastLine": 4, "start": 27, "end": 32 }]))
+        );
+        assert_eq!(script_statements("db.orders.find({", &Limits::default()), Ok(json!([])));
+    }
 
     #[test]
     fn runs_the_worked_examples_of_the_rewriting() {
