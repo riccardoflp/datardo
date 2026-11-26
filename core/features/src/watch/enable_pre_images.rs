@@ -86,6 +86,7 @@ pub fn plan(context: &Context, _answers: &Answers) -> Decided<Outcome> {
         connection: place.connection.clone(),
         request,
         writes: true,
+        fed: None,
     };
     Ok(run(Plan {
         title: pre_images_text::title(&format!("{}.{}", place.database, place.collection)),

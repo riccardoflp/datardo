@@ -5,8 +5,11 @@
 use crate::connections::{connection_name, is_read_only};
 use crate::services::Services;
 use datardo_runner::Thrown;
-use datardo_runner::ports::{CancellationToken, Connections, EngineReply, Engines, PortFuture};
+use datardo_runner::ports::{
+    CancellationToken, Connections, EngineReply, Engines, FedBatch, FeedReader, Feeds, PortFuture,
+};
 use datardo_shared::engine_request::ConnectionRequest;
+use datardo_shared::feed::{DocumentsFeed, FeedBatches};
 use datardo_shared::ids::ConnectionId;
 use std::sync::{Arc, Weak};
 
@@ -54,5 +57,30 @@ impl Connections for ConnectionsPort {
 
     fn is_connected(&self, connection: &ConnectionId) -> bool {
         self.0.upgrade().is_some_and(|services| services.engines.is_connected(connection))
+    }
+}
+
+/// The feeds of fed steps until the app's transfer feeds are ported (`src/main/transfer-feeds.ts`): every reading
+/// fails at once, so a plan with fed steps stops at its first one with nothing written.
+pub struct NotPortedFeeds;
+
+/// A reading that fails with its one error.
+struct FailedReading(Option<Thrown>);
+
+impl FeedReader for FailedReading {
+    fn next(&mut self) -> PortFuture<'_, Option<Result<FedBatch, Thrown>>> {
+        let error = self.0.take();
+        Box::pin(async move { error.map(Err) })
+    }
+}
+
+impl Feeds for NotPortedFeeds {
+    fn read(
+        &self,
+        _feeds: Vec<DocumentsFeed>,
+        _batches: FeedBatches,
+        _cancel: CancellationToken,
+    ) -> Box<dyn FeedReader> {
+        Box::new(FailedReading(Some(Thrown::message("Not yet ported: feeds"))))
     }
 }

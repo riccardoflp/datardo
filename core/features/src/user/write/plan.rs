@@ -23,6 +23,7 @@ pub fn command_step(place: &UserPlace, body: Json) -> EngineStep {
         connection: place.connection.clone(),
         request,
         writes: true,
+        fed: None,
     }
 }
 

@@ -103,6 +103,7 @@ fn view_plan(place: &PipelinePlace, name: &str, pipeline: Vec<Json>) -> Outcome 
         connection: place.connection.clone(),
         request,
         writes: true,
+        fed: None,
     };
     let shows = json!({
         "kind": "collection",

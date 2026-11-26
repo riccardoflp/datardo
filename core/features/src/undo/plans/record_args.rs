@@ -233,6 +233,7 @@ mod tests {
                 session: None,
             }),
             writes: true,
+            fed: None,
         })
     }
 

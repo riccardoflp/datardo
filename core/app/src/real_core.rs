@@ -7,7 +7,7 @@
 use crate::actions::app_actions;
 use crate::core::{Core, CoreFuture, Events, platform};
 use crate::files::Files;
-use crate::ports::{ConnectionsPort, EnginesPort};
+use crate::ports::{ConnectionsPort, EnginesPort, NotPortedFeeds};
 use crate::secrets_kept::SecretsKept;
 use crate::services::{Services, ServicesParts};
 use crate::shell::{Choosing, FileDialog, Filter, Shell};
@@ -138,6 +138,8 @@ impl RealCore {
             connections: Arc::new(ConnectionsPort(Arc::downgrade(&services))),
             clock: Arc::new(SystemClock),
             oplog: None,
+            feeds: Some(Arc::new(NotPortedFeeds)),
+            fed_summary: None,
             ends_with_own_message: None,
         });
         services.set_runner(&runner);

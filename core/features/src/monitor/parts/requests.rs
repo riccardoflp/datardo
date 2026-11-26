@@ -124,6 +124,7 @@ pub fn mongo_step(connection: &ConnectionId, request: MongoRequest, writes: bool
         connection: connection.clone(),
         request: EngineRequest::Mongodb(request),
         writes,
+        fed: None,
     }
 }
 

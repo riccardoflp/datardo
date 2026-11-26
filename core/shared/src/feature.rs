@@ -175,6 +175,10 @@ pub struct EngineStep {
     pub request: crate::engine_request::EngineRequest,
     /// Whether it changes the deployment.
     pub writes: bool,
+    /// Where its documents come from, when they are too many to be in the plan (`FedStep`): the feed's fields, at the
+    /// step's own level as the TypeScript writes them; `None` for every other step.
+    #[serde(flatten)]
+    pub fed: Option<Box<crate::feed::StepFeed>>,
 }
 
 impl EngineStep {
