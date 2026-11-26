@@ -6,6 +6,8 @@ pub mod failure;
 pub mod intervals;
 pub mod replication_text;
 pub mod requests;
+pub mod sharding_reading;
+pub mod sharding_records;
 pub mod sharding_text;
 pub mod slow_text;
 pub mod statistics_text;
