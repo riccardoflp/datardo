@@ -112,6 +112,30 @@ pub trait Shell: Send + Sync {
 
     /// The user's home folder.
     fn home(&self) -> Option<PathBuf>;
+
+    /// Shows a file or a folder in the system's file manager, selected where the system can (Electron's
+    /// `showItemInFolder`); its folder opened, by default.
+    ///
+    /// # Errors
+    /// The system's reason.
+    fn reveal(&self, path: &str) -> Result<(), String> {
+        let folder = std::path::Path::new(path).parent().map(|folder| folder.to_string_lossy().into_owned());
+        self.open_path(&folder.unwrap_or_default())
+    }
+
+    /// Asks the system for one file or more to read; none when the dialog was closed. One file, by default.
+    fn choose_many(&self, dialog: FileDialog) -> PortFuture<'static, Option<Vec<PathBuf>>> {
+        let chosen = self.choose(FileDialog { choosing: Choosing::OpenFile, ..dialog });
+        Box::pin(async move { chosen.await.map(|path| vec![path]) })
+    }
+
+    /// Whether the window is hidden, in the tray, or not open (`window.tray`).
+    fn is_hidden(&self) -> bool {
+        false
+    }
+
+    /// A notification of the system, while the window is hidden (`task.notify`): none where the system shows none.
+    fn notify_system(&self, _text: &str) {}
 }
 
 /// The shell of a core with no window: the tests. Nothing is shown and no file is chosen; the clipboard is kept here.
