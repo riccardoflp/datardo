@@ -1,8 +1,11 @@
+//! Ported from `src/features/window/index.ts`
 //! The window area: Datardo's one window, its frame, size and place, the tray icon, quitting, and the check for a
-//! newer version.
+//! newer version. [`features`] lists the Operations and the Reads as the runner starts them; Derivations and views are
+//! not listed.
 
 pub mod check_update;
 pub mod close;
+pub mod commands;
 pub mod frame;
 pub mod full_screen;
 pub mod open_data_folder;
@@ -14,8 +17,30 @@ pub mod remember;
 pub mod single_instance;
 pub mod size;
 pub mod text;
+pub mod theme;
 pub mod tray;
 pub mod types;
+pub mod zoom;
+
+use datardo_shared::feature::RunnableFeature;
+
+/// The features of this area the runner can start.
+#[must_use]
+pub fn features() -> Vec<RunnableFeature> {
+    vec![
+        RunnableFeature::Operation(remember::REMEMBER),
+        RunnableFeature::Operation(size::SIZE),
+        RunnableFeature::Operation(theme::THEME),
+        RunnableFeature::Operation(zoom::ZOOM),
+        RunnableFeature::Operation(quit::QUIT),
+        RunnableFeature::Operation(open_data_folder::OPEN_DATA_FOLDER),
+        RunnableFeature::Operation(open_link::OPEN_LINK),
+        RunnableFeature::Operation(full_screen::FULL_SCREEN),
+        RunnableFeature::Operation(single_instance::SINGLE_INSTANCE),
+        RunnableFeature::Operation(close::CLOSE),
+        RunnableFeature::Read(check_update::CHECK_UPDATE),
+    ]
+}
 
 #[cfg(test)]
 pub(crate) mod testing {

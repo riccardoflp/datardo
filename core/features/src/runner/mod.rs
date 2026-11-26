@@ -1,10 +1,11 @@
 //! Ported from `src/features/runner/index.ts`
-//! The runner area: the errors in the product's words, the notifications and the Log. Derivations and views are not
-//! listed in [`features`].
+//! The runner area: the errors in the product's words, the notifications and the Log, and the one text of a step.
+//! Derivations and views are not listed in [`features`].
 
 pub mod error;
 pub mod log;
 pub mod notify;
+pub mod step_text;
 pub mod text;
 
 use datardo_shared::feature::RunnableFeature;

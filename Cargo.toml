@@ -17,6 +17,7 @@ datardo-shared = { path = "core/shared" }
 datardo-features = { path = "core/features" }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+regress = "0.10"
 base64 = "0.22"
 # D75: the application and its build.
 tauri = "2"
@@ -42,6 +43,9 @@ windows-dpapi = "0.2"
 tempfile = "3.27"
 # The engines (`datardo-engines`): the MongoDB driver and BSON, SSH, TLS, cancellation and futures.
 datardo-engines = { path = "core/engines" }
+datardo-storage = { path = "core/storage" }
+datardo-runner = { path = "core/runner" }
+datardo-playground = { path = "core/playground" }
 tokio-util = "0.7"
 futures-util = { version = "0.3", features = ["io"] }
 mongodb = { version = "3.10", default-features = false, features = ["compat-3-3-0", "bson-3", "rustls-tls", "dns-resolver", "cert-key-password"] }

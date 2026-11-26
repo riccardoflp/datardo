@@ -73,10 +73,13 @@ pub const MISSED: OperationFeature = OperationFeature { id: "task.missed", plan 
 mod tests {
     use super::*;
     use crate::task::due::{DueFeature, DueTask, due_tasks};
+    use crate::task::notify::{NotifyState, view};
+    use crate::task::show::tests::page_without_connections;
     use crate::task::testing::{
         ROME, answers, app_state_with, at, context_of, step_texts, steps_json, task, tasks_with,
     };
     use datardo_shared::json::Json;
+    use datardo_shared::state::tasks::{RunStatus, RunTrigger, TaskRun, TasksState};
     use datardo_shared::state::tasks::{Schedule, ScheduledTask, task_id};
 
     fn daily() -> ScheduledTask {
@@ -108,7 +111,6 @@ mod tests {
     mod task_missed {
         use super::*;
 
-        // The notification's part of this case is `task.notify`'s, ported with it.
         #[test]
         fn records_one_missed_run_for_wednesday_02_30_and_notifies_nothing() {
             let outcome = missed_plan(&daily(), sunday(), wednesday());
@@ -128,12 +130,13 @@ mod tests {
                 }])
             );
             assert_eq!(recorded.last_slot, Some(at(&[2026, 11, 11, 2, 30])));
+            let notification = view(&NotifyState { task: &daily(), run: &recorded.runs[0], hidden: false });
             let again = missed_plan(&daily(), recorded, wednesday() + 15_000.0);
             assert!(matches!(&again, Outcome::Run { .. }));
             assert_eq!(steps_json(&again), Vec::<Json>::new());
+            assert_eq!(notification, None);
         }
 
-        // The page's part of this case is `task.show`'s, which stays in TypeScript (D76).
         #[test]
         fn runs_once_instead_with_run_a_missed_run_when_datardo_starts_logged_as_missed_run_late() {
             let late = ScheduledTask { run_missed: true, ..daily() };
@@ -145,6 +148,24 @@ mod tests {
                 (&json!("missed"), &js_number(at(&[2026, 11, 11, 2, 30])))
             );
             assert_eq!(step_texts(&outcome)[1], "write D:\\backups\\shop_2026-11-11_09-00-00.agz");
+            let ran = TaskRun {
+                start: wednesday(),
+                end: wednesday() + 5000.0,
+                trigger: RunTrigger::Missed,
+                status: RunStatus::Done,
+                output: None,
+                size: Some(1.0),
+                documents: Some(1.0),
+                collections: None,
+                error: None,
+                note: None,
+                deleted: None,
+            };
+            let state = TaskState { runs: vec![ran], ..sunday() };
+            let tasks =
+                TasksState { open: vec![late.id.clone()], ..tasks_with(vec![late], vec![("t-1", state)], vec![]) };
+            let shown = page_without_connections(&tasks, wednesday());
+            assert_eq!(shown.items[0].details.as_ref().unwrap().runs[0].how, "missed, run late");
         }
 
         #[test]

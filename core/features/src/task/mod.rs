@@ -2,15 +2,19 @@
 //! their outputs and retention. Ported from `src/features/task`, a module a file.
 
 pub mod cancel;
+pub mod commands;
 pub mod delete;
 pub mod due;
 pub mod enable;
 pub mod file_names;
 pub mod missed;
 pub mod next_runs;
+pub mod notify;
 pub mod retention;
 pub mod run;
+pub mod show;
 pub mod text;
+pub mod tray;
 pub mod types;
 
 /// What the unit tests of the area start from (`test/unit/task/harness.ts`): the time zone Europe/Rome (the cards'
@@ -83,9 +87,12 @@ pub(crate) mod testing {
         connection
     }
 
-    /// Local, on MongoDB.
+    /// Local, on MongoDB, blue.
     pub(crate) fn local_connection() -> ConnectionView {
-        connection("c-local", "Local", |_| {})
+        connection("c-local", "Local", |connection| {
+            connection.saved.color =
+                Some(datardo_shared::color::ConnectionColor::Preset(datardo_shared::color::PresetColor::Blue));
+        })
     }
 
     /// Cache local, on Redis.

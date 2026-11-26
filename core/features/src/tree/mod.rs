@@ -1,9 +1,12 @@
+//! Ported from `src/features/tree/index.ts`
 //! The tree area (`src/features/tree`): the reads of the tree of a connection (its databases, collections, counts,
 //! Redis databases and scans, and the refresh of them all), the colors of databases and collections, their exclusions
-//! from searches, and what the tree island keeps.
+//! from searches, and what the tree island keeps. Derivations and views are not listed in [`features`].
 
 pub mod color_of;
+pub mod commands;
 pub mod count;
+pub mod exclude_from_searches;
 pub mod excluded;
 pub mod list_collections;
 pub mod list_databases;
@@ -11,12 +14,29 @@ pub mod parts;
 pub mod redis_databases;
 pub mod refresh;
 pub mod scan_namespaces;
+pub mod set_collection_color;
+pub mod set_database_color;
 pub mod text;
 pub mod types;
 
-/// What the unit tests of the tree area build their inputs from: a state with saved connections, one of them
-/// current, and replies recorded from real servers. Ported from `test/unit/tree/context.ts` and the helpers of
-/// `test/unit/connection/context.ts` it uses.
+use datardo_shared::feature::RunnableFeature;
+
+/// The features of this area the runner can start.
+#[must_use]
+pub fn features() -> Vec<RunnableFeature> {
+    vec![
+        RunnableFeature::Read(list_databases::LIST_DATABASES),
+        RunnableFeature::Read(list_collections::LIST_COLLECTIONS),
+        RunnableFeature::Read(count::COUNT),
+        RunnableFeature::Read(redis_databases::REDIS_DATABASES),
+        RunnableFeature::Read(scan_namespaces::SCAN_NAMESPACES),
+        RunnableFeature::Read(refresh::REFRESH),
+        RunnableFeature::Operation(set_collection_color::FEATURE),
+        RunnableFeature::Operation(set_database_color::FEATURE),
+        RunnableFeature::Operation(exclude_from_searches::FEATURE),
+    ]
+}
+
 #[cfg(test)]
 pub(crate) mod testing {
     use datardo_shared::connection::{ConnectionView, SavedConnection, SecretsSaved};
@@ -171,6 +191,29 @@ pub(crate) mod testing {
     /// Text as bytes in their JSON form.
     pub(crate) fn bytes_value(name: &str) -> Json {
         bytes_json(name.as_bytes())
+    }
+
+    /// The app's state with the connection, current and connected, and a tab of it showing `shows` active.
+    pub(crate) fn state_with_tab(
+        connection: &ConnectionView,
+        shows: Option<datardo_shared::state::tabs::TabShows>,
+    ) -> AppState {
+        let mut state = state_of(std::slice::from_ref(connection), "connected");
+        if let Some(shows) = shows {
+            let id = datardo_shared::ids::TabId::from("t-1");
+            state.tabs.tabs = vec![datardo_shared::state::tabs::Tab {
+                id: id.clone(),
+                shows,
+                section: None,
+                memory: None,
+                last_active: 0.0,
+                loaded: true,
+                unsaved: None,
+                draft: None,
+            }];
+            state.tabs.active = Some(id);
+        }
+        state
     }
 
     /// The failure a request gave, as the runner gives it to `parse`.

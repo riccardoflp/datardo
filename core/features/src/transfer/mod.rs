@@ -2,5 +2,6 @@
 //! `src/features/transfer` as the rounds of the port reach them (rust-port.md).
 
 pub mod ask;
+pub mod commands;
 pub mod generate;
 pub mod text;

@@ -1,0 +1,205 @@
+{
+  "1": {
+    "number": 1,
+    "time": 1763400000001,
+    "type": "insert",
+    "namespace": "shop.orders",
+    "id": "1",
+    "changes": "{ _id: 1, status: \"new\" }",
+    "after": {
+      "_id": {
+        "$numberInt": "1"
+      },
+      "status": "new"
+    },
+    "token": {
+      "_data": "token-1"
+    },
+    "event": {
+      "_id": {
+        "_data": "token-1"
+      },
+      "operationType": "insert",
+      "ns": {
+        "db": "shop",
+        "coll": "orders"
+      },
+      "documentKey": {
+        "_id": {
+          "$numberInt": "1"
+        }
+      },
+      "wallTime": {
+        "$date": {
+          "$numberLong": "1763400000001"
+        }
+      },
+      "fullDocument": {
+        "_id": {
+          "$numberInt": "1"
+        },
+        "status": "new"
+      }
+    }
+  },
+  "3": {
+    "number": 3,
+    "time": 1763400000003,
+    "type": "insert",
+    "namespace": "shop.orders",
+    "id": "3",
+    "changes": "{ _id: 3, status: \"new\" }",
+    "after": {
+      "_id": {
+        "$numberInt": "3"
+      },
+      "status": "new"
+    },
+    "token": {
+      "_data": "token-3"
+    },
+    "event": {
+      "_id": {
+        "_data": "token-3"
+      },
+      "operationType": "insert",
+      "ns": {
+        "db": "shop",
+        "coll": "orders"
+      },
+      "documentKey": {
+        "_id": {
+          "$numberInt": "3"
+        }
+      },
+      "wallTime": {
+        "$date": {
+          "$numberLong": "1763400000003"
+        }
+      },
+      "fullDocument": {
+        "_id": {
+          "$numberInt": "3"
+        },
+        "status": "new"
+      }
+    }
+  },
+  "2-update": {
+    "number": 2,
+    "time": 1763400000002,
+    "type": "update",
+    "namespace": "shop.orders",
+    "id": "2",
+    "changes": "set a",
+    "updated": {
+      "a": 1
+    },
+    "removed": [],
+    "truncated": [],
+    "token": {
+      "_data": "token-2"
+    },
+    "event": {
+      "_id": {
+        "_data": "token-2"
+      },
+      "operationType": "update",
+      "ns": {
+        "db": "shop",
+        "coll": "orders"
+      },
+      "documentKey": {
+        "_id": {
+          "$numberInt": "2"
+        }
+      },
+      "wallTime": {
+        "$date": {
+          "$numberLong": "1763400000002"
+        }
+      },
+      "updateDescription": {
+        "updatedFields": {
+          "a": 1
+        }
+      }
+    }
+  },
+  "2-delete": {
+    "number": 2,
+    "time": 1763400000002,
+    "type": "delete",
+    "namespace": "shop.orders",
+    "id": "2",
+    "changes": "",
+    "token": {
+      "_data": "token-2"
+    },
+    "event": {
+      "_id": {
+        "_data": "token-2"
+      },
+      "operationType": "delete",
+      "ns": {
+        "db": "shop",
+        "coll": "orders"
+      },
+      "documentKey": {
+        "_id": {
+          "$numberInt": "2"
+        }
+      },
+      "wallTime": {
+        "$date": {
+          "$numberLong": "1763400000002"
+        }
+      }
+    }
+  },
+  "4-update-long": {
+    "number": 4,
+    "time": 1763400000004,
+    "type": "update",
+    "namespace": "shop.orders",
+    "id": "4",
+    "changes": "set total",
+    "updated": {
+      "total": {
+        "$numberLong": "5"
+      }
+    },
+    "removed": [],
+    "truncated": [],
+    "token": {
+      "_data": "token-4"
+    },
+    "event": {
+      "_id": {
+        "_data": "token-4"
+      },
+      "operationType": "update",
+      "ns": {
+        "db": "shop",
+        "coll": "orders"
+      },
+      "documentKey": {
+        "_id": {
+          "$numberInt": "4"
+        }
+      },
+      "wallTime": {
+        "$date": {
+          "$numberLong": "1763400000004"
+        }
+      },
+      "updateDescription": {
+        "updatedFields": {
+          "total": {
+            "$numberLong": "5"
+          }
+        }
+      }
+    }
+  }
+}

@@ -67,5 +67,37 @@ mod tests {
                 }
             }
         }
+
+        #[test]
+        fn reads_100_for_995_of_1_000_its_hover_text_still_saying_the_5_missing() {
+            use crate::connection::testing::assert_match;
+            use crate::schema::show::testing::{result_of, state_of};
+            use crate::schema::show::view;
+            use crate::schema::testing::int;
+            use serde_json::json;
+
+            let documents: Vec<_> = (0..1000)
+                .map(|index| if index < 995 { json!({ "a": int(index) }) } else { json!({ "b": int(1) }) })
+                .collect();
+            let shown = view(&state_of(Some(result_of(&documents, 1000.0, 5.0))));
+            assert_match(&shown.rows[0].present, &json!({ "share": "100%", "hint": "In 995 of 1,000, missing in 5" }));
+        }
+
+        #[test]
+        fn gives_the_types_of_a_field_their_shares_of_its_values_not_of_the_documents() {
+            use crate::schema::show::testing::{result_of, state_of};
+            use crate::schema::show::view;
+            use crate::schema::testing::int;
+            use serde_json::json;
+
+            let documents = [json!({ "qty": int(2) }), json!({ "qty": { "$numberLong": "5" } }), json!({}), json!({})];
+            let shown = view(&state_of(Some(result_of(&documents, 4.0, 5.0))));
+            let row = &shown.rows[0];
+            assert_eq!(row.present.share, "50%");
+            assert_eq!(
+                row.types.chips.iter().map(|chip| chip.label.as_str()).collect::<Vec<_>>(),
+                vec!["int 50%", "long 50%"]
+            );
+        }
     }
 }
