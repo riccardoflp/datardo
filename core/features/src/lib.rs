@@ -42,6 +42,7 @@ pub mod runner;
 pub mod saved_query;
 pub mod schema;
 pub mod search;
+pub mod server;
 pub mod settings;
 pub mod structure;
 pub mod tab;
