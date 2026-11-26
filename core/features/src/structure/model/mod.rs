@@ -2,8 +2,10 @@
 //! the commands of the steps, their order, the plan of `structure.apply` and the page.
 
 pub mod apply_plan;
+pub mod arguments;
 pub mod commands;
 pub mod index_change;
+pub mod memory;
 pub mod normalize;
 pub mod order;
 pub mod page;
