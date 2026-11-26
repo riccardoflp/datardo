@@ -23,6 +23,7 @@ pub mod field;
 pub mod gridfs;
 pub mod history;
 pub mod home;
+pub mod index;
 pub mod key;
 pub mod manage;
 pub mod mcp;

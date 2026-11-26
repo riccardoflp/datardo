@@ -1,5 +1,6 @@
 //! The user area: the users and the roles of a MongoDB deployment, as the Users and roles page reads and changes them.
 
+pub mod change_password;
 pub mod commands;
 pub mod create;
 pub mod create_role;

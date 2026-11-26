@@ -18,6 +18,7 @@ pub mod import;
 pub mod importing;
 pub mod link_redis;
 pub mod move_to_folder;
+pub mod overview;
 pub mod parts;
 pub mod read_compass;
 pub mod read_file;
