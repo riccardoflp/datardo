@@ -7,6 +7,7 @@ pub mod csv_read;
 pub mod csv_write;
 pub mod export;
 pub mod generate;
+pub mod generate_values;
 pub mod import_files;
 pub mod json_parse;
 pub mod text;
