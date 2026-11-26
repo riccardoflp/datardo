@@ -8,6 +8,10 @@ license.workspace = true
 authors.workspace = true
 publish.workspace = true
 
+[lib]
+name = "datardo"
+path = "src/lib.rs"
+
 [[bin]]
 name = "datardo"
 path = "src/main.rs"
@@ -17,10 +21,24 @@ tauri-build.workspace = true
 
 [dependencies]
 datardo-shared.workspace = true
+datardo-features.workspace = true
+datardo-runner.workspace = true
+datardo-engines.workspace = true
+datardo-storage.workspace = true
+datardo-playground.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri.workspace = true
+tauri-plugin-dialog.workspace = true
+tauri-plugin-opener.workspace = true
+tauri-plugin-clipboard-manager.workspace = true
 tokio.workspace = true
+tokio-util.workspace = true
+futures-util.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
 
 [lints]
 workspace = true

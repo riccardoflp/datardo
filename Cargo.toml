@@ -21,6 +21,10 @@ base64 = "0.22"
 # D75: the application and its build.
 tauri = "2"
 tauri-build = "2"
+# The plugins of the application (`core/app`): the system's file dialogs, opening links and folders, the clipboard.
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-clipboard-manager = "2"
 # D79: the core's asynchronous work; Tauri runs on the same runtime.
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"] }
 # D78: the playground's scripts.
