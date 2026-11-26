@@ -125,3 +125,53 @@ pub fn own_writes(versions: &[DocumentVersion], recorded: &[RecordedOperation]) 
 pub fn title_of<'a>(titles: &'a [(String, String)], key: &str) -> Option<&'a str> {
     titles.iter().find(|(each, _)| each == key).map(|(_, title)| title.as_str())
 }
+
+#[cfg(test)]
+mod tests {
+    mod history_own_writes {
+        use super::super::*;
+        use crate::history::testing::recorded_writes;
+        use crate::history::versions::document_history;
+
+        #[test]
+        fn matches_the_writes_with_the_operations_of_the_undo_history_nearest_in_time_that_did_the_same() {
+            let history = document_history(&recorded_writes(), None);
+            let update = history.versions.get(1);
+            let wall = update.and_then(|update| update.write.wall).unwrap_or(0.0);
+            let titles = own_writes(
+                &history.versions,
+                &[
+                    RecordedOperation {
+                        title: "Edit status of 65f1c0de".to_owned(),
+                        time: wall + 2000.0,
+                        did: RecordedChange::Updated,
+                    },
+                    RecordedOperation {
+                        title: "Delete a document".to_owned(),
+                        time: wall - 10.0 * 60_000.0,
+                        did: RecordedChange::Deleted,
+                    },
+                ],
+            );
+            let key = update.map(|update| update.key.clone()).unwrap_or_default();
+            assert_eq!(title_of(&titles, &key), Some("Edit status of 65f1c0de"));
+            assert_eq!(
+                titles.iter().map(|(_, title)| title.as_str()).collect::<Vec<_>>(),
+                vec!["Edit status of 65f1c0de"]
+            );
+        }
+
+        #[test]
+        fn asks_the_undo_history_for_the_times_around_the_writes() {
+            let history = document_history(&recorded_writes(), None);
+            let walls: Vec<f64> = history.versions.iter().map(|each| each.write.wall.unwrap_or(0.0)).collect();
+            let least = walls.iter().copied().fold(f64::INFINITY, f64::min);
+            let most = walls.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            assert_eq!(
+                recorded_span(&history.versions),
+                Some(RecordedSpan { from: least - 60_000.0, to: most + 300_000.0 })
+            );
+            assert_eq!(recorded_span(&[]), None);
+        }
+    }
+}
