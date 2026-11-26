@@ -116,6 +116,7 @@ pub fn engine_step(step: &RunningStep<'_>, connection: &ConnectionId, database: 
         connection: connection.clone(),
         request: command_request(step.operation, database),
         writes: true,
+        fed: None,
     }
 }
 

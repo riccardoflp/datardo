@@ -8,17 +8,18 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, missing_docs)]
 
 use crate::ports::{
-    AppAction, AppActions, CancellationToken, Clock, Connections, Dialogs, EngineReply, Engines, FileWriter,
-    MemoryState, PortFuture, Progress, RunnerPorts, StateHolder,
+    AppAction, AppActions, CancellationToken, Clock, Connections, Dialogs, EngineReply, Engines, FedBatch, FedSummary,
+    FeedReader, Feeds, FileWriter, MemoryState, OplogClients, PortFuture, Progress, RunnerPorts, StateHolder,
 };
 use crate::runtime::Runner;
 use crate::thrown::Thrown;
 use datardo_shared::bridge::Intent;
-use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisReply, redis_command};
+use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest, RedisReply, redis_command};
 use datardo_shared::feature::{
     Answers, Danger, Decided, EngineStep, FileStep, OperationFeature, Outcome, Plan, Platform, RunnableFeature, Step,
     Undo, args_of, run,
 };
+use datardo_shared::feed::{DocumentsFeed, FedWork, FeedBatches, StepFeed};
 use datardo_shared::ids::{ConnectionId, FeatureId};
 use datardo_shared::json::{Bytes, Json};
 use datardo_shared::question::Question;
@@ -47,6 +48,11 @@ pub struct Options {
     pub server: Option<Server>,
     pub app_actions: HashMap<String, AppAction>,
     pub state: AppState,
+    pub feeds: Option<Arc<dyn Feeds>>,
+    pub fed_summary: Option<FedSummary>,
+    pub oplog: Option<Arc<dyn OplogClients>>,
+    /// The state, when the test holds it as well (an action that dispatches).
+    pub holder: Option<Arc<MemoryState>>,
 }
 
 impl Default for Options {
@@ -60,6 +66,10 @@ impl Default for Options {
             server: None,
             app_actions: HashMap::new(),
             state: initial_state(),
+            feeds: None,
+            fed_summary: None,
+            oplog: None,
+            holder: None,
         }
     }
 }
@@ -184,7 +194,7 @@ impl Harness {
 
 /// Ports of the runner for a test.
 pub fn harness(options: Options) -> Harness {
-    let state = Arc::new(MemoryState::new(options.state));
+    let state = options.holder.unwrap_or_else(|| Arc::new(MemoryState::new(options.state)));
     let clock = Arc::new(TestClock(Mutex::new(1000.0)));
     let sent = Arc::new(Mutex::new(Vec::new()));
     let questions = Arc::new(Mutex::new(Vec::new()));
@@ -208,7 +218,9 @@ pub fn harness(options: Options) -> Harness {
         zone: datardo_shared::zone::LocalZone::UTC,
         connections: Arc::new(FakeConnections { read_only: options.read_only, connected: options.connected }),
         clock: Arc::clone(&clock) as Arc<dyn Clock>,
-        oplog: None,
+        oplog: options.oplog,
+        feeds: options.feeds,
+        fed_summary: options.fed_summary,
         ends_with_own_message: None,
     };
     Harness { runner: Runner::new(ports), sent, questions, confirmations, state, clock }
@@ -223,6 +235,7 @@ pub fn del_step(key: &str) -> EngineStep {
         connection: ConnectionId::from("local"),
         request: EngineRequest::Redis(redis_command(0, &["DEL", key])),
         writes: true,
+        fed: None,
     }
 }
 
@@ -291,5 +304,408 @@ pub fn json_of<T: serde::Serialize>(value: &T) -> Json {
 pub async fn settle() {
     for _ in 0..20 {
         tokio::task::yield_now().await;
+    }
+}
+
+/// An insert step on `local`, `shop.<collection>`, whose documents come from a feed, as `fedStep` of the transfer area
+/// makes it: sent with an empty list, in batches of 1,000.
+pub fn fed_insert_step(
+    collection: &str,
+    method: &str,
+    options: Json,
+    feed: DocumentsFeed,
+    work: Option<FedWork>,
+) -> EngineStep {
+    EngineStep {
+        text: format!("db.{collection}.{method}([<documents>], {options})"),
+        on_failure: None,
+        group: None,
+        connection: ConnectionId::from("local"),
+        request: EngineRequest::Mongodb(MongoRequest {
+            database: "shop".into(),
+            collection: Some(collection.into()),
+            method: method.into(),
+            arguments: vec![Json::Array(vec![]), options],
+            limit: None,
+            time_limit_ms: None,
+            session: None,
+        }),
+        writes: true,
+        fed: Some(Box::new(StepFeed { feed, batches: FeedBatches { documents: 1000, bytes: None }, work })),
+    }
+}
+
+/// A reading of batches made beforehand, each given after a turn of the runtime.
+struct GivenBatches(std::collections::VecDeque<FedBatch>);
+
+impl FeedReader for GivenBatches {
+    fn next(&mut self) -> PortFuture<'_, Option<Result<FedBatch, Thrown>>> {
+        let batch = self.0.pop_front();
+        Box::pin(async move {
+            tokio::task::yield_now().await;
+            batch.map(Ok)
+        })
+    }
+}
+
+/// The feeds of the tests: the documents a feed holds, cut into batches of the step's size.
+pub struct TestFeeds;
+
+impl Feeds for TestFeeds {
+    fn read(&self, feeds: Vec<DocumentsFeed>, batches: FeedBatches, _cancel: CancellationToken) -> Box<dyn FeedReader> {
+        let size = usize::try_from(batches.documents).unwrap().max(1);
+        let mut all = std::collections::VecDeque::new();
+        for (feed, each) in feeds.into_iter().enumerate() {
+            let documents = match each {
+                DocumentsFeed::Documents { documents } => documents,
+                _ => vec![],
+            };
+            for chunk in documents.chunks(size) {
+                all.push_back(FedBatch { feed, documents: chunk.to_vec() });
+            }
+        }
+        Box::new(GivenBatches(all))
+    }
+}
+
+/// The runner with its hooks of the undo history and of redis-oplog (`test/unit/undo/world.ts`): `undo.record`,
+/// `undo.keep` and `oplog.publish` of the catalog, the actions of the undo history kept in memory, and a server that
+/// keeps the documents of `shop.orders` of `local` in memory and answers the methods they use.
+pub mod world {
+    use super::*;
+    use datardo_shared::feature::{After, Level};
+    use datardo_shared::state::AppEvent;
+    use datardo_shared::state::undo::UndoEntry;
+    use datardo_shared::state::undo::UndoEvent;
+    use serde_json::json;
+
+    /// The documents of `shop.orders`, in the order they were written.
+    pub type Orders = Arc<Mutex<Vec<Json>>>;
+
+    /// What the actions of the undo history were given, and what the oplog clients sent.
+    #[derive(Default)]
+    pub struct Seen {
+        /// The arguments of each `undo.write-operation`.
+        pub written: Vec<Json>,
+        /// The channel and message of each `PUBLISH`.
+        pub published: Vec<(String, String)>,
+    }
+
+    /// The world of a test.
+    pub struct World {
+        pub test: Harness,
+        pub orders: Orders,
+        pub seen: Arc<Mutex<Seen>>,
+    }
+
+    impl World {
+        /// Runs a plan as the feature `test.write`.
+        pub async fn start(&self, plan: &Plan) -> datardo_shared::bridge::IntentResult {
+            self.test.runner.start(plan_intent("test.write", plan), crate::start::StartOptions::default()).await
+        }
+
+        /// The newest operation of the history.
+        pub fn newest(&self) -> UndoEntry {
+            self.test.state().undo.entries.first().cloned().expect("nothing was recorded")
+        }
+
+        /// The documents of `shop.orders` now.
+        pub fn orders(&self) -> Vec<Json> {
+            self.orders.lock().unwrap().clone()
+        }
+
+        /// What the oplog clients sent so far, once every queued event went out.
+        pub async fn published(&self) -> Vec<(String, String)> {
+            self.test.runner.publishing().idle().await;
+            self.seen.lock().unwrap().published.clone()
+        }
+    }
+
+    fn ids_in(filter: Option<&Json>) -> Option<Vec<Json>> {
+        let id = filter?.get("_id")?;
+        Some(match id.get("$in").and_then(Json::as_array) {
+            Some(ids) => ids.clone(),
+            None => vec![id.clone()],
+        })
+    }
+
+    fn matches(document: &Json, filter: Option<&Json>) -> bool {
+        if let Some(ids) = ids_in(filter) {
+            return document.get("_id").is_some_and(|id| ids.contains(id));
+        }
+        filter
+            .and_then(Json::as_object)
+            .is_none_or(|fields| fields.iter().all(|(name, value)| document.get(name) == Some(value)))
+    }
+
+    fn mongo(orders: &Orders, method: &str, arguments: &[Json]) -> Json {
+        let mut data = orders.lock().unwrap();
+        let filter = arguments.first();
+        match method {
+            "find" => Json::Array(data.iter().filter(|each| matches(each, filter)).cloned().collect()),
+            "updateMany" => {
+                let set = arguments.get(1).and_then(|update| update.get("$set")).and_then(Json::as_object).cloned();
+                let mut count = 0;
+                for document in data.iter_mut().filter(|each| matches(each, filter)) {
+                    count += 1;
+                    if let (Some(set), Json::Object(fields)) = (&set, document) {
+                        for (name, value) in set {
+                            fields.insert(name.clone(), value.clone());
+                        }
+                    }
+                }
+                json!({ "matchedCount": count, "modifiedCount": count })
+            }
+            "deleteMany" => {
+                let before = data.len();
+                data.retain(|each| !matches(each, filter));
+                json!({ "deletedCount": before - data.len() })
+            }
+            "insertMany" => {
+                let documents = filter.and_then(Json::as_array).cloned().unwrap_or_default();
+                let count = documents.len();
+                data.extend(documents);
+                json!({ "insertedCount": count })
+            }
+            _ => json!({ "ok": 1 }),
+        }
+    }
+
+    /// The server of `shop.orders`.
+    fn orders_server(orders: &Orders) -> Server {
+        let orders = Arc::clone(orders);
+        Arc::new(move |request, _cancel| {
+            let reply = match &request.request {
+                EngineRequest::Mongodb(request) => {
+                    EngineReply::Mongo(mongo(&orders, &request.method, &request.arguments))
+                }
+                EngineRequest::Redis(_) => EngineReply::Redis(RedisReply::Number(1.0)),
+            };
+            Box::pin(async move { Ok(reply) })
+        })
+    }
+
+    /// `undo.keep`: the documents as they are before the steps, or their fingerprints after.
+    fn keep_action(orders: &Orders) -> AppAction {
+        let orders = Arc::clone(orders);
+        Arc::new(move |args, _cancel, _progress| {
+            let data = orders.lock().unwrap().clone();
+            let reply = if args.get("phase").and_then(Json::as_str) == Some("after") {
+                let ids = args.get("ids").and_then(Json::as_array).cloned().unwrap_or_default();
+                let docs: Vec<Json> = ids
+                    .iter()
+                    .map(|id| {
+                        let found = data.iter().find(|each| each.get("_id") == Some(id));
+                        json!({ "id": id, "after": found.map(Json::to_string) })
+                    })
+                    .collect();
+                json!({ "kind": "documents", "docs": docs })
+            } else {
+                let keeps = args.get("keeps").cloned().unwrap_or(Json::Null);
+                let found: Vec<&Json> = match keeps.get("kind").and_then(Json::as_str) {
+                    Some("ids") => {
+                        let ids = keeps.get("ids").and_then(Json::as_array).cloned().unwrap_or_default();
+                        data.iter().filter(|each| each.get("_id").is_some_and(|id| ids.contains(id))).collect()
+                    }
+                    Some("filter") => data.iter().filter(|each| matches(each, keeps.get("filter"))).collect(),
+                    _ => vec![],
+                };
+                let docs: Vec<Json> = found
+                    .into_iter()
+                    .map(|each| {
+                        json!({ "id": each["_id"], "before": each, "beforeFingerprint": each.to_string(), "size": 40 })
+                    })
+                    .collect();
+                json!({ "kind": "documents", "docs": docs })
+            };
+            Box::pin(async move { Ok(reply) })
+        })
+    }
+
+    /// What a test changes in the world.
+    pub struct WorldOptions {
+        /// The connection `local` links to for redis-oplog: `cache` unless said.
+        pub publishes_to: Option<&'static str>,
+        /// The stored settings.
+        pub settings: Json,
+        /// The answers of every question; `None` cancels it.
+        pub answers: Option<Answers>,
+        /// The error `undo.add-operation` fails with.
+        pub add_fails: Option<&'static str>,
+        /// The error the oplog clients fail with.
+        pub publish_fails: Option<&'static str>,
+        /// More features.
+        pub features: Vec<RunnableFeature>,
+    }
+
+    impl Default for WorldOptions {
+        fn default() -> Self {
+            Self {
+                publishes_to: Some("cache"),
+                settings: json!({}),
+                answers: Some(Answers::new()),
+                add_fails: None,
+                publish_fails: None,
+                features: vec![],
+            }
+        }
+    }
+
+    struct TestOplog {
+        seen: Arc<Mutex<Seen>>,
+        fails: Option<&'static str>,
+    }
+
+    impl OplogClients for TestOplog {
+        fn send<'a>(
+            &'a self,
+            _mongo: &'a ConnectionId,
+            _linked: &'a ConnectionId,
+            requests: &'a [datardo_shared::engine_request::RedisRequest],
+        ) -> PortFuture<'a, Result<(), Thrown>> {
+            if let Some(error) = self.fails {
+                return Box::pin(async move { Err(Thrown::message(error)) });
+            }
+            let mut seen = self.seen.lock().unwrap();
+            for request in requests {
+                let word = |at: usize| request.command.get(at).and_then(Bytes::as_text).unwrap_or_default().to_owned();
+                seen.published.push((word(1), word(2)));
+            }
+            Box::pin(async { Ok(()) })
+        }
+
+        fn secrets(&self, _linked: &ConnectionId) -> Vec<String> {
+            vec!["s3cret".to_owned()]
+        }
+    }
+
+    fn connections(publishes_to: Option<&str>) -> Json {
+        let secrets = json!({ "connectionString": false, "password": false, "secretOptions": [], "keyPassword": false,
+                              "sshPassword": false, "passphrase": false });
+        let mut local = json!({ "id": "local", "name": "Local", "engine": "mongodb", "hosts": "db1:27017",
+                                "readOnly": false, "keepsUndo": true, "address": "mongodb://db1:27017",
+                                "secrets": secrets });
+        if let Some(linked) = publishes_to {
+            local["publishesTo"] = json!(linked);
+        }
+        let cache = json!({ "id": "cache", "name": "Cache local", "engine": "redis", "hosts": "cache:6379",
+                            "readOnly": false, "keepsUndo": true, "address": "redis://cache", "secrets": secrets });
+        json!({ "loaded": true, "saved": [local, cache], "live": {}, "keychain": true, "readOnlyFile": false })
+    }
+
+    /// The world of a test, with the documents o1, o2 and o3 of `shop.orders`, all `new`.
+    pub fn world(options: WorldOptions) -> World {
+        let orders: Orders = Arc::new(Mutex::new(
+            (1..=3)
+                .map(|n| json!({ "_id": format!("o{n}"), "status": "new", "n": { "$numberInt": n.to_string() } }))
+                .collect(),
+        ));
+        let seen = Arc::new(Mutex::new(Seen::default()));
+        let mut state = initial_state();
+        state.connections = serde_json::from_value(connections(options.publishes_to)).unwrap();
+        state.settings = serde_json::from_value(json!({ "stored": options.settings, "writable": true })).unwrap();
+        let holder: Arc<MemoryState> = Arc::new(MemoryState::new(state));
+        let mut app_actions: HashMap<String, AppAction> = HashMap::new();
+        app_actions.insert("undo.keep".into(), keep_action(&orders));
+        let written = Arc::clone(&seen);
+        app_actions.insert(
+            "undo.write-operation".into(),
+            Arc::new(move |args, _cancel, _progress| {
+                written.lock().unwrap().written.push(args);
+                Box::pin(async { Ok(json!(2048)) })
+            }),
+        );
+        let added = Arc::clone(&holder);
+        let add_fails = options.add_fails;
+        app_actions.insert(
+            "undo.add-operation".into(),
+            Arc::new(move |args, _cancel, _progress| {
+                let outcome = match add_fails {
+                    Some(error) => Err(Thrown::message(error)),
+                    None => {
+                        // The size of the file `undo.write-operation` wrote, as the actions of the undo history keep it.
+                        let entry = UndoEntry { size: 2048, ..serde_json::from_value(args["entry"].clone()).unwrap() };
+                        added.dispatch(AppEvent::Undo(UndoEvent::Recorded { entry }));
+                        Ok(Json::Null)
+                    }
+                };
+                Box::pin(async move { outcome })
+            }),
+        );
+        // The undo area's features as the catalog lists them (`undo.record`, `undo.keep`, `undo.limits`, …).
+        let mut features = datardo_features::undo::features();
+        features.push(plan_feature("test.write"));
+        features.push(RunnableFeature::Operation(datardo_features::oplog::publish::PUBLISH));
+        features.extend(options.features);
+        let oplog: Arc<dyn OplogClients> =
+            Arc::new(TestOplog { seen: Arc::clone(&seen), fails: options.publish_fails });
+        let test = harness(Options {
+            features,
+            answers: options.answers,
+            server: Some(orders_server(&orders)),
+            app_actions,
+            holder: Some(holder),
+            oplog: Some(oplog),
+            ..Options::default()
+        });
+        World { test, orders, seen }
+    }
+
+    /// A step of `local` on `shop.orders`.
+    pub fn orders_step(method: &str, arguments: Vec<Json>) -> EngineStep {
+        EngineStep {
+            text: format!("db.orders.{method}(…)"),
+            on_failure: None,
+            group: None,
+            connection: ConnectionId::from("local"),
+            request: EngineRequest::Mongodb(MongoRequest {
+                database: "shop".into(),
+                collection: Some("orders".into()),
+                method: method.into(),
+                arguments,
+                limit: None,
+                time_limit_ms: None,
+                session: None,
+            }),
+            writes: true,
+            fed: None,
+        }
+    }
+
+    /// The plan of a write to `shop.orders` that keeps what `keeps` names, publishes, and says `<done>.`.
+    pub fn orders_plan(done: &str, step: EngineStep, keeps: Json) -> Plan {
+        Plan {
+            title: done.to_owned(),
+            steps: vec![Step::Engine(step)],
+            danger: Danger::Confirm { text: format!("{done} in shop.orders?"), button: "Continue".into() },
+            touches: None,
+            undo: Undo::Keeps { keeps },
+            publishes: true,
+            after: vec![
+                After::Notify {
+                    level: Level::Success,
+                    text: format!("{done}."),
+                    actions: None,
+                    details: None,
+                    element: None,
+                },
+                After::Refresh { connection: Some(ConnectionId::from("local")) },
+            ],
+        }
+    }
+
+    /// `test.update-documents`: sets fields of the documents with these `_id`s.
+    pub fn update_documents(ids: &[&str], set: Json) -> Plan {
+        let ids: Vec<Json> = ids.iter().map(|id| json!(id)).collect();
+        let step = orders_step("updateMany", vec![json!({ "_id": { "$in": ids } }), json!({ "$set": set })]);
+        let keeps = json!({ "kind": "ids", "database": "shop", "collection": "orders", "ids": ids });
+        orders_plan(&format!("Update {} documents", ids.len()), step, keeps)
+    }
+
+    /// `test.delete-documents`: deletes the documents matching a filter.
+    pub fn delete_documents(filter: Json) -> Plan {
+        let step = orders_step("deleteMany", vec![filter.clone()]);
+        let keeps = json!({ "kind": "filter", "database": "shop", "collection": "orders", "filter": filter });
+        orders_plan("Delete documents", step, keeps)
     }
 }

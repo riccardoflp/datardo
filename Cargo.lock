@@ -1156,6 +1156,7 @@ dependencies = [
  "futures-util",
  "serde",
  "serde_json",
+ "sha1",
  "tauri",
  "tauri-build",
  "tauri-plugin-clipboard-manager",
@@ -1210,6 +1211,7 @@ dependencies = [
 name = "datardo-runner"
 version = "0.1.0"
 dependencies = [
+ "datardo-engines",
  "datardo-features",
  "datardo-shared",
  "serde",

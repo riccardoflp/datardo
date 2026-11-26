@@ -1,29 +1,32 @@
-//! `runner.run`: runs a plan. Around its steps, in this order: the read-only guard, the confirmation, the steps one
-//! by one with what each says happens when it fails, then what follows and the notification. Ported from
-//! `src/runner/run.ts`.
-//!
-//! The TypeScript runner also records what the undo history keeps (`undo.record`), publishes for redis-oplog
-//! (`oplog.publish`), marks an undo as running (`undo.revert`) and runs fed steps (`backup`): those parts wait for the
-//! ports of `undo/*`, `oplog/publish` and `backup/types` to the features (rounds 2 and 3). Until then no catalog has
-//! `undo.record`, `oplog.publish` or a fed step, and the runner does here what the TypeScript does without them.
+//! `runner.run`: runs a plan. Around its steps, in this order: the read-only guard, the confirmation, recording what
+//! the undo history keeps (`undo.record`), the steps one by one with what each says happens when it fails, saving the
+//! record, publishing for redis-oplog (`oplog.publish`), then the limits of the undo history, what follows and the
+//! notification, with **Undo** when the write was recorded (`undo.notification`). Ported from `src/runner/run.ts`.
 
+use crate::fed_record::FedRun;
 use crate::log::LogEntry;
 use crate::notify::Notice;
 use crate::ports::CancellationToken;
+use crate::publish::Publishing;
+use crate::record::{Recorded, Recording, undo_line};
 use crate::runtime::Runner;
-use crate::steps::{FailedStep, GuardRefusal, Running, StepFailure, StepsOutcome, guard_step};
+use crate::steps::{FailedStep, GuardRefusal, Running, StepFailure, StepObserver, StepsOutcome, guard_step};
 use crate::thrown::Thrown;
-use crate::work::{EndOnDrop, WorkStart};
+use crate::watch::{Both, PlanWatch};
+use crate::work::{EndOnDrop, RunningWork, WorkStart};
 use datardo_features::runner::error::{ErrorContext, ErrorFacts, ErrorKind, error_message};
 use datardo_features::runner::step_text::text_of_step;
-use datardo_features::runner::text::{CAN_BE_UNDONE, RECONNECT, steps_failed, stopped_after, stopped_at};
+use datardo_features::runner::text::{RECONNECT, steps_failed, stopped_after, stopped_at};
+use datardo_features::undo::notification::{NotificationState, view as notification_view};
+use datardo_features::undo::types::UndoEntry;
 use datardo_shared::bridge::IntentResult;
 use datardo_shared::feature::{
-    Context, Danger, Failure, Level, NotificationAction, OnFailure, Plan, StartedBy, Step, Undo,
+    After, Context, Danger, Failure, Level, NotificationAction, OnFailure, Plan, StartedBy, Step,
 };
 use datardo_shared::ids::{ConnectionId, FeatureId};
 use datardo_shared::state::AppEvent;
 use datardo_shared::state::runner::{ConfirmStep, Confirmation, LogKind, RunnerEvent};
+use datardo_shared::state::undo::OperationId;
 use datardo_shared::target::Target;
 use std::sync::Arc;
 
@@ -36,19 +39,10 @@ pub struct RunOptions {
     pub cancel: Option<CancellationToken>,
 }
 
-/// The line on undo of a plan's confirmation (`undo.note`): its reason when it cannot be undone, and otherwise that it
-/// can be (the note of the connection's settings waits for `undo.note`).
-fn undo_line(plan: &Plan) -> String {
-    match &plan.undo {
-        Undo::Cannot { cannot } => cannot.clone(),
-        Undo::Keeps { .. } => CAN_BE_UNDONE.to_owned(),
-    }
-}
-
 /// What the confirmation shows of a plan (`runner.confirm`).
 ///
 /// # Errors
-/// A plan whose danger is None, which is not confirmed.
+/// A plan whose danger is None, which is not confirmed; a `datardo.undo` setting that is not declared.
 pub fn confirmation_of(plan: &Plan, context: &Context) -> Result<Confirmation, Failure> {
     if plan.danger == Danger::None {
         return Err(Failure::new("A plan whose danger is None is not confirmed."));
@@ -74,7 +68,7 @@ pub fn confirmation_of(plan: &Plan, context: &Context) -> Result<Confirmation, F
         danger: plan.danger.clone(),
         touches: plan.touches.clone(),
         steps,
-        undo_line: undo_line(plan),
+        undo_line: undo_line(plan, context)?,
     })
 }
 
@@ -129,6 +123,67 @@ pub fn queue_keys(plan: &Plan) -> Vec<String> {
     if files.is_empty() { vec!["app".to_owned()] } else { files }
 }
 
+/// What follows, with **Undo** first in the notification of a write that recorded an operation
+/// (`undo.notification`); with `warnings`, a warning offers it too (the message that ends a plan with fed steps).
+fn with_undo(afters: &[After], entry: Option<&UndoEntry>, warnings: bool) -> Vec<After> {
+    let Some(entry) = entry else {
+        return afters.to_vec();
+    };
+    let mut added = false;
+    afters
+        .iter()
+        .map(|after| {
+            let After::Notify { level, text, actions, details, element } = after else {
+                return after.clone();
+            };
+            let offered = *level == Level::Success || *level == Level::Info || (warnings && *level == Level::Warning);
+            if added || !offered {
+                return after.clone();
+            }
+            added = true;
+            let shown = notification_view(&NotificationState {
+                text: text.clone(),
+                level: *level,
+                recorded: Some(entry.clone()),
+                several_operations: None,
+            });
+            let mut all = shown.actions;
+            all.extend(actions.iter().flatten().cloned());
+            all.truncate(2);
+            After::Notify {
+                level: *level,
+                text: text.clone(),
+                actions: Some(all),
+                details: details.clone(),
+                element: shown.element.or_else(|| element.clone()),
+            }
+        })
+        .collect()
+}
+
+/// How a plan ran: its result, what its record in the undo history gave, and the message that ends a plan with fed
+/// steps, which takes the place of the runner's own.
+struct Ran {
+    result: IntentResult,
+    recorded: Recorded,
+    summary: Option<Vec<After>>,
+}
+
+impl Ran {
+    fn cancelled() -> Self {
+        Self { result: IntentResult::Cancelled, recorded: Recorded::default(), summary: None }
+    }
+}
+
+/// A plan being run, what it was started on, and the operation it undoes, when it is an undo.
+struct PlanRun<'a> {
+    plan: &'a Plan,
+    context: &'a Context,
+    operation: Option<&'a OperationId>,
+    /// The message of the card that ends a plan with fed steps; the runner then says nothing of its own.
+    quiet: bool,
+}
+
 impl Runner {
     /// Feature: runner.run. Runs a plan the feature returned, after the guard and the confirmation its danger asks
     /// for; what follows is carried out once the plan has left its queue (a feature it starts queues behind it
@@ -152,19 +207,23 @@ impl Runner {
             }
         }
         let keys = queue_keys(plan);
-        let result = self.queue().run(&keys, self.run_confirmed(plan, context, options)).await?;
-        if result == IntentResult::Done {
-            self.carry_out_after(context, &plan.after).await;
+        let ran = self.queue().run(&keys, self.run_confirmed(plan, context, options)).await?;
+        // The limits of the undo history come first, so that an operation they drop at once offers no Undo.
+        self.carry_out_after(context, &ran.recorded.after).await;
+        let entry = ran.recorded.entry.as_ref().filter(|entry| self.is_still_kept(Some(entry)));
+        // A plan with fed steps ends with the message of its card, done, cancelled or failed, with Undo when it
+        // recorded.
+        if let Some(summary) = &ran.summary {
+            self.carry_out_after(context, &with_undo(summary, entry, true)).await;
         }
-        Ok(result)
+        if ran.result == IntentResult::Done {
+            let afters = if ran.summary.is_none() { with_undo(&plan.after, entry, false) } else { plan.after.clone() };
+            self.carry_out_after(context, &afters).await;
+        }
+        Ok(ran.result)
     }
 
-    async fn run_confirmed(
-        &self,
-        plan: &Plan,
-        context: &Context,
-        options: &RunOptions,
-    ) -> Result<IntentResult, Thrown> {
+    async fn run_confirmed(&self, plan: &Plan, context: &Context, options: &RunOptions) -> Result<Ran, Thrown> {
         let connections = engine_connections(plan);
         let work = self.work().begin(WorkStart {
             connection: connections.first().cloned(),
@@ -172,30 +231,75 @@ impl Runner {
             ..WorkStart::new(context.feature.clone(), plan.title.clone())
         });
         let _ending = EndOnDrop(Arc::clone(&work));
-        let running = Running { runner: self, context, work: &work, observer: None };
+        let operation = self.start_undoing(plan);
+        let ran = self.run_recorded(plan, context, &work, &connections, operation.as_ref()).await;
+        self.end_undoing(operation.as_ref());
+        match ran {
+            Ok(ran) => {
+                work.end(match &ran.result {
+                    IntentResult::Failed { message, .. } => Some(message.clone()),
+                    _ => None,
+                });
+                Ok(ran)
+            }
+            Err(error) => {
+                work.end(Some(error.text()));
+                Err(error)
+            }
+        }
+    }
+
+    async fn run_recorded(
+        &self,
+        plan: &Plan,
+        context: &Context,
+        work: &Arc<RunningWork>,
+        connections: &[ConnectionId],
+        operation: Option<&OperationId>,
+    ) -> Result<Ran, Thrown> {
+        let recording = self.record_before(plan, context, work.token()).await?;
+        if matches!(recording, Recording::Cancelled) {
+            return Ok(Ran::cancelled());
+        }
+        let publishing = Publishing::of(self, plan, context, work.token());
+        let watch = PlanWatch::new(publishing.as_ref());
+        let fed: Option<FedRun> = self.fed_run_of(plan, context)?;
+        let both = fed.as_ref().map(|fed| Both(&watch, &fed.tally));
+        let observer: &dyn StepObserver = match &both {
+            Some(both) => both,
+            None => &watch,
+        };
+        let running = Running { runner: self, context, work, observer: Some(observer), fed: fed.as_ref() };
         let outcome = running.run_steps(plan).await;
-        for connection in &connections {
+        for connection in connections {
             self.ports()
                 .state
                 .dispatch(AppEvent::Runner(RunnerEvent::RefreshAsked { connection: Some(connection.clone()) }));
         }
-        let outcome = match outcome {
-            Ok(outcome) => outcome,
-            Err(error) => {
-                work.end(Some(error.text()));
-                return Err(error);
-            }
-        };
-        let result = self.ended(plan, context, outcome);
-        work.end(match &result {
-            IntentResult::Failed { message, .. } => Some(message.clone()),
-            _ => None,
-        });
-        Ok(result)
+        let outcome = outcome?;
+        let mut inserted_ids = watch.inserted_ids(plan);
+        inserted_ids.extend(fed.as_ref().map(|fed| fed.tally.inserted_ids()).unwrap_or_default());
+        let recorded = self.record_after(&recording, watch.failed_ids(plan), inserted_ids).await;
+        let fed_recorded = self.record_fed_run(context, plan, fed.as_ref()).await;
+        if let Some(publishing) = &publishing {
+            publishing.publish().await;
+        }
+        let recorded_count = u64::from(recorded.entry.is_some()) + fed_recorded.len() as u64;
+        let summary = self.fed_summary_of(context, plan, fed.as_ref(), &outcome, recorded_count);
+        let quiet = summary.is_some();
+        let result = self.ended(&PlanRun { plan, context, operation, quiet }, outcome);
+        // Undo is offered in the message when one operation was recorded; several are undone from the Undo history.
+        let fed_entries: Vec<UndoEntry> = fed_recorded.iter().filter_map(|each| each.entry.clone()).collect();
+        let entry =
+            recorded.entry.or_else(|| if fed_entries.len() == 1 { fed_entries.into_iter().next() } else { None });
+        let mut after = recorded.after;
+        after.extend(fed_recorded.into_iter().flat_map(|each| each.after));
+        Ok(Ran { result, recorded: Recorded { entry, after }, summary })
     }
 
-    fn ended(&self, plan: &Plan, context: &Context, outcome: StepsOutcome) -> IntentResult {
-        let quiet = self.ports().ends_with_own_message.as_ref().is_some_and(|own| own(plan));
+    fn ended(&self, run: &PlanRun<'_>, outcome: StepsOutcome) -> IntentResult {
+        let PlanRun { plan, context, operation, .. } = *run;
+        let quiet = run.quiet || self.ports().ends_with_own_message.as_ref().is_some_and(|own| own(plan));
         let feature = context.feature.as_str();
         #[allow(clippy::cast_precision_loss)]
         let total = plan.steps.len() as f64;
@@ -209,10 +313,12 @@ impl Runner {
             return IntentResult::Cancelled;
         }
         if let Some(failed) = outcome.failed {
-            return match &failed.failure {
-                StepFailure::Guard(refusal) => self.refused_by(context, refusal),
-                StepFailure::Thrown(_) => self.stopped(plan, context, quiet, &failed),
-            };
+            if let StepFailure::Guard(refusal) = &failed.failure {
+                return self.refused_by(context, refusal);
+            }
+            return self
+                .revert_stopped(context, plan, operation, &failed)
+                .unwrap_or_else(|| self.stopped(plan, context, quiet, &failed));
         }
         if !outcome.failed_on_the_way.is_empty() {
             self.notify(Notice::new(feature, Level::Warning, steps_failed(&plan.title, &outcome.failed_on_the_way)));
@@ -228,10 +334,7 @@ impl Runner {
             Some(Step::Engine(step)) => Some(&step.connection),
             _ => None,
         };
-        let error = match &failed.failure {
-            StepFailure::Thrown(thrown) => thrown.to_json(),
-            StepFailure::Guard(refusal) => refusal.thrown().to_json(),
-        };
+        let error = failed.failure.thrown().to_json();
         let error_context = ErrorContext {
             connection: connection.map(|connection| self.connection_name(connection)),
             path: match step {
@@ -278,7 +381,7 @@ mod tests {
     };
     use crate::work::SHOW_AFTER_MS;
     use datardo_shared::engine_request::RedisReply;
-    use datardo_shared::feature::{EngineStep, Platform};
+    use datardo_shared::feature::{EngineStep, Platform, Undo};
     use datardo_shared::json::Json;
     use datardo_shared::state::initial_state;
     use serde_json::json;

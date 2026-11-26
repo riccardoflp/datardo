@@ -148,6 +148,7 @@ pub fn command_step(connection: &ConnectionId, session: &ConsoleSession, command
             time_limit_ms: None,
         }),
         writes,
+        fed: None,
     })
 }
 

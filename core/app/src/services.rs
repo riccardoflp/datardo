@@ -96,6 +96,16 @@ pub struct Services {
     pub pubsub: crate::pubsub::PubSubLives,
     /// The change streams of the Watch changes pages (`src/main/watch-streams.ts`).
     pub watch: crate::watch_streams::WatchStreams,
+    /// The searches of the Search documents tabs (`src/main/search.ts`).
+    pub searches: crate::search::Searches,
+    /// The references kept per connection and database (`src/main/relations.ts`).
+    pub relations: crate::relations::Relations,
+    /// `undo/index.json`, and how it was found (`src/main/undo.ts`).
+    pub undo: crate::undo::UndoHistory,
+    /// `home.json`, the recent places and the choices of Home (`src/main/palette.ts`).
+    pub home: Arc<Kept<crate::palette::HomeFile>>,
+    /// The queries saved for me of each connection (`src/main/saved-queries.ts`).
+    pub saved_queries: crate::saved_queries::SavedQueries,
     runner: OnceLock<Weak<Runner>>,
     quitting: AtomicBool,
 }
@@ -183,6 +193,15 @@ impl Services {
                 consoles: crate::consoles::Consoles::default(),
                 pubsub: crate::pubsub::PubSubLives::default(),
                 watch: crate::watch_streams::WatchStreams::default(),
+                searches: crate::search::Searches::default(),
+                relations: crate::relations::Relations::default(),
+                undo: crate::undo::UndoHistory::new(Kept::new(
+                    &folder,
+                    datardo_storage::undo::UndoIndexFile,
+                    said("The undo history", "undo.record", true),
+                )),
+                home: Arc::new(crate::palette::home_store(&folder, said("The recent places", "palette.recent", false))),
+                saved_queries: crate::saved_queries::SavedQueries::default(),
                 state: parts.state,
                 data_folder: parts.data_folder,
                 platform: parts.platform,

@@ -833,7 +833,7 @@ packages of D22 that draw. The crates Tauri brings have licenses outside the all
 Added while porting, on 2026-11-26: `regress` 0.12 with `utf16` for JavaScript's regular expressions (search, the
 table's filter matching, the GridFS filter), which match by UTF-16 code units as V8 does; `flate2` for the gzip of
 the undo history; `aes-gcm` for the secret storage, and `aes`, `cbc`, `pbkdf2`, `sha1` and `windows-dpapi` to read
-Electron's `safeStorage` once (Q148); `sha2`, `getrandom`, `zeroize` and `tempfile` beside them; `pkcs8` for
+Electron's `safeStorage` once (Q148); `sha2`, `getrandom`, `zeroize` and `tempfile` beside them (`sha1` also gives the undo history its fingerprints, as Node's `crypto` did); `pkcs8` for
 encrypted client keys of TLS; `tauri-plugin-dialog`, `tauri-plugin-opener` and `tauri-plugin-clipboard-manager`
 for the dialogs, opening links and files, and the clipboard, used by the core only (the page gets none of their
 permissions). All are MIT or Apache-2.0.

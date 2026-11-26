@@ -124,6 +124,7 @@ pub fn connect_steps(connection: &ConnectionView) -> Vec<Step> {
         connection: pubsub_client(&connection.saved.id),
         request: EngineRequest::Redis(redis_command(0, &["CLIENT", "SETNAME", super::types::PUBSUB_CLIENT_NAME])),
         writes: false,
+        fed: None,
     };
     let mut instead: Vec<Step> = user
         .iter()
@@ -158,6 +159,7 @@ fn command_step(connection: &ConnectionView, name: &str, names: &[&TypedName]) -
         connection: pubsub_client(&connection.saved.id),
         request: EngineRequest::Redis(RedisRequest { database: 0, command, time_limit_ms: None }),
         writes: false,
+        fed: None,
     })
 }
 

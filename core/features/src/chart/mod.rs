@@ -1,12 +1,32 @@
+//! Ported from `src/features/chart/index.ts`
 //! The chart area: what a chart is made from (`chart.options`), the stages that compute it (`chart.pipeline`), and
-//! what is drawn of their rows (`chart.data`).
+//! what is drawn of their rows (`chart.data`). Its Operations and its Reads are listed in [`features`], as the runner
+//! starts them; Derivations and views are not listed.
 
+pub mod commands;
 pub mod data;
 pub mod draw;
+pub mod filter_from_mark;
 pub mod options;
 pub mod pipeline;
+pub mod save_picture;
+pub mod show;
 pub mod text;
 pub mod types;
+
+use datardo_shared::feature::RunnableFeature;
+
+/// The features of this area the runner can start.
+#[must_use]
+pub fn features() -> Vec<RunnableFeature> {
+    vec![
+        RunnableFeature::Operation(show::FEATURE),
+        RunnableFeature::Read(draw::DRAW),
+        RunnableFeature::Operation(filter_from_mark::FEATURE),
+        RunnableFeature::Operation(save_picture::FEATURE),
+        RunnableFeature::Read(save_picture::FILE_READ),
+    ]
+}
 
 /// What the tests of the chart area read (`test/unit/chart/replies.ts`): the replies of `chart.draw` recorded from
 /// MongoDB 8.2 (`test/fixtures/replies/`, R11.3), as the engine gives them back.

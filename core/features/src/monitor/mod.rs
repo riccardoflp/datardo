@@ -3,6 +3,7 @@
 pub mod clear_profiler;
 pub mod commands;
 pub mod create_suggested_index;
+pub mod group_slow_queries;
 pub mod kill_operation;
 pub mod oplog_summary;
 pub mod parts;

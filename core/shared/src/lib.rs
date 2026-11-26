@@ -7,6 +7,7 @@ pub mod connection;
 pub mod engine_request;
 pub mod exclusion;
 pub mod feature;
+pub mod feed;
 pub mod formatting_rules;
 pub mod ids;
 pub mod js;

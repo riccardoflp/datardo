@@ -300,6 +300,7 @@ pub fn publish_steps(
                         connection: linked.clone(),
                         request,
                         writes: false,
+                        fed: None,
                     }
                 })
                 .collect::<Vec<_>>()

@@ -37,6 +37,13 @@ pub(crate) fn context_of(feature: &str) -> Context {
     }
 }
 
+/// A context of the feature on `shop.orders`, with these settings changed (`stateWithSettings`).
+pub(crate) fn context_with_settings(feature: &str, stored: Json) -> Context {
+    let mut state = initial_state();
+    state.settings.stored = serde_json::from_value(stored).unwrap_or_else(|error| panic!("settings: {error}"));
+    Context { state: Arc::new(state), ..context_of(feature) }
+}
+
 /// What the TypeScript gave, recorded by running it.
 pub(crate) fn recorded() -> &'static Json {
     static RECORDED: OnceLock<Json> = OnceLock::new();

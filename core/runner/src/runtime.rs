@@ -1,9 +1,10 @@
 //! The runner: its ports, and what it keeps while Datardo runs: the work in progress, the queue of plans of each
-//! connection. Ported from `src/runner/runtime.ts`, where the same
+//! connection and the events of redis-oplog waiting to be sent. Ported from `src/runner/runtime.ts`, where the same
 //! memory was kept for each set of ports.
 
 use crate::log::{LogEntry, write_log};
 use crate::notify::{Notice, notify, report_refusal};
+use crate::oplog_queue::PublishQueue;
 use crate::ports::RunnerPorts;
 use crate::queue::ConnectionQueue;
 use crate::work::WorkRegistry;
@@ -17,6 +18,7 @@ pub struct Runner {
     ports: RunnerPorts,
     work: WorkRegistry,
     queue: ConnectionQueue,
+    publishing: PublishQueue,
 }
 
 impl Runner {
@@ -24,7 +26,8 @@ impl Runner {
     #[must_use]
     pub fn new(ports: RunnerPorts) -> Arc<Self> {
         let work = WorkRegistry::new(Arc::clone(&ports.state), Arc::clone(&ports.clock));
-        Arc::new(Self { ports, work, queue: ConnectionQueue::new() })
+        let publishing = PublishQueue::new(ports.clone());
+        Arc::new(Self { ports, work, queue: ConnectionQueue::new(), publishing })
     }
 
     /// Its ports.
@@ -43,6 +46,12 @@ impl Runner {
     #[must_use]
     pub fn queue(&self) -> &ConnectionQueue {
         &self.queue
+    }
+
+    /// The events of redis-oplog waiting to be sent, per MongoDB connection.
+    #[must_use]
+    pub fn publishing(&self) -> &PublishQueue {
+        &self.publishing
     }
 
     /// Adds lines to the Log (`runner.log`).

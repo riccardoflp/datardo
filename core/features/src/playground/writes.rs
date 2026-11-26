@@ -363,6 +363,7 @@ pub fn drop_plan(drop: &Drop, facts: &DropFacts, place: &DropPlace, request: Mon
         connection: place.connection.clone(),
         request: EngineRequest::Mongodb(request),
         writes: true,
+        fed: None,
     };
     let mut sentences: Vec<String> =
         drop.line().map(|line| text_writes::drops_at(&place.playground, line)).into_iter().collect();

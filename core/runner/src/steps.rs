@@ -1,6 +1,8 @@
 //! The steps of a plan, one by one (`runner.run`): the guard again before each step that writes, two lines in the Log
 //! for each, and what each step says happens when it fails (D31). Ported from `src/runner/steps.ts`.
 
+use crate::fed::{FedTally, fed_group};
+use crate::fed_record::FedRun;
 use crate::log::LogEntry;
 use crate::ports::{CancellationToken, PortFuture, Progress, RunnerPorts};
 use crate::runtime::Runner;
@@ -10,6 +12,7 @@ use datardo_features::runner::step_text::text_of_step;
 use datardo_features::runner::text::{ALREADY_SENT, is_view, not_connected, read_only};
 use datardo_shared::engine_request::EngineRequest;
 use datardo_shared::feature::{Context, OnFailure, Plan, Step};
+use datardo_shared::feed::is_fed_step;
 use datardo_shared::ids::RefusalCode;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::runner::{LogKind, WorkChange};
@@ -48,6 +51,17 @@ pub enum StepFailure {
     Guard(GuardRefusal),
     /// It failed, or was cancelled.
     Thrown(Thrown),
+}
+
+impl StepFailure {
+    /// The failure as the error it was in TypeScript.
+    #[must_use]
+    pub fn thrown(&self) -> Thrown {
+        match self {
+            Self::Guard(refusal) => refusal.thrown(),
+            Self::Thrown(thrown) => thrown.clone(),
+        }
+    }
 }
 
 impl From<Thrown> for StepFailure {
@@ -96,12 +110,14 @@ pub trait StepObserver: Send + Sync {
     fn after<'a>(&'a self, step: &'a Step, index: usize, ended: &'a StepEnded) -> PortFuture<'a, ()>;
 }
 
-/// A plan being run: the runner, its context, its work in progress, and what watches its steps.
+/// A plan being run: the runner, its context, its work in progress, what watches its steps, and what counts the
+/// documents of its fed steps (a plan without fed steps has none).
 pub(crate) struct Running<'a> {
     pub(crate) runner: &'a Runner,
     pub(crate) context: &'a Context,
     pub(crate) work: &'a Arc<RunningWork>,
     pub(crate) observer: Option<&'a dyn StepObserver>,
+    pub(crate) fed: Option<&'a FedRun>,
 }
 
 /// The refusal the guard gives a step, or none: read-only, a view, not connected (R5.2).
@@ -155,23 +171,16 @@ impl Running<'_> {
     pub(crate) async fn run_steps(&self, plan: &Plan) -> Result<StepsOutcome, Thrown> {
         let mut outcome = StepsOutcome::default();
         let mut failed_groups: HashSet<String> = HashSet::new();
-        let total = plan.steps.len();
+        let mut ran: HashSet<usize> = HashSet::new();
         for (index, step) in plan.steps.iter().enumerate() {
             if self.work.is_cancelled() {
                 outcome.cancelled_after = Some(index);
                 return Ok(outcome);
             }
-            if step.group().is_some_and(|group| failed_groups.contains(group)) {
+            if ran.contains(&index) || step.group().is_some_and(|group| failed_groups.contains(group)) {
                 continue;
             }
-            #[allow(clippy::cast_precision_loss)]
-            self.work.change(WorkChange {
-                done: Some(index as f64),
-                total: Some(total as f64),
-                unit: Some("steps".to_owned()),
-                ..WorkChange::default()
-            });
-            let Err(failure) = self.observed(step, index, total == 1).await else {
+            let Err(failure) = self.run_at(plan, index, &mut ran).await else {
                 continue;
             };
             match failure {
@@ -198,6 +207,60 @@ impl Running<'_> {
             }
         }
         Ok(outcome)
+    }
+
+    /// Runs one step, or the fed steps that are read with it; adds the indexes it ran to `ran`.
+    async fn run_at(&self, plan: &Plan, index: usize, ran: &mut HashSet<usize>) -> Result<(), StepFailure> {
+        let Some(step) = plan.steps.get(index) else {
+            return Ok(());
+        };
+        if is_fed_step(step) {
+            let group = fed_group(&plan.steps, index);
+            ran.extend(group.iter().copied());
+            return self.run_fed_steps(plan, &group).await.map_err(StepFailure::Thrown);
+        }
+        ran.insert(index);
+        let total = plan.steps.len();
+        #[allow(clippy::cast_precision_loss)]
+        self.work.change(WorkChange {
+            done: Some(index as f64),
+            total: Some(total as f64),
+            unit: Some("steps".to_owned()),
+            ..WorkChange::default()
+        });
+        self.observed(step, index, total == 1).await
+    }
+
+    /// Runs fed steps together, each between what its observer does before and after it.
+    async fn run_fed_steps(&self, plan: &Plan, indexes: &[usize]) -> Result<(), Thrown> {
+        let own;
+        let (tally, replaced) = match self.fed {
+            Some(fed) => (&fed.tally, fed.replaced.as_ref()),
+            None => {
+                own = FedTally::new(self.runner.now());
+                (&own, None)
+            }
+        };
+        if let Some(observer) = self.observer {
+            for index in indexes {
+                if let Some(step) = plan.steps.get(*index) {
+                    observer.before(step, *index).await;
+                }
+            }
+        }
+        let fed = self.run_fed(&plan.steps, indexes, tally, replaced).await;
+        if let Some(observer) = self.observer {
+            let ended = match &fed {
+                Ok(()) => StepEnded::Done(Json::Null),
+                Err(error) => StepEnded::Failed(error.clone()),
+            };
+            for index in indexes {
+                if let Some(step) = plan.steps.get(*index) {
+                    observer.after(step, *index, &ended).await;
+                }
+            }
+        }
+        fed
     }
 
     /// Runs a step between what its observer does before and after it.

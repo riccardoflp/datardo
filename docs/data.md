@@ -32,6 +32,8 @@ Every file below is JSON in UTF-8 with LF line endings, an object whose first fi
 | `tasks/tasks.json` | The scheduled tasks | `task.show` and the cards of that area that change a task | **No**: the user's tasks |
 | `tasks/<id>.json` | The state of one task: the last scheduled time handled, its last 20 runs, the outputs it wrote | `task.run` | Losing it forgets the runs, and the outputs that retention would delete then stay |
 | `chromium/` | What Electron and Chromium keep for themselves (caches, the GPU's shader cache) | Electron | Yes: Datardo keeps nothing of its own there |
+| `datardo.lock` | Nothing: an empty file the system holds locked for as long as a Datardo runs on the folder, so that it is one instance (`window.single-instance`); the lock goes with the process, even one that crashed (the Rust application, D77) | `window.single-instance`, at start | Yes: it is made again at the next start |
+| `datardo.socket` | Nothing: the local socket a second Datardo started on the same folder connects to, to wake the first and quit (macOS and Linux; a named pipe on Windows, not in the folder). One left by a Datardo that ended is removed by the next (the Rust application) | `window.single-instance`, at start | Yes: it is made again at the next start |
 
 A file named after a connection is deleted with the connection, as are its pins, its secrets and its operations of the
 undo history (`connection.remove`, `undo.forget-connection`); Mongoster left them behind. Inside `state/` and
@@ -145,7 +147,9 @@ The rule for each one (R15.2):
   the rename is tried again for up to 1 second when another program (an antivirus, a backup) holds the file.
 - **By one writer**: Datardo is one instance
   ([D19](decisions.md#d19--scheduled-tasks-run-inside-datardo-which-is-one-instance), `window.single-instance`), and only the main
-  process writes. Writes to one file are queued, so two changes never interleave. There are no lock files.
+  process writes. Writes to one file are queued, so two changes never interleave. No file is locked to be written:
+  the one instance is what `datardo.lock` holds, a lock of the system on that one empty file, and `datardo.socket`
+  only wakes it.
 - **Small files often, large files once**: a store is written a moment after its last change (300 ms), and at quit.
   An operation file of the undo history is written once, before its entry is added to the index, so that an entry
   never names a file that is not there yet.
