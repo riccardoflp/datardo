@@ -827,7 +827,7 @@ alike, so that every reply keeps its type and its bytes; `rustls` with `tokio-ru
 storage ([D26](#d26--secrets-are-encrypted-with-a-key-of-the-systems-keychain-or-not-kept) stands: the file is
 encrypted with a key the keychain holds, and only Electron's `safeStorage` goes); `ts-rs` for the types of the bridge;
 `rmcp` for the MCP server; `rquickjs` for the playground; `@tauri-apps/api` in the window, the only package it gains ([D78](#d78--the-playground-runs-in-quickjs-in-a-process-of-its-own)). The window keeps the
-packages of D22 that draw. The crates Tauri brings have licenses outside the allowed list (Q149).
+packages of D22 that draw. The crates Tauri brings have licenses outside the allowed list (Q149, answered by [D81](#d81--the-licenses-the-crates-of-tauri-and-of-the-drivers-bring)).
 *Decided on 2026-11-25 while recording D75 to D78: to confirm.*
 
 Added while porting, on 2026-11-26: `regress` 0.12 with `utf16` for JavaScript's regular expressions (search, the
@@ -859,6 +859,21 @@ the same, where `rmcp` would have brought its own sessions and event streams and
 (`test/ui`) do not run until a WebDriver drives the Tauri application (Q147); their specs stay as the record of what
 the window must do. `main` keeps the Electron application until `rust` is merged.
 *Decided while porting, on 2026-11-26: to confirm by the author.*
+
+## D81 — The licenses the crates of Tauri and of the drivers bring
+
+[D22](#d22--dependencies-from-a-list-with-their-licenses-checked)'s list of licenses stays, and `deny.toml` adds to it
+what the crates of the core bring. Allowed for every crate: Unicode-3.0 (`unicode-ident` and the ICU crates) and Zlib
+(`miniz_oxide`, `bytemuck`, `tinyvec`, the `objc2` crates of macOS), both permissive and met by their notice. Allowed
+only for the crates named, as exceptions of `cargo deny`, so that another crate under one of them stops the check and
+is decided on its own: CDLA-Permissive-2.0 for the roots of `webpki-roots`; MPL-2.0 for `cssparser`,
+`cssparser-macros`, `selectors` and `dtoa-short` (the HTML parser of Tauri's build) and `option-ext` (through
+`dirs-sys`), a copyleft per file met by shipping those files unchanged with their notice; BSL-1.0 for `clipboard-win`
+and `error-code`, the clipboard on Windows that `tauri-plugin-clipboard-manager` brings; Apache-2.0 with the LLVM
+exception for `target-lexicon`, a tool of the build. Rejected: allowing all of them for every crate (no exception to
+keep, but a new crate under MPL-2.0 or BSL-1.0 would pass unseen); writing the clipboard without the plugin to drop
+BSL-1.0 (one license fewer, for a permissive one). The cost: the exceptions are kept by hand as the crates change.
+*Decided by the author on 2026-11-26 (Q149).*
 
 ## Open questions
 
@@ -1808,16 +1823,8 @@ Raised while the catalog was written; each names the cards that hold the current
   on Windows, by the Keychain on macOS and by the secret service on Linux. The Rust application can read that file once
   and write it again with its own key, or ask for every password again. Proposed: read it once, and ask only for those
   it cannot read.
-- **Q149** — The crates that Tauri and the drivers bring use licenses outside the allowed list: Unicode-3.0 (almost
-  every crate, through `unicode-ident`), Zlib, CDLA-Permissive-2.0 (the roots of `webpki-roots`) and MPL-2.0 (a copyleft
-  per file, met by shipping those files unchanged with their notice). Should they be allowed? Proposed: yes, all four,
-  with the crates that need them listed after the first `cargo deny`.
-  The first `cargo deny check licenses`, on 2026-11-26, found a fifth: BSL-1.0, of `clipboard-win` and `error-code`,
-  which `tauri-plugin-clipboard-manager` brings on Windows. Until the author answers, `deny.toml` allows Unicode-3.0
-  (21 crates: `unicode-ident` and the ICU crates) and Zlib (24 crates: `miniz_oxide`, `bytemuck`, `tinyvec`, the
-  `objc2` crates of macOS), and as exceptions of their crates CDLA-Permissive-2.0 (`webpki-roots`), MPL-2.0
-  (`cssparser`, `cssparser-macros`, `selectors`, `dtoa-short`, `option-ext`) and BSL-1.0, so that the check passes and
-  another crate under one of these three fails it.
+- **Q149** — *Answered on 2026-11-26 by [D81](#d81--the-licenses-the-crates-of-tauri-and-of-the-drivers-bring)*:
+  Unicode-3.0 and Zlib for every crate, the others only for the crates named.
 - **Q150** — The runtime of the playground today is TypeScript run by Node: the rewrite of the script (with `acorn`),
   its BSON values (with `bson`), its cursors and what it prints. In QuickJS
   ([D78](#d78--the-playground-runs-in-quickjs-in-a-process-of-its-own)) it can stay JavaScript, bundled into the binary and loaded
