@@ -268,3 +268,15 @@ pub(crate) fn hello(kind: &str) -> Json {
 pub(crate) fn bytes(value: &str) -> Json {
     bytes_json(value.as_bytes())
 }
+
+/// The step of the tools ported so far, in place of `toolStep` of the area's index: the group `mcp.data-tools`, and
+/// `watch_changes` and `redis_oplog_status` (whose groups are not ported yet) as their groups run them.
+pub(crate) fn ported_step(context: &Context, call: &ToolCall) -> Result<ToolStep, Failure> {
+    match call.tool.as_str() {
+        "watch_changes" => super::tool::program::step_of(super::tool::watch::watch_changes, context, call),
+        "redis_oplog_status" => {
+            super::tool::program::step_of(super::tool::oplog_status::redis_oplog_status, context, call)
+        }
+        _ => super::data_tools::step(context, call),
+    }
+}
