@@ -269,21 +269,5 @@ pub(crate) fn bytes(value: &str) -> Json {
     bytes_json(value.as_bytes())
 }
 
-/// The step of the tools ported so far, in place of `toolStep` of the area's index: the groups `mcp.data-tools`,
-/// `mcp.data-model-tools`, `mcp.debugging-tools`, `mcp.deployment-tools`, `mcp.performance-tools` and
-/// `mcp.redis-key-tools`.
-pub(crate) fn ported_step(context: &Context, call: &ToolCall) -> Result<ToolStep, Failure> {
-    let groups = [
-        super::data_model_tools::group(),
-        super::debugging_tools::group(),
-        super::deployment_tools::group(),
-        super::performance_tools::group(),
-        super::redis_key_tools::group(),
-    ];
-    for group in groups {
-        if group.tools.iter().any(|tool| tool.name == call.tool) {
-            return (group.step)(context, call);
-        }
-    }
-    super::data_tools::step(context, call)
-}
+/// The step of a call of any tool: `toolStep` of the area's index, which the tests drive.
+pub(crate) use super::tool_step;

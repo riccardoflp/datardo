@@ -14,6 +14,7 @@ pub mod program;
 pub mod query;
 pub mod read_only;
 pub mod redis;
+pub mod redis_tabs;
 pub mod replica;
 pub mod saved_queries;
 pub mod schemas;

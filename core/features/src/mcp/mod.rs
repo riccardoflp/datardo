@@ -1,3 +1,4 @@
+//! Ported from `src/features/mcp/index.ts`
 //! The MCP server's area as the runner and the main process use it: the Operations the runner starts, every tool of
 //! the server with the group that answers it, and the one function that steps a call ([`tool_step`]). The tools are
 //! not features the runner starts: the app's server calls [`tool_step`] round after round, sending what each step asks
@@ -17,9 +18,11 @@ pub mod performance_tools;
 pub mod protocol;
 pub mod read_data;
 pub mod redis_key_tools;
+pub mod redis_server_tools;
 pub mod refuse_write_stages;
 pub mod server;
 pub mod setup;
+pub mod tab_tools;
 pub mod text;
 pub mod tool;
 pub mod types;
@@ -54,6 +57,8 @@ pub fn tool_groups() -> &'static [ToolGroupOf] {
             performance_tools::group(),
             deployment_tools::group(),
             redis_key_tools::group(),
+            redis_server_tools::group(),
+            tab_tools::group(),
         ]
     });
     &GROUPS

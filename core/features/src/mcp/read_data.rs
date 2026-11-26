@@ -323,7 +323,7 @@ mod tests {
     mod mcp_read_data {
         use super::*;
         use crate::mcp::testing::{
-            Driven, Replies, StateOptions, answer_of, drive, failed, failure_of, mcp_state, ported_step,
+            Driven, Replies, StateOptions, answer_of, drive, failed, failure_of, mcp_state, tool_step,
         };
         use datardo_shared::engine_request::MongoRequest;
         use datardo_shared::state::AppState;
@@ -389,7 +389,7 @@ mod tests {
 
         fn call(tool: &str, collection: &str, state: AppState, rest: impl Fn(&MongoRequest) -> Option<Json>) -> Driven {
             drive(
-                ported_step,
+                tool_step,
                 tool,
                 json!({ "connection": "Local", "database": "shop", "collection": collection }),
                 &Replies::mongo(shop(rest)),
@@ -405,11 +405,108 @@ mod tests {
             None
         }
 
+        fn names(tools: &[ToolDefinition]) -> Vec<String> {
+            tools.iter().map(|tool| tool.name.clone()).collect()
+        }
+
+        fn sorted(mut names: Vec<String>) -> Vec<String> {
+            names.sort();
+            names
+        }
+
+        #[test]
+        fn leaves_the_eight_tools_out_of_tools_list_with_the_setting_off_and_refuses_a_call_of_any_as_unknown() {
+            use crate::mcp::protocol::{MessageAnswer, ServerInfo, answer};
+            use crate::mcp::{all_tools, server_instructions, tools_offered};
+            use datardo_shared::json::to_json;
+            let hidden = sorted(HIDDEN_WITHOUT_READ_DATA.iter().map(|name| (*name).to_owned()).collect());
+            let expected = [
+                "find_documents",
+                "aggregate",
+                "distinct_values",
+                "explain_query",
+                "watch_changes",
+                "write_history",
+                "datardo_write_details",
+                "redis_read_value",
+            ];
+            assert_eq!(hidden, sorted(expected.iter().map(|name| (*name).to_owned()).collect()));
+            let off = off_state().settings;
+            let offered = names(&tools_offered(&off));
+            let info = ServerInfo { version: "0".to_owned(), instructions: server_instructions() };
+            for name in HIDDEN_WITHOUT_READ_DATA {
+                assert!(!offered.iter().any(|each| each == name), "{name}");
+                let message = json!({
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": { "name": name, "arguments": {} },
+                });
+                let refused = answer(&message, &tools_offered(&off), &info);
+                assert!(matches!(refused, MessageAnswer::Response { .. }));
+                let refused = to_json(&refused);
+                assert_eq!(refused["kind"], json!("response"));
+                assert_eq!(
+                    refused["response"]["error"],
+                    json!({ "code": -32602, "message": format!("Unknown tool: {name}") })
+                );
+            }
+            let reading = all_tools().into_iter().filter(|tool| tool.reads_data).map(|tool| tool.name).collect();
+            assert_eq!(sorted(reading), hidden);
+        }
+
+        #[test]
+        fn keeps_the_other_tools_offered_with_the_setting_off() {
+            let offered = names(&crate::mcp::tools_offered(&off_state().settings));
+            for name in [
+                "describe_collection",
+                "count_documents",
+                "slow_queries",
+                "index_advice",
+                "server_status",
+                "sharding_status",
+                "redis_scan_keys",
+                "redis_key_details",
+                "redis_slow_log",
+                "open_query",
+                "datardo_writes",
+            ] {
+                assert!(offered.iter().any(|each| each == name), "{name}");
+            }
+        }
+
+        #[test]
+        fn offers_the_eight_tools_again_at_the_next_request_once_the_setting_is_on() {
+            use crate::mcp::{built_tools, tools_offered, waiting_tools};
+            let on = mcp_state(StateOptions::default()).settings;
+            assert_eq!(tools_offered(&on).len(), built_tools().len());
+            let waiting = waiting_tools();
+            let hidden_built = HIDDEN_WITHOUT_READ_DATA.iter().filter(|name| !waiting.contains_key(*name)).count();
+            assert_eq!(tools_offered(&off_state().settings).len(), built_tools().len() - hidden_built);
+        }
+
+        #[test]
+        fn counts_42_tools_32_for_mongo_db_and_datardo_10_for_redis_and_offers_every_one_their_cards_being_built() {
+            use crate::mcp::{all_tools, built_tools, server_instructions, tools_offered, waiting_tools};
+            let all = all_tools();
+            assert_eq!(all.len(), 42);
+            let redis =
+                all.iter().filter(|tool| tool.name.starts_with("redis_") && tool.name != "redis_oplog_status").count();
+            assert_eq!(redis, 10);
+            assert!(waiting_tools().is_empty());
+            assert_eq!(built_tools().len(), 42);
+            let offered = names(&tools_offered(&mcp_state(StateOptions::default()).settings));
+            for name in ["open_explain", "open_watch", "describe_relations", "open_search"] {
+                assert!(offered.iter().any(|each| each == name), "{name}");
+                assert!(server_instructions().contains(name), "{name}");
+            }
+        }
+
         #[test]
         fn refuses_a_count_with_a_filter_that_is_not_empty_before_anything_is_sent_and_gives_the_total_without_one() {
             for filter in ["{ status: \"active\" }", "{ email: /^a/ }"] {
                 let driven = drive(
-                    ported_step,
+                    tool_step,
                     "count_documents",
                     json!({ "connection": "Local", "database": "shop", "collection": "orders", "filter": filter }),
                     &Replies::default(),
@@ -425,7 +522,7 @@ mod tests {
                     args["filter"] = json!(filter);
                 }
                 let text = answer_of(&drive(
-                    ported_step,
+                    tool_step,
                     "count_documents",
                     args,
                     &Replies::mongo(shop(|_| Some(json!(2)))),
@@ -475,7 +572,7 @@ mod tests {
         fn replaces_a_server_s_error_by_its_code_and_keeps_the_text_of_errors_that_are_not_the_server_s() {
             let count = |state: AppState, reply: Json| {
                 failure_of(&drive(
-                    ported_step,
+                    tool_step,
                     "count_documents",
                     json!({ "connection": "Local", "database": "shop", "collection": "orders" }),
                     &Replies::mongo(shop(move |request| {
@@ -496,7 +593,7 @@ mod tests {
                 "The count failed: MongoDB did not answer in time."
             );
             let unparsed = drive(
-                ported_step,
+                tool_step,
                 "count_documents",
                 json!({ "connection": "Local", "database": "shop", "collection": "orders", "filter": "{ a: " }),
                 &Replies::default(),
@@ -504,7 +601,7 @@ mod tests {
             );
             assert!(failure_of(&unparsed).starts_with("filter: "));
             let missing = drive(
-                ported_step,
+                tool_step,
                 "describe_collection",
                 json!({ "connection": "Local", "database": "shop", "collection": "nope" }),
                 &Replies::mongo(|request| (request.method == "listCollections").then(|| json!([]))),

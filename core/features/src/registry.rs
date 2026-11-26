@@ -1,3 +1,4 @@
+//! Ported from `src/features/registry.ts`
 //! Every feature the runner can start, by its identifier: the Operations and the Reads of every area. Each area lists
 //! its own in its `features()`; a new area adds one line to [`areas`].
 

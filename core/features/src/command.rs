@@ -1,4 +1,5 @@
 //! Ported from `src/features/command.ts`
+//! Ported from `src/features/commands.ts`
 //! What a command is, and how one is declared: each area declares its own in its `commands` module, and the list of
 //! every command gathers them.
 
@@ -43,6 +44,7 @@ pub fn commands() -> Vec<Command> {
         crate::aggregate::commands::area_commands(),
         crate::playground::commands::commands(),
         crate::document::commands::commands(),
+        crate::server::commands::commands(),
         crate::value::commands::commands(),
         crate::console::commands::commands(),
         crate::saved_query::commands::commands(),

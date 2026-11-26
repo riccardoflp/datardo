@@ -447,7 +447,7 @@ mod tests {
         use super::super::*;
         use crate::connection::testing::mongo_connection;
         use crate::mcp::testing::{
-            AppAsked, NOW, Replies, StateOptions, answer_of, cache, drive, failure_of, local, mcp_state, ported_step,
+            AppAsked, NOW, Replies, StateOptions, answer_of, cache, drive, failure_of, local, mcp_state, tool_step,
         };
         use crate::mcp::tool::program::Stop;
         use std::fmt::Debug;
@@ -557,7 +557,7 @@ mod tests {
         #[test]
         fn refuses_a_tool_of_the_other_engine_before_anything_is_sent() {
             let mongo = drive(
-                ported_step,
+                tool_step,
                 "find_documents",
                 json!({ "connection": "Cache local", "database": "shop", "collection": "orders" }),
                 &Replies::default(),
@@ -569,7 +569,7 @@ mod tests {
             );
             assert!(mongo.sent.is_empty());
             let redis = drive(
-                ported_step,
+                tool_step,
                 "redis_scan_keys",
                 json!({ "connection": "Local" }),
                 &Replies::default(),
@@ -585,7 +585,7 @@ mod tests {
         #[test]
         fn refuses_a_redis_database_the_server_does_not_have() {
             let driven = drive(
-                ported_step,
+                tool_step,
                 "redis_key_details",
                 json!({ "connection": "Cache local", "database": 16, "key": "orders:42" }),
                 &Replies::redis(|_, _| Some(json!({ "kind": "error", "message": "ERR DB index is out of range" }))),
@@ -595,9 +595,62 @@ mod tests {
         }
 
         #[test]
+        fn refuses_a_system_collection_in_every_tool_that_takes_a_collection_on_and_off_and_sends_nothing() {
+            let tools = [
+                "describe_collection",
+                "find_documents",
+                "aggregate",
+                "count_documents",
+                "distinct_values",
+                "describe_relations",
+                "collection_options",
+                "explain_query",
+                "index_advice",
+                "collection_stats",
+                "watch_changes",
+                "write_history",
+                "redis_oplog_status",
+                "open_query",
+                "open_aggregation",
+                "open_search",
+                "open_watch",
+                "open_explain",
+            ];
+            for read_data in [true, false] {
+                for tool in tools {
+                    for (database, collection) in
+                        [("admin", "system.users"), ("shop", "system.profile"), ("shop", "system.views")]
+                    {
+                        let settings = Some(json!({ "datardo.mcp.readData": read_data }));
+                        let state = mcp_state(StateOptions { settings, ..StateOptions::default() });
+                        let args = json!({
+                            "connection": "Local",
+                            "database": database,
+                            "collection": collection,
+                            "pipeline": "[ { $match: {} } ]",
+                            "field": "name",
+                            "query": "ada",
+                            "text": "ada",
+                        });
+                        let driven = drive(tool_step, tool, args, &Replies::default(), state);
+                        assert_eq!(
+                            failure_of(&driven),
+                            format!(
+                                "{database}.{collection} is a system collection: Datardo's MCP server doesn't read the system.* collections (users, profiler, views…)."
+                            ),
+                            "{tool} {collection}"
+                        );
+                        assert!(driven.sent.is_empty(), "{tool}");
+                        assert!(driven.apps.is_empty(), "{tool}");
+                    }
+                }
+            }
+        }
+
+        #[test]
         fn refuses_a_collection_that_does_not_exist_and_a_collection_without_its_database() {
             let missing = drive(
-                ported_step,
+                tool_step,
                 "find_documents",
                 json!({ "connection": "Local", "database": "shop", "collection": "nope" }),
                 &Replies::mongo(|_| Some(json!([]))),
@@ -605,7 +658,7 @@ mod tests {
             );
             assert_eq!(failure_of(&missing), "shop.nope doesn't exist on Local: use list_collections.");
             let no_database = drive(
-                ported_step,
+                tool_step,
                 "watch_changes",
                 json!({ "connection": "Local", "collection": "orders" }),
                 &Replies::default(),
@@ -626,14 +679,14 @@ mod tests {
                 })),
                 redis: None,
             };
-            let connects = drive(ported_step, "list_databases", json!({ "connection": "Local" }), &replies, state());
+            let connects = drive(tool_step, "list_databases", json!({ "connection": "Local" }), &replies, state());
             assert_eq!(
                 connects.apps,
                 vec![AppAsked { action: "mcp.connect".to_owned(), args: json!({ "connection": "c-local" }) }]
             );
             assert!(answer_of(&connects).contains("shop"));
             let refused = drive(
-                ported_step,
+                tool_step,
                 "list_databases",
                 json!({ "connection": "Local" }),
                 &Replies::app(|_, _| Some(json!("needs-the-user"))),

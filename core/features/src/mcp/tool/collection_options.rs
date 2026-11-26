@@ -186,7 +186,7 @@ pub fn options_text(name: &str, entry: &JsonObject, sharded: Option<&Json>, read
 mod tests {
     mod mcp_data_model_tools {
         use super::super::*;
-        use crate::mcp::testing::{Replies, StateOptions, answer_of, drive, failed, mcp_state, name_of, ported_step};
+        use crate::mcp::testing::{Replies, StateOptions, answer_of, drive, failed, mcp_state, name_of, tool_step};
         use serde_json::json;
 
         #[test]
@@ -199,7 +199,7 @@ mod tests {
                 ]
             );
             let text = answer_of(&drive(
-                ported_step,
+                tool_step,
                 "collection_options",
                 json!({ "connection": "Local", "database": "shop", "collection": "items" }),
                 &Replies::mongo(|request| {

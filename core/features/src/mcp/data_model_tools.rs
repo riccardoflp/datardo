@@ -467,7 +467,7 @@ mod tests {
     mod mcp_data_model_tools {
         use super::super::*;
         use crate::mcp::testing::{
-            Driven, Replies, StateOptions, answer_of, drive, failed, failure_of, mcp_state, name_of, ported_step,
+            Driven, Replies, StateOptions, answer_of, drive, failed, failure_of, mcp_state, name_of, tool_step,
         };
         use datardo_shared::engine_request::{EngineRequest, MongoRequest};
 
@@ -484,7 +484,7 @@ mod tests {
 
         /// A call of `tool` on a collection that exists, answered by `overrides`.
         fn drive_items(tool: &str, args: Json, overrides: impl Fn(&MongoRequest) -> Option<Json>) -> Driven {
-            drive(ported_step, tool, args, &Replies::mongo(items(overrides)), mcp_state(StateOptions::default()))
+            drive(tool_step, tool, args, &Replies::mongo(items(overrides)), mcp_state(StateOptions::default()))
         }
 
         /// 2026-11-17T10:20:30Z.
@@ -550,7 +550,7 @@ mod tests {
             assert!(pipeline.contains("$setUnion"));
             let refused = |field: &str| {
                 failure_of(&drive(
-                    ported_step,
+                    tool_step,
                     "distinct_values",
                     json!({ "connection": "Local", "database": "shop", "collection": "items", "field": field }),
                     &Replies::default(),
@@ -628,7 +628,7 @@ mod tests {
                 ..Replies::default()
             };
             let text = answer_of(&drive(
-                ported_step,
+                tool_step,
                 "list_saved_queries",
                 args.clone(),
                 &replies(reply.clone()),
@@ -638,7 +638,7 @@ mod tests {
             assert!(text.contains("  filter: { status: \"paid\", total: { $gt: 100 } }"));
             assert!(text.contains("  sort: { at: -1 }"));
             let hidden = answer_of(&drive(
-                ported_step,
+                tool_step,
                 "list_saved_queries",
                 args.clone(),
                 &replies(reply),
@@ -649,7 +649,7 @@ mod tests {
             ));
             assert!(hidden.contains("  filter: { status: ?, total: { $gt: ? } }"));
             let none = drive(
-                ported_step,
+                tool_step,
                 "list_saved_queries",
                 args,
                 &replies(json!({ "connectionName": "Local", "folder": null, "mine": [], "recent": [] })),
