@@ -55,11 +55,15 @@ pub const ENABLE: OperationFeature = OperationFeature { id: "task.enable", plan 
 #[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
+    use crate::connection::testing::assert_match;
     use crate::task::due::{Due, due_run, due_tasks};
     use crate::task::run::plan as run_plan;
+    use crate::task::show::tests::page_without_connections;
     use crate::task::testing::{
         ROME, answers, app_state_with, at, context_of, step_texts, steps_json, task, tasks_with,
     };
+    use crate::task::tray::keeps_running;
+    use datardo_shared::state::settings::initial_settings_state;
     use datardo_shared::state::tasks::{RunProgress, RunTrigger, TaskState};
 
     fn nightly() -> ScheduledTask {
@@ -81,9 +85,20 @@ mod tests {
     mod task_enable {
         use super::*;
 
-        // The page's part of this case is `task.show`'s, which stays in TypeScript (D76).
         #[test]
         fn greys_a_disabled_task_shows_no_next_run_and_does_not_run_it_at_its_time() {
+            let page = page_without_connections(
+                &tasks_with(vec![disabled()], vec![("t-1", a_week_ago())], vec![]),
+                thursday(),
+            );
+            assert_match(
+                &page.items[0],
+                &json!({
+                    "greyed": true,
+                    "next": "—",
+                    "enabled": { "on": false, "tooltip": "Disabled: click to enable", "element": "task.enable@list" },
+                }),
+            );
             assert_eq!(due_run(&disabled(), &a_week_ago(), at(&[2026, 11, 12, 2, 1]), &ROME), Due::None);
         }
 
@@ -131,6 +146,14 @@ mod tests {
                 context_of("task.enable", app_state_with(tasks_with(vec![nightly()], vec![], vec![])), thursday());
             let same = plan(&context, &answers(json!({ "args": { "task": "t-1", "enabled": true } }))).unwrap();
             assert_eq!(steps_json(&same), Vec::<Json>::new());
+        }
+
+        #[test]
+        fn quits_on_closing_once_the_only_enabled_task_is_disabled_with_the_tray_setting_on() {
+            let mut on = initial_settings_state();
+            on.stored.insert("datardo.task.keepRunningInTray", json!(true));
+            assert!(keeps_running(&on, &[nightly()]));
+            assert!(!keeps_running(&on, &[with_enabled(&nightly(), false, thursday())]));
         }
     }
 }
