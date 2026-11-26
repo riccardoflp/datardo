@@ -102,7 +102,7 @@ pub fn close_bucket_tabs(context: &Context, place: &BucketRef) -> Vec<After> {
 mod tests {
     use crate::gridfs::testing::{context, outcome};
     use crate::gridfs::{create_bucket, delete, download, open, rename, upload};
-    use datardo_shared::feature::{Answers, Context, Decided, Outcome};
+    use datardo_shared::feature::{Answers, OperationFeature};
     use datardo_shared::json::Json;
 
     /// The answers and the outcome of each case, as TypeScript gives them (`scripts/fixtures/gridfs.ts`).
@@ -126,16 +126,16 @@ mod tests {
                     panic!("{name} has no answers");
                 };
                 let answers: Answers = answers;
-                let (feature, plan): (&str, fn(&Context, &Answers) -> Decided<Outcome>) = match name.as_str() {
-                    "upload-replace" | "upload-question" => ("gridfs.upload", upload::plan),
-                    "create-bucket-question" => ("gridfs.create-bucket", create_bucket::plan),
-                    "rename-question" | "rename" => ("gridfs.rename", rename::plan),
-                    "delete" => ("gridfs.delete", delete::plan),
-                    "download" => ("gridfs.download", download::plan),
-                    "open-long-id" => ("gridfs.open", open::plan),
+                let feature: OperationFeature = match name.as_str() {
+                    "upload-replace" | "upload-question" => upload::FEATURE,
+                    "create-bucket-question" => create_bucket::FEATURE,
+                    "rename-question" | "rename" => rename::FEATURE,
+                    "delete" => delete::FEATURE,
+                    "download" => download::FEATURE,
+                    "open-long-id" => open::FEATURE,
                     _ => panic!("no feature for {name}"),
                 };
-                let actual = outcome(plan(&context(feature), &answers));
+                let actual = outcome((feature.plan)(&context(feature.id), &answers));
                 assert_eq!(actual, case["outcome"], "{name}\nactual: {actual:#}\nexpected: {:#}", case["outcome"]);
             }
         }
