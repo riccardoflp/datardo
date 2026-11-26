@@ -2,15 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { dialogBehavior, dialogWidthPx, isDialogOpen, view as dialogView } from '../../../src/features/nav/dialog';
 import { answersOf, initialValues, view as askView } from '../../../src/features/runner/ask';
 import { view as confirmView } from '../../../src/features/runner/confirm';
-import { confirmationOf } from '../../../src/runner/run';
-import { start } from '../../../src/runner/start';
-import { ask, run, type Context, type OperationFeature } from '../../../src/shared/feature';
 import { featureId, type QuestionId } from '../../../src/shared/ids';
 import type { Question } from '../../../src/shared/question';
-import { initialState } from '../../../src/shared/state';
 import type { Confirmation, OpenDialog } from '../../../src/shared/state/runner';
-import { appTarget } from '../../../src/shared/target';
-import { delStep, harness, planOf } from './harness';
 
 const nameQuestion: Question = {
   title: 'Rename collection',
@@ -123,83 +117,9 @@ describe('runner.ask', () => {
     expect(shown.fields[0]?.choices.map((choice) => choice.value)).toEqual(['db1', 'db10', 'db11']);
     expect(shown.buttonEnabled).toBe(false);
   });
-
-  const asking: OperationFeature = {
-    kind: 'operation',
-    id: featureId('test.asking'),
-    plan: (_context, answers) =>
-      typeof answers['name'] === 'string' ? run(planOf('Rename', [delStep(answers['name'])])) : ask(nameQuestion),
-  };
-
-  it('ends the feature when cancelled: nothing is run, nothing is said, the Log has no line', async () => {
-    const test = harness({ features: [asking], answers: undefined });
-    expect(await start(test.ports, { feature: asking.id, target: appTarget })).toEqual({ kind: 'cancelled' });
-    expect(test.sent).toEqual([]);
-    expect(test.state().runner.notifications).toEqual([]);
-    expect(test.state().runner.log).toEqual([]);
-  });
-
-  it('refuses a question to a feature started by a tool of the MCP server', async () => {
-    const test = harness({ features: [asking], answers: { name: 'x' } });
-    const result = await start(test.ports, { feature: asking.id, target: appTarget }, { startedBy: 'mcp' });
-    expect(result).toMatchObject({ kind: 'refused', code: 'runner.ask/needs-a-person' });
-    expect(test.questions).toEqual([]);
-    expect(test.sent).toEqual([]);
-  });
 });
 
 describe('runner.confirm', () => {
-  const context: Context = {
-    feature: featureId('test.delete'),
-    now: 0,
-    platform: 'windows',
-    startedBy: 'user',
-    target: appTarget,
-    state: initialState,
-  };
-
-  it('runs a plan whose danger is None with no confirmation', async () => {
-    const plain: OperationFeature = {
-      kind: 'operation',
-      id: featureId('test.plain'),
-      plan: () => run(planOf('Save', [delStep('a')])),
-    };
-    const test = harness({ features: [plain] });
-    await start(test.ports, { feature: plain.id, target: appTarget });
-    expect(test.confirmations).toEqual([]);
-    expect(test.sent).toHaveLength(1);
-  });
-
-  it('shows the title, the text, what it touches, every step and the line on undo', () => {
-    const plan = {
-      ...planOf('Delete keys', [delStep('a'), delStep('b')], {
-        kind: 'confirm',
-        text: 'Delete 2 keys?',
-        button: 'Delete',
-      }),
-      touches: '2 keys',
-    };
-    const shown = confirmView({ confirmation: confirmationOf(plan, context), typed: '', showAll: false });
-    expect(shown).toMatchObject({
-      title: 'Delete keys',
-      paragraphs: ['Delete 2 keys?'],
-      touches: '2 keys',
-      steps: [{ text: 'DEL a' }, { text: 'DEL b' }],
-      undoLine: 'Nothing is kept.',
-      button: 'Delete',
-      buttonLook: 'primary',
-      buttonEnabled: true,
-    });
-  });
-
-  it('says the plan can be undone, word for word, when the undo history keeps it', () => {
-    const plan = {
-      ...planOf('Delete', [delStep('a')], { kind: 'confirm', text: 'Delete?', button: 'Delete' }),
-      undo: { keeps: null },
-    };
-    expect(confirmationOf(plan, context).undoLine).toBe('It can be undone from the Undo history.');
-  });
-
   it('shows the first 20 steps, and the others behind "and N more"', () => {
     const many = confirmation({ kind: 'confirm', text: 'Delete?', button: 'Delete' }, 57);
     const shown = confirmView({ confirmation: many, typed: '', showAll: false });
@@ -216,15 +136,5 @@ describe('runner.confirm', () => {
     expect(shown('Orders').buttonEnabled).toBe(false);
     expect(shown('orders ').buttonEnabled).toBe(false);
     expect(shown('orders').buttonEnabled).toBe(true);
-  });
-
-  it('ends the feature when cancelled: nothing is run, and the Log has no line', async () => {
-    const plan = planOf('Delete', [delStep('a')], { kind: 'confirm', text: 'Delete?', button: 'Delete' });
-    const feature: OperationFeature = { kind: 'operation', id: featureId('test.delete'), plan: () => run(plan) };
-    const test = harness({ features: [feature], confirmed: false });
-    expect(await start(test.ports, { feature: feature.id, target: appTarget })).toEqual({ kind: 'cancelled' });
-    expect(test.confirmations).toHaveLength(1);
-    expect(test.sent).toEqual([]);
-    expect(test.state().runner.log).toEqual([]);
   });
 });

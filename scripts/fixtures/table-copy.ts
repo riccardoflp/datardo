@@ -36,18 +36,30 @@ const odd: Document[] = [
     nested: [[1, 2], { a: [3] }],
     unicode: 'é😀',
   }),
-  documentOf({ _id: 2, nested: [], when: new Date(-62198755200000), id: new BSON.ObjectId('65f1c0de65f1c0de65f1c0de') }),
-  { _id: canonical(new BSON.Int32(3)), far: { $date: { $numberLong: '9000000000000000000' } }, undef: { $undefined: true } },
+  documentOf({
+    _id: 2,
+    nested: [],
+    when: new Date(-62198755200000),
+    id: new BSON.ObjectId('65f1c0de65f1c0de65f1c0de'),
+  }),
+  {
+    _id: canonical(new BSON.Int32(3)),
+    far: { $date: { $numberLong: '9000000000000000000' } },
+    undef: { $undefined: true },
+  },
 ];
 
-const pages: readonly { readonly name: string; readonly documents: readonly Document[]; readonly expanded: string[] }[] =
-  [
-    { name: 'everyType', documents: [everyType as unknown as Document], expanded: ['document', 'array'] },
-    { name: 'people', documents: people, expanded: ['items', 'address', 'items.options'] },
-    { name: 'onePerson', documents: [people[0]!], expanded: [] },
-    { name: 'odd', documents: odd, expanded: ['nested'] },
-    { name: 'none', documents: [], expanded: [] },
-  ];
+const pages: readonly {
+  readonly name: string;
+  readonly documents: readonly Document[];
+  readonly expanded: string[];
+}[] = [
+  { name: 'everyType', documents: [everyType], expanded: ['document', 'array'] },
+  { name: 'people', documents: people, expanded: ['items', 'address', 'items.options'] },
+  { name: 'onePerson', documents: people.slice(0, 1), expanded: [] },
+  { name: 'odd', documents: odd, expanded: ['nested'] },
+  { name: 'none', documents: [], expanded: [] },
+];
 
 const copies = pages.map(({ name, documents, expanded }) => {
   const columns = columnsOfDocuments(documents, expanded);
@@ -55,7 +67,9 @@ const copies = pages.map(({ name, documents, expanded }) => {
     name,
     documents,
     columns,
-    texts: Object.fromEntries(copyFormats.map((format) => [format, copyText(documents, format, 'my "orders"', columns)])),
+    texts: Object.fromEntries(
+      copyFormats.map((format) => [format, copyText(documents, format, 'my "orders"', columns)]),
+    ),
   };
 });
 
@@ -75,7 +89,9 @@ function plainFormat(format: TableFormat): unknown {
     documents: format.documents.map((document) => ({
       ...(document.row === undefined ? {} : { row: document.row }),
       cells: Object.fromEntries(document.cells),
-      elements: Object.fromEntries([...document.elements].map(([key, colors]) => [key, colors.map((each) => each ?? null)])),
+      elements: Object.fromEntries(
+        [...document.elements].map(([key, colors]) => [key, colors.map((each) => each ?? null)]),
+      ),
     })),
     problems: format.problems,
   };

@@ -1,4 +1,5 @@
-// Who may use whom (architecture.md, R1.3, R1.4, R2.2, R5.1, R15.4). Each rule names the folders and the rule it keeps.
+// Who may use whom in the TypeScript of src (architecture.md, R1.3, R1.4, R2.2). Each rule names the folders and the
+// rule it keeps; the crates' layers are checked by scripts/crate-layers.mjs.
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -17,32 +18,12 @@ module.exports = {
       to: { path: '^src/(?!shared|features)' },
     },
     {
-      name: 'engines-use-shared-only',
-      comment: 'R1.3: src/engines imports src/shared only, and an engine never imports another.',
+      name: 'playground-runtime-uses-features-and-shared',
+      comment:
+        'R1.3: the playground runtime (src/main/playground, bundled for QuickJS by scripts/build-playground-runtime.mjs) imports features and shared.',
       severity: 'error',
-      from: { path: '^src/engines' },
-      to: { path: '^src/(?!shared|engines)' },
-    },
-    {
-      name: 'one-engine-never-uses-another',
-      comment: 'R1.3: an engine never imports another engine.',
-      severity: 'error',
-      from: { path: '^src/engines/(mongodb|redis)/' },
-      to: { path: '^src/engines/(mongodb|redis)/', pathNot: '^src/engines/$1/' },
-    },
-    {
-      name: 'storage-uses-shared-only',
-      comment: 'R1.3: src/storage imports src/shared only.',
-      severity: 'error',
-      from: { path: '^src/storage' },
-      to: { path: '^src/(?!shared|storage)' },
-    },
-    {
-      name: 'runner-uses-four',
-      comment: 'R1.3: src/runner imports shared, features, engines and storage.',
-      severity: 'error',
-      from: { path: '^src/runner' },
-      to: { path: '^src/(?!shared|features|engines|storage|runner)' },
+      from: { path: '^src/main' },
+      to: { path: '^src/(?!shared|features|main)' },
     },
     {
       name: 'ui-uses-features-and-shared',
@@ -52,25 +33,11 @@ module.exports = {
       to: { path: '^src/(?!shared|features|ui)' },
     },
     {
-      name: 'preload-uses-shared-types',
-      comment: 'R1.3: the bridge uses the types and messages of src/shared only.',
+      name: 'no-drivers',
+      comment: 'R1.4: a driver is used only by the core (datardo-engines), never by the TypeScript of src.',
       severity: 'error',
-      from: { path: '^src/preload' },
-      to: { path: '^src/(?!shared|preload)' },
-    },
-    {
-      name: 'drivers-in-engines',
-      comment: 'R1.4: a driver is imported only in src/engines.',
-      severity: 'error',
-      from: { path: '^src/(?!engines)' },
+      from: { path: '^src/' },
       to: { path: 'node_modules/(mongodb|redis|@redis|ssh2)/' },
-    },
-    {
-      name: 'electron-in-main-and-preload',
-      comment: 'R1.4: electron only in src/main and src/preload.',
-      severity: 'error',
-      from: { path: '^src/(?!main|preload)' },
-      to: { path: '^electron$|node_modules/electron/' },
     },
     {
       name: 'react-in-ui',

@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { layout } from '../../../src/features/nav/layout';
 import * as position from '../../../src/features/query/position';
 import { commands } from '../../../src/features/commands';
-import { islandFields, islandsOf, queryPaneWidthOf } from '../../../src/main/nav';
 import type { AppStep, Outcome } from '../../../src/shared/feature';
 import { connectionId, tabId } from '../../../src/shared/ids';
 import type { AppState } from '../../../src/shared/state';
-import { initialNavState } from '../../../src/shared/state/nav';
 import type { Tab } from '../../../src/shared/state/tabs';
 import { contextOf, stateWithSettings } from './context';
 
@@ -135,22 +133,6 @@ describe('query.position', () => {
     expect(position.keyedWidth('End', false, 380, main)).toBe(632);
     expect(position.keyedWidth('a', false, 380, main)).toBeUndefined();
     expect([position.draggedWidth(100, main), position.draggedWidth(2_000, 2_000)]).toEqual([260, 900]);
-  });
-
-  it('keeps the width in window.json, read back after a restart', () => {
-    const fields = islandFields({ ...initialNavState, queryPaneWidth: 420 });
-    expect(fields['queryPaneWidth']).toBe(420);
-    expect(islandsOf(fields, initialNavState).queryPaneWidth).toBe(420);
-  });
-
-  it('reads a stored place other than top or right as top, and a stored width that is not one as 380 px', () => {
-    expect(position.queryPosition(stateWithSettings({ 'datardo.query.position': 'left' }).settings)).toBe('top');
-    expect([
-      queryPaneWidthOf('wide'),
-      queryPaneWidthOf(undefined),
-      queryPaneWidthOf(100),
-      queryPaneWidthOf(2_000),
-    ]).toEqual([380, 380, 260, 900]);
   });
 
   it('writes nothing to a deployment and records nothing, through a read-only connection too', () => {

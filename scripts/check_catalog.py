@@ -7,10 +7,10 @@ are left out of these checks. Everything else catalog.py checks applies to every
 carries an element or a code that no card lists is a problem, unless the **Differs** line of a card changed after it
 was built names it as what the code still does.
 
-The sources are the window's and the TypeScript core's (`src`) and the Rust core's (`core`); the tests are `test` and
-the Rust crates, whose tests sit beside their code, so that in a Rust file only a module or a function named after
-the card counts as its test (`mod document_delete`, catalog.py). The commands are registered by
-`command('…')` in TypeScript and `command("…", …)` in Rust. Either core is enough for a card, while both exist.
+The sources are the window's (`src`) and the core's (`core`); the tests are the window's (`test`) and the crates',
+whose tests sit beside their code, so that in a Rust file only a module or a function named after the card counts as
+its test (`mod document_delete`, catalog.py). The commands are registered by `command('…')` in the window's
+TypeScript and `command("…", …)` in Rust.
 
 Usage: python scripts/check_catalog.py docs
 """

@@ -1,5 +1,5 @@
-# Every check, the three kinds of tests, the installer and a start of the packaged application, on the three systems
-# (testing.md, RS10). The integration tests never skip Redis here.
+# Every check and the tests, on the three systems (testing.md, RS10). The integration tests never skip Redis here. The
+# window's UI tests wait for a WebDriver for the Tauri application (Q147).
 name: CI
 
 on:
@@ -34,22 +34,4 @@ jobs:
           choco install memurai-developer -y
           echo "DATARDO_TEST_REDIS_URL=redis://127.0.0.1:6379" >> $env:GITHUB_ENV
       - run: npm run test:integration
-      - name: UI tests
-        if: runner.os != 'Linux'
-        run: npm run test:ui
-      - name: UI tests (Linux, with a display)
-        if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum npm run test:ui
-      - run: npm run package
-      # The fuses of the packaged application, read from its binary and tried (platform.md, R14.12).
-      - name: The packaged application's fuses
-        if: runner.os != 'Linux'
-        run: npx vitest run --project integration test/integration/packaged
-      - name: The packaged application's fuses (Linux, with a display)
-        if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum npx vitest run --project integration test/integration/packaged
-      - uses: actions/upload-artifact@v4
-        with:
-          name: installers-${{ matrix.os }}
-          path: release/*.*
-          if-no-files-found: error
+      - run: npm run test:rust:integration

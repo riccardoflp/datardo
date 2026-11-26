@@ -14,7 +14,7 @@ function servedFolders(): string[] {
 
 /**
  * The window alone, for the Tauri application (D75): `src/ui` built into `out/window`, which `core/app/tauri.conf.json`
- * serves, or served on a fixed port while `npm run tauri:dev` runs. The Electron build keeps electron.vite.config.ts.
+ * serves, or served on a fixed port while `npm run tauri:dev` runs.
  */
 export default defineConfig({
   root: resolve('src/ui'),

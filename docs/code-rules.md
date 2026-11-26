@@ -368,8 +368,8 @@ Each rule serves [data.md](data.md).
 | `cargo deny check licenses` (`deny.toml`) | R1.2, for the crates |
 | `cargo clippy --workspace --all-targets -- -D warnings` (with `core/shared/clippy.toml` and `core/features/clippy.toml`) | R1.5, R3.1, R4.6 partly, R8.1, R8.2, R12.1 |
 | Unit tests of the crates (`npm run test:rust`, and the tests of `datardo-shared`) | R4.3 to R4.5, R5.2 to R5.5, R14.1 to R14.3, R14.10, R15.1 to R15.3, and the acceptance lines of the cards |
-| Integration tests (`npm run test:rust:integration`; `npm run test:integration` for the TypeScript) | R5.5, R5.6, R9.3, R14.7, R14.8, R14.11, and the acceptance lines that reach a server |
-| UI tests (`npm run test:ui`, of the Electron application until Q147 is answered) | R10.4 partly, R10.5, R10.8 (`test/ui/polish/steady.spec.ts`), R10.9 (`test/ui/polish/fits.spec.ts`), R14.6, and the acceptance lines that are seen |
+| Integration tests (`npm run test:rust:integration`; `npm run test:integration` for the window's matcher) | R5.5, R5.6, R9.3, R14.7, R14.8, R14.11, and the acceptance lines that reach a server |
+| UI tests (`test/ui`, once a WebDriver drives the Tauri application: Q147) | R10.4 partly, R10.5, R10.8 (`test/ui/polish/steady.spec.ts`), R10.9 (`test/ui/polish/fits.spec.ts`), R14.6, and the acceptance lines that are seen |
 
 The checks start in the first milestone; a rule's check is listed in the [roadmap](roadmap.md) under the milestone
 that turns it on.

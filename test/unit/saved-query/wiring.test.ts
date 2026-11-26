@@ -12,14 +12,12 @@ import { answersOf } from '../../../src/features/runner/ask';
 import { introQuestion } from '../../../src/features/saved-query/choose-folder';
 import {
   parse as connectionListParse,
-  pinRunArgs,
   type ConnectionQueries,
 } from '../../../src/features/saved-query/connection-list';
 import { plan as deletePlan } from '../../../src/features/saved-query/delete';
 import { plan as movePlan } from '../../../src/features/saved-query/move';
 import { plan as renamePlan } from '../../../src/features/saved-query/rename';
 import { pinOfSaved, savedRef, type SavedQuery } from '../../../src/features/saved-query/types';
-import { readPin } from '../../../src/main/nav';
 import type { Answers } from '../../../src/shared/feature';
 import { tabId } from '../../../src/shared/ids';
 import { initialState, reduce, type AppState } from '../../../src/shared/state';
@@ -30,7 +28,6 @@ import {
   appState,
   contextOn,
   fileSteps,
-  find,
   inFolder,
   listOf,
   local,
@@ -39,8 +36,6 @@ import {
   repoFolder,
   stepTexts,
 } from './harness';
-
-const paidThisMonth = inFolder('Paid this month', 'paid-this-month.json', find('{ status: "paid" }'));
 
 function withPins(state: AppState, pins: readonly SavedQuery[]): AppState {
   return { ...state, nav: { ...state.nav, pins: { [local.id]: pins.map(pinOfSaved) } } };
@@ -104,18 +99,6 @@ describe('saved-query.connection-list', () => {
     expect(looked.kind === 'look' ? looked.candidates.map((each) => each.context) : []).toEqual([
       'Local / shop.orders · Folder',
     ]);
-  });
-
-  it('starts saved-query.run on a pinned query with the query it names, read from the list as it is now', () => {
-    const pin = pinOfSaved(paidThisMonth);
-    expect(pinRunArgs(local.id, pin)).toEqual({
-      connection: local.id,
-      database: 'shop',
-      collection: 'orders',
-      saved: { place: 'folder', name: 'Paid this month', file: 'shop/orders/paid-this-month.json' },
-    });
-    expect(readPin(JSON.parse(JSON.stringify(pinOfSaved(mine('Paid')))))).toEqual(pinOfSaved(mine('Paid')));
-    expect(readPin(JSON.parse(JSON.stringify(pin)))).toEqual(pin);
   });
 });
 

@@ -7,10 +7,10 @@ application: its core is Rust, its window is React drawn by the system's web vie
 the shape of a feature is in the [feature contract](feature-contract.md); the commands to build and test are in
 [testing.md](testing.md).
 
-The Electron application, whose core is the TypeScript of `src/main`, `src/runner`, `src/engines`, `src/storage` and
-`src/preload`, is kept beside the Rust one until the Rust one replaces it
-([D77](decisions.md#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)); this page
-describes the Rust application.
+The Rust application replaced the Electron one, whose core was the TypeScript of `src/main`, `src/runner`,
+`src/engines`, `src/storage` and `src/preload`
+([D77](decisions.md#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)); both are deleted, but for the runtime of the playground in `src/main/playground`, which
+the Rust application runs in QuickJS.
 
 ## What "dependencies from a list" means
 
@@ -86,8 +86,8 @@ flowchart TB
 ```
 
 The MCP server is the core's (`core/app/src/mcp`): HTTP/1.1 on tokio, written by hand, each request checked and each
-message answered by the pure functions of `core/features/src/mcp`, as the Electron application's (`src/main/mcp`)
-did with Node's `http` module, so that an MCP client sees the same server.
+message answered by the pure functions of `core/features/src/mcp`, as the Electron application's server did with
+Node's `http` module, so that an MCP client sees the same server.
 
 Levels 1 and 2 change rarely: update them in the commit that adds an external system or a running piece. Level 3 is
 the crates below; level 4 is the code.
@@ -128,14 +128,18 @@ src/
                 themes; state/ mirrors the core's state; bridge/ reaches the core (tauri.ts, and codec.ts for bytes
                 and big integers).
   features/,    The TypeScript the window calls while it draws (D76): the Views, the texts of the interface, the
-  shared/       types of what crosses the bridge, the tokenizers of the editor, the reducer of the mirror. What only
-                the Electron core used goes once its Rust port runs.
+  shared/       types of what crosses the bridge, the tokenizers of the editor, the reducer of the mirror.
+  main/         playground/ only: the runtime of a playground's script (script.ts and what it uses), which
+                scripts/build-playground-runtime.mjs bundles for QuickJS into core/playground/runtime/runtime.js.
 resources/      settings.schema.json, the icon font, the application's icons.
-test/           The TypeScript's tests: unit/, integration/, ui/; fixtures/ (recorded replies, old stored files),
-                which the Rust tests read too.
+test/           The window's tests: unit/; integration/, the matcher of table.match against a real MongoDB; ui/,
+                the UI tests of the Electron application, kept as the record of what the window must do until a
+                WebDriver drives the Tauri one (Q147); fixtures/ (recorded replies, old stored files), which the
+                Rust tests read too.
 scripts/        check.mjs runs every check, check-rust.mjs those of the Rust core, crate-layers.mjs the layers of
                 the crates; catalog.py checks the catalog and writes its index; roadmap.py writes the roadmap's lists
-                of cards; fixtures/ writes, from the TypeScript, the JSON the Rust tests compare with.
+                of cards; fixtures/ writes, from the window's TypeScript, the JSON the Rust tests compare with;
+                build-playground-runtime.mjs bundles the playground's runtime.
 docs/           These documents.
 ```
 
@@ -168,7 +172,9 @@ ui (TypeScript) ──► the bridge ──► app
   `src/ui/bridge/tauri.ts`, and the events of the channel `datardo:event`. Its capability
   (`core/app/capabilities/default.json`) lets the page ask nothing else of Tauri but to hear those events and to move
   the window; the dialogs, the opener, the clipboard and the notifications are the core's only. In TypeScript,
-  `src/ui` imports `src/features` (the Views and the texts) and `src/shared`, nothing else.
+  `src/ui` imports `src/features` (the Views and the texts) and `src/shared`, nothing else; `src/features` imports
+  `src/shared` only; the playground's runtime (`src/main/playground`) imports both; nothing in `src` imports a
+  driver.
 
 A crate that breaks these fails the check `scripts/crate-layers.mjs`, which reads `cargo metadata`
 ([R1.3](code-rules.md#r1--dependencies-and-layers)); an import of the window that breaks them fails
