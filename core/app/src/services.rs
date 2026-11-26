@@ -21,6 +21,7 @@ use datardo_shared::feature::{Level, Platform};
 use datardo_shared::json::Json;
 use datardo_shared::state::runner::LogKind;
 use datardo_shared::target::Target;
+use datardo_shared::zone::LocalZone;
 use datardo_storage::connections::ConnectionsFileKind;
 use datardo_storage::formatting::FormattingFile;
 use datardo_storage::known_hosts::KnownHostsFile;
@@ -36,6 +37,8 @@ pub struct Services {
     pub data_folder: PathBuf,
     /// The system Datardo runs on.
     pub platform: Platform,
+    /// The system's local time zone.
+    pub zone: LocalZone,
     /// The clock.
     pub clock: Arc<dyn Clock>,
     /// The window and the system around it.
@@ -82,6 +85,8 @@ pub struct ServicesParts {
     pub data_folder: PathBuf,
     /// The system.
     pub platform: Platform,
+    /// The system's local time zone.
+    pub zone: LocalZone,
     /// The clock.
     pub clock: Arc<dyn Clock>,
     /// The window and the system around it.
@@ -148,6 +153,7 @@ impl Services {
                 state: parts.state,
                 data_folder: parts.data_folder,
                 platform: parts.platform,
+                zone: parts.zone,
                 clock: parts.clock,
                 shell: parts.shell,
                 stores: Stores::new(),

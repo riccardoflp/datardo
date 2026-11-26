@@ -5,8 +5,7 @@
 use super::redis_string::redis_from_string;
 use super::string_secrets::uri_parts;
 use super::tls_in_uri::UriTls;
-use crate::javascript::locale_compare;
-use datardo_shared::color::{ColorMap, ColorMapKeys, OwnColor, color_of_value};
+use datardo_shared::color::{ColorMap, color_of_value};
 use datardo_shared::connection::{
     ConnectionColor, ConnectionForm, ConnectionView, FormOplog, FormSsh, FormTls, RedisMode, SavedConnection,
     SshAuthentication, SshSettings,
@@ -15,14 +14,12 @@ use datardo_shared::engine_request::EngineName;
 use datardo_shared::exclusion::{Exclusions, True, exclusion_fields};
 use datardo_shared::feature::{Answers, AppStep, Context, NO_DANGER, Outcome, Plan, Undo, run};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::locale_compare;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::AppState;
 use datardo_shared::state::connections::{ConnectionsState, saved_connection};
-use serde::de::{MapAccess, Visitor};
-use serde::ser::SerializeMap;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
-use std::fmt;
 
 /// The connections part of the app's state.
 #[must_use]
@@ -307,84 +304,6 @@ pub enum FileFormat {
     List,
 }
 
-/// The own colors of the databases or the collections of a connection in a file, in the order the file gives them
-/// (the shared [`ColorMap`] sorts its keys; a file read and written again keeps its order).
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct FileColors(pub Vec<(String, OwnColor)>);
-
-impl FileColors {
-    /// The valid entries of a map of colors read from a file, in its order: a key that names a database or a
-    /// collection, and an own color; `None` when none is left, or when the value is not an object.
-    #[must_use]
-    pub fn of_json(value: &Json, keys: ColorMapKeys) -> Option<Self> {
-        let object = value.as_object()?;
-        let entries: Vec<(String, OwnColor)> = object
-            .iter()
-            .filter(|(key, _)| keys.accepts(key))
-            .filter_map(|(key, color)| datardo_shared::color::own_color_of_value(color).map(|own| (key.clone(), own)))
-            .collect();
-        if entries.is_empty() { None } else { Some(Self(entries)) }
-    }
-
-    /// As a saved connection keeps them.
-    #[must_use]
-    pub fn to_map(&self) -> ColorMap {
-        self.0.iter().cloned().collect()
-    }
-
-    /// The colors a saved connection keeps.
-    #[must_use]
-    pub fn of_map(map: &ColorMap) -> Self {
-        Self(map.iter().map(|(key, color)| (key.clone(), color.clone())).collect())
-    }
-
-    /// How many there are.
-    #[must_use]
-    pub fn len(&self) -> usize {
-        self.0.len()
-    }
-
-    /// Whether there is none.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-}
-
-impl Serialize for FileColors {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut map = serializer.serialize_map(Some(self.0.len()))?;
-        for (key, color) in &self.0 {
-            map.serialize_entry(key, color)?;
-        }
-        map.end()
-    }
-}
-
-struct FileColorsVisitor;
-
-impl<'de> Visitor<'de> for FileColorsVisitor {
-    type Value = FileColors;
-
-    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("an object of colors")
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, mut access: A) -> Result<FileColors, A::Error> {
-        let mut entries = Vec::new();
-        while let Some((key, color)) = access.next_entry::<String, OwnColor>()? {
-            entries.push((key, color));
-        }
-        Ok(FileColors(entries))
-    }
-}
-
-impl<'de> Deserialize<'de> for FileColors {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_map(FileColorsVisitor)
-    }
-}
-
 /// A connection as a file holds it, its secrets in place (connection.read-file, connection.write-file).
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -406,10 +325,10 @@ pub struct FileConnection {
     pub color: Option<ConnectionColor>,
     /// The own colors of its databases (`tree.color-of`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub database_colors: Option<FileColors>,
+    pub database_colors: Option<ColorMap>,
     /// On a MongoDB connection, the own colors of its collections.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub collection_colors: Option<FileColors>,
+    pub collection_colors: Option<ColorMap>,
     /// Whether it is excluded from searches (`tree.excluded`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub excluded: Option<True>,
@@ -590,16 +509,8 @@ pub fn connection_of_file(file: &FileConnection, given: &Given, before: Option<&
         None => before.and_then(|before| before.oplog.clone()),
         Some(oplog) => Some(Json::Object(oplog.settings.clone())),
     };
-    let database_colors = file
-        .database_colors
-        .as_ref()
-        .map(FileColors::to_map)
-        .or_else(|| before.and_then(|b| b.database_colors.clone()));
-    let collection_colors = file
-        .collection_colors
-        .as_ref()
-        .map(FileColors::to_map)
-        .or_else(|| before.and_then(|b| b.collection_colors.clone()));
+    let database_colors = file.database_colors.clone().or_else(|| before.and_then(|b| b.database_colors.clone()));
+    let collection_colors = file.collection_colors.clone().or_else(|| before.and_then(|b| b.collection_colors.clone()));
     let excluded = before.and_then(|b| b.excluded).or(file.excluded).map(|True| true);
     let exclusions = file.exclusions.clone().or_else(|| before.and_then(|b| b.exclusions.clone()));
     let exclusion = exclusion_fields(excluded, exclusions.as_deref(), file.engine);
@@ -662,8 +573,8 @@ pub fn file_of_connection(saved: &SavedConnection, connection_string: &str, secr
         connection_string: connection_string.to_owned(),
         folder: saved.folder.clone(),
         color: saved.color.clone(),
-        database_colors: saved.database_colors.as_ref().map(FileColors::of_map),
-        collection_colors: saved.collection_colors.as_ref().map(FileColors::of_map),
+        database_colors: saved.database_colors.clone(),
+        collection_colors: saved.collection_colors.clone(),
         excluded: exclusion.excluded,
         exclusions: exclusion.exclusions,
         read_only: saved.read_only.then_some(true),

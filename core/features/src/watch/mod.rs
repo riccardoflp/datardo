@@ -42,7 +42,6 @@ pub fn features() -> Vec<RunnableFeature> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod testing {
     //! What the unit tests of the Watch changes area start from (`test/unit/watch/page.ts`): a page in each state, the
     //! change events of the tests, the app's state that holds the page, and a context of a feature started on its tab.

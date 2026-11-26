@@ -5,9 +5,9 @@
 //! confirmation and the notification: `orders index status_1`. Ported from Mongoster's `src/shared/structure.ts ›
 //! orderForScript`, `diffTitle`.
 
-use crate::javascript::locale_compare;
 use crate::structure::text::objects;
 use crate::structure::types::{CollectionType, DifferenceKind, StructureDifference, StructureObject};
+use datardo_shared::js::locale_compare;
 
 fn phase(difference: &StructureDifference) -> u8 {
     if difference.kind == DifferenceKind::OnlyRight && difference.object != StructureObject::ShardKey {

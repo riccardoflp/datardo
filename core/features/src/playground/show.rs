@@ -197,7 +197,6 @@ pub const EDIT_READ: ReadFeature =
     ReadFeature { id: EDIT_READ_ID, request: edit_request, parse: answers_nothing, after: None };
 
 #[cfg(test)]
-#[allow(clippy::panic)]
 mod tests {
     mod playground_show {
         use super::super::*;

@@ -70,7 +70,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const SET_BALANCER: OperationFeature = OperationFeature { id: "monitor.set-balancer", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_set_balancer {
         use super::super::*;

@@ -282,7 +282,6 @@ pub fn groups(tabs: &[Tab], connections: &[GroupConnection], options: &GroupOpti
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use crate::tab::testing::{

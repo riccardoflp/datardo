@@ -8,10 +8,11 @@
 //! indentation of its line, which is what the texts of the aggregate cards show. Widths count UTF-16 code units, as
 //! JavaScript's `length` does.
 
-use super::helpers::{base64_bytes, js_length, js_parse_int_hex};
-use crate::monitor::parts::ejson::{civil_from_days, js_string_to_number, json_text};
+use datardo_shared::js::{
+    LAST_TIME, base64_decode, iso_string, js_number_text, json_quoted, json_text_of, parse_int_hex, string_to_number,
+    utf16_length,
+};
 use datardo_shared::json::{Json, JsonObject};
-use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
 
 /// How a value is laid out: on one line, or pretty within a width from an indentation of `level` × 2 spaces.
@@ -38,11 +39,6 @@ pub const FILTER_WIDTH: usize = 70;
 /// The width of the pretty layout unless the caller gives another (`query.format`).
 pub const PRETTY_WIDTH: usize = 76;
 
-/// `JSON.stringify` of a text.
-fn quoted(text: &str) -> String {
-    json_text(&Json::String(text.to_owned()))
-}
-
 /// Whether a key is `[A-Za-z_$][\w$]*`.
 fn is_identifier(key: &str) -> bool {
     let mut bytes = key.bytes();
@@ -53,16 +49,16 @@ fn is_identifier(key: &str) -> bool {
 /// A key without quotes when it is an identifier, otherwise in double quotes.
 #[must_use]
 pub fn key_text(key: &str) -> String {
-    if is_identifier(key) { key.to_owned() } else { quoted(key) }
+    if is_identifier(key) { key.to_owned() } else { json_quoted(key) }
 }
 
 fn hex_of_base64(base64: &str) -> String {
     // `atob` throws on a text that is not base64, out of the formatter; no digits are written here instead.
-    base64_bytes(base64).map(|bytes| bytes.iter().map(|byte| format!("{byte:02x}")).collect()).unwrap_or_default()
+    base64_decode(base64).map(|bytes| bytes.iter().map(|byte| format!("{byte:02x}")).collect()).unwrap_or_default()
 }
 
 fn double_value_text(digits: &str) -> String {
-    let number = js_string_to_number(digits);
+    let number = string_to_number(digits);
     if !number.is_finite() {
         return js_number_text(number);
     }
@@ -73,52 +69,30 @@ fn double_value_text(digits: &str) -> String {
 }
 
 fn long_text(digits: &str) -> String {
-    let number = js_string_to_number(digits);
+    let number = string_to_number(digits);
     let safe = number.is_finite() && number.fract() == 0.0 && number.abs() <= 9_007_199_254_740_991.0;
-    if safe { format!("NumberLong({digits})") } else { format!("NumberLong({})", quoted(digits)) }
-}
-
-/// The milliseconds JavaScript's `Date` holds at most, either side of 1970.
-const LAST_TIME: f64 = 8.64e15;
-
-/// A time as JavaScript's `Date.prototype.toISOString` writes it: `1970-01-01T00:00:00.000Z`, a year beyond 0 to 9999
-/// with its sign and six digits.
-#[must_use]
-pub fn iso_string(time: f64) -> String {
-    const DAY: i64 = 86_400_000;
-    #[allow(clippy::cast_possible_truncation)]
-    let whole = time.trunc() as i64;
-    let (days, in_day) = (whole.div_euclid(DAY), whole.rem_euclid(DAY));
-    let (year, month, day) = civil_from_days(days);
-    let year_text = if (0..=9999).contains(&year) {
-        format!("{year:04}")
-    } else {
-        format!("{}{:06}", if year < 0 { '-' } else { '+' }, year.abs())
-    };
-    let (hours, minutes) = (in_day / 3_600_000, in_day / 60_000 % 60);
-    let (seconds, millis) = (in_day / 1000 % 60, in_day % 1000);
-    format!("{year_text}-{month:02}-{day:02}T{hours:02}:{minutes:02}:{seconds:02}.{millis:03}Z")
+    if safe { format!("NumberLong({digits})") } else { format!("NumberLong({})", json_quoted(digits)) }
 }
 
 fn date_text(inner: &Json) -> Option<String> {
     let milliseconds = inner.as_object()?.get("$numberLong")?.as_str()?;
-    let time = js_string_to_number(milliseconds);
+    let time = string_to_number(milliseconds);
     if !time.is_finite() || time.abs() > LAST_TIME {
         return Some(format!("new Date({milliseconds})"));
     }
-    Some(format!("ISODate({})", quoted(&iso_string(time))))
+    Some(format!("ISODate({})", json_quoted(&iso_string(time).unwrap_or_default())))
 }
 
 fn binary_text(inner: &Json) -> Option<String> {
     let inner = inner.as_object()?;
     let base64 = inner.get("base64")?.as_str()?;
-    let sub_type = js_parse_int_hex(inner.get("subType")?.as_str()?);
+    let sub_type = parse_int_hex(inner.get("subType")?.as_str()?);
     let hex = if sub_type == 3.0 || sub_type == 4.0 { hex_of_base64(base64) } else { String::new() };
     if hex.len() == 32 {
         let parts = [&hex[..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..]];
         return Some(format!("UUID(\"{}\")", parts.join("-")));
     }
-    Some(format!("BinData({}, {})", js_number_text(sub_type), quoted(base64)))
+    Some(format!("BinData({}, {})", js_number_text(sub_type), json_quoted(base64)))
 }
 
 fn regex_text(inner: &Json) -> Option<String> {
@@ -144,7 +118,7 @@ fn regex_text(inner: &Json) -> Option<String> {
 
 /// `JSON.stringify` of a field that may be absent, in a template: `undefined` then.
 fn field_json(object: &JsonObject, key: &str) -> String {
-    object.get(key).map_or_else(|| "undefined".to_owned(), json_text)
+    json_text_of(object.get(key))
 }
 
 fn timestamp_text(inner: &Json) -> Option<String> {
@@ -158,7 +132,7 @@ fn typed_text(value: &JsonObject) -> Option<String> {
         && let Some(Json::String(code)) = value.get("$code")
         && let Some(scope) = value.get("$scope")
     {
-        return Some(format!("Code({}, {})", quoted(code), one_line(scope)));
+        return Some(format!("Code({}, {})", json_quoted(code), one_line(scope)));
     }
     let mut entries = value.iter();
     let (Some((key, inner)), None) = (entries.next(), entries.next()) else {
@@ -166,11 +140,11 @@ fn typed_text(value: &JsonObject) -> Option<String> {
     };
     let string = inner.as_str();
     match key.as_str() {
-        "$oid" => string.map(|text| format!("ObjectId({})", quoted(text))),
+        "$oid" => string.map(|text| format!("ObjectId({})", json_quoted(text))),
         "$numberInt" => string.map(str::to_owned),
         "$numberDouble" => string.map(double_value_text),
         "$numberLong" => string.map(long_text),
-        "$numberDecimal" => string.map(|text| format!("NumberDecimal({})", quoted(text))),
+        "$numberDecimal" => string.map(|text| format!("NumberDecimal({})", json_quoted(text))),
         "$date" => date_text(inner),
         "$binary" => binary_text(inner),
         "$regularExpression" => regex_text(inner),
@@ -178,8 +152,8 @@ fn typed_text(value: &JsonObject) -> Option<String> {
         "$minKey" => Some("MinKey()".to_owned()),
         "$maxKey" => Some("MaxKey()".to_owned()),
         "$undefined" => Some("undefined".to_owned()),
-        "$symbol" => string.map(|text| format!("BSONSymbol({})", quoted(text))),
-        "$code" => string.map(|text| format!("Code({})", quoted(text))),
+        "$symbol" => string.map(|text| format!("BSONSymbol({})", json_quoted(text))),
+        "$code" => string.map(|text| format!("Code({})", json_quoted(text))),
         _ => None,
     }
 }
@@ -205,7 +179,7 @@ fn one_line(value: &Json) -> String {
         Json::Null => "null".to_owned(),
         Json::Bool(flag) => flag.to_string(),
         Json::Number(number) => js_number_text(number.as_f64().unwrap_or(f64::NAN)),
-        Json::String(text) => quoted(text),
+        Json::String(text) => json_quoted(text),
         Json::Array(items) => format!("[{}]", items.iter().map(one_line).collect::<Vec<_>>().join(", ")),
         Json::Object(object) => {
             if let Some(typed) = typed_text(object) {
@@ -224,7 +198,7 @@ fn one_line(value: &Json) -> String {
 fn pretty(value: &Json, level: usize, width: usize) -> String {
     let single = one_line(value);
     let pad = "  ".repeat(level);
-    if pad.len() + js_length(&single) <= width || !is_container(value) {
+    if pad.len() + utf16_length(&single) <= width || !is_container(value) {
         return single;
     }
     let (lines, open, close): (Vec<String>, char, char) = match value {
@@ -250,7 +224,7 @@ fn filter(value: &Json) -> String {
     let Json::Object(object) = value else {
         return single;
     };
-    if js_length(&single) <= FILTER_WIDTH || !is_container(value) {
+    if utf16_length(&single) <= FILTER_WIDTH || !is_container(value) {
         return single;
     }
     let lines: Vec<String> =
@@ -269,7 +243,6 @@ pub fn formatted_value(value: &Json, layout: Layout) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use serde_json::json;

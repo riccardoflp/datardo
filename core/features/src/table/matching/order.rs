@@ -7,11 +7,10 @@
 //! What threw in TypeScript while a value was compared (a whole number that is not one) is [`Unreadable`]: the
 //! predicate of the document then fails, and the document does not match.
 
-use crate::js_like::json_text;
 use crate::query::mongosh::ejson::{
-    BsonType, bson_type, bytes_of_base64, bytes_of_hex, date_milliseconds, js_entries, js_string_to_number,
-    js_to_number, object_field, text_of_json,
+    BsonType, bson_type, bytes_of_base64, bytes_of_hex, date_milliseconds, object_field, text_of_json,
 };
+use datardo_shared::js::{js_entries, json_text, json_to_number, string_to_number};
 use datardo_shared::json::{Json, JsonObject};
 use std::cmp::Ordering;
 
@@ -81,7 +80,7 @@ pub fn numeric_of(value: Found<'_>) -> Result<Option<Numeric>, Unreadable> {
     };
     match bson_type(value) {
         BsonType::Int | BsonType::Long => Ok(Some(Numeric::Whole(whole_of(&written)?))),
-        BsonType::Double | BsonType::Decimal => Ok(Some(Numeric::Double(js_string_to_number(&written)))),
+        BsonType::Double | BsonType::Decimal => Ok(Some(Numeric::Double(string_to_number(&written)))),
         _ => Ok(None),
     }
 }
@@ -244,7 +243,7 @@ fn date_of(value: &Json) -> Result<i128, Unreadable> {
 }
 
 fn compare_timestamps(first: &Json, second: &Json) -> i32 {
-    let part = |value: &Json, name: &str| js_to_number(object_field(object_field(Some(value), "$timestamp"), name));
+    let part = |value: &Json, name: &str| json_to_number(object_field(object_field(Some(value), "$timestamp"), name));
     or_else(sign(part(first, "t") - part(second, "t")), || sign(part(first, "i") - part(second, "i")))
 }
 
@@ -364,7 +363,6 @@ pub fn array_found<'a>(value: Found<'a>) -> Option<&'a [Json]> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use serde_json::json;

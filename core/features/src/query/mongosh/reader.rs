@@ -3,18 +3,15 @@
 //! the words `true`, `false`, `null`, `undefined`, `Infinity`, `NaN`, and the helpers of `helpers.rs`. Extended JSON is
 //! read too, since it is JSON, and its relaxed forms are made canonical. Nothing is evaluated (R9.1).
 
-use crate::query::mongosh::ejson::{
-    JsonObject, date_value, double, js_date_parse, js_ordered, js_string_to_number, json_object, number_of,
-    object_field,
-};
+use crate::query::mongosh::ejson::{JsonObject, date_value, double, json_object, number_of, object_field};
 use crate::query::mongosh::helpers::{call_helper, is_helper, uuid_value};
 use crate::query::mongosh::scanner::{
     Cursor, Scanned, fail, fail_at, is, is_word_start, number_value, peek, read_number_text, read_regex, read_string,
     read_word, skip_space, unexpected_here,
 };
 use crate::query::text;
+use datardo_shared::js::{date_parse, js_number_text, js_ordered, string_to_number};
 use datardo_shared::json::{Json, js_number};
-use datardo_shared::text_units::js_number_text;
 
 /// How deep arrays and objects may nest (Datardo's choice, R14.4).
 pub const DEEPEST_NESTING: usize = 200;
@@ -136,7 +133,7 @@ fn read_word_value(cursor: &mut Cursor<'_>) -> Scanned<Json> {
             object.insert("$undefined".to_owned(), Json::Bool(true));
             Ok(Json::Object(object))
         }
-        "Infinity" | "NaN" => Ok(Json::Object(double(js_string_to_number(&word)))),
+        "Infinity" | "NaN" => Ok(Json::Object(double(string_to_number(&word)))),
         "new" => read_new(cursor),
         _ => {
             if !is_helper(&word) {
@@ -204,7 +201,7 @@ fn canonical(value: JsonObject) -> JsonObject {
 
 fn canonical_date(value: &JsonObject, inner: &Json) -> JsonObject {
     if let Json::String(text) = inner {
-        let time = js_date_parse(text);
+        let time = date_parse(text);
         return if time.is_nan() { value.clone() } else { date_value(&js_number_text(time)) };
     }
     match number_of(Some(inner)) {

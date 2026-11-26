@@ -3,10 +3,10 @@
 //! (`db.people.deleteOne({ _id: 7 })`), so that the confirmation shows them exactly as they are sent.
 
 use super::super::types::{DocumentPlace, collection_target};
-use crate::js_like::json_text;
 use crate::runner::step_text::{StepToWrite, step_text};
 use datardo_shared::engine_request::{EngineRequest, MongoRequest};
 use datardo_shared::feature::{EngineStep, Step};
+use datardo_shared::js::json_text;
 use datardo_shared::json::Json;
 use serde_json::json;
 use std::collections::HashSet;

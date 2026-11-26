@@ -3,9 +3,8 @@
 //! as minutes east of UTC so that the text depends on nothing but its arguments, a time of day to the millisecond, an
 //! ISO time for a tooltip, and a duration in the unit that reads best.
 
-use crate::javascript::{DateParts, date_parts, iso_string, math_round, to_fixed};
 use datardo_shared::feature::Failure;
-use datardo_shared::text_units::js_number_text;
+use datardo_shared::js::{DateParts, date_parts, iso_string, js_number_text, math_round, to_fixed};
 
 fn two(value: u32) -> String {
     format!("{value:02}")

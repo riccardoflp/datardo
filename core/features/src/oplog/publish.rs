@@ -14,13 +14,13 @@ use super::scope::in_scope;
 use super::text;
 use super::types::{OplogEvent, OplogSettings, Publishing, number_of, publishing_of, same_value_key};
 use super::updated_fields::{document_fields, updated_fields};
-use crate::js_like::js_entries;
 use crate::runner::step_text::{StepToWrite, step_text};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest, redis_command};
 use datardo_shared::feature::{
     Answers, Context, Decided, EngineStep, NO_DANGER, OperationFeature, Outcome, Plan, Step, Undo, need_read, run,
 };
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, JsonObject, serialize_js_number, to_json};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -372,7 +372,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const PUBLISH: OperationFeature = OperationFeature { id: "oplog.publish", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod oplog_publish {
         use super::super::*;

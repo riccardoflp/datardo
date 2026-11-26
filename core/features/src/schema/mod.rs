@@ -10,7 +10,6 @@ pub mod analyze;
 pub mod commands;
 pub mod filter_from_value;
 pub mod histogram;
-pub mod js;
 pub mod sample;
 pub mod share;
 pub mod show;
@@ -33,7 +32,6 @@ pub fn features() -> Vec<RunnableFeature> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod testing {
     //! What the tests of the schema area read (`test/unit/schema/context.ts`): the replies recorded from MongoDB 8.2
     //! (`test/fixtures/replies/`, R11.3), and the contexts of `shop.orders` on Local, on the read-only Production, or
@@ -89,6 +87,7 @@ pub(crate) mod testing {
                 collection: "orders".to_owned(),
             },
             state: Arc::new(state_of(&[saved])),
+            zone: datardo_shared::zone::LocalZone::UTC,
         }
     }
 
@@ -121,6 +120,7 @@ pub(crate) mod testing {
             place: None,
             target: Target::App,
             state: Arc::new(state),
+            zone: datardo_shared::zone::LocalZone::UTC,
         }
     }
 }

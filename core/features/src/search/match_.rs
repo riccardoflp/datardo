@@ -13,7 +13,8 @@ use super::model::leaf::{Leaf, SHORTEST_ID_PART, leaf_of};
 use super::text::Wanted;
 use super::types::{MatchKind, SearchMatch, SearchResult};
 use crate::query::format::{Layout, formatted_value};
-use crate::query::mongosh::ejson::{JsonObject, js_entries, js_string_to_number, json_object, wrapper_type};
+use crate::query::mongosh::ejson::{JsonObject, json_object, wrapper_type};
+use datardo_shared::js::{js_entries, string_to_number};
 use datardo_shared::json::Json;
 use regress::Regex;
 
@@ -116,8 +117,8 @@ fn is_same_value(value: &str, whole: &str) -> bool {
     if value == whole {
         return true;
     }
-    let left = js_string_to_number(value);
-    let right = js_string_to_number(whole);
+    let left = string_to_number(value);
+    let right = string_to_number(whole);
     !datardo_shared::text_units::js_trim(whole).is_empty() && left.is_finite() && right.is_finite() && left == right
 }
 
@@ -212,7 +213,6 @@ pub fn matches(document: &JsonObject, wanted: &Wanted, field_names: bool) -> Opt
 }
 
 #[cfg(test)]
-#[allow(clippy::panic, reason = "a test fails on a document it cannot read")]
 mod tests {
     use super::super::testing::{date, decimal, document, int, long, object_id, recorded, uuid};
     use super::super::text::wanted;

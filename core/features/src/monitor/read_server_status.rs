@@ -196,7 +196,6 @@ pub const READ_SERVER_STATUS: ReadFeature =
     ReadFeature { id: "monitor.read-server-status", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_read_server_status {
         use super::super::*;

@@ -5,8 +5,8 @@
 
 use super::rows::{HEAD_HEIGHT, ROW_HEIGHT, shown_fields};
 use crate::relation::types::{LayoutBox, Relation, SampledCollection};
+use datardo_shared::js::{js_number_text, math_round};
 use datardo_shared::json::serialize_js_number;
-use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
 
 /// How far a loop goes to the right of its box.
@@ -66,14 +66,8 @@ pub struct Curve {
     pub end_x: f64,
 }
 
-/// `Math.round`: the nearest whole number, a half rounded up.
-fn js_round(value: f64) -> f64 {
-    let floor = value.floor();
-    if value - floor >= 0.5 { floor + 1.0 } else { floor }
-}
-
 fn number(value: f64) -> String {
-    js_number_text(js_round(value * 100.0) / 100.0)
+    js_number_text(math_round(value * 100.0) / 100.0)
 }
 
 /// The curve of an arrow from one box to another, or a loop on the right of a box that refers to itself.

@@ -8,8 +8,8 @@
 
 use super::text;
 use crate::aggregate::mongosh::format::{Layout, formatted_value, is_typed_value};
-use crate::js_like::{js_entries, json_text};
 use crate::schema::types::{BsonType, bson_type_of};
+use datardo_shared::js::{js_entries, json_text};
 use datardo_shared::json::Json;
 use serde::{Deserialize, Serialize};
 
@@ -163,7 +163,6 @@ pub fn view(state: &RawState) -> RawView {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod explain_raw {
         use super::super::*;

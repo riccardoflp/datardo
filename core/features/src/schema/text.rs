@@ -1,7 +1,8 @@
 //! Ported from `src/features/schema/text.ts`
 //! The text of the interface of the schema area, word for word as its cards write it (R10.1).
 
-use datardo_shared::text_units::{group_thousands, js_number_text};
+use datardo_shared::js::js_number_text;
+use datardo_shared::text_units::group_thousands;
 
 fn plural(count: f64, one: &str, many: &str) -> String {
     format!("{} {}", group_thousands(count), if count == 1.0 { one } else { many })

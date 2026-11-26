@@ -8,9 +8,10 @@
 
 use super::model::values::is_reference_value;
 use super::targets::filter_on;
-use super::types::{ReferenceTarget, Relation, RelationKind, compare_text};
+use super::types::{ReferenceTarget, Relation, RelationKind};
 use crate::query::format::{Layout, formatted_value};
 use crate::query::mongosh::ejson::subdocument;
+use datardo_shared::js::utf16_cmp;
 use datardo_shared::json::Json;
 
 /// The value at a dotted path of a document, without going into arrays or typed values.
@@ -52,12 +53,11 @@ pub fn referencing_targets(incoming: &[Relation], document: &Json) -> Vec<Refere
             count: 1,
         });
     }
-    found.sort_by(|left, right| compare_text(&left.label, &right.label));
+    found.sort_by(|left, right| utf16_cmp(&left.label, &right.label));
     found
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod relation_referrers {
         use super::super::*;

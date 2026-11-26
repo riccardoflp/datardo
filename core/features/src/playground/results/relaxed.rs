@@ -3,9 +3,8 @@
 //! that JSON can hold exactly as plain numbers, dates between 1970 and 9999 as ISO text, every other type as it is.
 //! Follows the relaxed format of MongoDB's Extended JSON v2 specification.
 
-use crate::query::mongosh::ejson::{js_entries, js_iso_string, js_string_to_number, json_quoted};
+use datardo_shared::js::{iso_string, js_entries, js_number_text, json_quoted, string_to_number};
 use datardo_shared::json::{Json, JsonObject, js_number};
-use datardo_shared::text_units::js_number_text;
 
 /// The largest integer a JavaScript number holds exactly (`Number.MAX_SAFE_INTEGER`).
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
@@ -23,7 +22,7 @@ fn wrapped(wrapper: &str, inner: Option<&Json>) -> Json {
 /// `Number(digits)` of a text, `NaN` for anything else.
 fn number_of_text(digits: Option<&Json>) -> f64 {
     match digits {
-        Some(Json::String(text)) => js_string_to_number(text),
+        Some(Json::String(text)) => string_to_number(text),
         _ => f64::NAN,
     }
 }
@@ -50,7 +49,7 @@ fn relaxed_date(inner: Option<&Json>) -> Json {
     if !time.is_finite() || time < 0.0 || time > LAST_OF_9999 {
         return wrapped("$date", inner);
     }
-    match js_iso_string(time) {
+    match iso_string(time) {
         Some(text) => wrapped("$date", Some(&Json::String(text))),
         None => wrapped("$date", inner),
     }
@@ -127,7 +126,6 @@ fn write_json(value: &Json, indent: &str, text: &mut String) {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use serde::Deserialize;

@@ -299,7 +299,7 @@ pub mod insert_from_tab {
 
 /// The texts of `parse`.
 pub mod parse {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Enter a document, e.g. { name: "Ada" }*
     pub const EMPTY: &str = "Enter a document, e.g. { name: \"Ada\" }";
@@ -733,7 +733,7 @@ pub mod inspect {
 
 /// The texts of `open`.
 pub mod open {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// `New document ${String(number)}`
     #[must_use]

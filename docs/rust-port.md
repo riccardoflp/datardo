@@ -39,6 +39,10 @@ mirror them.
   as integers (`datardo_shared::json::js_number`, `serialize_js_number`): `3`, never `3.0`.
 - `Uint8Array` is `datardo_shared::json::Bytes`; `bigint` is `datardo_shared::json::BigInt`. Both cross as tagged
   objects that `src/ui/bridge/codec.ts` turns back.
+- What the TypeScript took from JavaScript itself (`String(number)`, `toFixed`, `Number(text)`, `parseInt`,
+  `JSON.stringify` and the order of an object's keys, `Date.parse` and `toISOString`, lengths and slices in UTF-16
+  code units, `localeCompare`, `TextDecoder`, `encodeURIComponent`, `btoa` and `atob`) is `datardo_shared::js`; a
+  port writes none of its own.
 - JSON values are `datardo_shared::json::Json` (`serde_json::Value` with the order of keys kept). MongoDB values are
   canonical Extended JSON, as in TypeScript.
 - An object used as a record (`Readonly<Record<string, T>>`) is `BTreeMap<String, T>` when its order does not matter
@@ -50,6 +54,10 @@ A feature is an `OperationFeature` or a `ReadFeature` of `datardo_shared::featur
 
 - `plan(&Context, &Answers) -> Decided<Outcome>`;
 - `request(&Context, &Json) -> Decided<ReadStart>`, `parse(&[Reply], &Json) -> Decided<Json>`, `after`.
+
+What the TypeScript's `Date` read from its process, the local time zone, is `context.zone` (a
+`datardo_shared::zone::LocalZone`, which the application reads from the system); a pure helper that writes a local
+time takes a `&LocalZone`, never an offset.
 
 What threw in TypeScript returns `Err(Failure)`. A refusal stays an `Outcome::Refuse`, its code written whole:
 `refuse("document.delete/read-only", …)`. Each area's module exports `pub fn features() -> Vec<RunnableFeature>`, and

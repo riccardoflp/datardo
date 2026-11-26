@@ -3,7 +3,8 @@
 //! (R10.1). Each object of the TypeScript `text` is a module; each text that takes values is a function.
 #![allow(missing_docs)]
 
-use datardo_shared::text_units::{group_thousands, js_number_text};
+use datardo_shared::js::js_number_text;
+use datardo_shared::text_units::group_thousands;
 
 #[allow(clippy::cast_precision_loss)]
 fn thousands(count: u64) -> String {
@@ -324,7 +325,6 @@ pub mod turn_on {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 

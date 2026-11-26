@@ -2,7 +2,7 @@
 //! Feature: oplog.updated-fields. The `f` of an update event: the fields a Meteor app reads again, computed as
 //! redis-oplog's `getFields` does.
 
-use crate::js_like::{is_whole_number_text, js_entries};
+use datardo_shared::js::{is_whole_number_text, js_entries};
 use datardo_shared::json::{Json, JsonObject};
 
 /// A path cut at its first part that is a position or starts with `$`: `items.1.qty`, `tags.$` → `items`, `tags`.

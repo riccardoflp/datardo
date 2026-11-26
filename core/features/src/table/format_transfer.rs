@@ -2,7 +2,6 @@
 //! kept in each scope of `shop.orders` on Local, the app's state and a context with them, the steps of a plan, and
 //! the rules after the steps of `table.save-formatting` are carried out.
 
-#![allow(clippy::panic, reason = "what a test does not expect fails it")]
 #![allow(dead_code, reason = "the helpers of every test of formatting, some used by few")]
 
 use super::format_scopes::{ScopePlace, with_place_rules, with_scopes_off};
@@ -73,6 +72,7 @@ pub(crate) fn context_of(feature: &str, state: AppState) -> Context {
             collection: "orders".to_owned(),
         },
         state: Arc::new(state),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 

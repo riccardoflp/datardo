@@ -5,8 +5,8 @@
 //! `rolesArg`, `refText`, `roleLabel`, `roleKey` and `ADMIN_ONLY`.
 
 use super::types::{RoleRef, role_key};
+use datardo_shared::js::js_trim;
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_trim;
 use serde_json::json;
 
 /// The built-in roles a field for a role suggests, in this order (rule 4).
@@ -99,7 +99,6 @@ pub fn is_built_in_role(role: &RoleRef) -> bool {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_role_reference {
         use super::super::*;

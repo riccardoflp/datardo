@@ -17,7 +17,7 @@ pub fn counted(count: usize, singular: &str, plural: Option<&str>) -> String {
 /// What `history.oplog-window` and `history.read-writes` refuse.
 #[allow(missing_docs)]
 pub mod oplog_text {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     pub const SHARDED: &str = "This is a sharded cluster (mongos): each shard has its own oplog. Connect to the replica set of the shard that holds the document to see its history.";
     pub const STANDALONE: &str = "A standalone server has no oplog, so there is no history of the writes: it needs a replica set. A single-node one is enough (mongod --replSet rs0, then rs.initiate()).";

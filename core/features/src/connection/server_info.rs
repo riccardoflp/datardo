@@ -3,7 +3,6 @@
 //! connection island, the test of the form, the Overview page and every feature that must know what the server can do.
 
 use super::types::{connection_by_id, json_fields};
-use crate::javascript::parse_int;
 use datardo_shared::connection::{
     MongoHost, MongoHostRole, MongoServerInfo, MongoTopology, RedisClients, RedisMemory, RedisProduct, RedisRole,
     RedisServerInfo, ServerInfo,
@@ -11,8 +10,8 @@ use datardo_shared::connection::{
 use datardo_shared::engine_request::{ConnectionRequest, EngineName, EngineRequest, MongoRequest, redis_command};
 use datardo_shared::feature::{Context, Decided, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{js_trim, parse_int};
 use datardo_shared::json::{BYTES_TAG, Json, JsonObject, json_bytes, to_json};
-use datardo_shared::text_units::js_trim;
 use serde_json::json;
 use std::collections::HashMap;
 

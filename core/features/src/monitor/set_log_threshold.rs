@@ -51,7 +51,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const SET_LOG_THRESHOLD: OperationFeature = OperationFeature { id: "monitor.set-log-threshold", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_set_log_threshold {
         use super::super::*;

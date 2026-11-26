@@ -10,8 +10,8 @@ use super::mongosh::helpers::{Makers, no_makers};
 use super::mongosh::parse::value_of;
 use super::text;
 use super::types::{Stage, stage_name};
+use datardo_shared::js::js_trim;
 use datardo_shared::json::{Json, JsonObject};
-use datardo_shared::text_units::js_trim;
 
 /// Whether a name is a stage operator: `$` followed by letters only.
 #[must_use]
@@ -60,7 +60,6 @@ pub fn pipeline_summary(stages: &[Stage]) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_to_text {
         use super::super::*;

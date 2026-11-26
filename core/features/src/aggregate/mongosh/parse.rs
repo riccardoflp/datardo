@@ -11,9 +11,8 @@
 //! The text is read as JavaScript reads it, by UTF-16 code units: the columns of the messages count them.
 
 use super::helpers::{HelperProblem, Makers, NewId, date_value, double_text, helper_value, is_helper, no_makers};
-use crate::monitor::parts::ejson::{js_date_parse, js_string_to_number};
+use datardo_shared::js::{date_parse, is_js_space, js_ordered, string_to_number};
 use datardo_shared::json::{Json, JsonObject, js_number};
-use datardo_shared::text_units::is_js_space;
 use serde::Serialize;
 use serde_json::json;
 
@@ -52,40 +51,6 @@ const INT32_LEAST: i128 = -2_147_483_648;
 const INT32_MOST: i128 = 2_147_483_647;
 const INT64_LEAST: i128 = -9_223_372_036_854_775_808;
 const INT64_MOST: i128 = 9_223_372_036_854_775_807;
-
-/// Whether a key is an array index, which a JavaScript object lists first, in ascending order.
-fn array_index(key: &str) -> Option<u32> {
-    if key == "0" {
-        return Some(0);
-    }
-    if key.starts_with('0') || !key.bytes().all(|byte| byte.is_ascii_digit()) {
-        return None;
-    }
-    key.parse::<u32>().ok().filter(|index| *index < u32::MAX)
-}
-
-/// An object with its keys in the order a JavaScript object has them: the array indexes first, ascending, then the
-/// other keys in the order they were added.
-#[must_use]
-pub fn js_ordered(object: JsonObject) -> JsonObject {
-    if !object.keys().any(|key| array_index(key).is_some()) {
-        return object;
-    }
-    let mut indexes: Vec<(u32, String, Json)> = Vec::new();
-    let mut others = JsonObject::new();
-    for (key, value) in object {
-        match array_index(&key) {
-            Some(index) => indexes.push((index, key, value)),
-            None => {
-                others.insert(key, value);
-            }
-        }
-    }
-    indexes.sort_by_key(|(index, _, _)| *index);
-    let mut ordered: JsonObject = indexes.into_iter().map(|(_, key, value)| (key, value)).collect();
-    ordered.extend(others);
-    ordered
-}
 
 /// `Object.fromEntries`: a later entry of a key replaces its value where the key first was.
 fn from_entries(entries: Vec<(String, Json)>) -> JsonObject {
@@ -182,7 +147,7 @@ fn plain_number(value: &Json) -> Option<f64> {
         Json::Object(object) => {
             let inner =
                 ["$numberInt", "$numberDouble"].iter().find_map(|key| object.get(*key).filter(|each| !each.is_null()));
-            inner.and_then(Json::as_str).map(js_string_to_number)
+            inner.and_then(Json::as_str).map(string_to_number)
         }
         _ => None,
     }
@@ -200,7 +165,7 @@ fn canonical_wrapper(object: JsonObject) -> Result<Json, HelperProblem> {
     match key.as_str() {
         "$date" => {
             let time = match inner {
-                Json::String(text) => Some(js_date_parse(text).unwrap_or(f64::NAN)),
+                Json::String(text) => Some(date_parse(text)),
                 other => plain_number(other),
             };
             Ok(match time {
@@ -535,7 +500,7 @@ impl Reader<'_, '_> {
             whole_number(&digits)
         } else {
             let text = digits.strip_prefix('+').unwrap_or(&digits);
-            json!({ "$numberDouble": double_text(js_string_to_number(text)) })
+            json!({ "$numberDouble": double_text(string_to_number(text)) })
         };
         if let Some(told) = self.makers.on_plain_number.as_mut() {
             told(&value, &digits);
@@ -680,7 +645,6 @@ pub fn value_of(text: &str, makers: &mut Makers<'_>) -> ParsedValue {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 

@@ -12,10 +12,10 @@
 use super::analysis::details::{by_count, type_details};
 use super::analysis::tally::{FieldTally, TypeTally};
 use super::histogram::{HistogramType, bound_value, ranges};
-use super::js;
 use super::types::{
     BsonType, Extent, FieldSummary, SchemaSummary, TypeSummary, ValueCount, ValueRange, is_value_type, wrapper_key,
 };
+use datardo_shared::js;
 use datardo_shared::json::Json;
 use serde::{Deserialize, Serialize};
 
@@ -48,7 +48,7 @@ fn histogram_type(type_: BsonType) -> Option<HistogramType> {
 }
 
 fn tenths(value: f64) -> f64 {
-    js::round(value * 10.0) / 10.0
+    js::math_round(value * 10.0) / 10.0
 }
 
 /// A summary of a type with nothing but its type and count.
@@ -71,8 +71,8 @@ fn bare(tally: &TypeTally) -> TypeSummary {
 fn array_summary(tally: &TypeTally, path: &str, label: &str, details: bool) -> TypeSummary {
     let (mut smallest, mut largest, mut sum) = (f64::INFINITY, 0.0, 0.0);
     for length in &tally.lengths {
-        smallest = js::min(smallest, *length);
-        largest = js::max(largest, *length);
+        smallest = js::math_min(smallest, *length);
+        largest = js::math_max(largest, *length);
         sum += length;
     }
     #[allow(clippy::cast_precision_loss)]
@@ -222,12 +222,11 @@ pub fn schema_summary(documents: &[Json], options: AnalyzeOptions) -> SchemaSumm
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod schema_analyze {
         use super::super::*;
+        use datardo_shared::js::js_number_text;
         use datardo_shared::json::{JsonObject, to_json};
-        use datardo_shared::text_units::js_number_text;
         use serde_json::json;
 
         fn schema_documents(name: &str) -> Vec<Json> {

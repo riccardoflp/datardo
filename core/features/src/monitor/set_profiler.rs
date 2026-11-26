@@ -72,7 +72,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const SET_PROFILER: OperationFeature = OperationFeature { id: "monitor.set-profiler", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_set_profiler {
         use super::super::*;

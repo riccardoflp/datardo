@@ -24,6 +24,7 @@ use datardo_shared::state::app::{AppInfoEvent, AppInfoState, Runtime};
 use datardo_shared::state::runner::{LogKind, RunnerEvent};
 use datardo_shared::state::tabs::TabsEvent;
 use datardo_shared::state::{AppEvent, initial_state};
+use datardo_shared::zone::LocalZone;
 use datardo_storage::electron::ElectronScheme;
 use datardo_storage::secrets::SecretCipher;
 use datardo_storage::write_atomically;
@@ -51,6 +52,8 @@ pub struct CoreOptions {
     pub playground_program: PathBuf,
     /// Where every event of the state goes: the window.
     pub events: Events,
+    /// The system's local time zone, which every feature's context carries ([`crate::zone::system_zone`]).
+    pub zone: LocalZone,
 }
 
 /// The core, started.
@@ -112,6 +115,7 @@ impl RealCore {
             state: Arc::clone(&state),
             data_folder: options.data_folder.clone(),
             platform,
+            zone: options.zone,
             clock: Arc::new(SystemClock),
             shell: options.shell,
             engines: Engines::new(),
@@ -130,6 +134,7 @@ impl RealCore {
             dialogs: Arc::clone(&services.dialogs) as _,
             state: Arc::clone(&state) as Arc<dyn StateHolder>,
             platform,
+            zone: services.zone,
             connections: Arc::new(ConnectionsPort(Arc::downgrade(&services))),
             clock: Arc::new(SystemClock),
             oplog: None,

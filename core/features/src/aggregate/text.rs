@@ -2,7 +2,7 @@
 //! The text of the interface of the aggregate area, word for word as its cards write it (R10.1). Each group of the
 //! TypeScript `text` object is a module here: `text.errors.notOperator` is `text::errors::not_operator`.
 
-use crate::monitor::parts::ejson::json_text;
+use datardo_shared::js::json_text;
 use datardo_shared::json::Json;
 
 fn stages(count: usize) -> String {

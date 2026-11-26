@@ -53,7 +53,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const GRANT_ROLE: OperationFeature = OperationFeature { id: "user.grant-role", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_grant_role {
         use super::super::*;

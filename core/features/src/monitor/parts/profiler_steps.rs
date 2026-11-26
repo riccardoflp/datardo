@@ -6,11 +6,11 @@
 use super::ejson::{int, is_record, record_of};
 use super::failure::{PartRead, value_of_part};
 use super::requests::{WRITE_TIME_LIMIT_MS, database_command, mongo_step};
-use super::units::js_round;
 use crate::monitor::read_slow_queries::ProfilerState;
 use crate::monitor::types::MonitorConnection;
 use datardo_shared::feature::{After, Answers, EngineStep, Level};
 use datardo_shared::ids::FeatureId;
+use datardo_shared::js::math_round;
 use datardo_shared::json::Json;
 use datardo_shared::target::Target;
 use serde_json::json;
@@ -22,7 +22,7 @@ pub type ProfilerLevel = u8;
 #[must_use]
 pub fn whole_milliseconds(value: Option<&Json>) -> Option<f64> {
     let number = value?.as_f64().filter(|number| number.is_finite())?;
-    let rounded = js_round(number);
+    let rounded = math_round(number);
     Some(if rounded > 0.0 { rounded } else { 0.0 })
 }
 
@@ -80,7 +80,6 @@ pub fn after_profiler(connection: &MonitorConnection, sentence: &str, args: Json
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 

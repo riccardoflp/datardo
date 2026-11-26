@@ -3,7 +3,8 @@
 //! of the TypeScript is a module here, its nested objects flattened: `copyText.done` is [`copy_text::done`],
 //! `copyText.modes.append.label` is [`copy_text::MODES_APPEND_LABEL`].
 
-use datardo_shared::text_units::{group_thousands, js_number_text};
+use datardo_shared::js::js_number_text;
+use datardo_shared::text_units::group_thousands;
 
 /// `1 document`, `3 documents`, with the thousands grouped; the plural is the singular with `s` unless given.
 #[must_use]

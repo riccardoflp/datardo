@@ -93,6 +93,7 @@ impl Runner {
             place: intent.place,
             target: intent.target,
             state: self.ports().state.get(),
+            zone: self.ports().zone,
         };
         let session = Session { context, cancel: options.cancel };
         let args = intent.args.unwrap_or(Json::Null);

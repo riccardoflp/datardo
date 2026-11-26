@@ -84,7 +84,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const MOVE_STAGE: OperationFeature = OperationFeature { id: "aggregate.move-stage", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_move_stage {
         use super::super::*;

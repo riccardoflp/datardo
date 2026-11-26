@@ -3,11 +3,11 @@
 //! a setting is here, where the stored files, the features and the window all reach it
 //! (`connection.color-presets`, `tree.color-of`). Ported from `src/shared/color.ts`.
 
+use crate::js::js_trim;
 use crate::json::Json;
-use crate::text_units::js_trim;
+use crate::state::Record;
 use serde::de::{self, Deserializer};
 use serde::{Deserialize, Serialize, Serializer};
-use std::collections::BTreeMap;
 use std::fmt;
 
 /// One of the eleven presets (glossary, "preset").
@@ -202,8 +202,9 @@ impl<'de> Deserialize<'de> for OwnColor {
     }
 }
 
-/// The own colors of the databases or of the collections of a connection, by their key (`tree.color-of`).
-pub type ColorMap = BTreeMap<String, OwnColor>;
+/// The own colors of the databases or of the collections of a connection, by their key (`tree.color-of`), in the
+/// order JavaScript keeps them: as they were set, or as the file gave them.
+pub type ColorMap = Record<OwnColor>;
 
 /// Whether a text is the name of a preset, in lower case.
 #[must_use]
@@ -302,7 +303,7 @@ pub fn color_map_of(value: &Json, keys: ColorMapKeys) -> Option<ColorMap> {
     let map: ColorMap = object
         .iter()
         .filter(|(key, _)| keys.accepts(key))
-        .filter_map(|(key, color)| own_color_of_value(color).map(|own| (key.clone(), own)))
+        .filter_map(|(key, color)| own_color_of_value(color).map(|own| (key.as_str(), own)))
         .collect();
     if map.is_empty() { None } else { Some(map) }
 }
@@ -324,6 +325,11 @@ mod tests {
             assert_eq!(collections.as_ref().map(to_json), Some(json!({ "shop.orders": "#aabbcc" })));
             let databases = color_map_of(&json!({ "shop": "none", "3": "Green" }), ColorMapKeys::Databases);
             assert_eq!(databases.as_ref().map(to_json), Some(json!({ "shop": "none", "3": "green" })));
+            // In JavaScript's order: as the file gives them, an array index first.
+            let keys = |map: Option<ColorMap>| map.map(|map| map.keys().map(str::to_owned).collect::<Vec<_>>());
+            assert_eq!(keys(databases), Some(vec!["3".to_owned(), "shop".to_owned()]));
+            let collections = color_map_of(&json!({ "z.b": "red", "a.b": "teal" }), ColorMapKeys::Collections);
+            assert_eq!(keys(collections), Some(vec!["z.b".to_owned(), "a.b".to_owned()]));
         }
     }
 

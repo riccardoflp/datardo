@@ -212,7 +212,6 @@ pub fn recorded_entry(plan: &Plan, size: u64) -> Option<UndoEntry> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use datardo_shared::feature::NO_DANGER;

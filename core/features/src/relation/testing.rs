@@ -3,7 +3,8 @@
 
 use super::fields::fields;
 use super::types::{ReferenceGraph, Relation, RelationKind, SampledCollection, SampledField};
-use crate::query::mongosh::ejson::{base64_of_bytes, bytes_of_hex};
+use crate::query::mongosh::ejson::bytes_of_hex;
+use datardo_shared::js::base64_encode;
 use datardo_shared::json::Json;
 use serde_json::json;
 use std::sync::OnceLock;
@@ -26,7 +27,7 @@ pub(crate) fn long(value: &str) -> Json {
 /// A UUID of 16 bytes, from its hexadecimal digits.
 pub(crate) fn uuid(hex: &str) -> Json {
     let bytes = bytes_of_hex(&hex.replace('-', "")).unwrap_or_default();
-    json!({ "$binary": { "base64": base64_of_bytes(&bytes), "subType": "04" } })
+    json!({ "$binary": { "base64": base64_encode(&bytes), "subType": "04" } })
 }
 
 /// A collection sampled from these documents, with its unique fields.
@@ -147,7 +148,6 @@ pub(crate) fn ada() -> Json {
 
 /// What the TypeScript gave of the fields, the reads, the drawings and the SVG files of many cases, recorded by
 /// `scripts/fixtures/relation.ts` in `tests/fixtures/relation/diagram.json`.
-#[allow(clippy::panic)]
 pub(crate) fn diagram_fixture() -> &'static Json {
     static RECORDED: OnceLock<Json> = OnceLock::new();
     RECORDED.get_or_init(|| {

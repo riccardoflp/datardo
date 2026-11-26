@@ -4,9 +4,9 @@
 //! sorts a table.
 
 use super::failure::Failure;
+use datardo_shared::js::{js_number_text, locale_compare};
 use datardo_shared::json::Json;
 use datardo_shared::state::JsNumber;
-use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 
@@ -151,50 +151,6 @@ pub fn sorted_by<Row: Clone>(rows: &[Row], value_of: impl Fn(&Row) -> Option<Sor
 #[must_use]
 pub fn error_line(failure: Option<&Failure>) -> Option<&str> {
     failure.map(|failure| failure.message.as_str())
-}
-
-/// The group of a character in the order of the root collation: spaces and punctuation, then digits, then letters,
-/// then the rest.
-fn group_of(character: char) -> u8 {
-    if character.is_whitespace() || (character.is_ascii() && !character.is_ascii_alphanumeric()) {
-        0
-    } else if character.is_numeric() {
-        1
-    } else if character.is_alphabetic() {
-        2
-    } else {
-        3
-    }
-}
-
-/// The letter a character sorts as, its case and the commonest Latin accents left out.
-fn base_of(character: char) -> char {
-    let lower = character.to_lowercase().next().unwrap_or(character);
-    match lower {
-        'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => 'a',
-        'ç' => 'c',
-        'è' | 'é' | 'ê' | 'ë' => 'e',
-        'ì' | 'í' | 'î' | 'ï' => 'i',
-        'ñ' => 'n',
-        'ò' | 'ó' | 'ô' | 'õ' | 'ö' => 'o',
-        'ù' | 'ú' | 'û' | 'ü' => 'u',
-        'ý' | 'ÿ' => 'y',
-        other => other,
-    }
-}
-
-/// Two texts compared as JavaScript's `localeCompare` compares them in the root locale, approximately: by their
-/// letters whatever the case and the accents, then by the accents, then a lowercase letter before an uppercase one.
-#[must_use]
-pub fn locale_compare(one: &str, other: &str) -> Ordering {
-    let primary = |text: &str| text.chars().map(|each| (group_of(each), base_of(each))).collect::<Vec<_>>();
-    let secondary = |text: &str| text.to_lowercase();
-    let tertiary = |text: &str| text.chars().map(char::is_uppercase).collect::<Vec<_>>();
-    primary(one)
-        .cmp(&primary(other))
-        .then_with(|| secondary(one).cmp(&secondary(other)))
-        .then_with(|| tertiary(one).cmp(&tertiary(other)))
-        .then_with(|| one.cmp(other))
 }
 
 #[cfg(test)]

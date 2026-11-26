@@ -205,6 +205,7 @@ pub fn harness(options: Options) -> Harness {
         }),
         state: Arc::clone(&state) as Arc<dyn StateHolder>,
         platform: Platform::Windows,
+        zone: datardo_shared::zone::LocalZone::UTC,
         connections: Arc::new(FakeConnections { read_only: options.read_only, connected: options.connected }),
         clock: Arc::clone(&clock) as Arc<dyn Clock>,
         oplog: None,

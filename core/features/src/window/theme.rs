@@ -92,7 +92,6 @@ pub fn plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const THEME: OperationFeature = OperationFeature { id: "window.theme", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::window::testing::{context_for, nothing, plan_of, started_with, step_texts};

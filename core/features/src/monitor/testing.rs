@@ -3,7 +3,6 @@
 //! them, the replies recorded from MongoDB 8.2 (`tests/fixtures/monitor/mongodb-8.2-monitor-*.json`) and the values
 //! of canonical Extended JSON.
 
-#![allow(clippy::panic, reason = "what a test does not expect fails it")]
 #![allow(dead_code, reason = "the helpers of every test of the area, some used by few")]
 
 use crate::connection::testing::{from_json, mongo_connection, state_with};
@@ -62,6 +61,7 @@ pub(crate) fn context_on(feature: &str, connection: &ConnectionView, state: AppS
         place: None,
         target: Target::Connection { connection: connection.saved.id.clone() },
         state: Arc::new(state),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 
@@ -177,7 +177,7 @@ pub(crate) fn double(value: f64) -> Json {
 /// A date of canonical Extended JSON, from an ISO text.
 #[track_caller]
 pub(crate) fn date(iso: &str) -> Json {
-    let Some(milliseconds) = crate::monitor::parts::ejson::js_date_parse(iso) else {
+    let Some(milliseconds) = crate::monitor::parts::ejson::parsed_date(iso) else {
         panic!("not a date: {iso}");
     };
     json!({ "$date": { "$numberLong": datardo_shared::text_units::js_number_text(milliseconds) } })

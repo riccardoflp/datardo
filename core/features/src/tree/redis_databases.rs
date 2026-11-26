@@ -5,13 +5,13 @@
 //! keyspace`): the counts the server keeps, with no key scanned. When `CONFIG` is refused, the number of databases is
 //! the highest of `INFO keyspace` plus one, and at least 16; no error is shown.
 
-use super::types::{RedisDatabase, RedisDatabases, decoded, failure_of, is_object, js_number_of_text, text_arg};
+use super::types::{RedisDatabase, RedisDatabases, failure_of, is_object, text_arg};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisRequest, redis_command};
 use datardo_shared::feature::{Context, Decided, FailedRequests, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{js_trim, string_to_number, text_decode};
 use datardo_shared::json::{Json, json_bytes, to_json};
 use datardo_shared::state::JsNumber;
-use datardo_shared::text_units::js_trim;
 use std::collections::HashMap;
 
 /// How many databases a Redis server has unless it says otherwise.
@@ -60,13 +60,13 @@ fn text_of(reply: Option<&Json>) -> String {
         return String::new();
     };
     match json_bytes(reply) {
-        Some(bytes) => decoded(&bytes),
+        Some(bytes) => text_decode(&bytes),
         None => reply.as_str().unwrap_or_default().to_owned(),
     }
 }
 
 fn whole_number(value: Option<&str>) -> f64 {
-    let number = value.map_or(f64::NAN, js_number_of_text);
+    let number = value.map_or(f64::NAN, string_to_number);
     if number.is_finite() { number } else { 0.0 }
 }
 
@@ -113,7 +113,7 @@ pub fn keyspace_of(info: &str) -> Vec<RedisDatabase> {
             }
             let field = |name: &str| whole_number(fields.get(name).map(String::as_str));
             RedisDatabase {
-                number: JsNumber(js_number_of_text(digits)),
+                number: JsNumber(string_to_number(digits)),
                 keys: JsNumber(field("keys")),
                 expires: JsNumber(field("expires")),
                 average_ttl_ms: JsNumber(field("avg_ttl")),
@@ -142,7 +142,7 @@ pub fn configured_count(reply: Option<&Json>) -> Option<f64> {
     };
     let value = pairs.into_iter().find(|(name, _)| text_of(*name) == "databases").and_then(|(_, value)| value);
     let text = text_of(value);
-    let count = if text.is_empty() { f64::NAN } else { js_number_of_text(&text) };
+    let count = if text.is_empty() { f64::NAN } else { string_to_number(&text) };
     (count.is_finite() && count.fract() == 0.0 && count > 0.0).then_some(count)
 }
 
@@ -216,7 +216,7 @@ mod tests {
                 .iter()
                 .map(|each| match &each.request {
                     EngineRequest::Redis(redis) => {
-                        redis.command.iter().map(|word| decoded(word.as_slice())).collect::<Vec<_>>().join(" ")
+                        redis.command.iter().map(|word| text_decode(word.as_slice())).collect::<Vec<_>>().join(" ")
                     }
                     EngineRequest::Mongodb(_) => String::new(),
                 })

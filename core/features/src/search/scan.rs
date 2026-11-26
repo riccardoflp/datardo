@@ -261,7 +261,6 @@ fn start(context: &Context, args: &Json) -> Decided<ReadStart> {
 pub const SCAN: ReadFeature = ReadFeature { id: "search.scan", request: start, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::panic, reason = "a test fails on a request of another kind")]
 mod tests {
     use super::super::model::run::{SearchEvent, next_to_read, run_after, start_run};
     use super::super::testing::{context_on, document, int, local, object_id, recorded};

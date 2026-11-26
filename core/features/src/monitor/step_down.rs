@@ -103,7 +103,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const STEP_DOWN: OperationFeature = OperationFeature { id: "monitor.step-down", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_step_down {
         use super::super::*;

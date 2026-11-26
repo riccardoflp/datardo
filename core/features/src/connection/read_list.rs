@@ -8,7 +8,7 @@ use super::text::file_text;
 use super::tls_in_uri::{UriTls, tls_from_uri};
 use super::types::{FileAuth, FileConnection, FileConnections, FileFormat};
 use datardo_shared::engine_request::EngineName;
-use datardo_shared::text_units::{is_js_space, js_trim};
+use datardo_shared::js::{is_js_space, js_trim};
 
 const MECHANISMS_WITHOUT_PASSWORD: [&str; 4] = ["MONGODB-X509", "GSSAPI", "MONGODB-AWS", "MONGODB-OIDC"];
 

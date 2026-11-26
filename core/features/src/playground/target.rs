@@ -13,14 +13,13 @@ use datardo_shared::engine_request::{EngineRequest, MongoRequest};
 use datardo_shared::feature::{
     Answers, Context, Decided, Failure, Outcome, ReadFeature, ReadRequest, ReadStart, Reply, ask, need_read, refuse,
 };
+use datardo_shared::js::{js_trim, utf16_cmp};
 use datardo_shared::json::Json;
 use datardo_shared::question::{Choice, Field, PickOne, Question, TextField, TextRule};
 use datardo_shared::state::AppState;
 use datardo_shared::state::connections::connection_state;
-use datardo_shared::text_units::js_trim;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::cmp::Ordering;
 
 /// The identifier of the read of the databases of the connection picked, connecting it when it is not connected.
 pub const DATABASES_READ_ID: &str = "playground.target:databases";
@@ -61,11 +60,6 @@ pub enum DatabasesFound {
     },
 }
 
-/// Two texts compared as JavaScript's `<` compares them: by their UTF-16 code units.
-fn js_text_order(first: &str, second: &str) -> Ordering {
-    first.encode_utf16().cmp(second.encode_utf16())
-}
-
 /// The databases of a `listDatabases` reply, by name.
 #[must_use]
 pub fn database_names(reply: &Json) -> Vec<String> {
@@ -76,7 +70,7 @@ pub fn database_names(reply: &Json) -> Vec<String> {
             list.iter().filter_map(|each| json_object(Some(each))?.get("name")?.as_str().map(str::to_owned)).collect()
         })
         .unwrap_or_default();
-    names.sort_by(|first, second| js_text_order(first, second));
+    names.sort_by(|first, second| utf16_cmp(first, second));
     names
 }
 

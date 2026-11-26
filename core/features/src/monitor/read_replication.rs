@@ -7,15 +7,14 @@
 //! `$collStats` of `local.oplog.rs`, and its first and last entries. Each request of the second step may fail alone.
 //! Ported from Mongoster's `src/monitor.ts › loadReplication`; `src/replication.ts › helloMembers`.
 
-use super::parts::ejson::{
-    date_of, field, int, list_of, number_of, serialize_optional_js_number, text_of, timestamp_of,
-};
+use super::parts::ejson::{date_of, field, int, list_of, number_of, text_of, timestamp_of};
 use super::parts::failure::{Failure, PartRead, failed_part, failure_of, part_of, read_value};
 use super::parts::requests::{CollectionCall, admin_command, collection_call, engine_read};
 use super::replication_lag::{ReplicaMember, members as paired_members};
 use super::types::{read_connection, text_arg};
 use datardo_shared::engine_request::MongoRequest;
 use datardo_shared::feature::{Context, Decided, ReadFeature, ReadStart, Reply};
+use datardo_shared::js::serialize_opt_js_number;
 use datardo_shared::json::{Json, to_json};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -50,9 +49,9 @@ pub enum ServerKind {
 #[serde(rename_all = "camelCase")]
 #[allow(missing_docs)]
 pub struct ElectionSettings {
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub timeout_millis: Option<f64>,
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub heartbeat_millis: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chaining_allowed: Option<bool>,
@@ -63,22 +62,22 @@ pub struct ElectionSettings {
 #[serde(rename_all = "camelCase")]
 pub struct OplogWindow {
     /// Its size.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub size: Option<f64>,
     /// Its largest size.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub max_size: Option<f64>,
     /// Its entries.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub count: Option<f64>,
     /// The time of the first entry, in milliseconds since 1970.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub first: Option<f64>,
     /// The time of the last entry, in milliseconds since 1970.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub last: Option<f64>,
     /// The seconds between the first and the last entry's timestamps, 0 at least.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub window_seconds: Option<f64>,
 }
 
@@ -95,10 +94,10 @@ pub struct ReplicaSetRead {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub primary: Option<String>,
     /// The term of the election.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub term: Option<f64>,
     /// The protocol version of the configuration.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub protocol_version: Option<f64>,
     /// The election settings.
     pub election: ElectionSettings,
@@ -369,7 +368,6 @@ pub fn replica_set_args(connection: &str, read: &ReplicationRead) -> Option<Json
 pub const READ_REPLICATION: ReadFeature = ReadFeature { id: "monitor.read-replication", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_read_replication {
         use super::super::*;
@@ -462,7 +460,7 @@ mod tests {
             assert_eq!(window.window_seconds, Some(86_400.0));
             assert_eq!(span_text(window.window_seconds.unwrap_or(0.0)), "1d 0h");
             assert_eq!(window.first, Some(1_763_366_400_000.0));
-            assert_eq!(window.last, crate::monitor::parts::ejson::js_date_parse("2026-11-18T08:00:00Z"));
+            assert_eq!(window.last, crate::monitor::parts::ejson::parsed_date("2026-11-18T08:00:00Z"));
         }
 
         #[test]

@@ -65,6 +65,7 @@ fn started(folder: &Path) -> Arc<RealCore> {
         features: Arc::new(AppFeatures),
         playground_program: PathBuf::from(env!("CARGO_BIN_EXE_datardo")),
         events,
+        zone: datardo_shared::zone::LocalZone::UTC,
     })
     .unwrap()
 }

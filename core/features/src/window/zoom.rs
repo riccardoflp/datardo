@@ -92,7 +92,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const ZOOM: OperationFeature = OperationFeature { id: "window.zoom", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::window::testing::{context_for, plan_of, started_with, step_texts};

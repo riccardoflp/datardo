@@ -182,7 +182,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const SAVE_AS_VIEW: OperationFeature = OperationFeature { id: "aggregate.save-as-view", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_save_as_view {
         use super::super::*;

@@ -32,7 +32,6 @@ pub fn features() -> Vec<RunnableFeature> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod testing {
     //! What the unit tests of redis-oplog start from (`test/unit/undo/harness.ts`): the saved connections Local
     //! (MongoDB) and Cache local (Redis), the app's state that holds them, and a context of a feature.
@@ -86,6 +85,7 @@ pub(crate) mod testing {
             place: None,
             target: Target::App,
             state: Arc::new(state),
+            zone: datardo_shared::zone::LocalZone::UTC,
         }
     }
 

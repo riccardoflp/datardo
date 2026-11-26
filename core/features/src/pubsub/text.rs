@@ -11,8 +11,8 @@ fn count(number: f64, one: &str, many: &str) -> String {
 /// The texts of `show`.
 pub mod show {
     use crate::pubsub::text::count;
+    use datardo_shared::js::js_number_text;
     use datardo_shared::text_units::group_thousands;
-    use datardo_shared::text_units::js_number_text;
 
     /// *Pub/Sub*
     pub const TITLE: &str = "Pub/Sub";

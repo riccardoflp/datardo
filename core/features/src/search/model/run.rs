@@ -5,7 +5,7 @@
 
 use super::super::scan::COLLECTIONS_AT_ONCE;
 use super::super::types::{CollectionScan, CollectionState, RunState, SearchCollection, SearchInput, SearchRun};
-use crate::js_like::serialize_opt_js_number;
+use datardo_shared::js::serialize_opt_js_number;
 use datardo_shared::json::serialize_js_number;
 use datardo_shared::text_units::js_trim;
 use serde::{Deserialize, Serialize};

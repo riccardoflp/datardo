@@ -3,11 +3,11 @@
 //! cards write them: `db.adminCommand({ killOp: 1, op: 4721 })` for a command of the admin database, and
 //! `db.getSiblingDB("shop").runCommand({ profile: 1, slowms: 100 })` for a command of another one.
 
-use crate::js_like::json_text;
 use crate::runner::step_text::{StepToWrite, step_text};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{EngineStep, FailedRequests, ReadRequest};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::json_text;
 use datardo_shared::json::Json;
 use datardo_shared::mongosh_value::{WHOLE_VALUE, mongosh_value};
 
@@ -156,7 +156,6 @@ pub fn escape_regular_expression(text: &str) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use datardo_shared::json::to_json;

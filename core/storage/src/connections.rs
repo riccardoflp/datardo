@@ -247,7 +247,7 @@ mod tests {
         own_color_of_text(text).unwrap()
     }
 
-    fn colors(entries: &[(&str, &str)]) -> Option<BTreeMap<String, OwnColor>> {
+    fn colors(entries: &[(&str, &str)]) -> Option<datardo_shared::color::ColorMap> {
         Some(entries.iter().map(|(key, value)| ((*key).to_owned(), own(value))).collect())
     }
 

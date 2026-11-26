@@ -215,7 +215,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const CREATE: OperationFeature = OperationFeature { id: "user.create", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_create {
         use super::super::*;

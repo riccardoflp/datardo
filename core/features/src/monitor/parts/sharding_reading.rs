@@ -125,7 +125,6 @@ pub fn sharding_of(progress: &ShardingProgress) -> ShardingResult {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_read_sharding {
         use super::super::*;

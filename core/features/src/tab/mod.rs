@@ -11,7 +11,6 @@ pub mod types;
 /// Cache local (Redis), what tabs show, and the app's state with tabs opened, made active and closed through the
 /// events of the strip, as the area's app actions would after `tab.open`, `tab.activate` and `tab.close`.
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 pub(crate) mod testing {
     use super::title::{no_names, titled_tabs};
     use datardo_shared::connection::{ConnectionStateName, ConnectionView, SavedConnection, no_secrets_saved};

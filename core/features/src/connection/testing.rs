@@ -1,8 +1,6 @@
 //! What the unit tests of the connection area build their contexts from: saved connections, their states, a form
 //! (`test/unit/connection/context.ts`), and the check of `toMatchObject`.
 
-#![allow(clippy::panic, reason = "what a test does not expect fails it")]
-
 use datardo_shared::connection::{ConnectionForm, ConnectionView};
 use datardo_shared::feature::{Context, Platform, StartedBy};
 use datardo_shared::ids::FeatureId;
@@ -157,6 +155,7 @@ pub(crate) fn context_of(feature: &str, state: AppState, target: Target) -> Cont
         place: None,
         target,
         state: Arc::new(state),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 

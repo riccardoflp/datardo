@@ -4,9 +4,9 @@
 
 use super::order::{Found, Numeric, Unreadable, numeric_of, type_of};
 use super::refusal::{FilterRefusal, refuse_filter};
-use crate::js_like::json_text;
 use crate::query::mongosh::ejson::BsonType;
 use crate::table::text::match_ as text;
+use datardo_shared::js::json_text;
 use datardo_shared::json::Json;
 use datardo_shared::text_units::js_number_text;
 
@@ -179,7 +179,6 @@ pub fn size_operand(operand: &Json) -> Result<usize, FilterRefusal> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use serde_json::json;

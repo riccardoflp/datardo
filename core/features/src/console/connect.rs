@@ -14,6 +14,7 @@ use datardo_shared::connection::{ConnectionStateName, ConnectionView};
 use datardo_shared::feature::{
     Answers, AppStep, Context, Decided, NO_DANGER, OnFailure, OperationFeature, Outcome, Plan, Step, Undo, refuse, run,
 };
+use datardo_shared::js::decode_uri_component;
 use datardo_shared::json::Json;
 use datardo_shared::state::connections::{connection_state, saved_connection};
 use serde_json::json;
@@ -41,23 +42,6 @@ pub fn saved_database(connection: &ConnectionView) -> u32 {
     };
     let digits: String = path.chars().take_while(char::is_ascii_digit).collect();
     if digits.is_empty() { 0 } else { digits.parse().unwrap_or(u32::MAX) }
-}
-
-/// A text as JavaScript's `decodeURIComponent` reads it: each `%XX` a byte, the bytes UTF-8; none when it cannot.
-fn decode_uri_component(text: &str) -> Option<String> {
-    let mut bytes = Vec::with_capacity(text.len());
-    let mut rest = text.as_bytes();
-    while let Some((&first, tail)) = rest.split_first() {
-        if first == b'%' {
-            let hex = std::str::from_utf8(tail.get(..2)?).ok()?;
-            bytes.push(u8::from_str_radix(hex, 16).ok()?);
-            rest = tail.get(2..)?;
-        } else {
-            bytes.push(first);
-            rest = tail;
-        }
-    }
-    String::from_utf8(bytes).ok()
 }
 
 /// The user of a saved Redis connection, from its address, without its password: `redis://app@cache` gives `app`.
@@ -173,7 +157,6 @@ pub fn plan(context: &Context, _answers: &Answers) -> Decided<Outcome> {
 pub const CONNECT: OperationFeature = OperationFeature { id: "console.connect", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::console::testing::{cache_local, console_context, console_on, console_state, plan_of, redis_connection};

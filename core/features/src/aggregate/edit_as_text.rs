@@ -101,7 +101,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const EDIT_AS_TEXT: OperationFeature = OperationFeature { id: "aggregate.edit-as-text", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_edit_as_text {
         use super::super::*;

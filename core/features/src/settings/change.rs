@@ -7,12 +7,11 @@ use super::read::settings_schema;
 use super::text;
 use super::types::{SettingValue, SettingsSchema};
 use super::validate::{setting_from_text, setting_problem};
-use crate::js_like::json_text;
 use datardo_shared::feature::{
     Answers, AppStep, Context, Decided, NO_DANGER, Outcome, Plan, Step, Undo, args_of, refuse, run,
 };
+use datardo_shared::js::{js_number_text, json_text};
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_number_text;
 use serde_json::json;
 
 /// The app action of the main process that writes one setting, `{ name, value }`; a value of `null` removes it.
@@ -129,11 +128,11 @@ pub(super) mod tests {
             place: None,
             target: Target::App,
             state: Arc::new(state),
+            zone: datardo_shared::zone::LocalZone::UTC,
         }
     }
 
     /// The plan of a run.
-    #[allow(clippy::panic, reason = "a test fails on another outcome")]
     pub(in crate::settings) fn plan_of(outcome: Outcome) -> Plan {
         match outcome {
             Outcome::Run { plan } => *plan,

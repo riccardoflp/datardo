@@ -12,12 +12,12 @@
 
 mod builtin;
 
-use super::types::{ArgumentDoc, ArgumentType, CommandDoc, Deprecated, decoded, is_at_least, json_field};
+use super::types::{ArgumentDoc, ArgumentType, CommandDoc, Deprecated, is_at_least, json_field};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisReply, redis_command};
 use datardo_shared::feature::{Context, Decided, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{js_number_text, text_decode};
 use datardo_shared::json::{Json, to_json};
-use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
 
 /// One argument of the built-in list.
@@ -140,7 +140,7 @@ pub fn request(context: &Context, args: &Json) -> Decided<ReadStart> {
 
 fn text_of(reply: Option<&RedisReply>) -> String {
     match reply {
-        Some(RedisReply::Bytes(bytes)) => decoded(bytes.as_slice()),
+        Some(RedisReply::Bytes(bytes)) => text_decode(bytes.as_slice()),
         Some(RedisReply::Number(number)) => js_number_text(*number),
         _ => String::new(),
     }
@@ -311,7 +311,6 @@ pub fn command_doc<'a>(commands: &'a [CommandDoc], name: &str, subcommand: Optio
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::console::testing::{cache_local, console_context, console_state, recorded_reply};

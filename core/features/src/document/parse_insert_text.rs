@@ -294,7 +294,7 @@ mod tests {
     use super::*;
     use crate::aggregate::mongosh::format::{Layout, formatted_value};
     use crate::document::testing::{NOW, double, int, long, makers, object_id};
-    use crate::js_like::json_text;
+    use datardo_shared::js::json_text;
     use datardo_shared::json::js_number;
     use serde_json::json;
 

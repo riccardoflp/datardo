@@ -203,10 +203,10 @@ pub fn count_of_reply(reply: &Json) -> f64 {
     }
     let inner = reply
         .as_object()
-        .and_then(|object| crate::javascript::js_keys(object).first().and_then(|key| object.get(*key)));
+        .and_then(|object| datardo_shared::js::js_keys(object).first().and_then(|key| object.get(*key)));
     match inner {
         Some(Json::String(text)) => {
-            let count = crate::schema::js::string_to_number(text);
+            let count = datardo_shared::js::string_to_number(text);
             if count.is_finite() { count } else { 0.0 }
         }
         _ => 0.0,
@@ -267,7 +267,6 @@ pub fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
 pub const SAMPLE: ReadFeature = ReadFeature { id: "schema.sample", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod schema_sample {
         use super::super::*;

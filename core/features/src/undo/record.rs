@@ -20,14 +20,13 @@ use super::types::{
     Keeps, MEGABYTE, OperationId, UndoEntry, UndoSettings, app_step, arguments_of, base64_bytes, keeps_json, keeps_of,
     operation_id, same_value_key, undo_settings,
 };
-use crate::javascript::utf16_length;
-use crate::js_like::js_round;
 use crate::runner::text::type_to_confirm;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::feature::{
     After, Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, Plan, Platform, Undo, ask, need_read, run,
 };
 use datardo_shared::ids::{ConnectionId, FeatureId};
+use datardo_shared::js::{math_round, utf16_length};
 use datardo_shared::json::{Json, serialize_js_number, to_json};
 use datardo_shared::question::{Field, Question, TextField, TextRule};
 use datardo_shared::state::connections::saved_connection;
@@ -174,7 +173,7 @@ pub fn over_limit_reason(read: &BeforeRead, settings: &UndoSettings) -> Option<S
         return Some(record_text::more_than_count(settings.max_documents_per_operation, unit));
     }
     (bytes_of(read) > settings.max_operation_bytes)
-        .then(|| record_text::more_than_size(js_round(settings.max_operation_bytes / MEGABYTE)))
+        .then(|| record_text::more_than_size(math_round(settings.max_operation_bytes / MEGABYTE)))
 }
 
 /// Whether a filter, as the user wrote it, is a document with no field.
@@ -515,7 +514,6 @@ fn with_generated_ids(kept: BeforeRead, keeps: &Keeps, wrote: &Json) -> BeforeRe
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use crate::undo::reads::keep::{KeyImageRead, after_requests, before_requests};

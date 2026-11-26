@@ -62,7 +62,6 @@ pub fn cleared_page(page: &PubSubPage) -> PubSubPage {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::pause::{pause_label, paused_page};

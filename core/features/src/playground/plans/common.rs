@@ -2,10 +2,10 @@
 //! What the Operations of the playground area build their plans from: an app step, a plan that changes nothing on a
 //! deployment, and the MongoDB connections a playground can run on.
 
-use crate::tree::types::locale_compare_en;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::feature::{After, AppStep, NO_DANGER, Outcome, Plan, Step, Undo, run};
+use datardo_shared::js::locale_compare;
 use datardo_shared::json::Json;
 use datardo_shared::state::AppState;
 
@@ -40,7 +40,7 @@ pub fn mongo_connections(state: &AppState) -> Vec<&ConnectionView> {
             folders.push(folder);
         }
     }
-    folders.sort_by(|one, other| locale_compare_en(one, other));
+    folders.sort_by(|one, other| locale_compare(one, other));
     let loose = mongo.iter().copied().filter(|each| each.saved.folder.is_none());
     let foldered = folders
         .iter()

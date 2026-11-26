@@ -27,3 +27,4 @@ pub mod tab_rules;
 pub mod tabs;
 pub mod tauri_shell;
 pub mod wake;
+pub mod zone;

@@ -1,8 +1,8 @@
-// Writes `src/unicode.rs`: the tables of Unicode that the ports of `palette.rank` and `saved-query.file-path` need to
+// Writes `src/js/unicode.rs`: the tables of Unicode that the ports of `palette.rank` and `saved-query.file-path` need to
 // fold text exactly as JavaScript's `normalize('NFD')`, `normalize('NFKD')`, `\p{M}` and `\p{Nd}` do, taken from the
 // JavaScript engine that runs this script, so that the Rust gives the same text as the TypeScript.
 //
-//     node core/features/unicode-tables.mjs > core/features/src/unicode.rs && cargo fmt --all
+//     node core/shared/unicode-tables.mjs > core/shared/src/js/unicode.rs && cargo fmt --all
 import process from 'node:process';
 
 const mark = /^\p{M}$/u;
@@ -61,7 +61,7 @@ for (let point = 0; point < 0x110000; point += 1) {
 }
 
 const lines = [
-  '//! Tables of Unicode, written by `core/features/unicode-tables.mjs` from the JavaScript engine that ran it (Unicode',
+  '//! Tables of Unicode, written by `core/shared/unicode-tables.mjs` from the JavaScript engine that ran it (Unicode',
   `//! ${process.versions.unicode}), so that text is folded exactly as the TypeScript folded it: the combining marks (\`\\p{M}\`), the`,
   '//! decimal digits (`\\p{Nd}`), a character without its accents (`normalize(\'NFD\')` without `\\p{M}`, in lower case)',
   '//! and the letters and digits a character gives a file name (`normalize(\'NFKD\')`). Not written by hand.',

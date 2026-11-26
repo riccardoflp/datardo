@@ -9,7 +9,6 @@ pub mod edit_role;
 pub mod grant_role;
 pub mod list;
 pub mod list_roles;
-pub mod locale;
 pub mod page;
 pub mod privilege_summary;
 pub mod revoke_role;
@@ -20,7 +19,6 @@ pub mod types;
 pub mod write;
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod testing {
     //! What the tests of the user area start the features from (`test/unit/user/context.ts`): the database `shop` of
     //! Local, the replies of MongoDB 8.2 recorded in `test/fixtures/replies`, and readers of what a feature returns.
@@ -74,6 +72,7 @@ pub(crate) mod testing {
             place: None,
             target: Target::Database { connection: ConnectionId::from(local_id()), database: "shop".to_owned() },
             state: Arc::new(state),
+            zone: datardo_shared::zone::LocalZone::UTC,
         }
     }
 

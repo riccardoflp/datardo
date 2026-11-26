@@ -27,7 +27,7 @@ use std::sync::Arc;
 pub type AreaActions = fn(&Arc<Services>) -> Vec<(&'static str, AppAction)>;
 
 /// The areas that have actions.
-const AREAS: [AreaActions; 8] = [
+const AREAS: &[AreaActions] = &[
     window::actions,
     nav::actions,
     runner::actions,

@@ -383,7 +383,6 @@ fn start(context: &Context, args: &Json) -> Decided<ReadStart> {
 pub const COLLECTIONS: ReadFeature = ReadFeature { id: "search.collections", request: start, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::panic, reason = "a test fails on a request of another kind")]
 mod tests {
     use super::super::testing::{context_on, int, recorded};
     use super::super::types::first_input;

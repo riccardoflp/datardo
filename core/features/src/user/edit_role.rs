@@ -119,7 +119,6 @@ fn update_plan(context: &Context, answers: &Answers, place: &UserPlace, name: &s
 pub const EDIT_ROLE: OperationFeature = OperationFeature { id: "user.edit-role", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_edit_role {
         use super::super::*;

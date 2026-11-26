@@ -299,7 +299,6 @@ pub fn view(input: &MessagesInput<'_>) -> MessagesView {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::keep::{kept_with_link, messages_after};

@@ -29,7 +29,6 @@ pub fn plan(context: &Context, _answers: &Answers) -> Decided<Outcome> {
 pub const CLOSE: OperationFeature = OperationFeature { id: "window.close", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_close {
         use super::super::*;

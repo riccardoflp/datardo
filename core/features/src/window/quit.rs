@@ -67,7 +67,6 @@ pub fn plan(context: &Context, _answers: &Answers) -> Decided<Outcome> {
 pub const QUIT: OperationFeature = OperationFeature { id: "window.quit", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_quit {
         use super::super::*;

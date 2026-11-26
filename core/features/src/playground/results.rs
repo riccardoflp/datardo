@@ -18,8 +18,8 @@ use self::relaxed::relaxed_text;
 use self::table::{ResultTable, result_table};
 use super::text::results as text_results;
 use crate::aggregate::mongosh::format::{Layout, PRETTY_WIDTH, formatted_value};
-use crate::monitor::parts::ejson::json_text;
 use datardo_shared::feature::{Context, Decided, ReadFeature, ReadRequest, ReadStart, Reply};
+use datardo_shared::js::json_text;
 use datardo_shared::json::Json;
 use datardo_shared::state::playgrounds::{PlaygroundRun, ResultLayout, RunResult, RunValue};
 use serde::{Deserialize, Serialize};
@@ -314,7 +314,6 @@ pub const LAYOUT_READ: ReadFeature =
     ReadFeature { id: LAYOUT_READ_ID, request: layout_request, parse: answers_nothing, after: None };
 
 #[cfg(test)]
-#[allow(clippy::panic)]
 mod tests {
     mod playground_results {
         use super::super::relaxed::relaxed_text;

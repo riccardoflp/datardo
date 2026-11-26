@@ -7,7 +7,8 @@
 
 use super::model::values::reference_key;
 use super::text;
-use super::types::{Candidate, FoundValues, ReferenceType, Relation, RelationKind, SampledCollection, compare_text};
+use super::types::{Candidate, FoundValues, ReferenceType, Relation, RelationKind, SampledCollection};
+use datardo_shared::js::utf16_cmp;
 use std::collections::{HashMap, HashSet};
 
 /// The collections and views of a database, with the fields of their samples.
@@ -58,7 +59,7 @@ fn set_kept(kept: &mut Vec<(String, Relation)>, key: String, relation: Relation)
 
 fn sorted_by_key(kept: Vec<(String, Relation)>) -> Vec<Relation> {
     let mut list: Vec<Relation> = kept.into_iter().map(|(_, relation)| relation).collect();
-    list.sort_by(|left, right| compare_text(&relation_key(left), &relation_key(right)));
+    list.sort_by(|left, right| utf16_cmp(&relation_key(left), &relation_key(right)));
     list
 }
 
@@ -146,7 +147,7 @@ fn view_relations(database: SampledDatabase<'_>) -> Vec<Relation> {
             looked_up: 0,
         })
         .collect();
-    list.sort_by(|left, right| compare_text(&left.from, &right.from));
+    list.sort_by(|left, right| utf16_cmp(&left.from, &right.from));
     list
 }
 
@@ -177,7 +178,6 @@ pub fn relation_text(relation: &Relation) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod relation_detect {
         use super::super::*;

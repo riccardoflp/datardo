@@ -48,7 +48,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const DELETE_ROLE: OperationFeature = OperationFeature { id: "user.delete-role", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_delete_role {
         use super::super::*;

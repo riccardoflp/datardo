@@ -55,7 +55,6 @@ pub fn privilege_summary(privileges: &[Privilege], roles: &[RoleRef]) -> String 
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_privilege_summary {
         use super::super::*;

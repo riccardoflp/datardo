@@ -6,6 +6,7 @@
 //! (`"0"`, `"7"`, up to 2³² − 2), which come first, in ascending order. Setting a key that is there keeps its place
 //! (`{ ...record, [key]: value }`); a key removed and added again goes to the end.
 
+use crate::js::array_index;
 use serde::de::{MapAccess, Visitor};
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -22,17 +23,6 @@ impl<T> Default for Record<T> {
     fn default() -> Self {
         Self { entries: Vec::new() }
     }
-}
-
-/// The index a key is when it is an array index (`"0"`, `"12"`, not `"012"` nor `"-1"`), which JavaScript lists
-/// before the other keys.
-fn array_index(key: &str) -> Option<u32> {
-    let bytes = key.as_bytes();
-    let first = *bytes.first()?;
-    if !bytes.iter().all(u8::is_ascii_digit) || (first == b'0' && bytes.len() > 1) || bytes.len() > 10 {
-        return None;
-    }
-    key.parse::<u64>().ok().filter(|index| *index < 4_294_967_295).and_then(|index| u32::try_from(index).ok())
 }
 
 impl<T> Record<T> {

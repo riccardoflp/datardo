@@ -8,7 +8,7 @@ fn quoted(name: &str) -> String {
 
 /// What `saved-query.parse-file` says of a file, completing *Datardo skipped the saved query <file>:*.
 pub mod file {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// `not valid JSON: ${reason}`
     #[must_use]
@@ -71,7 +71,7 @@ pub mod file {
 
 /// The warning of `saved-query.read-folder`.
 pub mod folder {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// `Datardo skipped the saved query ${file}: ${message}`
     #[must_use]
@@ -455,7 +455,7 @@ pub mod list {
 
 /// The texts of `show`.
 pub mod show {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Search queries*
     pub const SEARCH: &str = "Search queries";

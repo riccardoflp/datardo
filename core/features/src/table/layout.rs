@@ -119,7 +119,6 @@ pub fn moved_layout(columns: &[ColumnNode], layout: &ColumnLayout, change: &Colu
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod tests {
     use crate::connection::testing::from_json;
     use crate::table::detect_columns::columns_of_documents;

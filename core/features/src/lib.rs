@@ -5,6 +5,9 @@
 //! Pure: no driver, no Tauri, no clock, no file, no environment. What a feature needs is in its context, or it asks
 //! for a read.
 
+// A test fails by unwrapping, expecting or panicking.
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
+
 pub mod advisor;
 pub mod aggregate;
 pub mod backup;
@@ -20,7 +23,6 @@ pub mod field;
 pub mod gridfs;
 pub mod history;
 pub mod home;
-pub mod javascript;
 pub mod key;
 pub mod manage;
 pub mod mcp;
@@ -49,6 +51,3 @@ pub mod user;
 pub mod value;
 pub mod watch;
 pub mod window;
-
-mod js_like;
-mod unicode;

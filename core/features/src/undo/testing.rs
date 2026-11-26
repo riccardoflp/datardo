@@ -2,8 +2,6 @@
 //! and Cache local (Redis), operations of the undo history, and the app's state that holds them. The times of the
 //! cards' examples are local times of Europe/Rome, written here as the milliseconds they are.
 
-#![allow(clippy::panic, reason = "what a test does not expect fails it")]
-
 use crate::connection::testing::{from_json, merged, mongo_connection, redis_connection, state_with};
 use crate::undo::types::{MEGABYTE, UndoEntry, UndoSettings};
 use datardo_shared::connection::ConnectionView;
@@ -121,6 +119,7 @@ pub(crate) fn context_of(feature: &str, state: AppState, now: f64, target: Targe
         place: None,
         target,
         state: Arc::new(state),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 

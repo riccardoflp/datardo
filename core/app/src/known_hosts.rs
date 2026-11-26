@@ -55,6 +55,7 @@ async fn decide(services: &Services, started_by: StartedBy, args: Json) -> bool 
         place: None,
         target: Target::App,
         state: services.state.get(),
+        zone: services.zone,
     };
     let mut answers: Answers = first_answers(args);
     for _ in 0..3 {

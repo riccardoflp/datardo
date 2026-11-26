@@ -2,11 +2,11 @@
 //! Feature: task.file-names — the name of the file or folder each run writes, from the task's file name pattern, and
 //! which patterns are accepted.
 
-use super::local_time::LocalZone;
 use super::next_runs::two_digits;
 use super::text::{file_name_text, schedule_text};
+use datardo_shared::js::{is_js_space, js_trim};
 use datardo_shared::state::tasks::{ScheduledTask, TaskFormat, TaskKind};
-use datardo_shared::text_units::{is_js_space, js_trim};
+use datardo_shared::zone::LocalZone;
 
 /// The pattern of a new task.
 pub const DEFAULT_PATTERN: &str = "{name}_{date}_{time}";
@@ -210,7 +210,6 @@ pub fn free_name(name: &str, extension: &str, is_taken: impl Fn(&str) -> bool) -
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::testing::{ROME, at, task};

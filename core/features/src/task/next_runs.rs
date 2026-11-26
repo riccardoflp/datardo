@@ -7,10 +7,10 @@
 //! reaches in the new time (02:30 is 03:30), as `Date` resolves it; on the day it ends, a time that happens twice is
 //! its first.
 
-use super::local_time::{DAY_MS, LocalFields, LocalZone};
 use super::text::schedule_text;
+use datardo_shared::js::js_trim;
 use datardo_shared::state::tasks::{Schedule, Weekday};
-use datardo_shared::text_units::js_trim;
+use datardo_shared::zone::{DAY_MS, LocalFields, LocalZone};
 
 /// The hours a schedule of every N hours may have.
 pub const HOUR_CHOICES: [u32; 7] = [1, 2, 3, 4, 6, 8, 12];
@@ -242,7 +242,6 @@ pub fn time_text(at: f64, zone: &LocalZone) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::testing::{ROME, at, local};
@@ -367,6 +366,34 @@ mod tests {
             assert_eq!(describe_schedule(&weekly(vec![0, 1, 2, 3, 4, 5, 6])), "Every day at 07:00");
             assert_eq!(describe_schedule(&weekly(vec![])), "No days chosen");
             assert_eq!(describe_schedule(&Schedule::Daily { time: "25:00".to_owned() }), "Invalid time");
+        }
+    }
+
+    #[test]
+    fn resolves_local_times_as_javascript_does_in_each_zone() {
+        let fixture: Value = serde_json::from_str(include_str!("../../tests/fixtures/task/local-time.json")).unwrap();
+        let number = |value: &Value| value.as_i64().unwrap_or_default();
+        for zone in fixture["zones"].as_array().unwrap() {
+            let rule = LocalZone::parse(zone["rule"].as_str().unwrap()).unwrap();
+            for case in zone["made"].as_array().unwrap() {
+                let parts: Vec<i64> = case["parts"].as_array().unwrap().iter().map(number).collect();
+                let made = rule.time(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]);
+                assert_eq!(made, case["time"].as_f64(), "{} {:?}", zone["name"], parts);
+            }
+            for case in zone["fields"].as_array().unwrap() {
+                let fields = rule.fields(case["time"].as_f64().unwrap()).unwrap();
+                let expected: Vec<i64> = case["fields"].as_array().unwrap().iter().map(number).collect();
+                let got = vec![
+                    fields.year,
+                    fields.month,
+                    fields.date,
+                    fields.hours,
+                    fields.minutes,
+                    fields.seconds,
+                    i64::from(fields.weekday),
+                ];
+                assert_eq!(got, expected, "{} {}", zone["name"], case["time"]);
+            }
         }
     }
 

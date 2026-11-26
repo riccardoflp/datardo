@@ -2,9 +2,9 @@
 //! Values that can be references, as canonical Extended JSON: which type they are looked up as, the key two values
 //! share when MongoDB finds one with the other (numbers of every BSON type alike), DBRefs, and values once each.
 
-use crate::js_like::json_text;
-use crate::query::mongosh::ejson::{BsonType, JsonObject, bson_type, js_string_to_number, json_object, object_field};
+use crate::query::mongosh::ejson::{BsonType, JsonObject, bson_type, json_object, object_field};
 use crate::relation::types::ReferenceType;
+use datardo_shared::js::{json_text, string_to_number};
 use datardo_shared::json::Json;
 use datardo_shared::text_units::js_number_text;
 use std::collections::HashSet;
@@ -61,7 +61,7 @@ const NUMBER_KEYS: [&str; 4] = ["$numberInt", "$numberLong", "$numberDouble", "$
 /// `String(Number(digits))` of the first number wrapper of an object, in the order of [`NUMBER_KEYS`].
 fn number_text(value: &JsonObject) -> Option<String> {
     NUMBER_KEYS.iter().find_map(|key| match value.get(*key) {
-        Some(Json::String(digits)) => Some(js_number_text(js_string_to_number(digits))),
+        Some(Json::String(digits)) => Some(js_number_text(string_to_number(digits))),
         _ => None,
     })
 }
@@ -97,7 +97,7 @@ pub fn is_reference_value(value: Option<&Json>) -> bool {
     }
     let type_ = reference_type_of(value);
     if let (Some(ReferenceType::Number), Json::Object(object)) = (type_, value) {
-        return number_text(object).is_some_and(|text| js_string_to_number(&text).is_finite());
+        return number_text(object).is_some_and(|text| string_to_number(&text).is_finite());
     }
     type_.is_some_and(|type_| type_ != ReferenceType::String)
 }

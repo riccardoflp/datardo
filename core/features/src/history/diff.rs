@@ -9,8 +9,7 @@
 
 use super::document_writes::id_key;
 use super::types::{DiffRow, DiffSide, KnownDocument, is_sub_document, is_typed_object, is_unknown, joined_path};
-use crate::javascript::js_keys;
-use crate::js_like::{js_entries, json_text};
+use datardo_shared::js::{js_entries, js_keys, json_text, utf16_cmp};
 use datardo_shared::json::{Json, JsonObject};
 
 /// The most rows a comparison gives.
@@ -48,18 +47,13 @@ pub fn type_name(value: &Json) -> String {
     }
 }
 
-/// Orders two texts as JavaScript's `<` does: by UTF-16 code units.
-fn utf16_order(a: &str, b: &str) -> std::cmp::Ordering {
-    a.encode_utf16().cmp(b.encode_utf16())
-}
-
 /// The value with the fields of its sub-documents in order of name, so that their order does not count.
 fn sorted(value: &Json) -> Json {
     match value {
         Json::Array(items) => Json::Array(items.iter().map(sorted).collect()),
         Json::Object(object) if !is_typed_object(object) => {
             let mut keys: Vec<&String> = object.keys().collect();
-            keys.sort_by(|a, b| utf16_order(a, b));
+            keys.sort_by(|a, b| utf16_cmp(a, b));
             Json::Object(
                 keys.into_iter()
                     .map(|key| (key.clone(), sorted(object.get(key.as_str()).unwrap_or(&Json::Null))))

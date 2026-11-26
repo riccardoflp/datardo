@@ -144,7 +144,6 @@ pub fn seconds_to_retry(page: &PubSubPage, now: f64) -> Option<f64> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::pause::paused_page;

@@ -6,8 +6,7 @@
 
 use super::types::{IndexKey, JsonDocument, json_document};
 use crate::aggregate::mongosh::format::{Layout, formatted_value, is_typed_value};
-use crate::aggregate::mongosh::parse::js_ordered;
-use crate::js_like::{js_entries, number_of_text};
+use datardo_shared::js::{js_entries, js_ordered, string_to_number};
 use datardo_shared::json::{Json, JsonObject};
 use serde_json::json;
 
@@ -67,7 +66,7 @@ fn direction(value: Option<&Json>) -> i32 {
         .iter()
         .find_map(|name| document.get(*name).filter(|inner| !inner.is_null()));
     match inner {
-        Some(Json::String(text)) if number_of_text(text) == -1.0 => -1,
+        Some(Json::String(text)) if string_to_number(text) == -1.0 => -1,
         _ => 1,
     }
 }
@@ -123,7 +122,6 @@ pub fn index_keys_text(keys: &[IndexKey]) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod explain_suggest_index {
         use super::super::*;

@@ -90,7 +90,6 @@ pub fn resumed_page(page: &PubSubPage) -> PubSubPage {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::reconnect::{disconnected_page, reconnected_page};

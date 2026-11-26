@@ -11,15 +11,14 @@ use super::string_secrets::{StringSecrets, with_secrets};
 use super::text::file_text;
 use super::tls_in_uri::UriTls;
 use super::types::{
-    FileAuth, FileColors, FileConnection, FileConnections, FileFormat, FileOplog, FileProblem, FileSsh, FileTls,
-    file_problem, object_of, text_of,
+    FileAuth, FileConnection, FileConnections, FileFormat, FileOplog, FileProblem, FileSsh, FileTls, file_problem,
+    object_of, text_of,
 };
-use crate::javascript::{json_text, number_of_json, utf16_length};
-use datardo_shared::color::ColorMapKeys;
+use datardo_shared::color::{ColorMapKeys, color_map_of};
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::exclusion::{exclusion_fields, exclusions_of};
+use datardo_shared::js::{js_trim, json_to_number, string_of, utf16_length};
 use datardo_shared::json::{Json, JsonObject, js_number};
-use datardo_shared::text_units::js_trim;
 use serde_json::json;
 use std::collections::HashSet;
 
@@ -62,7 +61,7 @@ fn plain(value: &Json, depth: usize) -> Result<Json, TooDeep> {
         && let Some((key, inner)) = fields.iter().next()
     {
         match key.as_str() {
-            "$numberInt" | "$numberLong" | "$numberDouble" => return Ok(js_number(number_of_json(Some(inner)))),
+            "$numberInt" | "$numberLong" | "$numberDouble" => return Ok(js_number(json_to_number(Some(inner)))),
             "$date" => return if inner.is_object() { plain(inner, depth + 1) } else { Ok(inner.clone()) },
             "$oid" => return Ok(inner.clone()),
             _ => {}
@@ -111,7 +110,7 @@ fn entries_of(json: &JsonObject) -> Result<(FileFormat, &Vec<Json>), FileProblem
     };
     let version = json.get("version");
     if version.and_then(Json::as_f64) != Some(1.0) {
-        let written = version.map_or_else(|| "undefined".to_owned(), json_text);
+        let written = string_of(version);
         return Err(file_problem(&file_text::version(&written), false));
     }
     match json.get("connections") {
@@ -285,10 +284,10 @@ fn exported_connection(
         text_of(fields.get("folder")).map(js_trim).filter(|folder| !folder.is_empty()).map(str::to_owned);
     connection.color = color_from(fields.get("color"), KeepCustom::KeepCustom);
     connection.database_colors =
-        fields.get("databaseColors").and_then(|value| FileColors::of_json(value, ColorMapKeys::Databases));
+        fields.get("databaseColors").and_then(|value| color_map_of(value, ColorMapKeys::Databases));
     if engine == EngineName::Mongodb {
         connection.collection_colors =
-            fields.get("collectionColors").and_then(|value| FileColors::of_json(value, ColorMapKeys::Collections));
+            fields.get("collectionColors").and_then(|value| color_map_of(value, ColorMapKeys::Collections));
     }
     let exclusions = fields.get("exclusions").and_then(exclusions_of);
     let exclusion =

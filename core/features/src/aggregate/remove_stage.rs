@@ -50,7 +50,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const REMOVE_STAGE: OperationFeature = OperationFeature { id: "aggregate.remove-stage", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_remove_stage {
         use super::super::*;

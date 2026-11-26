@@ -341,7 +341,6 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
 pub const FEATURE: ReadFeature = ReadFeature { id: "compare.read-details", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::compare::equality::tests::int;

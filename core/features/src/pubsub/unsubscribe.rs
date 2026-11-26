@@ -155,7 +155,6 @@ pub fn page_without(page: &PubSubPage, names: &[NamedSubscription]) -> PubSubPag
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::keep::messages_after;

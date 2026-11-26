@@ -7,24 +7,24 @@
 
 use super::due::next_task_run;
 use super::file_names::writes_folder;
-use super::local_time::LocalZone;
 use super::next_runs::{describe_schedule, when_text};
 use super::text::{counted, format_label, page_text};
 use super::tray::keeps_running;
 use super::types::{arguments_of, state_of};
-use crate::javascript::{math_round, to_fixed};
 use crate::transfer::ask::choose_path::{PathAction, path_step};
 use datardo_shared::color::ConnectionColor;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::feature::{
     After, Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, Plan, Step, Undo, run,
 };
+use datardo_shared::js::{math_round, to_fixed};
 use datardo_shared::json::Json;
 use datardo_shared::state::settings::SettingsState;
 use datardo_shared::state::tasks::{
     PageMessage, RunStatus, ScheduledTask, TaskId, TaskKind, TaskRun, TaskState, TasksState,
 };
 use datardo_shared::text_units::js_number_text;
+use datardo_shared::zone::LocalZone;
 use serde::Serialize;
 
 /// What the page is drawn from.
@@ -566,7 +566,6 @@ pub fn open_plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const OPEN: OperationFeature = OperationFeature { id: "task.show", plan: open_plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 pub(crate) mod tests {
     use super::*;
     use crate::connection::testing::assert_match;

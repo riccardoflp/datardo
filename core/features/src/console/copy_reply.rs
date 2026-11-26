@@ -160,7 +160,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const COPY_REPLY: OperationFeature = OperationFeature { id: "console.copy-reply", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::console::testing::{bulk, bytes, cache_local, console_context, console_on, console_state, plan_of};

@@ -4,7 +4,7 @@
 //! writes it, so that one folder serves both. The same names give the same path on every system, and no path leaves
 //! the queries folder.
 
-use crate::js_like::slug_of_character;
+use datardo_shared::js::slug_of_character;
 use std::collections::HashSet;
 
 /// How many characters of the name a file name keeps (Mongoster's).

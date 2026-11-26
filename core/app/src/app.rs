@@ -198,6 +198,7 @@ pub fn run(data_folder: PathBuf, held: DataFolderLock) -> ExitCode {
                 features: Arc::new(AppFeatures),
                 playground_program: program,
                 events,
+                zone: crate::zone::system_zone(),
             })?;
             app.manage(Bridge(Arc::clone(&core) as Arc<dyn crate::core::Core>));
             tauri::async_runtime::spawn(bridge::forward_events(app.handle().clone(), received));

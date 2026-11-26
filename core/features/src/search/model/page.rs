@@ -5,7 +5,7 @@
 //! tool `open_search`).
 
 use super::super::types::{CollectionScan, READ_LIMITS, SearchInput, SearchMode, SearchRun, first_input};
-use crate::js_like::json_text;
+use datardo_shared::js::json_text;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::Record;
 use datardo_shared::state::search::SearchTabState;

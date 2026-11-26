@@ -12,11 +12,11 @@
 use super::document_writes::{date_of, timestamp_of};
 use super::text::oplog_text;
 use super::types::{is_record, object_of};
-use crate::javascript::json_text;
 use datardo_shared::connection::{MongoTopology, ServerInfo};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, Failure, ReadFeature, ReadRequest, ReadStart, Reply, refuse};
 use datardo_shared::ids::{ConnectionId, RefusalCode};
+use datardo_shared::js::json_text;
 use datardo_shared::json::{Json, serialize_js_number, to_json};
 use serde::{Deserialize, Serialize};
 use serde_json::json;

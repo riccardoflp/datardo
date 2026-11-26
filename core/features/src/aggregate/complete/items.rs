@@ -3,14 +3,13 @@
 //! typed. Ported from Mongoster's `src/shared/complete.ts` (`keyItems`, `valueItems`, `finish`, `matchScore`).
 
 use super::super::mongosh::format::{Layout, formatted_value, key_text};
-use super::super::mongosh::helpers::js_length;
 use super::contexts::{Place, search_stage_options};
 use super::fields::{FieldHint, SearchIndexHint};
 use super::vocabulary::{
     ACCUMULATORS, EXPRESSION_OPERATORS, META_ITEMS, QUERY_OPERATORS, QUERY_TOP, SEARCH_OPERATORS, STAGE_WORDS,
     VARIABLES, Word,
 };
-use crate::monitor::parts::ejson::json_text;
+use datardo_shared::js::{json_text, utf16_length};
 use datardo_shared::json::Json;
 use serde::Serialize;
 
@@ -295,7 +294,7 @@ pub fn match_score(label: &str, prefix: &str) -> u32 {
     if lower.split('.').any(|segment| segment.starts_with(word)) {
         return 3;
     }
-    if js_length(word) >= 2 && lower.contains(word) { 2 } else { 0 }
+    if utf16_length(word) >= 2 && lower.contains(word) { 2 } else { 0 }
 }
 
 /// The suggestions that match `prefix`, best first. `colon_follows` is set for keys only: a key gets `: value`, with
@@ -317,9 +316,9 @@ pub fn ranked(items: &[KeyItem], prefix: &str, colon_follows: Option<bool>) -> V
                 return suggestion;
             }
             let template = item.template.unwrap_or("");
-            let caret = template.find('|').map(|index| js_length(&template[..index]));
+            let caret = template.find('|').map(|index| utf16_length(&template[..index]));
             let value = template.replacen('|', "", 1);
-            let cursor = js_length(&suggestion.insert) + 2 + caret.unwrap_or_else(|| js_length(&value));
+            let cursor = utf16_length(&suggestion.insert) + 2 + caret.unwrap_or_else(|| utf16_length(&value));
             Suggestion { insert: format!("{}: {value}", suggestion.insert), cursor: Some(cursor), ..suggestion }
         })
         .collect()

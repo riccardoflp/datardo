@@ -76,7 +76,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod watch_copy_events {
         use super::super::*;

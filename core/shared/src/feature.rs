@@ -10,6 +10,7 @@ use crate::json::{Json, JsonObject};
 use crate::question::Question;
 use crate::state::AppState;
 use crate::target::Target;
+use crate::zone::LocalZone;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::sync::Arc;
@@ -51,6 +52,8 @@ pub struct Context {
     pub target: Target,
     /// The app's state when the feature was started, settings included.
     pub state: Arc<AppState>,
+    /// The local time zone of the system, which the TypeScript core's `Date` read from its process.
+    pub zone: LocalZone,
 }
 
 /// The answers to the questions and the results of the reads a feature asked for, by their keys. The arguments the
@@ -442,7 +445,7 @@ pub struct OperationFeature {
 }
 
 /// What a request of a Read that fails does: end the whole read (the default), or be given to `parse` in its place
-/// as [`Reply::Failed`], the server's message without secrets, while the other requests go on.
+/// as [`Reply::Failed`], the server's message without secrets and its code, while the other requests go on.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum FailedRequests {
@@ -496,6 +499,8 @@ pub enum Reply {
     Failed {
         /// The server's message, without secrets.
         message: String,
+        /// The server's error code, when it has one: a number (MongoDB's `13`) or a text.
+        code: Option<Json>,
     },
 }
 
@@ -506,7 +511,10 @@ impl Reply {
         match self {
             Self::Mongo(json) | Self::App(json) => json.clone(),
             Self::Redis(reply) => crate::json::to_json(reply),
-            Self::Failed { message } => serde_json::json!({ "kind": "error", "message": message }),
+            Self::Failed { message, code: None } => serde_json::json!({ "kind": "error", "message": message }),
+            Self::Failed { message, code: Some(code) } => {
+                serde_json::json!({ "kind": "error", "message": message, "code": code })
+            }
         }
     }
 }

@@ -13,11 +13,11 @@ use super::types::{
     MessageFilter, MessageOrGap, PubSubPage, Row, hex_of, local_time, messages_of, named_subscription,
     page_connection_of, pubsub_page_of, rows_numbered, start_args, text_of,
 };
-use crate::javascript::iso_string;
 use datardo_shared::feature::{
     After, Answers, Context, Decided, Failure, FileAction, FileContent, FileStep, Level, NO_DANGER, Outcome, Plan,
     ReadFeature, ReadRequest, ReadStart, Reply, Step, Undo, ask, need_read, refuse, run,
 };
+use datardo_shared::js::iso_string;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::question::{Choice, Field, PickOne, Question};
 use datardo_shared::state::connections::saved_connection;
@@ -174,7 +174,7 @@ pub fn exported_text(rows: &[Row], format: ExportFormat, offset_minutes: i64) ->
 
 /// Whether a character is of `\p{L}` or `\p{N}`, as near as the standard library and the table of marks tell it.
 fn is_letter_or_number(character: char) -> bool {
-    (character.is_alphabetic() && !crate::js_like::is_mark(character)) || character.is_numeric()
+    (character.is_alphabetic() && !datardo_shared::js::is_mark(character)) || character.is_numeric()
 }
 
 /// The name the file dialog proposes: `pubsub-cache-local-20261117-140509`, then the extension of the format.
@@ -385,7 +385,6 @@ pub const FILE_READ: ReadFeature =
     ReadFeature { id: FILE_READ_ID, request: file_request, parse: file_parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::reconnect::reconnected_page;

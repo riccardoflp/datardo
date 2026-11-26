@@ -25,7 +25,6 @@ pub fn plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const COPY_PATH: OperationFeature = OperationFeature { id: "table.copy-path", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_copy_path {
         use super::super::*;

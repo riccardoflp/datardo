@@ -18,11 +18,11 @@ use super::write::guard::refused_write;
 use super::write::steps::{ONE_WRITE_TIME_LIMIT_MS, collection_request, id_filter, write_step};
 use super::write::undo_note::{kept_ids, kept_inserted, undo_note_of, undo_of};
 use super::write::values::{is_document_value, is_same_value, one_line_text, without_id};
-use crate::aggregate::mongosh::parse::js_ordered;
 use crate::aggregate::types::makers_of;
 use datardo_shared::feature::{
     Answers, Context, Danger, Decided, Failure, NO_DANGER, OperationFeature, Outcome, Plan, need_read, refuse, run,
 };
+use datardo_shared::js::js_ordered;
 use datardo_shared::json::Json;
 use datardo_shared::state::tabs::TabShows;
 
@@ -179,8 +179,8 @@ mod tests {
         ContextOptions, assert_match, context_on, double, int, local, long, object_id, on_orders, outcome, plan_of,
         production, refusal_of, sent_arguments, started, step_texts,
     };
-    use crate::js_like::json_text;
     use datardo_shared::ids::TabId;
+    use datardo_shared::js::json_text;
     use serde_json::json;
     use std::sync::Arc;
 

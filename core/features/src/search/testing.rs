@@ -3,9 +3,10 @@
 //! MongoDB 8.2, and readers of what a feature returns.
 
 use crate::connection::testing::{context_of, mongo_connection, redis_connection, state_of};
-use crate::query::mongosh::ejson::{JsonObject, js_date_parse};
+use crate::query::mongosh::ejson::JsonObject;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::feature::Context;
+use datardo_shared::js::date_parse;
 use datardo_shared::json::Json;
 use datardo_shared::target::Target;
 use serde_json::json;
@@ -59,7 +60,7 @@ pub(crate) fn object_id(hex: &str) -> Json {
 
 /// A date as canonical Extended JSON.
 pub(crate) fn date(iso: &str) -> Json {
-    json!({ "$date": { "$numberLong": datardo_shared::text_units::js_number_text(js_date_parse(iso)) } })
+    json!({ "$date": { "$numberLong": datardo_shared::text_units::js_number_text(date_parse(iso)) } })
 }
 
 /// A UUID (binary of subtype 4) as canonical Extended JSON.
@@ -67,7 +68,7 @@ pub(crate) fn uuid(text: &str) -> Json {
     let hex = text.replace('-', "");
     let bytes: Vec<u8> =
         (0..hex.len() / 2).filter_map(|at| u8::from_str_radix(hex.get(at * 2..at * 2 + 2)?, 16).ok()).collect();
-    json!({ "$binary": { "base64": crate::query::mongosh::ejson::base64_of_bytes(&bytes), "subType": "04" } })
+    json!({ "$binary": { "base64": datardo_shared::js::base64_encode(&bytes), "subType": "04" } })
 }
 
 /// The replies of MongoDB 8.2 recorded by `test/integration/search/record-replies.test.ts`.

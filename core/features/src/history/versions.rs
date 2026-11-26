@@ -15,7 +15,7 @@ use super::types::{
     is_sub_document, is_unknown, joined_path, key_of, write_kind,
 };
 use super::update_changes::update_changes;
-use crate::js_like::{js_entries, json_text};
+use datardo_shared::js::{js_entries, json_text};
 use datardo_shared::json::{Json, JsonObject};
 use std::collections::BTreeSet;
 
@@ -283,7 +283,7 @@ pub fn document_history(writes: &[DocumentWrite], current: Option<&JsonObject>) 
 }
 
 #[cfg(test)]
-#[allow(clippy::indexing_slicing, clippy::unwrap_used)]
+#[allow(clippy::indexing_slicing)]
 mod tests {
     mod history_versions {
         use super::super::*;

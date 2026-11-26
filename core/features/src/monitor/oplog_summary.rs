@@ -6,8 +6,8 @@
 //! `src/replication.ts › oplogEntry`, `updatedFields`.
 
 use super::parts::ejson::{JsonRecord, date_of, is_record, plain_numbers, record_of, text_of, timestamp_of};
-use crate::js_like::js_entries;
 use crate::query::format::{Layout, formatted_value};
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, serialize_js_number};
 use serde::{Deserialize, Serialize};
 
@@ -257,7 +257,6 @@ pub fn oplog_row(entry: &Json) -> OplogRow {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_oplog_summary {
         use super::super::*;

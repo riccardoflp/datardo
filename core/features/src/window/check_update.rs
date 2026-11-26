@@ -7,11 +7,11 @@ use datardo_shared::feature::{
     After, Context, Decided, Level, NotificationAction, ReadFeature, ReadRequest, ReadStart, Reply,
 };
 use datardo_shared::ids::FeatureId;
+use datardo_shared::js::{js_number_text, js_trim};
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::product::PRODUCT;
 use datardo_shared::state::record::Record;
 use datardo_shared::target::Target;
-use datardo_shared::text_units::{js_number_text, js_trim};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -130,7 +130,7 @@ pub enum CheckResult {
 /// The texts of the check, word for word from its card (`checkUpdateText`).
 #[allow(missing_docs)]
 pub mod check_update_text {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     pub const DOWNLOAD: &str = "Download";
     pub const NO_REPOSITORY: &str = "this build of Datardo does not know its repository";
@@ -390,7 +390,6 @@ fn answer(level: Level, text: String) -> After {
 pub const CHECK_UPDATE: ReadFeature = ReadFeature { id: "window.check-update", request, parse, after: Some(after) };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_check_update {
         use super::super::*;

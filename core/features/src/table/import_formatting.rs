@@ -18,12 +18,12 @@ use super::parts::formatting_plan::{
 };
 use super::text;
 use super::types::{TableCollection, collection_of, start_args, table_plan};
-use crate::js_like::json_text;
 use datardo_shared::feature::{
     After, Answers, AppStep, Context, Decided, Failure, Level, NO_DANGER, Outcome, ReadFeature, ReadRequest, ReadStart,
     Reply, Undo, ask, need_read, refuse, run,
 };
 use datardo_shared::formatting_rules::{FORMAT_SCOPES, FormatRule, FormatScope};
+use datardo_shared::js::json_text;
 use datardo_shared::json::Json;
 use datardo_shared::question::{Choice, Field, PickMany, PickOne, Question};
 use datardo_shared::text_units::js_number_text;
@@ -329,7 +329,6 @@ pub const FILE_READ: ReadFeature =
     ReadFeature { id: IMPORT_FILE_READ, request: file_request, parse: file_parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_import_formatting {
         use super::super::*;

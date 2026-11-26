@@ -6,10 +6,11 @@
 //! subcommands, each with its own flags; on Redis 6.2 a command with subcommands has one set of flags for all of them.
 //! A server that refuses `COMMAND` does not tell, and `console.classify` uses its built-in list alone.
 
-use super::types::{CommandFlags, console_client, decoded, json_field};
+use super::types::{CommandFlags, console_client, json_field};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisReply, redis_command};
 use datardo_shared::feature::{Context, Decided, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::text_decode;
 use datardo_shared::json::{Json, to_json};
 
 /// How long the server has to answer `COMMAND INFO` (Datardo's choice).
@@ -38,7 +39,7 @@ pub fn request(_context: &Context, args: &Json) -> Decided<ReadStart> {
 }
 
 fn text_of(reply: Option<&RedisReply>) -> String {
-    reply.and_then(RedisReply::bytes).map(decoded).unwrap_or_default()
+    reply.and_then(RedisReply::bytes).map(text_decode).unwrap_or_default()
 }
 
 fn list_of(reply: Option<&RedisReply>) -> &[RedisReply] {
@@ -48,7 +49,7 @@ fn list_of(reply: Option<&RedisReply>) -> &[RedisReply] {
 /// The message of a reply that is an error.
 fn error_of(reply: Option<&Reply>) -> Option<&str> {
     match reply? {
-        Reply::Failed { message } | Reply::Redis(RedisReply::Error { message, .. }) => Some(message),
+        Reply::Failed { message, .. } | Reply::Redis(RedisReply::Error { message, .. }) => Some(message),
         _ => None,
     }
 }
@@ -104,7 +105,6 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
 pub const COMMAND_FLAGS: ReadFeature = ReadFeature { id: "console.command-flags", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::console::testing::{cache_local, console_context, console_state, recorded_reply};
@@ -197,7 +197,7 @@ mod tests {
         fn gives_a_user_whose_acl_denies_command_not_told() {
             let denied = Reply::Redis(recorded_reply(DENIED, None));
             assert_eq!(parse(&[denied], &json!({ "name": "set" })).ok(), Some(json!({ "kind": "not-told" })));
-            let unknown = Reply::Failed { message: "ERR unknown command 'COMMAND'".into() };
+            let unknown = Reply::Failed { message: "ERR unknown command 'COMMAND'".into(), code: None };
             assert_eq!(parse(&[unknown], &json!({ "name": "set" })).ok(), Some(json!({ "kind": "not-told" })));
         }
     }

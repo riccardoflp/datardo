@@ -26,7 +26,6 @@ pub fn plan(_context: &Context, _answers: &Answers) -> Decided<Outcome> {
 pub const SINGLE_INSTANCE: OperationFeature = OperationFeature { id: "window.single-instance", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_single_instance {
         use super::super::*;
