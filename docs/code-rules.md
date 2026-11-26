@@ -37,8 +37,8 @@ A change that needs to break a rule changes this page first, in its own commit, 
   `scripts/crate-layers.mjs`; dependency-cruiser.*
 - **R1.5** `datardo-shared` and `datardo-features` are pure: they link no runtime (`tokio`), no driver, no Tauri and no
   crate of files, network or randomness, not even through another crate, and they call nothing of `std` that reads a
-  file, the network, the environment or the clock, or that starts a thread or a process. They run the same in the
-  core and in a test. The TypeScript the window calls uses no Node API and no global of a runtime. *Source: project
+  file, the network, the environment or the clock, or that starts a thread or a process; only their tests may read
+  the files they record. They run the same in the core and in a test. The TypeScript the window calls uses no Node API and no global of a runtime. *Source: project
   choice.* *Enforced: `scripts/crate-layers.mjs` (what they link); Clippy's `disallowed_methods` and
   `disallowed_types`, listed in `core/shared/clippy.toml` and `core/features/clippy.toml`; ESLint
   (`no-restricted-globals`, `no-restricted-imports`) on the TypeScript.*

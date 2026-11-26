@@ -1,6 +1,9 @@
 //! The types every part of Datardo's core shares: the feature contract, the requests to engines, the app's state, and
 //! the values as they cross the bridge. Pure: no driver, no Tauri, no clock, no file.
 
+// A test may read its recorded files (clippy.toml forbids it to the crate's own code, R1.5).
+#![cfg_attr(test, allow(clippy::disallowed_methods, clippy::disallowed_types))]
+
 pub mod bridge;
 pub mod color;
 pub mod connection;
