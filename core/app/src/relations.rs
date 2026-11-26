@@ -2,7 +2,8 @@
 //!
 //! What the relation area does in the core (`relation.read`, "The references kept"): the references of each database,
 //! kept until Datardo quits, mirrored in the app's state without the sampled values for the tabs, the inspector island
-//! and the diagram, and what forgets them; the box of an open diagram selected; a diagram tab that closes forgotten.
+//! and the diagram, and what makes them old or forgets them (an event of the state, or a feature the window started:
+//! [`follow_intent`]); the box of an open diagram selected; a diagram tab that closes forgotten.
 //!
 //! The reads themselves (the background sample of a database whose collection tab shows its documents, the sample of a
 //! Relationship diagram, `relation.detect` for the MCP tool `describe_relations`) wait for `relation.read`
@@ -10,12 +11,14 @@
 //! found, and what is kept stays empty.
 
 use crate::app_reads::needed_text;
+use crate::query::argument;
 use crate::services::Services;
 use crate::stores::lock;
 use datardo_features::relation::kept::references::{KeptEvent, KeptReferences, kept_after};
 use datardo_features::relation::types::{ReferenceGraph, RelationKind};
 use datardo_runner::Thrown;
 use datardo_runner::ports::StateHolder;
+use datardo_shared::bridge::{Intent, IntentResult};
 use datardo_shared::connection::ConnectionStateName;
 use datardo_shared::ids::{ConnectionId, TabId};
 use datardo_shared::json::{Json, JsonObject, to_json};
@@ -23,6 +26,7 @@ use datardo_shared::state::AppEvent;
 use datardo_shared::state::connections::ConnectionsEvent;
 use datardo_shared::state::relation::RelationStateEvent;
 use datardo_shared::state::tabs::{TabShows, TabsEvent};
+use datardo_shared::target::Target;
 use serde_json::json;
 use std::sync::{Arc, Mutex};
 
@@ -136,6 +140,52 @@ pub fn follow_event(services: &Services, event: &AppEvent) {
             services.state.dispatch(AppEvent::Relation(RelationStateEvent::DiagramClosed { tab: tab.clone() }));
         }
         _ => {}
+    }
+}
+
+/// The database of a feature's target or arguments.
+fn database_of(intent: &Intent) -> Option<(ConnectionId, String)> {
+    match &intent.target {
+        Target::Collection { connection, database, .. } | Target::Database { connection, database } => {
+            Some((connection.clone(), database.clone()))
+        }
+        _ => match (argument(intent, "connection"), argument(intent, "database")) {
+            (Some(Json::String(connection)), Some(Json::String(database))) => {
+                Some((ConnectionId::from(connection.as_str()), database.clone()))
+            }
+            _ => None,
+        },
+    }
+}
+
+/// The features after which the references of their database are forgotten (the cards of the manage area).
+const FORGETTING: [&str; 3] = ["manage.rename-collection", "manage.drop-collection", "manage.drop-database"];
+
+/// What the window started that changes the references kept: **Refresh** of the tree island makes them old, and
+/// renaming or dropping forgets them. The documents of a collection tab shown (`query.run`) would find them, which
+/// waits for `relation.read`.
+pub fn follow_intent(services: &Services, intent: &Intent, result: &IntentResult) {
+    let place = database_of(intent);
+    let feature = intent.feature.as_str();
+    if feature == "query.run" && matches!(result, IntentResult::Read { .. }) && place.is_some() {
+        return;
+    }
+    if feature == "tree.refresh" {
+        let named = match argument(intent, "connection") {
+            Some(Json::String(connection)) => Some(ConnectionId::from(connection.as_str())),
+            _ => services.state.get().nav.current.clone(),
+        };
+        let database = match argument(intent, "database") {
+            Some(Json::String(database)) => Some(database.clone()),
+            _ => None,
+        };
+        if let Some(connection) = named {
+            change(services, &KeptEvent::Refreshed { connection, database });
+        }
+        return;
+    }
+    if let (true, IntentResult::Done, Some((connection, database))) = (FORGETTING.contains(&feature), result, place) {
+        change(services, &KeptEvent::DatabaseForgotten { connection, database });
     }
 }
 

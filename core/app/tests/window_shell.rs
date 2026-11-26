@@ -1,5 +1,6 @@
 //! What the core asks of the window and of the system around it, carried out by the core started without a window
-//! ([`NoWindow`] keeps what it was asked): the tray icon (`window.tray`) and the system's notifications.
+//! ([`NoWindow`] keeps what it was asked): the tray icon (`window.tray`), the picture of a chart written
+//! (`chart.picture`), and what follows the features the window starts, the system's notifications among them.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -118,5 +119,104 @@ mod chart_save_picture {
         let missing = FileStep { path: folder.to_string_lossy().into_owned(), ..step };
         let failed = files.write(&missing, &CancellationToken::new(), Arc::new(|_| {})).await.unwrap_err();
         assert!(failed.text().starts_with("Could not save the chart: "), "{}", failed.text());
+    }
+}
+
+/// What follows the features the window starts, once each has ended (`followIntents`).
+mod follow_intents {
+    use super::*;
+    use datardo::core::Core;
+    use datardo::real_core::follow_intent;
+    use datardo::services::Services;
+    use datardo_runner::ports::StateHolder;
+    use datardo_shared::bridge::{Intent, IntentResult};
+    use datardo_shared::state::AppEvent;
+    use datardo_shared::state::tabs::TabMemory;
+    use datardo_shared::state::window::{WindowChange, WindowEvent};
+    use datardo_shared::target::Target;
+    use std::time::Duration;
+
+    fn form(name: &str) -> Json {
+        json!({
+            "engine": "mongodb", "name": name, "connectionString": "mongodb://127.0.0.1:1", "password": "",
+            "redisMode": "fields", "host": "localhost", "port": "6379", "username": "", "database": "0", "folder": "",
+            "color": "", "readOnly": false, "queriesFolder": "",
+            "tls": { "on": false, "caFile": "", "certificateKeyFile": "", "keyPassword": "",
+                     "allowInvalidCertificates": false, "allowInvalidHostnames": false },
+            "ssh": { "on": false, "host": "", "port": "22", "username": "", "authentication": "password",
+                     "password": "", "privateKeyFile": "", "passphrase": "" },
+            "oplog": { "on": false, "connection": "" }
+        })
+    }
+
+    /// Opens a collection tab of `shop.orders` on a connection saved, and gives its id.
+    async fn collection_tab(started: &Started) -> String {
+        let args = json!({ "form": form("Here"), "connection": null });
+        let saved = started.core.start(Services::app_intent("connection.save", Some(args))).await;
+        assert!(matches!(saved, IntentResult::Done), "{saved:?}");
+        let state = started.core.services().state.get();
+        let connection =
+            state.connections.saved.iter().find(|each| each.saved.name == "Here").unwrap().saved.id.clone();
+        let shows =
+            json!({ "kind": "collection", "connection": connection, "database": "shop", "collection": "orders" });
+        let opened = started.core.start(Services::app_intent("tab.open", Some(json!({ "shows": shows })))).await;
+        assert!(matches!(opened, IntentResult::Done), "{opened:?}");
+        started.core.services().state.get().tabs.tabs.last().unwrap().id.to_string()
+    }
+
+    fn intent(feature: &str, args: Json) -> Intent {
+        Intent { feature: feature.into(), target: Target::App, place: None, args: Some(args) }
+    }
+
+    fn memory(started: &Started, tab: &str) -> TabMemory {
+        let state = started.core.services().state.get();
+        state.tabs.tabs.iter().find(|each| each.id == tab).unwrap().memory.clone().unwrap_or_default()
+    }
+
+    fn read() -> IntentResult {
+        IntentResult::Read { result: json!({}) }
+    }
+
+    #[tokio::test]
+    async fn keep_the_query_the_pipeline_and_the_chart_of_a_collection_tab_once_read() {
+        let started = started();
+        let tab = collection_tab(&started).await;
+        let services = started.core.services();
+        let keep = r#"{"mode":"find","texts":{"filter":"{ status: \"new\" }"}}"#;
+        follow_intent(services, &intent("query.run", json!({ "tab": tab, "keep": keep })), &read(), Duration::ZERO);
+        let query = memory(&started, &tab).query.unwrap();
+        assert!(query.contains(r#"status: \"new\""#), "{query}");
+        // A read that failed keeps nothing.
+        let other = r#"{"mode":"find","texts":{"filter":"{}"}}"#;
+        let failed = IntentResult::Failed { message: "no".to_owned(), details: None };
+        follow_intent(services, &intent("query.run", json!({ "tab": tab, "keep": other })), &failed, Duration::ZERO);
+        assert_eq!(memory(&started, &tab).query, Some(query.clone()));
+        let pipeline = json!({ "stages": [] });
+        let run = intent("aggregate.run", json!({ "tab": tab, "pipeline": pipeline }));
+        follow_intent(services, &run, &read(), Duration::ZERO);
+        let kept = memory(&started, &tab);
+        assert!(kept.pipeline.is_some());
+        assert_eq!(kept.query, Some(query));
+        let input = datardo_shared::json::to_json(&datardo_features::chart::show::input_of_choices(None));
+        follow_intent(services, &intent("chart.draw", json!({ "tab": tab, "input": input })), &read(), Duration::ZERO);
+        assert!(memory(&started, &tab).choices.is_some_and(|choices| choices.get("chartType").is_some()));
+    }
+
+    #[tokio::test]
+    async fn tell_the_system_of_long_work_that_ended_while_the_window_was_not_in_front() {
+        let started = started();
+        let services = started.core.services();
+        let failed = IntentResult::Failed { message: "The server went away.".to_owned(), details: None };
+        let work = intent("transfer.copy-collection", json!({}));
+        follow_intent(services, &work, &IntentResult::Done, Duration::from_secs(31));
+        assert!(started.shell.notified().is_empty(), "the window is in front");
+        let away = WindowChange { focused: Some(false), ..WindowChange::default() };
+        services.state.dispatch(AppEvent::Window(WindowEvent::Changed { window: away }));
+        follow_intent(services, &work, &IntentResult::Done, Duration::from_secs(5));
+        assert!(started.shell.notified().is_empty(), "the work was short");
+        follow_intent(services, &work, &IntentResult::Done, Duration::from_secs(31));
+        follow_intent(services, &work, &failed, Duration::from_secs(31));
+        let texts: Vec<String> = started.shell.notified().into_iter().map(|(text, _)| text).collect();
+        assert_eq!(texts, ["The work you started has ended.", "The server went away."]);
     }
 }

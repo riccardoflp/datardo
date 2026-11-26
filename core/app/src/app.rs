@@ -168,7 +168,7 @@ impl Host {
         let closing = Arc::clone(&self.closing);
         tauri::async_runtime::spawn(async move {
             let intent = crate::services::Services::app_intent("window.close", None);
-            let _ = crate::core::Core::start(core.as_ref(), intent).await;
+            let _ = core.start_intent(intent).await;
             closing.store(false, Ordering::SeqCst);
         });
     }

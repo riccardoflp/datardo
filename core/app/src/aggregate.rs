@@ -2,13 +2,15 @@
 //!
 //! What the aggregate area does in the core: a collection tab keeps its pipeline (`TabMemory.pipeline`), its stages,
 //! the disabled ones and the stage shown, which `tab.restore` brings back at the next start (`aggregate.show`). The
-//! pipeline is set by the app step of the editor's Operations (`aggregate.set-pipeline`). Keeping it as it was run once
-//! `aggregate.run` read a page (`keepTabPipeline`) waits for `query.restore`, which writes the mode kept with it.
+//! pipeline is set by the app step of the editor's Operations (`aggregate.set-pipeline`), and kept as it was run once
+//! `aggregate.run` read a page (`keepTabPipeline`), with the mode `query.restore` writes.
 
 use crate::services::Services;
 use datardo_features::aggregate::types::{kept_pipeline, read_editor};
+use datardo_features::query::restore::{kept_text, restored_query};
 use datardo_runner::Thrown;
 use datardo_runner::ports::StateHolder;
+use datardo_shared::bridge::{Intent, IntentResult};
 use datardo_shared::json::Json;
 use datardo_shared::state::AppEvent;
 use datardo_shared::state::tabs::{Tab, TabMemory, TabShows, TabsEvent};
@@ -33,6 +35,39 @@ pub fn tab_of(tabs: &[Tab], args: &Json) -> Option<Tab> {
                     && Some(collection.as_str()) == text("collection"))
         })
         .cloned()
+}
+
+/// Keeps the pipeline of a tab, and the query with its mode when given, unless it keeps them already.
+fn keep(services: &Services, tab: &Tab, pipeline: String, query: Option<String>) {
+    let memory = tab.memory.clone().unwrap_or_default();
+    if memory.pipeline.as_ref() == Some(&pipeline) && (query.is_none() || memory.query == query) {
+        return;
+    }
+    let query = query.or_else(|| memory.query.clone());
+    let memory = TabMemory { pipeline: Some(pipeline), query, ..memory };
+    services.state.dispatch(AppEvent::Tabs(TabsEvent::Changed {
+        tab: tab.id.clone(),
+        section: None,
+        memory: Some(memory),
+        unsaved: None,
+        draft: None,
+    }));
+}
+
+/// Keeps the pipeline of a collection tab, and its mode, after `aggregate.run` read a page of its output.
+pub fn keep_tab_pipeline(services: &Services, intent: &Intent, result: &IntentResult) {
+    if intent.feature.as_str() != "aggregate.run" || !matches!(result, IntentResult::Read { .. }) {
+        return;
+    }
+    let args = intent.args.clone().unwrap_or(Json::Null);
+    let editor = read_editor(field(&args, "pipeline"));
+    let tab = tab_of(&services.state.get().tabs.tabs, &args);
+    let (Some(editor), Some(tab)) = (editor, tab) else { return };
+    let query = match field(&args, "keep") {
+        Some(Json::String(kept)) => Some(kept_text(&restored_query(Some(&Json::String(kept.clone()))))),
+        _ => None,
+    };
+    keep(services, &tab, kept_pipeline(&editor), query);
 }
 
 /// `aggregate.set-pipeline`: the app step of the editor's Operations, which sets the pipeline of a tab.
