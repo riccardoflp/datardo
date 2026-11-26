@@ -2,6 +2,7 @@
 //! what is drawn of their rows (`chart.data`).
 
 pub mod data;
+pub mod draw;
 pub mod options;
 pub mod pipeline;
 pub mod text;

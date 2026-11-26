@@ -1,0 +1,4206 @@
+[
+  {
+    "name": "worked",
+    "state": {
+      "size": 1000,
+      "expanded": [],
+      "running": false,
+      "invalidFilter": false,
+      "cancelled": false,
+      "view": false,
+      "result": {
+        "summary": {
+          "analyzed": 4,
+          "fields": [
+            {
+              "name": "_id",
+              "path": "_id",
+              "label": "_id",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "objectId",
+                  "count": 4,
+                  "distinct": 4,
+                  "values": [
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a01" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a02" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a03" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a04" }, "count": 1 }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "status",
+              "path": "status",
+              "label": "status",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "string",
+                  "count": 4,
+                  "distinct": 2,
+                  "values": [
+                    { "value": "paid", "count": 3 },
+                    { "value": "new", "count": 1 }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "path": "total",
+              "label": "total",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "double",
+                  "count": 2,
+                  "distinct": 2,
+                  "smallest": { "$numberDouble": "7.0" },
+                  "largest": { "$numberDouble": "42.5" },
+                  "values": [
+                    { "value": { "$numberDouble": "42.5" }, "count": 1 },
+                    { "value": { "$numberDouble": "7.0" }, "count": 1 }
+                  ]
+                },
+                {
+                  "type": "int",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberInt": "12" },
+                  "largest": { "$numberInt": "12" },
+                  "values": [{ "value": { "$numberInt": "12" }, "count": 1 }]
+                },
+                { "type": "null", "count": 1 }
+              ]
+            },
+            {
+              "name": "qty",
+              "path": "qty",
+              "label": "qty",
+              "of": 4,
+              "count": 2,
+              "types": [
+                {
+                  "type": "int",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberInt": "2" },
+                  "largest": { "$numberInt": "2" },
+                  "values": [{ "value": { "$numberInt": "2" }, "count": 1 }]
+                },
+                {
+                  "type": "long",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberLong": "5" },
+                  "largest": { "$numberLong": "5" },
+                  "values": [{ "value": { "$numberLong": "5" }, "count": 1 }]
+                }
+              ]
+            },
+            {
+              "name": "address",
+              "path": "address",
+              "label": "address",
+              "of": 4,
+              "count": 3,
+              "types": [
+                { "type": "object", "count": 2 },
+                { "type": "string", "count": 1, "distinct": 1, "values": [{ "value": "unknown", "count": 1 }] }
+              ],
+              "fields": [
+                {
+                  "name": "city",
+                  "path": "address.city",
+                  "label": "address.city",
+                  "of": 2,
+                  "count": 2,
+                  "types": [
+                    {
+                      "type": "string",
+                      "count": 2,
+                      "distinct": 2,
+                      "values": [
+                        { "value": "Milano", "count": 1 },
+                        { "value": "Roma", "count": 1 }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "zip",
+                  "path": "address.zip",
+                  "label": "address.zip",
+                  "of": 2,
+                  "count": 1,
+                  "types": [
+                    { "type": "string", "count": 1, "distinct": 1, "values": [{ "value": "20100", "count": 1 }] }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "items",
+              "path": "items",
+              "label": "items",
+              "of": 4,
+              "count": 3,
+              "types": [
+                {
+                  "type": "array",
+                  "count": 3,
+                  "lengths": { "smallest": 0, "largest": 2, "average": 1 },
+                  "elements": {
+                    "name": "[]",
+                    "path": "items",
+                    "label": "items[]",
+                    "of": 3,
+                    "count": 3,
+                    "types": [{ "type": "object", "count": 3 }],
+                    "fields": [
+                      {
+                        "name": "sku",
+                        "path": "items.sku",
+                        "label": "items[].sku",
+                        "of": 3,
+                        "count": 3,
+                        "types": [
+                          {
+                            "type": "string",
+                            "count": 3,
+                            "distinct": 2,
+                            "values": [
+                              { "value": "A1", "count": 2 },
+                              { "value": "B2", "count": 1 }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "qty",
+                        "path": "items.qty",
+                        "label": "items[].qty",
+                        "of": 3,
+                        "count": 3,
+                        "types": [
+                          {
+                            "type": "int",
+                            "count": 3,
+                            "distinct": 3,
+                            "smallest": { "$numberInt": "1" },
+                            "largest": { "$numberInt": "3" },
+                            "values": [
+                              { "value": { "$numberInt": "1" }, "count": 1 },
+                              { "value": { "$numberInt": "3" }, "count": 1 },
+                              { "value": { "$numberInt": "2" }, "count": 1 }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "tags",
+              "path": "tags",
+              "label": "tags",
+              "of": 4,
+              "count": 2,
+              "types": [
+                {
+                  "type": "array",
+                  "count": 2,
+                  "lengths": { "smallest": 1, "largest": 2, "average": 1.5 },
+                  "elements": {
+                    "name": "[]",
+                    "path": "tags",
+                    "label": "tags[]",
+                    "of": 2,
+                    "count": 3,
+                    "types": [
+                      {
+                        "type": "string",
+                        "count": 3,
+                        "distinct": 2,
+                        "values": [
+                          { "value": "a", "count": 2 },
+                          { "value": "b", "count": 1 }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "outOf": 4,
+        "milliseconds": 12
+      }
+    },
+    "view": {
+      "toolbar": {
+        "line": "All 4 documents · 12 ms",
+        "sample": {
+          "label": "Sample",
+          "hint": "Documents analyzed: a random sample when more match the filter",
+          "sizes": [
+            { "size": 100, "label": "100", "chosen": false },
+            { "size": 1000, "label": "1,000", "chosen": true },
+            { "size": 10000, "label": "10,000", "chosen": false }
+          ],
+          "element": "schema.sample@toolbar"
+        },
+        "validationRules": { "label": "Validation rules…" },
+        "generate": { "label": "Generate…", "enabled": true, "element": "transfer.generate@toolbar" },
+        "expandAll": { "label": "Expand all", "next": ["address", "items"] },
+        "collapseAll": { "label": "Collapse all", "next": [] }
+      },
+      "queryBarButton": { "label": "Analyze", "element": "schema.sample@query-bar" },
+      "invalidFilter": false,
+      "columns": ["Field", "Present", "Types", "Values"],
+      "rows": [
+        {
+          "depth": 0,
+          "name": "_id",
+          "label": "_id",
+          "present": { "part": 1, "share": "100%", "hint": "In all 4" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "objectId",
+                "label": "objectId",
+                "part": 1,
+                "hint": "Filter on _id of type objectId",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "_id",
+                  "click": { "kind": "type", "type": "objectId" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "all-distinct",
+                "label": "all distinct, e.g.",
+                "values": [
+                  {
+                    "text": "ObjectId(\"65f1c0de9a1b2c3d4e5f6a01\")",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "value", "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a01" } }
+                    }
+                  },
+                  {
+                    "text": "ObjectId(\"65f1c0de9a1b2c3d4e5f6a02\")",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "value", "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a02" } }
+                    }
+                  },
+                  {
+                    "text": "ObjectId(\"65f1c0de9a1b2c3d4e5f6a03\")",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "value", "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a03" } }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "status",
+          "label": "status",
+          "present": { "part": 1, "share": "100%", "hint": "In all 4" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "string",
+                "label": "string",
+                "part": 1,
+                "hint": "Filter on status of type string",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "status",
+                  "click": { "kind": "type", "type": "string" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "\"paid\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "status",
+                      "click": { "kind": "value", "value": "paid" }
+                    },
+                    "share": "75%",
+                    "hint": "\"paid\": 3 of 4. Click to filter on it."
+                  },
+                  {
+                    "text": "\"new\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "status",
+                      "click": { "kind": "value", "value": "new" }
+                    },
+                    "share": "25%",
+                    "hint": "\"new\": 1 of 4. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "total",
+          "label": "total",
+          "present": { "part": 1, "share": "100%", "hint": "In all 4" },
+          "types": {
+            "bar": true,
+            "chips": [
+              {
+                "type": "double",
+                "label": "double 50%",
+                "part": 0.5,
+                "hint": "Filter on total of type double",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "total",
+                  "click": { "kind": "type", "type": "double" }
+                }
+              },
+              {
+                "type": "int",
+                "label": "int 25%",
+                "part": 0.25,
+                "hint": "Filter on total of type int",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "total",
+                  "click": { "kind": "type", "type": "int" }
+                }
+              },
+              {
+                "type": "null",
+                "label": "null 25%",
+                "part": 0.25,
+                "hint": "Filter on total of type null",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "total",
+                  "click": { "kind": "type", "type": "null" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "type": "double",
+              "content": {
+                "kind": "all-distinct",
+                "label": "all distinct, e.g.",
+                "values": [
+                  {
+                    "text": "42.5",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "total",
+                      "click": { "kind": "value", "value": { "$numberDouble": "42.5" } }
+                    }
+                  },
+                  {
+                    "text": "7",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "total",
+                      "click": { "kind": "value", "value": { "$numberDouble": "7.0" } }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "int",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "12",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "total",
+                      "click": { "kind": "value", "value": { "$numberInt": "12" } }
+                    },
+                    "share": "100%",
+                    "hint": "12: 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "qty",
+          "label": "qty",
+          "present": { "part": 0.5, "share": "50%", "hint": "In 2 of 4, missing in 2" },
+          "types": {
+            "bar": true,
+            "chips": [
+              {
+                "type": "int",
+                "label": "int 50%",
+                "part": 0.5,
+                "hint": "Filter on qty of type int",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "qty",
+                  "click": { "kind": "type", "type": "int" }
+                }
+              },
+              {
+                "type": "long",
+                "label": "long 50%",
+                "part": 0.5,
+                "hint": "Filter on qty of type long",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "qty",
+                  "click": { "kind": "type", "type": "long" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "type": "int",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "2",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "qty",
+                      "click": { "kind": "value", "value": { "$numberInt": "2" } }
+                    },
+                    "share": "100%",
+                    "hint": "2: 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            },
+            {
+              "type": "long",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "5",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "qty",
+                      "click": { "kind": "value", "value": { "$numberLong": "5" } }
+                    },
+                    "share": "100%",
+                    "hint": "NumberLong(5): 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "address",
+          "label": "address",
+          "toggle": { "expanded": false, "next": ["address"] },
+          "present": { "part": 0.75, "share": "75%", "hint": "In 3 of 4, missing in 1" },
+          "types": {
+            "bar": true,
+            "chips": [
+              {
+                "type": "object",
+                "label": "object 67%",
+                "part": 0.6666666666666666,
+                "hint": "Filter on address of type object",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "address",
+                  "click": { "kind": "type", "type": "object" }
+                }
+              },
+              {
+                "type": "string",
+                "label": "string 33%",
+                "part": 0.3333333333333333,
+                "hint": "Filter on address of type string",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "address",
+                  "click": { "kind": "type", "type": "string" }
+                }
+              }
+            ]
+          },
+          "values": [
+            { "type": "object", "content": { "kind": "object", "fields": "{ 2 fields }" } },
+            {
+              "type": "string",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "\"unknown\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "address",
+                      "click": { "kind": "value", "value": "unknown" }
+                    },
+                    "share": "100%",
+                    "hint": "\"unknown\": 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "items",
+          "label": "items",
+          "toggle": { "expanded": false, "next": ["items"] },
+          "present": { "part": 0.75, "share": "75%", "hint": "In 3 of 4, missing in 1" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "array",
+                "label": "array",
+                "part": 1,
+                "hint": "Filter on items of type array",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "items",
+                  "click": { "kind": "type", "type": "array" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "array",
+                "lengths": "0–2 elements, avg 1",
+                "elements": {
+                  "types": {
+                    "bar": false,
+                    "chips": [
+                      {
+                        "type": "object",
+                        "label": "object",
+                        "part": 1,
+                        "hint": "Filter on items of type object",
+                        "filter": {
+                          "element": "schema.filter-from-value@table",
+                          "path": "items",
+                          "click": { "kind": "type", "type": "object" }
+                        }
+                      }
+                    ]
+                  },
+                  "values": [{ "content": { "kind": "object", "fields": "{ 2 fields }" } }]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "tags",
+          "label": "tags",
+          "present": { "part": 0.5, "share": "50%", "hint": "In 2 of 4, missing in 2" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "array",
+                "label": "array",
+                "part": 1,
+                "hint": "Filter on tags of type array",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "tags",
+                  "click": { "kind": "type", "type": "array" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "array",
+                "lengths": "1–2 elements, avg 1.5",
+                "elements": {
+                  "types": {
+                    "bar": false,
+                    "chips": [
+                      {
+                        "type": "string",
+                        "label": "string",
+                        "part": 1,
+                        "hint": "Filter on tags of type string",
+                        "filter": {
+                          "element": "schema.filter-from-value@table",
+                          "path": "tags",
+                          "click": { "kind": "type", "type": "string" }
+                        }
+                      }
+                    ]
+                  },
+                  "values": [
+                    {
+                      "content": {
+                        "kind": "values",
+                        "values": [
+                          {
+                            "text": "\"a\"",
+                            "filter": {
+                              "element": "schema.filter-from-value@table",
+                              "path": "tags",
+                              "click": { "kind": "value", "value": "a" }
+                            },
+                            "share": "67%",
+                            "hint": "\"a\": 2 of 3. Click to filter on it."
+                          },
+                          {
+                            "text": "\"b\"",
+                            "filter": {
+                              "element": "schema.filter-from-value@table",
+                              "path": "tags",
+                              "click": { "kind": "value", "value": "b" }
+                            },
+                            "share": "33%",
+                            "hint": "\"b\": 1 of 3. Click to filter on it."
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "dimmed": false
+    }
+  },
+  {
+    "name": "worked-expanded",
+    "state": {
+      "size": 1000,
+      "expanded": ["address", "items", "items[].sku"],
+      "running": false,
+      "invalidFilter": false,
+      "cancelled": false,
+      "view": false,
+      "result": {
+        "summary": {
+          "analyzed": 4,
+          "fields": [
+            {
+              "name": "_id",
+              "path": "_id",
+              "label": "_id",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "objectId",
+                  "count": 4,
+                  "distinct": 4,
+                  "values": [
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a01" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a02" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a03" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a04" }, "count": 1 }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "status",
+              "path": "status",
+              "label": "status",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "string",
+                  "count": 4,
+                  "distinct": 2,
+                  "values": [
+                    { "value": "paid", "count": 3 },
+                    { "value": "new", "count": 1 }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "path": "total",
+              "label": "total",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "double",
+                  "count": 2,
+                  "distinct": 2,
+                  "smallest": { "$numberDouble": "7.0" },
+                  "largest": { "$numberDouble": "42.5" },
+                  "values": [
+                    { "value": { "$numberDouble": "42.5" }, "count": 1 },
+                    { "value": { "$numberDouble": "7.0" }, "count": 1 }
+                  ]
+                },
+                {
+                  "type": "int",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberInt": "12" },
+                  "largest": { "$numberInt": "12" },
+                  "values": [{ "value": { "$numberInt": "12" }, "count": 1 }]
+                },
+                { "type": "null", "count": 1 }
+              ]
+            },
+            {
+              "name": "qty",
+              "path": "qty",
+              "label": "qty",
+              "of": 4,
+              "count": 2,
+              "types": [
+                {
+                  "type": "int",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberInt": "2" },
+                  "largest": { "$numberInt": "2" },
+                  "values": [{ "value": { "$numberInt": "2" }, "count": 1 }]
+                },
+                {
+                  "type": "long",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberLong": "5" },
+                  "largest": { "$numberLong": "5" },
+                  "values": [{ "value": { "$numberLong": "5" }, "count": 1 }]
+                }
+              ]
+            },
+            {
+              "name": "address",
+              "path": "address",
+              "label": "address",
+              "of": 4,
+              "count": 3,
+              "types": [
+                { "type": "object", "count": 2 },
+                { "type": "string", "count": 1, "distinct": 1, "values": [{ "value": "unknown", "count": 1 }] }
+              ],
+              "fields": [
+                {
+                  "name": "city",
+                  "path": "address.city",
+                  "label": "address.city",
+                  "of": 2,
+                  "count": 2,
+                  "types": [
+                    {
+                      "type": "string",
+                      "count": 2,
+                      "distinct": 2,
+                      "values": [
+                        { "value": "Milano", "count": 1 },
+                        { "value": "Roma", "count": 1 }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "zip",
+                  "path": "address.zip",
+                  "label": "address.zip",
+                  "of": 2,
+                  "count": 1,
+                  "types": [
+                    { "type": "string", "count": 1, "distinct": 1, "values": [{ "value": "20100", "count": 1 }] }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "items",
+              "path": "items",
+              "label": "items",
+              "of": 4,
+              "count": 3,
+              "types": [
+                {
+                  "type": "array",
+                  "count": 3,
+                  "lengths": { "smallest": 0, "largest": 2, "average": 1 },
+                  "elements": {
+                    "name": "[]",
+                    "path": "items",
+                    "label": "items[]",
+                    "of": 3,
+                    "count": 3,
+                    "types": [{ "type": "object", "count": 3 }],
+                    "fields": [
+                      {
+                        "name": "sku",
+                        "path": "items.sku",
+                        "label": "items[].sku",
+                        "of": 3,
+                        "count": 3,
+                        "types": [
+                          {
+                            "type": "string",
+                            "count": 3,
+                            "distinct": 2,
+                            "values": [
+                              { "value": "A1", "count": 2 },
+                              { "value": "B2", "count": 1 }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "qty",
+                        "path": "items.qty",
+                        "label": "items[].qty",
+                        "of": 3,
+                        "count": 3,
+                        "types": [
+                          {
+                            "type": "int",
+                            "count": 3,
+                            "distinct": 3,
+                            "smallest": { "$numberInt": "1" },
+                            "largest": { "$numberInt": "3" },
+                            "values": [
+                              { "value": { "$numberInt": "1" }, "count": 1 },
+                              { "value": { "$numberInt": "3" }, "count": 1 },
+                              { "value": { "$numberInt": "2" }, "count": 1 }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "tags",
+              "path": "tags",
+              "label": "tags",
+              "of": 4,
+              "count": 2,
+              "types": [
+                {
+                  "type": "array",
+                  "count": 2,
+                  "lengths": { "smallest": 1, "largest": 2, "average": 1.5 },
+                  "elements": {
+                    "name": "[]",
+                    "path": "tags",
+                    "label": "tags[]",
+                    "of": 2,
+                    "count": 3,
+                    "types": [
+                      {
+                        "type": "string",
+                        "count": 3,
+                        "distinct": 2,
+                        "values": [
+                          { "value": "a", "count": 2 },
+                          { "value": "b", "count": 1 }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "outOf": 4,
+        "milliseconds": 12
+      }
+    },
+    "view": {
+      "toolbar": {
+        "line": "All 4 documents · 12 ms",
+        "sample": {
+          "label": "Sample",
+          "hint": "Documents analyzed: a random sample when more match the filter",
+          "sizes": [
+            { "size": 100, "label": "100", "chosen": false },
+            { "size": 1000, "label": "1,000", "chosen": true },
+            { "size": 10000, "label": "10,000", "chosen": false }
+          ],
+          "element": "schema.sample@toolbar"
+        },
+        "validationRules": { "label": "Validation rules…" },
+        "generate": { "label": "Generate…", "enabled": true, "element": "transfer.generate@toolbar" },
+        "expandAll": { "label": "Expand all", "next": ["address", "items"] },
+        "collapseAll": { "label": "Collapse all", "next": [] }
+      },
+      "queryBarButton": { "label": "Analyze", "element": "schema.sample@query-bar" },
+      "invalidFilter": false,
+      "columns": ["Field", "Present", "Types", "Values"],
+      "rows": [
+        {
+          "depth": 0,
+          "name": "_id",
+          "label": "_id",
+          "present": { "part": 1, "share": "100%", "hint": "In all 4" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "objectId",
+                "label": "objectId",
+                "part": 1,
+                "hint": "Filter on _id of type objectId",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "_id",
+                  "click": { "kind": "type", "type": "objectId" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "all-distinct",
+                "label": "all distinct, e.g.",
+                "values": [
+                  {
+                    "text": "ObjectId(\"65f1c0de9a1b2c3d4e5f6a01\")",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "value", "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a01" } }
+                    }
+                  },
+                  {
+                    "text": "ObjectId(\"65f1c0de9a1b2c3d4e5f6a02\")",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "value", "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a02" } }
+                    }
+                  },
+                  {
+                    "text": "ObjectId(\"65f1c0de9a1b2c3d4e5f6a03\")",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "value", "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a03" } }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "status",
+          "label": "status",
+          "present": { "part": 1, "share": "100%", "hint": "In all 4" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "string",
+                "label": "string",
+                "part": 1,
+                "hint": "Filter on status of type string",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "status",
+                  "click": { "kind": "type", "type": "string" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "\"paid\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "status",
+                      "click": { "kind": "value", "value": "paid" }
+                    },
+                    "share": "75%",
+                    "hint": "\"paid\": 3 of 4. Click to filter on it."
+                  },
+                  {
+                    "text": "\"new\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "status",
+                      "click": { "kind": "value", "value": "new" }
+                    },
+                    "share": "25%",
+                    "hint": "\"new\": 1 of 4. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "total",
+          "label": "total",
+          "present": { "part": 1, "share": "100%", "hint": "In all 4" },
+          "types": {
+            "bar": true,
+            "chips": [
+              {
+                "type": "double",
+                "label": "double 50%",
+                "part": 0.5,
+                "hint": "Filter on total of type double",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "total",
+                  "click": { "kind": "type", "type": "double" }
+                }
+              },
+              {
+                "type": "int",
+                "label": "int 25%",
+                "part": 0.25,
+                "hint": "Filter on total of type int",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "total",
+                  "click": { "kind": "type", "type": "int" }
+                }
+              },
+              {
+                "type": "null",
+                "label": "null 25%",
+                "part": 0.25,
+                "hint": "Filter on total of type null",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "total",
+                  "click": { "kind": "type", "type": "null" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "type": "double",
+              "content": {
+                "kind": "all-distinct",
+                "label": "all distinct, e.g.",
+                "values": [
+                  {
+                    "text": "42.5",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "total",
+                      "click": { "kind": "value", "value": { "$numberDouble": "42.5" } }
+                    }
+                  },
+                  {
+                    "text": "7",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "total",
+                      "click": { "kind": "value", "value": { "$numberDouble": "7.0" } }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "int",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "12",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "total",
+                      "click": { "kind": "value", "value": { "$numberInt": "12" } }
+                    },
+                    "share": "100%",
+                    "hint": "12: 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "qty",
+          "label": "qty",
+          "present": { "part": 0.5, "share": "50%", "hint": "In 2 of 4, missing in 2" },
+          "types": {
+            "bar": true,
+            "chips": [
+              {
+                "type": "int",
+                "label": "int 50%",
+                "part": 0.5,
+                "hint": "Filter on qty of type int",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "qty",
+                  "click": { "kind": "type", "type": "int" }
+                }
+              },
+              {
+                "type": "long",
+                "label": "long 50%",
+                "part": 0.5,
+                "hint": "Filter on qty of type long",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "qty",
+                  "click": { "kind": "type", "type": "long" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "type": "int",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "2",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "qty",
+                      "click": { "kind": "value", "value": { "$numberInt": "2" } }
+                    },
+                    "share": "100%",
+                    "hint": "2: 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            },
+            {
+              "type": "long",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "5",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "qty",
+                      "click": { "kind": "value", "value": { "$numberLong": "5" } }
+                    },
+                    "share": "100%",
+                    "hint": "NumberLong(5): 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "address",
+          "label": "address",
+          "toggle": { "expanded": true, "next": ["items", "items[].sku"] },
+          "present": { "part": 0.75, "share": "75%", "hint": "In 3 of 4, missing in 1" },
+          "types": {
+            "bar": true,
+            "chips": [
+              {
+                "type": "object",
+                "label": "object 67%",
+                "part": 0.6666666666666666,
+                "hint": "Filter on address of type object",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "address",
+                  "click": { "kind": "type", "type": "object" }
+                }
+              },
+              {
+                "type": "string",
+                "label": "string 33%",
+                "part": 0.3333333333333333,
+                "hint": "Filter on address of type string",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "address",
+                  "click": { "kind": "type", "type": "string" }
+                }
+              }
+            ]
+          },
+          "values": [
+            { "type": "object", "content": { "kind": "object", "fields": "{ 2 fields }" } },
+            {
+              "type": "string",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "\"unknown\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "address",
+                      "click": { "kind": "value", "value": "unknown" }
+                    },
+                    "share": "100%",
+                    "hint": "\"unknown\": 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 1,
+          "name": "city",
+          "label": "address.city",
+          "present": { "part": 1, "share": "100%", "hint": "In all 2" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "string",
+                "label": "string",
+                "part": 1,
+                "hint": "Filter on address.city of type string",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "address.city",
+                  "click": { "kind": "type", "type": "string" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "all-distinct",
+                "label": "all distinct, e.g.",
+                "values": [
+                  {
+                    "text": "\"Milano\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "address.city",
+                      "click": { "kind": "value", "value": "Milano" }
+                    }
+                  },
+                  {
+                    "text": "\"Roma\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "address.city",
+                      "click": { "kind": "value", "value": "Roma" }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 1,
+          "name": "zip",
+          "label": "address.zip",
+          "present": { "part": 0.5, "share": "50%", "hint": "In 1 of 2, missing in 1" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "string",
+                "label": "string",
+                "part": 1,
+                "hint": "Filter on address.zip of type string",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "address.zip",
+                  "click": { "kind": "type", "type": "string" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "\"20100\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "address.zip",
+                      "click": { "kind": "value", "value": "20100" }
+                    },
+                    "share": "100%",
+                    "hint": "\"20100\": 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "items",
+          "label": "items",
+          "toggle": { "expanded": true, "next": ["address", "items[].sku"] },
+          "present": { "part": 0.75, "share": "75%", "hint": "In 3 of 4, missing in 1" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "array",
+                "label": "array",
+                "part": 1,
+                "hint": "Filter on items of type array",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "items",
+                  "click": { "kind": "type", "type": "array" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "array",
+                "lengths": "0–2 elements, avg 1",
+                "elements": {
+                  "types": {
+                    "bar": false,
+                    "chips": [
+                      {
+                        "type": "object",
+                        "label": "object",
+                        "part": 1,
+                        "hint": "Filter on items of type object",
+                        "filter": {
+                          "element": "schema.filter-from-value@table",
+                          "path": "items",
+                          "click": { "kind": "type", "type": "object" }
+                        }
+                      }
+                    ]
+                  },
+                  "values": [{ "content": { "kind": "object", "fields": "{ 2 fields }" } }]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "depth": 1,
+          "name": "sku",
+          "label": "items[].sku",
+          "present": { "part": 1, "share": "100%", "hint": "In all 3" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "string",
+                "label": "string",
+                "part": 1,
+                "hint": "Filter on items.sku of type string",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "items.sku",
+                  "click": { "kind": "type", "type": "string" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "\"A1\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "items.sku",
+                      "click": { "kind": "value", "value": "A1" }
+                    },
+                    "share": "67%",
+                    "hint": "\"A1\": 2 of 3. Click to filter on it."
+                  },
+                  {
+                    "text": "\"B2\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "items.sku",
+                      "click": { "kind": "value", "value": "B2" }
+                    },
+                    "share": "33%",
+                    "hint": "\"B2\": 1 of 3. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 1,
+          "name": "qty",
+          "label": "items[].qty",
+          "present": { "part": 1, "share": "100%", "hint": "In all 3" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "int",
+                "label": "int",
+                "part": 1,
+                "hint": "Filter on items.qty of type int",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "items.qty",
+                  "click": { "kind": "type", "type": "int" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "all-distinct",
+                "label": "all distinct, e.g.",
+                "values": [
+                  {
+                    "text": "1",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "items.qty",
+                      "click": { "kind": "value", "value": { "$numberInt": "1" } }
+                    }
+                  },
+                  {
+                    "text": "3",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "items.qty",
+                      "click": { "kind": "value", "value": { "$numberInt": "3" } }
+                    }
+                  },
+                  {
+                    "text": "2",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "items.qty",
+                      "click": { "kind": "value", "value": { "$numberInt": "2" } }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "tags",
+          "label": "tags",
+          "present": { "part": 0.5, "share": "50%", "hint": "In 2 of 4, missing in 2" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "array",
+                "label": "array",
+                "part": 1,
+                "hint": "Filter on tags of type array",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "tags",
+                  "click": { "kind": "type", "type": "array" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "array",
+                "lengths": "1–2 elements, avg 1.5",
+                "elements": {
+                  "types": {
+                    "bar": false,
+                    "chips": [
+                      {
+                        "type": "string",
+                        "label": "string",
+                        "part": 1,
+                        "hint": "Filter on tags of type string",
+                        "filter": {
+                          "element": "schema.filter-from-value@table",
+                          "path": "tags",
+                          "click": { "kind": "type", "type": "string" }
+                        }
+                      }
+                    ]
+                  },
+                  "values": [
+                    {
+                      "content": {
+                        "kind": "values",
+                        "values": [
+                          {
+                            "text": "\"a\"",
+                            "filter": {
+                              "element": "schema.filter-from-value@table",
+                              "path": "tags",
+                              "click": { "kind": "value", "value": "a" }
+                            },
+                            "share": "67%",
+                            "hint": "\"a\": 2 of 3. Click to filter on it."
+                          },
+                          {
+                            "text": "\"b\"",
+                            "filter": {
+                              "element": "schema.filter-from-value@table",
+                              "path": "tags",
+                              "click": { "kind": "value", "value": "b" }
+                            },
+                            "share": "33%",
+                            "hint": "\"b\": 1 of 3. Click to filter on it."
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "dimmed": false
+    }
+  },
+  {
+    "name": "every-type",
+    "state": {
+      "size": 100,
+      "expanded": [],
+      "running": false,
+      "invalidFilter": false,
+      "cancelled": false,
+      "view": true,
+      "result": {
+        "summary": {
+          "analyzed": 18,
+          "fields": [
+            {
+              "name": "_id",
+              "path": "_id",
+              "label": "_id",
+              "of": 18,
+              "count": 18,
+              "types": [
+                {
+                  "type": "int",
+                  "count": 18,
+                  "distinct": 18,
+                  "smallest": { "$numberInt": "1" },
+                  "largest": { "$numberInt": "18" },
+                  "ranges": [
+                    { "from": { "$numberInt": "0" }, "to": { "$numberInt": "2" }, "count": 1 },
+                    { "from": { "$numberInt": "2" }, "to": { "$numberInt": "4" }, "count": 2 },
+                    { "from": { "$numberInt": "4" }, "to": { "$numberInt": "6" }, "count": 2 },
+                    { "from": { "$numberInt": "6" }, "to": { "$numberInt": "8" }, "count": 2 },
+                    { "from": { "$numberInt": "8" }, "to": { "$numberInt": "10" }, "count": 2 },
+                    { "from": { "$numberInt": "10" }, "to": { "$numberInt": "12" }, "count": 2 },
+                    { "from": { "$numberInt": "12" }, "to": { "$numberInt": "14" }, "count": 2 },
+                    { "from": { "$numberInt": "14" }, "to": { "$numberInt": "16" }, "count": 2 },
+                    { "from": { "$numberInt": "16" }, "to": { "$numberInt": "18" }, "count": 2 },
+                    { "from": { "$numberInt": "18" }, "to": { "$numberInt": "20" }, "count": 1 }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "v",
+              "path": "v",
+              "label": "v",
+              "of": 18,
+              "count": 18,
+              "types": [
+                { "type": "binData", "count": 2 },
+                { "type": "string", "count": 1, "distinct": 1, "values": [{ "value": "text", "count": 1 }] },
+                {
+                  "type": "int",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberInt": "2" },
+                  "largest": { "$numberInt": "2" },
+                  "values": [{ "value": { "$numberInt": "2" }, "count": 1 }]
+                },
+                {
+                  "type": "double",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberDouble": "2.0" },
+                  "largest": { "$numberDouble": "2.0" },
+                  "values": [{ "value": { "$numberDouble": "2.0" }, "count": 1 }]
+                },
+                {
+                  "type": "long",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberLong": "9007199254740993" },
+                  "largest": { "$numberLong": "9007199254740993" },
+                  "values": [{ "value": { "$numberLong": "9007199254740993" }, "count": 1 }]
+                },
+                {
+                  "type": "decimal",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberDecimal": "12.50" },
+                  "largest": { "$numberDecimal": "12.50" },
+                  "values": [{ "value": { "$numberDecimal": "12.50" }, "count": 1 }]
+                },
+                { "type": "bool", "count": 1, "distinct": 1, "values": [{ "value": true, "count": 1 }] },
+                {
+                  "type": "date",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$date": { "$numberLong": "1709251200000" } },
+                  "largest": { "$date": { "$numberLong": "1709251200000" } },
+                  "values": [{ "value": { "$date": { "$numberLong": "1709251200000" } }, "count": 1 }]
+                },
+                {
+                  "type": "objectId",
+                  "count": 1,
+                  "distinct": 1,
+                  "values": [{ "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a7b" }, "count": 1 }]
+                },
+                { "type": "null", "count": 1 },
+                { "type": "object", "count": 1 },
+                {
+                  "type": "array",
+                  "count": 1,
+                  "lengths": { "smallest": 1, "largest": 1, "average": 1 },
+                  "elements": {
+                    "name": "[]",
+                    "path": "v",
+                    "label": "v[]",
+                    "of": 1,
+                    "count": 1,
+                    "types": [
+                      {
+                        "type": "int",
+                        "count": 1,
+                        "distinct": 1,
+                        "smallest": { "$numberInt": "1" },
+                        "largest": { "$numberInt": "1" },
+                        "values": [{ "value": { "$numberInt": "1" }, "count": 1 }]
+                      }
+                    ]
+                  }
+                },
+                { "type": "regex", "count": 1 },
+                { "type": "timestamp", "count": 1 },
+                { "type": "javascript", "count": 1 },
+                { "type": "minKey", "count": 1 },
+                { "type": "maxKey", "count": 1 }
+              ],
+              "fields": [
+                {
+                  "name": "nested",
+                  "path": "v.nested",
+                  "label": "v.nested",
+                  "of": 1,
+                  "count": 1,
+                  "types": [
+                    {
+                      "type": "int",
+                      "count": 1,
+                      "distinct": 1,
+                      "smallest": { "$numberInt": "1" },
+                      "largest": { "$numberInt": "1" },
+                      "values": [{ "value": { "$numberInt": "1" }, "count": 1 }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "outOf": 18,
+        "milliseconds": 12
+      }
+    },
+    "view": {
+      "toolbar": {
+        "line": "All 18 documents · 12 ms",
+        "sample": {
+          "label": "Sample",
+          "hint": "Documents analyzed: a random sample when more match the filter",
+          "sizes": [
+            { "size": 100, "label": "100", "chosen": true },
+            { "size": 1000, "label": "1,000", "chosen": false },
+            { "size": 10000, "label": "10,000", "chosen": false }
+          ],
+          "element": "schema.sample@toolbar"
+        },
+        "generate": { "label": "Generate…", "enabled": true, "element": "transfer.generate@toolbar" },
+        "expandAll": { "label": "Expand all", "next": ["v"] },
+        "collapseAll": { "label": "Collapse all", "next": [] }
+      },
+      "queryBarButton": { "label": "Analyze", "element": "schema.sample@query-bar" },
+      "invalidFilter": false,
+      "columns": ["Field", "Present", "Types", "Values"],
+      "rows": [
+        {
+          "depth": 0,
+          "name": "_id",
+          "label": "_id",
+          "present": { "part": 1, "share": "100%", "hint": "In all 18" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "int",
+                "label": "int",
+                "part": 1,
+                "hint": "Filter on _id of type int",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "_id",
+                  "click": { "kind": "type", "type": "int" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "histogram",
+                "bars": [
+                  {
+                    "height": 0.5,
+                    "count": 1,
+                    "hint": "0 – 2: 1. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "range", "from": { "$numberInt": "0" }, "to": { "$numberInt": "2" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 2,
+                    "hint": "2 – 4: 2. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "range", "from": { "$numberInt": "2" }, "to": { "$numberInt": "4" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 2,
+                    "hint": "4 – 6: 2. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "range", "from": { "$numberInt": "4" }, "to": { "$numberInt": "6" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 2,
+                    "hint": "6 – 8: 2. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "range", "from": { "$numberInt": "6" }, "to": { "$numberInt": "8" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 2,
+                    "hint": "8 – 10: 2. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "range", "from": { "$numberInt": "8" }, "to": { "$numberInt": "10" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 2,
+                    "hint": "10 – 12: 2. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "range", "from": { "$numberInt": "10" }, "to": { "$numberInt": "12" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 2,
+                    "hint": "12 – 14: 2. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "range", "from": { "$numberInt": "12" }, "to": { "$numberInt": "14" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 2,
+                    "hint": "14 – 16: 2. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "range", "from": { "$numberInt": "14" }, "to": { "$numberInt": "16" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 2,
+                    "hint": "16 – 18: 2. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "range", "from": { "$numberInt": "16" }, "to": { "$numberInt": "18" } }
+                    }
+                  },
+                  {
+                    "height": 0.5,
+                    "count": 1,
+                    "hint": "18 – 20: 1. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "range", "from": { "$numberInt": "18" }, "to": { "$numberInt": "20" } }
+                    }
+                  }
+                ],
+                "smallest": "1",
+                "largest": "18"
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "v",
+          "label": "v",
+          "toggle": { "expanded": false, "next": ["v"] },
+          "present": { "part": 1, "share": "100%", "hint": "In all 18" },
+          "types": {
+            "bar": true,
+            "chips": [
+              {
+                "type": "binData",
+                "label": "binData 11%",
+                "part": 0.1111111111111111,
+                "hint": "Filter on v of type binData",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "binData" }
+                }
+              },
+              {
+                "type": "string",
+                "label": "string 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type string",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "string" }
+                }
+              },
+              {
+                "type": "int",
+                "label": "int 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type int",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "int" }
+                }
+              },
+              {
+                "type": "double",
+                "label": "double 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type double",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "double" }
+                }
+              },
+              {
+                "type": "long",
+                "label": "long 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type long",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "long" }
+                }
+              },
+              {
+                "type": "decimal",
+                "label": "decimal 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type decimal",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "decimal" }
+                }
+              },
+              {
+                "type": "bool",
+                "label": "bool 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type bool",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "bool" }
+                }
+              },
+              {
+                "type": "date",
+                "label": "date 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type date",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "date" }
+                }
+              },
+              {
+                "type": "objectId",
+                "label": "objectId 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type objectId",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "objectId" }
+                }
+              },
+              {
+                "type": "null",
+                "label": "null 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type null",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "null" }
+                }
+              },
+              {
+                "type": "object",
+                "label": "object 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type object",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "object" }
+                }
+              },
+              {
+                "type": "array",
+                "label": "array 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type array",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "array" }
+                }
+              },
+              {
+                "type": "regex",
+                "label": "regex 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type regex",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "regex" }
+                }
+              },
+              {
+                "type": "timestamp",
+                "label": "timestamp 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type timestamp",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "timestamp" }
+                }
+              },
+              {
+                "type": "javascript",
+                "label": "javascript 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type javascript",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "javascript" }
+                }
+              },
+              {
+                "type": "minKey",
+                "label": "minKey 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type minKey",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "minKey" }
+                }
+              },
+              {
+                "type": "maxKey",
+                "label": "maxKey 5.6%",
+                "part": 0.05555555555555555,
+                "hint": "Filter on v of type maxKey",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "v",
+                  "click": { "kind": "type", "type": "maxKey" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "type": "string",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "\"text\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "v",
+                      "click": { "kind": "value", "value": "text" }
+                    },
+                    "share": "100%",
+                    "hint": "\"text\": 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            },
+            {
+              "type": "int",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "2",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "v",
+                      "click": { "kind": "value", "value": { "$numberInt": "2" } }
+                    },
+                    "share": "100%",
+                    "hint": "2: 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            },
+            {
+              "type": "double",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "2",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "v",
+                      "click": { "kind": "value", "value": { "$numberDouble": "2.0" } }
+                    },
+                    "share": "100%",
+                    "hint": "Double(2): 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            },
+            {
+              "type": "long",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "9007199254740993",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "v",
+                      "click": { "kind": "value", "value": { "$numberLong": "9007199254740993" } }
+                    },
+                    "share": "100%",
+                    "hint": "NumberLong(\"9007199254740993\"): 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            },
+            {
+              "type": "decimal",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "12.50",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "v",
+                      "click": { "kind": "value", "value": { "$numberDecimal": "12.50" } }
+                    },
+                    "share": "100%",
+                    "hint": "NumberDecimal(\"12.50\"): 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            },
+            {
+              "type": "bool",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "true",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "v",
+                      "click": { "kind": "value", "value": true }
+                    },
+                    "share": "100%",
+                    "hint": "true: 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            },
+            {
+              "type": "date",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "2024-03-01",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "v",
+                      "click": { "kind": "value", "value": { "$date": { "$numberLong": "1709251200000" } } }
+                    },
+                    "share": "100%",
+                    "hint": "ISODate(\"2024-03-01T00:00:00.000Z\"): 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            },
+            {
+              "type": "objectId",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\")",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "v",
+                      "click": { "kind": "value", "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a7b" } }
+                    },
+                    "share": "100%",
+                    "hint": "ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\"): 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            },
+            { "type": "object", "content": { "kind": "object", "fields": "{ 1 field }" } },
+            {
+              "type": "array",
+              "content": {
+                "kind": "array",
+                "lengths": "1 element",
+                "elements": {
+                  "types": {
+                    "bar": false,
+                    "chips": [
+                      {
+                        "type": "int",
+                        "label": "int",
+                        "part": 1,
+                        "hint": "Filter on v of type int",
+                        "filter": {
+                          "element": "schema.filter-from-value@table",
+                          "path": "v",
+                          "click": { "kind": "type", "type": "int" }
+                        }
+                      }
+                    ]
+                  },
+                  "values": [
+                    {
+                      "content": {
+                        "kind": "values",
+                        "values": [
+                          {
+                            "text": "1",
+                            "filter": {
+                              "element": "schema.filter-from-value@table",
+                              "path": "v",
+                              "click": { "kind": "value", "value": { "$numberInt": "1" } }
+                            },
+                            "share": "100%",
+                            "hint": "1: 1 of 1. Click to filter on it."
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "dimmed": false
+    }
+  },
+  {
+    "name": "ages",
+    "state": {
+      "size": 1000,
+      "expanded": [],
+      "running": false,
+      "invalidFilter": false,
+      "cancelled": false,
+      "view": false,
+      "result": {
+        "summary": {
+          "analyzed": 100,
+          "fields": [
+            {
+              "name": "age",
+              "path": "age",
+              "label": "age",
+              "of": 100,
+              "count": 100,
+              "types": [
+                {
+                  "type": "int",
+                  "count": 100,
+                  "distinct": 60,
+                  "smallest": { "$numberInt": "18" },
+                  "largest": { "$numberInt": "77" },
+                  "ranges": [
+                    { "from": { "$numberInt": "15" }, "to": { "$numberInt": "20" }, "count": 3 },
+                    { "from": { "$numberInt": "20" }, "to": { "$numberInt": "25" }, "count": 8 },
+                    { "from": { "$numberInt": "25" }, "to": { "$numberInt": "30" }, "count": 9 },
+                    { "from": { "$numberInt": "30" }, "to": { "$numberInt": "35" }, "count": 8 },
+                    { "from": { "$numberInt": "35" }, "to": { "$numberInt": "40" }, "count": 9 },
+                    { "from": { "$numberInt": "40" }, "to": { "$numberInt": "45" }, "count": 8 },
+                    { "from": { "$numberInt": "45" }, "to": { "$numberInt": "50" }, "count": 8 },
+                    { "from": { "$numberInt": "50" }, "to": { "$numberInt": "55" }, "count": 9 },
+                    { "from": { "$numberInt": "55" }, "to": { "$numberInt": "60" }, "count": 8 },
+                    { "from": { "$numberInt": "60" }, "to": { "$numberInt": "65" }, "count": 9 },
+                    { "from": { "$numberInt": "65" }, "to": { "$numberInt": "70" }, "count": 8 },
+                    { "from": { "$numberInt": "70" }, "to": { "$numberInt": "75" }, "count": 8 },
+                    { "from": { "$numberInt": "75" }, "to": { "$numberInt": "80" }, "count": 5 }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "outOf": 100,
+        "milliseconds": 12
+      }
+    },
+    "view": {
+      "toolbar": {
+        "line": "All 100 documents · 12 ms",
+        "sample": {
+          "label": "Sample",
+          "hint": "Documents analyzed: a random sample when more match the filter",
+          "sizes": [
+            { "size": 100, "label": "100", "chosen": false },
+            { "size": 1000, "label": "1,000", "chosen": true },
+            { "size": 10000, "label": "10,000", "chosen": false }
+          ],
+          "element": "schema.sample@toolbar"
+        },
+        "validationRules": { "label": "Validation rules…" },
+        "generate": { "label": "Generate…", "enabled": true, "element": "transfer.generate@toolbar" },
+        "expandAll": { "label": "Expand all", "next": [] },
+        "collapseAll": { "label": "Collapse all", "next": [] }
+      },
+      "queryBarButton": { "label": "Analyze", "element": "schema.sample@query-bar" },
+      "invalidFilter": false,
+      "columns": ["Field", "Present", "Types", "Values"],
+      "rows": [
+        {
+          "depth": 0,
+          "name": "age",
+          "label": "age",
+          "present": { "part": 1, "share": "100%", "hint": "In all 100" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "int",
+                "label": "int",
+                "part": 1,
+                "hint": "Filter on age of type int",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "age",
+                  "click": { "kind": "type", "type": "int" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "histogram",
+                "bars": [
+                  {
+                    "height": 0.3333333333333333,
+                    "count": 3,
+                    "hint": "15 – 20: 3. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "15" }, "to": { "$numberInt": "20" } }
+                    }
+                  },
+                  {
+                    "height": 0.8888888888888888,
+                    "count": 8,
+                    "hint": "20 – 25: 8. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "20" }, "to": { "$numberInt": "25" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 9,
+                    "hint": "25 – 30: 9. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "25" }, "to": { "$numberInt": "30" } }
+                    }
+                  },
+                  {
+                    "height": 0.8888888888888888,
+                    "count": 8,
+                    "hint": "30 – 35: 8. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "30" }, "to": { "$numberInt": "35" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 9,
+                    "hint": "35 – 40: 9. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "35" }, "to": { "$numberInt": "40" } }
+                    }
+                  },
+                  {
+                    "height": 0.8888888888888888,
+                    "count": 8,
+                    "hint": "40 – 45: 8. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "40" }, "to": { "$numberInt": "45" } }
+                    }
+                  },
+                  {
+                    "height": 0.8888888888888888,
+                    "count": 8,
+                    "hint": "45 – 50: 8. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "45" }, "to": { "$numberInt": "50" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 9,
+                    "hint": "50 – 55: 9. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "50" }, "to": { "$numberInt": "55" } }
+                    }
+                  },
+                  {
+                    "height": 0.8888888888888888,
+                    "count": 8,
+                    "hint": "55 – 60: 8. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "55" }, "to": { "$numberInt": "60" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 9,
+                    "hint": "60 – 65: 9. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "60" }, "to": { "$numberInt": "65" } }
+                    }
+                  },
+                  {
+                    "height": 0.8888888888888888,
+                    "count": 8,
+                    "hint": "65 – 70: 8. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "65" }, "to": { "$numberInt": "70" } }
+                    }
+                  },
+                  {
+                    "height": 0.8888888888888888,
+                    "count": 8,
+                    "hint": "70 – 75: 8. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "70" }, "to": { "$numberInt": "75" } }
+                    }
+                  },
+                  {
+                    "height": 0.5555555555555556,
+                    "count": 5,
+                    "hint": "75 – 80: 5. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "age",
+                      "click": { "kind": "range", "from": { "$numberInt": "75" }, "to": { "$numberInt": "80" } }
+                    }
+                  }
+                ],
+                "smallest": "18",
+                "largest": "77"
+              }
+            }
+          ]
+        }
+      ],
+      "dimmed": false
+    }
+  },
+  {
+    "name": "strings",
+    "state": {
+      "size": 1000,
+      "expanded": [],
+      "running": true,
+      "invalidFilter": false,
+      "cancelled": false,
+      "view": false,
+      "result": {
+        "summary": {
+          "analyzed": 1200,
+          "fields": [
+            {
+              "name": "s",
+              "path": "s",
+              "label": "s",
+              "of": 1200,
+              "count": 1200,
+              "types": [
+                {
+                  "type": "string",
+                  "count": 1200,
+                  "distinct": 1000,
+                  "more": true,
+                  "values": [
+                    { "value": "same", "count": 2 },
+                    { "value": "v2", "count": 1 },
+                    { "value": "v3", "count": 1 },
+                    { "value": "v4", "count": 1 },
+                    { "value": "v5", "count": 1 },
+                    { "value": "v6", "count": 1 },
+                    { "value": "v7", "count": 1 },
+                    { "value": "v8", "count": 1 },
+                    { "value": "v9", "count": 1 },
+                    { "value": "v10", "count": 1 }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "outOf": 1200,
+        "milliseconds": 12
+      }
+    },
+    "view": {
+      "toolbar": {
+        "line": "Analyzing…",
+        "sample": {
+          "label": "Sample",
+          "hint": "Documents analyzed: a random sample when more match the filter",
+          "sizes": [
+            { "size": 100, "label": "100", "chosen": false },
+            { "size": 1000, "label": "1,000", "chosen": true },
+            { "size": 10000, "label": "10,000", "chosen": false }
+          ],
+          "element": "schema.sample@toolbar"
+        },
+        "validationRules": { "label": "Validation rules…" },
+        "generate": { "label": "Generate…", "enabled": true, "element": "transfer.generate@toolbar" },
+        "expandAll": { "label": "Expand all", "next": [] },
+        "collapseAll": { "label": "Collapse all", "next": [] }
+      },
+      "queryBarButton": { "label": "Analyze", "element": "schema.sample@query-bar" },
+      "invalidFilter": false,
+      "columns": ["Field", "Present", "Types", "Values"],
+      "rows": [
+        {
+          "depth": 0,
+          "name": "s",
+          "label": "s",
+          "present": { "part": 1, "share": "100%", "hint": "In all 1,200" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "string",
+                "label": "string",
+                "part": 1,
+                "hint": "Filter on s of type string",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "s",
+                  "click": { "kind": "type", "type": "string" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "\"same\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "s",
+                      "click": { "kind": "value", "value": "same" }
+                    },
+                    "share": "0.2%",
+                    "hint": "\"same\": 2 of 1,200. Click to filter on it."
+                  },
+                  {
+                    "text": "\"v2\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "s",
+                      "click": { "kind": "value", "value": "v2" }
+                    },
+                    "share": "0.1%",
+                    "hint": "\"v2\": 1 of 1,200. Click to filter on it."
+                  },
+                  {
+                    "text": "\"v3\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "s",
+                      "click": { "kind": "value", "value": "v3" }
+                    },
+                    "share": "0.1%",
+                    "hint": "\"v3\": 1 of 1,200. Click to filter on it."
+                  },
+                  {
+                    "text": "\"v4\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "s",
+                      "click": { "kind": "value", "value": "v4" }
+                    },
+                    "share": "0.1%",
+                    "hint": "\"v4\": 1 of 1,200. Click to filter on it."
+                  },
+                  {
+                    "text": "\"v5\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "s",
+                      "click": { "kind": "value", "value": "v5" }
+                    },
+                    "share": "0.1%",
+                    "hint": "\"v5\": 1 of 1,200. Click to filter on it."
+                  },
+                  {
+                    "text": "\"v6\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "s",
+                      "click": { "kind": "value", "value": "v6" }
+                    },
+                    "share": "0.1%",
+                    "hint": "\"v6\": 1 of 1,200. Click to filter on it."
+                  },
+                  {
+                    "text": "\"v7\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "s",
+                      "click": { "kind": "value", "value": "v7" }
+                    },
+                    "share": "0.1%",
+                    "hint": "\"v7\": 1 of 1,200. Click to filter on it."
+                  },
+                  {
+                    "text": "\"v8\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "s",
+                      "click": { "kind": "value", "value": "v8" }
+                    },
+                    "share": "0.1%",
+                    "hint": "\"v8\": 1 of 1,200. Click to filter on it."
+                  },
+                  {
+                    "text": "\"v9\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "s",
+                      "click": { "kind": "value", "value": "v9" }
+                    },
+                    "share": "0.1%",
+                    "hint": "\"v9\": 1 of 1,200. Click to filter on it."
+                  },
+                  {
+                    "text": "\"v10\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "s",
+                      "click": { "kind": "value", "value": "v10" }
+                    },
+                    "share": "0.1%",
+                    "hint": "\"v10\": 1 of 1,200. Click to filter on it."
+                  }
+                ],
+                "more": "+990+ more"
+              }
+            }
+          ]
+        }
+      ],
+      "dimmed": true
+    }
+  },
+  {
+    "name": "dates",
+    "state": {
+      "size": 1000,
+      "expanded": [],
+      "running": false,
+      "invalidFilter": false,
+      "cancelled": true,
+      "view": false,
+      "result": {
+        "summary": {
+          "analyzed": 30,
+          "fields": [
+            {
+              "name": "at",
+              "path": "at",
+              "label": "at",
+              "of": 30,
+              "count": 30,
+              "types": [
+                {
+                  "type": "date",
+                  "count": 30,
+                  "distinct": 30,
+                  "smallest": { "$date": { "$numberLong": "1704067200000" } },
+                  "largest": { "$date": { "$numberLong": "1711621740000" } },
+                  "ranges": [
+                    {
+                      "from": { "$date": { "$numberLong": "1703116800000" } },
+                      "to": { "$date": { "$numberLong": "1704326400000" } },
+                      "count": 1
+                    },
+                    {
+                      "from": { "$date": { "$numberLong": "1704326400000" } },
+                      "to": { "$date": { "$numberLong": "1705536000000" } },
+                      "count": 5
+                    },
+                    {
+                      "from": { "$date": { "$numberLong": "1705536000000" } },
+                      "to": { "$date": { "$numberLong": "1706745600000" } },
+                      "count": 5
+                    },
+                    {
+                      "from": { "$date": { "$numberLong": "1706745600000" } },
+                      "to": { "$date": { "$numberLong": "1707955200000" } },
+                      "count": 4
+                    },
+                    {
+                      "from": { "$date": { "$numberLong": "1707955200000" } },
+                      "to": { "$date": { "$numberLong": "1709164800000" } },
+                      "count": 5
+                    },
+                    {
+                      "from": { "$date": { "$numberLong": "1709164800000" } },
+                      "to": { "$date": { "$numberLong": "1710374400000" } },
+                      "count": 5
+                    },
+                    {
+                      "from": { "$date": { "$numberLong": "1710374400000" } },
+                      "to": { "$date": { "$numberLong": "1711584000000" } },
+                      "count": 4
+                    },
+                    {
+                      "from": { "$date": { "$numberLong": "1711584000000" } },
+                      "to": { "$date": { "$numberLong": "1712793600000" } },
+                      "count": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "price",
+              "path": "price",
+              "label": "price",
+              "of": 30,
+              "count": 30,
+              "types": [
+                {
+                  "type": "double",
+                  "count": 30,
+                  "distinct": 30,
+                  "smallest": { "$numberDouble": "0" },
+                  "largest": { "$numberDouble": "36.25" },
+                  "ranges": [
+                    { "from": { "$numberInt": "0" }, "to": { "$numberInt": "5" }, "count": 4 },
+                    { "from": { "$numberInt": "5" }, "to": { "$numberInt": "10" }, "count": 4 },
+                    { "from": { "$numberInt": "10" }, "to": { "$numberInt": "15" }, "count": 4 },
+                    { "from": { "$numberInt": "15" }, "to": { "$numberInt": "20" }, "count": 4 },
+                    { "from": { "$numberInt": "20" }, "to": { "$numberInt": "25" }, "count": 4 },
+                    { "from": { "$numberInt": "25" }, "to": { "$numberInt": "30" }, "count": 4 },
+                    { "from": { "$numberInt": "30" }, "to": { "$numberInt": "35" }, "count": 4 },
+                    { "from": { "$numberInt": "35" }, "to": { "$numberInt": "40" }, "count": 2 }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "outOf": 30,
+        "milliseconds": 12
+      }
+    },
+    "view": {
+      "toolbar": {
+        "line": "All 30 documents · 12 ms",
+        "sample": {
+          "label": "Sample",
+          "hint": "Documents analyzed: a random sample when more match the filter",
+          "sizes": [
+            { "size": 100, "label": "100", "chosen": false },
+            { "size": 1000, "label": "1,000", "chosen": true },
+            { "size": 10000, "label": "10,000", "chosen": false }
+          ],
+          "element": "schema.sample@toolbar"
+        },
+        "validationRules": { "label": "Validation rules…" },
+        "generate": { "label": "Generate…", "enabled": true, "element": "transfer.generate@toolbar" },
+        "expandAll": { "label": "Expand all", "next": [] },
+        "collapseAll": { "label": "Collapse all", "next": [] }
+      },
+      "queryBarButton": { "label": "Analyze", "element": "schema.sample@query-bar" },
+      "invalidFilter": false,
+      "cancelled": { "text": "Cancelled", "runAgain": "Run again", "element": "schema.sample@toolbar" },
+      "columns": ["Field", "Present", "Types", "Values"],
+      "rows": [
+        {
+          "depth": 0,
+          "name": "at",
+          "label": "at",
+          "present": { "part": 1, "share": "100%", "hint": "In all 30" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "date",
+                "label": "date",
+                "part": 1,
+                "hint": "Filter on at of type date",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "at",
+                  "click": { "kind": "type", "type": "date" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "histogram",
+                "bars": [
+                  {
+                    "height": 0.2,
+                    "count": 1,
+                    "hint": "2023-12-21 – 2024-01-04: 1. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "at",
+                      "click": {
+                        "kind": "range",
+                        "from": { "$date": { "$numberLong": "1703116800000" } },
+                        "to": { "$date": { "$numberLong": "1704326400000" } }
+                      }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 5,
+                    "hint": "2024-01-04 – 2024-01-18: 5. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "at",
+                      "click": {
+                        "kind": "range",
+                        "from": { "$date": { "$numberLong": "1704326400000" } },
+                        "to": { "$date": { "$numberLong": "1705536000000" } }
+                      }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 5,
+                    "hint": "2024-01-18 – 2024-02-01: 5. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "at",
+                      "click": {
+                        "kind": "range",
+                        "from": { "$date": { "$numberLong": "1705536000000" } },
+                        "to": { "$date": { "$numberLong": "1706745600000" } }
+                      }
+                    }
+                  },
+                  {
+                    "height": 0.8,
+                    "count": 4,
+                    "hint": "2024-02-01 – 2024-02-15: 4. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "at",
+                      "click": {
+                        "kind": "range",
+                        "from": { "$date": { "$numberLong": "1706745600000" } },
+                        "to": { "$date": { "$numberLong": "1707955200000" } }
+                      }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 5,
+                    "hint": "2024-02-15 – 2024-02-29: 5. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "at",
+                      "click": {
+                        "kind": "range",
+                        "from": { "$date": { "$numberLong": "1707955200000" } },
+                        "to": { "$date": { "$numberLong": "1709164800000" } }
+                      }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 5,
+                    "hint": "2024-02-29 – 2024-03-14: 5. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "at",
+                      "click": {
+                        "kind": "range",
+                        "from": { "$date": { "$numberLong": "1709164800000" } },
+                        "to": { "$date": { "$numberLong": "1710374400000" } }
+                      }
+                    }
+                  },
+                  {
+                    "height": 0.8,
+                    "count": 4,
+                    "hint": "2024-03-14 – 2024-03-28: 4. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "at",
+                      "click": {
+                        "kind": "range",
+                        "from": { "$date": { "$numberLong": "1710374400000" } },
+                        "to": { "$date": { "$numberLong": "1711584000000" } }
+                      }
+                    }
+                  },
+                  {
+                    "height": 0.2,
+                    "count": 1,
+                    "hint": "2024-03-28 – 2024-04-11: 1. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "at",
+                      "click": {
+                        "kind": "range",
+                        "from": { "$date": { "$numberLong": "1711584000000" } },
+                        "to": { "$date": { "$numberLong": "1712793600000" } }
+                      }
+                    }
+                  }
+                ],
+                "smallest": "2024-01-01",
+                "largest": "2024-03-28 10:29"
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "price",
+          "label": "price",
+          "present": { "part": 1, "share": "100%", "hint": "In all 30" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "double",
+                "label": "double",
+                "part": 1,
+                "hint": "Filter on price of type double",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "price",
+                  "click": { "kind": "type", "type": "double" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "histogram",
+                "bars": [
+                  {
+                    "height": 1,
+                    "count": 4,
+                    "hint": "0 – 5: 4. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "price",
+                      "click": { "kind": "range", "from": { "$numberInt": "0" }, "to": { "$numberInt": "5" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 4,
+                    "hint": "5 – 10: 4. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "price",
+                      "click": { "kind": "range", "from": { "$numberInt": "5" }, "to": { "$numberInt": "10" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 4,
+                    "hint": "10 – 15: 4. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "price",
+                      "click": { "kind": "range", "from": { "$numberInt": "10" }, "to": { "$numberInt": "15" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 4,
+                    "hint": "15 – 20: 4. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "price",
+                      "click": { "kind": "range", "from": { "$numberInt": "15" }, "to": { "$numberInt": "20" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 4,
+                    "hint": "20 – 25: 4. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "price",
+                      "click": { "kind": "range", "from": { "$numberInt": "20" }, "to": { "$numberInt": "25" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 4,
+                    "hint": "25 – 30: 4. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "price",
+                      "click": { "kind": "range", "from": { "$numberInt": "25" }, "to": { "$numberInt": "30" } }
+                    }
+                  },
+                  {
+                    "height": 1,
+                    "count": 4,
+                    "hint": "30 – 35: 4. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "price",
+                      "click": { "kind": "range", "from": { "$numberInt": "30" }, "to": { "$numberInt": "35" } }
+                    }
+                  },
+                  {
+                    "height": 0.5,
+                    "count": 2,
+                    "hint": "35 – 40: 2. Click to filter on this range.",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "price",
+                      "click": { "kind": "range", "from": { "$numberInt": "35" }, "to": { "$numberInt": "40" } }
+                    }
+                  }
+                ],
+                "smallest": "0",
+                "largest": "36.25"
+              }
+            }
+          ]
+        }
+      ],
+      "dimmed": false
+    }
+  },
+  {
+    "name": "error",
+    "state": {
+      "size": 1000,
+      "expanded": [],
+      "running": false,
+      "invalidFilter": false,
+      "cancelled": false,
+      "view": false,
+      "result": {
+        "summary": {
+          "analyzed": 4,
+          "fields": [
+            {
+              "name": "_id",
+              "path": "_id",
+              "label": "_id",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "objectId",
+                  "count": 4,
+                  "distinct": 4,
+                  "values": [
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a01" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a02" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a03" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a04" }, "count": 1 }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "status",
+              "path": "status",
+              "label": "status",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "string",
+                  "count": 4,
+                  "distinct": 2,
+                  "values": [
+                    { "value": "paid", "count": 3 },
+                    { "value": "new", "count": 1 }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "path": "total",
+              "label": "total",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "double",
+                  "count": 2,
+                  "distinct": 2,
+                  "smallest": { "$numberDouble": "7.0" },
+                  "largest": { "$numberDouble": "42.5" },
+                  "values": [
+                    { "value": { "$numberDouble": "42.5" }, "count": 1 },
+                    { "value": { "$numberDouble": "7.0" }, "count": 1 }
+                  ]
+                },
+                {
+                  "type": "int",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberInt": "12" },
+                  "largest": { "$numberInt": "12" },
+                  "values": [{ "value": { "$numberInt": "12" }, "count": 1 }]
+                },
+                { "type": "null", "count": 1 }
+              ]
+            },
+            {
+              "name": "qty",
+              "path": "qty",
+              "label": "qty",
+              "of": 4,
+              "count": 2,
+              "types": [
+                {
+                  "type": "int",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberInt": "2" },
+                  "largest": { "$numberInt": "2" },
+                  "values": [{ "value": { "$numberInt": "2" }, "count": 1 }]
+                },
+                {
+                  "type": "long",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberLong": "5" },
+                  "largest": { "$numberLong": "5" },
+                  "values": [{ "value": { "$numberLong": "5" }, "count": 1 }]
+                }
+              ]
+            },
+            {
+              "name": "address",
+              "path": "address",
+              "label": "address",
+              "of": 4,
+              "count": 3,
+              "types": [
+                { "type": "object", "count": 2 },
+                { "type": "string", "count": 1, "distinct": 1, "values": [{ "value": "unknown", "count": 1 }] }
+              ],
+              "fields": [
+                {
+                  "name": "city",
+                  "path": "address.city",
+                  "label": "address.city",
+                  "of": 2,
+                  "count": 2,
+                  "types": [
+                    {
+                      "type": "string",
+                      "count": 2,
+                      "distinct": 2,
+                      "values": [
+                        { "value": "Milano", "count": 1 },
+                        { "value": "Roma", "count": 1 }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "zip",
+                  "path": "address.zip",
+                  "label": "address.zip",
+                  "of": 2,
+                  "count": 1,
+                  "types": [
+                    { "type": "string", "count": 1, "distinct": 1, "values": [{ "value": "20100", "count": 1 }] }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "items",
+              "path": "items",
+              "label": "items",
+              "of": 4,
+              "count": 3,
+              "types": [
+                {
+                  "type": "array",
+                  "count": 3,
+                  "lengths": { "smallest": 0, "largest": 2, "average": 1 },
+                  "elements": {
+                    "name": "[]",
+                    "path": "items",
+                    "label": "items[]",
+                    "of": 3,
+                    "count": 3,
+                    "types": [{ "type": "object", "count": 3 }],
+                    "fields": [
+                      {
+                        "name": "sku",
+                        "path": "items.sku",
+                        "label": "items[].sku",
+                        "of": 3,
+                        "count": 3,
+                        "types": [
+                          {
+                            "type": "string",
+                            "count": 3,
+                            "distinct": 2,
+                            "values": [
+                              { "value": "A1", "count": 2 },
+                              { "value": "B2", "count": 1 }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "qty",
+                        "path": "items.qty",
+                        "label": "items[].qty",
+                        "of": 3,
+                        "count": 3,
+                        "types": [
+                          {
+                            "type": "int",
+                            "count": 3,
+                            "distinct": 3,
+                            "smallest": { "$numberInt": "1" },
+                            "largest": { "$numberInt": "3" },
+                            "values": [
+                              { "value": { "$numberInt": "1" }, "count": 1 },
+                              { "value": { "$numberInt": "3" }, "count": 1 },
+                              { "value": { "$numberInt": "2" }, "count": 1 }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "tags",
+              "path": "tags",
+              "label": "tags",
+              "of": 4,
+              "count": 2,
+              "types": [
+                {
+                  "type": "array",
+                  "count": 2,
+                  "lengths": { "smallest": 1, "largest": 2, "average": 1.5 },
+                  "elements": {
+                    "name": "[]",
+                    "path": "tags",
+                    "label": "tags[]",
+                    "of": 2,
+                    "count": 3,
+                    "types": [
+                      {
+                        "type": "string",
+                        "count": 3,
+                        "distinct": 2,
+                        "values": [
+                          { "value": "a", "count": 2 },
+                          { "value": "b", "count": 1 }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "outOf": 4,
+        "milliseconds": 12
+      },
+      "error": "not authorized on shop"
+    },
+    "view": {
+      "toolbar": {
+        "line": "All 4 documents · 12 ms",
+        "sample": {
+          "label": "Sample",
+          "hint": "Documents analyzed: a random sample when more match the filter",
+          "sizes": [
+            { "size": 100, "label": "100", "chosen": false },
+            { "size": 1000, "label": "1,000", "chosen": true },
+            { "size": 10000, "label": "10,000", "chosen": false }
+          ],
+          "element": "schema.sample@toolbar"
+        },
+        "validationRules": { "label": "Validation rules…" },
+        "generate": { "label": "Generate…", "enabled": true, "element": "transfer.generate@toolbar" },
+        "expandAll": { "label": "Expand all", "next": ["address", "items"] },
+        "collapseAll": { "label": "Collapse all", "next": [] }
+      },
+      "queryBarButton": { "label": "Analyze", "element": "schema.sample@query-bar" },
+      "invalidFilter": false,
+      "message": "not authorized on shop",
+      "columns": ["Field", "Present", "Types", "Values"],
+      "rows": [],
+      "dimmed": false
+    }
+  },
+  {
+    "name": "invalid",
+    "state": {
+      "size": 1000,
+      "expanded": [],
+      "running": false,
+      "invalidFilter": true,
+      "cancelled": false,
+      "view": false,
+      "result": {
+        "summary": {
+          "analyzed": 4,
+          "fields": [
+            {
+              "name": "_id",
+              "path": "_id",
+              "label": "_id",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "objectId",
+                  "count": 4,
+                  "distinct": 4,
+                  "values": [
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a01" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a02" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a03" }, "count": 1 },
+                    { "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a04" }, "count": 1 }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "status",
+              "path": "status",
+              "label": "status",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "string",
+                  "count": 4,
+                  "distinct": 2,
+                  "values": [
+                    { "value": "paid", "count": 3 },
+                    { "value": "new", "count": 1 }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "path": "total",
+              "label": "total",
+              "of": 4,
+              "count": 4,
+              "types": [
+                {
+                  "type": "double",
+                  "count": 2,
+                  "distinct": 2,
+                  "smallest": { "$numberDouble": "7.0" },
+                  "largest": { "$numberDouble": "42.5" },
+                  "values": [
+                    { "value": { "$numberDouble": "42.5" }, "count": 1 },
+                    { "value": { "$numberDouble": "7.0" }, "count": 1 }
+                  ]
+                },
+                {
+                  "type": "int",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberInt": "12" },
+                  "largest": { "$numberInt": "12" },
+                  "values": [{ "value": { "$numberInt": "12" }, "count": 1 }]
+                },
+                { "type": "null", "count": 1 }
+              ]
+            },
+            {
+              "name": "qty",
+              "path": "qty",
+              "label": "qty",
+              "of": 4,
+              "count": 2,
+              "types": [
+                {
+                  "type": "int",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberInt": "2" },
+                  "largest": { "$numberInt": "2" },
+                  "values": [{ "value": { "$numberInt": "2" }, "count": 1 }]
+                },
+                {
+                  "type": "long",
+                  "count": 1,
+                  "distinct": 1,
+                  "smallest": { "$numberLong": "5" },
+                  "largest": { "$numberLong": "5" },
+                  "values": [{ "value": { "$numberLong": "5" }, "count": 1 }]
+                }
+              ]
+            },
+            {
+              "name": "address",
+              "path": "address",
+              "label": "address",
+              "of": 4,
+              "count": 3,
+              "types": [
+                { "type": "object", "count": 2 },
+                { "type": "string", "count": 1, "distinct": 1, "values": [{ "value": "unknown", "count": 1 }] }
+              ],
+              "fields": [
+                {
+                  "name": "city",
+                  "path": "address.city",
+                  "label": "address.city",
+                  "of": 2,
+                  "count": 2,
+                  "types": [
+                    {
+                      "type": "string",
+                      "count": 2,
+                      "distinct": 2,
+                      "values": [
+                        { "value": "Milano", "count": 1 },
+                        { "value": "Roma", "count": 1 }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "zip",
+                  "path": "address.zip",
+                  "label": "address.zip",
+                  "of": 2,
+                  "count": 1,
+                  "types": [
+                    { "type": "string", "count": 1, "distinct": 1, "values": [{ "value": "20100", "count": 1 }] }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "items",
+              "path": "items",
+              "label": "items",
+              "of": 4,
+              "count": 3,
+              "types": [
+                {
+                  "type": "array",
+                  "count": 3,
+                  "lengths": { "smallest": 0, "largest": 2, "average": 1 },
+                  "elements": {
+                    "name": "[]",
+                    "path": "items",
+                    "label": "items[]",
+                    "of": 3,
+                    "count": 3,
+                    "types": [{ "type": "object", "count": 3 }],
+                    "fields": [
+                      {
+                        "name": "sku",
+                        "path": "items.sku",
+                        "label": "items[].sku",
+                        "of": 3,
+                        "count": 3,
+                        "types": [
+                          {
+                            "type": "string",
+                            "count": 3,
+                            "distinct": 2,
+                            "values": [
+                              { "value": "A1", "count": 2 },
+                              { "value": "B2", "count": 1 }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "qty",
+                        "path": "items.qty",
+                        "label": "items[].qty",
+                        "of": 3,
+                        "count": 3,
+                        "types": [
+                          {
+                            "type": "int",
+                            "count": 3,
+                            "distinct": 3,
+                            "smallest": { "$numberInt": "1" },
+                            "largest": { "$numberInt": "3" },
+                            "values": [
+                              { "value": { "$numberInt": "1" }, "count": 1 },
+                              { "value": { "$numberInt": "3" }, "count": 1 },
+                              { "value": { "$numberInt": "2" }, "count": 1 }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "tags",
+              "path": "tags",
+              "label": "tags",
+              "of": 4,
+              "count": 2,
+              "types": [
+                {
+                  "type": "array",
+                  "count": 2,
+                  "lengths": { "smallest": 1, "largest": 2, "average": 1.5 },
+                  "elements": {
+                    "name": "[]",
+                    "path": "tags",
+                    "label": "tags[]",
+                    "of": 2,
+                    "count": 3,
+                    "types": [
+                      {
+                        "type": "string",
+                        "count": 3,
+                        "distinct": 2,
+                        "values": [
+                          { "value": "a", "count": 2 },
+                          { "value": "b", "count": 1 }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "outOf": 4,
+        "milliseconds": 12
+      }
+    },
+    "view": {
+      "toolbar": {
+        "line": "All 4 documents · 12 ms",
+        "sample": {
+          "label": "Sample",
+          "hint": "Documents analyzed: a random sample when more match the filter",
+          "sizes": [
+            { "size": 100, "label": "100", "chosen": false },
+            { "size": 1000, "label": "1,000", "chosen": true },
+            { "size": 10000, "label": "10,000", "chosen": false }
+          ],
+          "element": "schema.sample@toolbar"
+        },
+        "validationRules": { "label": "Validation rules…" },
+        "generate": { "label": "Generate…", "enabled": true, "element": "transfer.generate@toolbar" },
+        "expandAll": { "label": "Expand all", "next": ["address", "items"] },
+        "collapseAll": { "label": "Collapse all", "next": [] }
+      },
+      "queryBarButton": { "label": "Analyze", "element": "schema.sample@query-bar" },
+      "invalidFilter": true,
+      "message": "Invalid query syntax — check the highlighted field.",
+      "columns": ["Field", "Present", "Types", "Values"],
+      "rows": [
+        {
+          "depth": 0,
+          "name": "_id",
+          "label": "_id",
+          "present": { "part": 1, "share": "100%", "hint": "In all 4" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "objectId",
+                "label": "objectId",
+                "part": 1,
+                "hint": "Filter on _id of type objectId",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "_id",
+                  "click": { "kind": "type", "type": "objectId" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "all-distinct",
+                "label": "all distinct, e.g.",
+                "values": [
+                  {
+                    "text": "ObjectId(\"65f1c0de9a1b2c3d4e5f6a01\")",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "value", "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a01" } }
+                    }
+                  },
+                  {
+                    "text": "ObjectId(\"65f1c0de9a1b2c3d4e5f6a02\")",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "value", "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a02" } }
+                    }
+                  },
+                  {
+                    "text": "ObjectId(\"65f1c0de9a1b2c3d4e5f6a03\")",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "_id",
+                      "click": { "kind": "value", "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a03" } }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "status",
+          "label": "status",
+          "present": { "part": 1, "share": "100%", "hint": "In all 4" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "string",
+                "label": "string",
+                "part": 1,
+                "hint": "Filter on status of type string",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "status",
+                  "click": { "kind": "type", "type": "string" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "\"paid\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "status",
+                      "click": { "kind": "value", "value": "paid" }
+                    },
+                    "share": "75%",
+                    "hint": "\"paid\": 3 of 4. Click to filter on it."
+                  },
+                  {
+                    "text": "\"new\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "status",
+                      "click": { "kind": "value", "value": "new" }
+                    },
+                    "share": "25%",
+                    "hint": "\"new\": 1 of 4. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "total",
+          "label": "total",
+          "present": { "part": 1, "share": "100%", "hint": "In all 4" },
+          "types": {
+            "bar": true,
+            "chips": [
+              {
+                "type": "double",
+                "label": "double 50%",
+                "part": 0.5,
+                "hint": "Filter on total of type double",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "total",
+                  "click": { "kind": "type", "type": "double" }
+                }
+              },
+              {
+                "type": "int",
+                "label": "int 25%",
+                "part": 0.25,
+                "hint": "Filter on total of type int",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "total",
+                  "click": { "kind": "type", "type": "int" }
+                }
+              },
+              {
+                "type": "null",
+                "label": "null 25%",
+                "part": 0.25,
+                "hint": "Filter on total of type null",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "total",
+                  "click": { "kind": "type", "type": "null" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "type": "double",
+              "content": {
+                "kind": "all-distinct",
+                "label": "all distinct, e.g.",
+                "values": [
+                  {
+                    "text": "42.5",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "total",
+                      "click": { "kind": "value", "value": { "$numberDouble": "42.5" } }
+                    }
+                  },
+                  {
+                    "text": "7",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "total",
+                      "click": { "kind": "value", "value": { "$numberDouble": "7.0" } }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "int",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "12",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "total",
+                      "click": { "kind": "value", "value": { "$numberInt": "12" } }
+                    },
+                    "share": "100%",
+                    "hint": "12: 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "qty",
+          "label": "qty",
+          "present": { "part": 0.5, "share": "50%", "hint": "In 2 of 4, missing in 2" },
+          "types": {
+            "bar": true,
+            "chips": [
+              {
+                "type": "int",
+                "label": "int 50%",
+                "part": 0.5,
+                "hint": "Filter on qty of type int",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "qty",
+                  "click": { "kind": "type", "type": "int" }
+                }
+              },
+              {
+                "type": "long",
+                "label": "long 50%",
+                "part": 0.5,
+                "hint": "Filter on qty of type long",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "qty",
+                  "click": { "kind": "type", "type": "long" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "type": "int",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "2",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "qty",
+                      "click": { "kind": "value", "value": { "$numberInt": "2" } }
+                    },
+                    "share": "100%",
+                    "hint": "2: 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            },
+            {
+              "type": "long",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "5",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "qty",
+                      "click": { "kind": "value", "value": { "$numberLong": "5" } }
+                    },
+                    "share": "100%",
+                    "hint": "NumberLong(5): 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "address",
+          "label": "address",
+          "toggle": { "expanded": false, "next": ["address"] },
+          "present": { "part": 0.75, "share": "75%", "hint": "In 3 of 4, missing in 1" },
+          "types": {
+            "bar": true,
+            "chips": [
+              {
+                "type": "object",
+                "label": "object 67%",
+                "part": 0.6666666666666666,
+                "hint": "Filter on address of type object",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "address",
+                  "click": { "kind": "type", "type": "object" }
+                }
+              },
+              {
+                "type": "string",
+                "label": "string 33%",
+                "part": 0.3333333333333333,
+                "hint": "Filter on address of type string",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "address",
+                  "click": { "kind": "type", "type": "string" }
+                }
+              }
+            ]
+          },
+          "values": [
+            { "type": "object", "content": { "kind": "object", "fields": "{ 2 fields }" } },
+            {
+              "type": "string",
+              "content": {
+                "kind": "values",
+                "values": [
+                  {
+                    "text": "\"unknown\"",
+                    "filter": {
+                      "element": "schema.filter-from-value@table",
+                      "path": "address",
+                      "click": { "kind": "value", "value": "unknown" }
+                    },
+                    "share": "100%",
+                    "hint": "\"unknown\": 1 of 1. Click to filter on it."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "items",
+          "label": "items",
+          "toggle": { "expanded": false, "next": ["items"] },
+          "present": { "part": 0.75, "share": "75%", "hint": "In 3 of 4, missing in 1" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "array",
+                "label": "array",
+                "part": 1,
+                "hint": "Filter on items of type array",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "items",
+                  "click": { "kind": "type", "type": "array" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "array",
+                "lengths": "0–2 elements, avg 1",
+                "elements": {
+                  "types": {
+                    "bar": false,
+                    "chips": [
+                      {
+                        "type": "object",
+                        "label": "object",
+                        "part": 1,
+                        "hint": "Filter on items of type object",
+                        "filter": {
+                          "element": "schema.filter-from-value@table",
+                          "path": "items",
+                          "click": { "kind": "type", "type": "object" }
+                        }
+                      }
+                    ]
+                  },
+                  "values": [{ "content": { "kind": "object", "fields": "{ 2 fields }" } }]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "depth": 0,
+          "name": "tags",
+          "label": "tags",
+          "present": { "part": 0.5, "share": "50%", "hint": "In 2 of 4, missing in 2" },
+          "types": {
+            "bar": false,
+            "chips": [
+              {
+                "type": "array",
+                "label": "array",
+                "part": 1,
+                "hint": "Filter on tags of type array",
+                "filter": {
+                  "element": "schema.filter-from-value@table",
+                  "path": "tags",
+                  "click": { "kind": "type", "type": "array" }
+                }
+              }
+            ]
+          },
+          "values": [
+            {
+              "content": {
+                "kind": "array",
+                "lengths": "1–2 elements, avg 1.5",
+                "elements": {
+                  "types": {
+                    "bar": false,
+                    "chips": [
+                      {
+                        "type": "string",
+                        "label": "string",
+                        "part": 1,
+                        "hint": "Filter on tags of type string",
+                        "filter": {
+                          "element": "schema.filter-from-value@table",
+                          "path": "tags",
+                          "click": { "kind": "type", "type": "string" }
+                        }
+                      }
+                    ]
+                  },
+                  "values": [
+                    {
+                      "content": {
+                        "kind": "values",
+                        "values": [
+                          {
+                            "text": "\"a\"",
+                            "filter": {
+                              "element": "schema.filter-from-value@table",
+                              "path": "tags",
+                              "click": { "kind": "value", "value": "a" }
+                            },
+                            "share": "67%",
+                            "hint": "\"a\": 2 of 3. Click to filter on it."
+                          },
+                          {
+                            "text": "\"b\"",
+                            "filter": {
+                              "element": "schema.filter-from-value@table",
+                              "path": "tags",
+                              "click": { "kind": "value", "value": "b" }
+                            },
+                            "share": "33%",
+                            "hint": "\"b\": 1 of 3. Click to filter on it."
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "dimmed": false
+    }
+  },
+  {
+    "name": "empty",
+    "state": {
+      "size": 10000,
+      "expanded": [],
+      "running": false,
+      "invalidFilter": false,
+      "cancelled": false,
+      "view": false
+    },
+    "view": {
+      "toolbar": {
+        "line": "",
+        "sample": {
+          "label": "Sample",
+          "hint": "Documents analyzed: a random sample when more match the filter",
+          "sizes": [
+            { "size": 100, "label": "100", "chosen": false },
+            { "size": 1000, "label": "1,000", "chosen": false },
+            { "size": 10000, "label": "10,000", "chosen": true }
+          ],
+          "element": "schema.sample@toolbar"
+        },
+        "validationRules": { "label": "Validation rules…" },
+        "generate": { "label": "Generate…", "enabled": false, "element": "transfer.generate@toolbar" },
+        "expandAll": { "label": "Expand all", "next": [] },
+        "collapseAll": { "label": "Collapse all", "next": [] }
+      },
+      "queryBarButton": { "label": "Analyze", "element": "schema.sample@query-bar" },
+      "invalidFilter": false,
+      "columns": ["Field", "Present", "Types", "Values"],
+      "rows": [],
+      "dimmed": false
+    }
+  }
+]

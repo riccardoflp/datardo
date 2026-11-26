@@ -4,17 +4,22 @@
 //! statements (`playground.statements`) run in the playground's process, with the TypeScript of
 //! `src/shared/playground` bundled into its runtime. [`run`] says what that changes in the plan of a run.
 
+pub mod autocomplete;
+pub mod commands;
 pub mod complete;
 pub mod plans;
 pub mod results;
 pub mod rewrite;
 pub mod run;
 pub mod runtime;
+pub mod sessions;
+pub mod show;
 pub mod statements;
 pub mod stop;
 pub mod target;
 pub mod text;
 pub mod types;
+pub mod writes;
 
 /// What the tests of the playground operations start from, as `test/unit/playground/context.ts`: Local (connected)
 /// and the read-only Production, a playground tab **Playground 1** on Local and `shop` with its state, and the reading
