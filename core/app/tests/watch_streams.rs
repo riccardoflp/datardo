@@ -183,7 +183,8 @@ async fn a_page_opened_with_its_tab_watches_receives_and_closes_with_the_tab() {
     });
     let opened = core.start(Services::app_intent("tab.open", Some(json!({ "shows": shows })))).await;
     assert!(matches!(opened, IntentResult::Done), "{opened:?}");
-    let tab = core.services().state.get().tabs.tabs[0].id.to_string();
+    // Home is opened at start when no tab is left (`palette.home`): the page's tab is the one opened, now active.
+    let tab = core.services().state.get().tabs.active.clone().unwrap().to_string();
     let watching =
         until(&core, |state| state.watch.get(&tab).is_some_and(|page| page.status == StreamStatus::Watching)).await;
     assert!(watching, "{:?}", core.services().state.get().watch.get(&tab));
@@ -210,7 +211,8 @@ async fn a_page_opened_with_its_tab_watches_receives_and_closes_with_the_tab() {
     assert!(!core.services().watch.is_open(&tab));
     assert_eq!(core.services().state.get().watch.get(&tab).map(|page| page.status), Some(StreamStatus::Stopped));
     let state = core.services().state.get();
-    close_tab(core.services(), &state.tabs.tabs[0], Remembered::Forget);
+    let shown = state.tabs.tabs.iter().find(|each| each.id.to_string() == tab).unwrap();
+    close_tab(core.services(), shown, Remembered::Forget);
     assert!(until(&core, |state| state.watch.get(&tab).is_none()).await);
     core.services().engines.disconnect_all().await;
 }

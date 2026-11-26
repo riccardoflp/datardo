@@ -4,7 +4,7 @@
 //! another set. A connection removed forgets its store. Ported from `src/main/connection-state.ts`.
 
 use crate::services::Services;
-use crate::stores::{Flushable, Kept, lock};
+use crate::stores::{Flushable, Kept, Stores, lock};
 use datardo_runner::Thrown;
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::state::runner::LogKind;
@@ -71,8 +71,12 @@ impl ConnectionStates {
         Ok(store)
     }
 
-    /// Forgets the store of a connection removed: its file is deleted, and a new one starts empty.
-    pub fn forget(&self, connection: &ConnectionId) {
-        lock(&self.opened).remove(connection);
+    /// Forgets the store of a connection removed: its file is deleted, and a new one starts empty. The store is no
+    /// longer written with the others either, so that nothing writes the file again and the store goes.
+    pub fn forget(&self, stores: &Stores, connection: &ConnectionId) {
+        let forgotten = lock(&self.opened).remove(connection);
+        if let Some(store) = forgotten {
+            stores.remove(&(store as Arc<dyn Flushable>));
+        }
     }
 }

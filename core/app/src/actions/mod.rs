@@ -12,21 +12,31 @@ pub mod compare;
 pub mod connection;
 pub mod connection_organize;
 pub mod console;
+pub mod field;
 pub mod gridfs;
 pub mod history;
+pub mod home;
 pub mod key;
+pub mod manage;
 pub mod monitor;
 pub mod nav;
+pub mod palette;
 pub mod playground;
 pub mod pubsub;
 pub mod relation;
 pub mod runner;
+pub mod save_tab;
+pub mod saved_query;
 pub mod schema;
 pub mod search;
 pub mod settings;
 pub mod tab;
+pub mod table;
 pub mod task;
 pub mod transfer;
+pub mod tree;
+pub mod undo;
+pub mod user;
 pub mod watch;
 pub mod window;
 
@@ -50,13 +60,21 @@ const AREAS: &[AreaActions] = &[
     connection::actions,
     connection_organize::actions,
     tab::actions,
+    palette::actions,
+    home::actions,
+    undo::actions,
+    table::actions,
     playground::actions,
+    save_tab::actions,
     task::actions,
     transfer::actions,
     transfer::backup_actions,
     key::actions,
     gridfs::actions,
     console::actions,
+    saved_query::actions,
+    manage::actions,
+    field::actions,
     pubsub::actions,
     watch::actions,
     history::actions,
@@ -67,6 +85,8 @@ const AREAS: &[AreaActions] = &[
     aggregate::actions,
     chart::actions,
     monitor::actions,
+    user::actions,
+    tree::actions,
 ];
 
 /// An action from an asynchronous function of its arguments, its cancel and its progress.
