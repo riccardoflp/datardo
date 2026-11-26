@@ -29,6 +29,15 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
+/// Runs a future on the core's runtime (tokio) without waiting for it: what a session does by itself (a timer, a
+/// stream asking again). Nothing runs when there is no runtime, as on a test's own thread.
+pub fn spawn<F>(future: F) -> Option<tokio::task::JoinHandle<()>>
+where
+    F: std::future::Future<Output = ()> + Send + 'static,
+{
+    tokio::runtime::Handle::try_current().ok().map(|runtime| runtime.spawn(future))
+}
+
 /// The pieces of the core an area's actions may use.
 pub struct Services {
     /// The app's state.
@@ -73,9 +82,30 @@ pub struct Services {
     pub playgrounds: PlaygroundHost,
     /// The files the file steps of this session wrote, by path, with their writer (`src/main/opened-files.ts`).
     pub written: Mutex<Vec<(PathBuf, String)>>,
+    /// The scheduled tasks, once their area has started (`src/main/tasks.ts`).
+    pub tasks: OnceLock<Arc<crate::task_host::TaskHost>>,
+    /// The folder last chosen in each area (`backup`, `transfer`), until Datardo quits
+    /// (`src/main/actions/transfer.ts`).
+    pub last_folders: Mutex<std::collections::HashMap<String, PathBuf>>,
+    /// The folder of this run's copies of `gridfs.open`, once made (`src/main/gridfs.ts`).
+    pub gridfs_copies: Mutex<Option<PathBuf>>,
+    quit_hooks: Mutex<Vec<QuitHook>>,
+    /// What the core keeps of each console beside the app's state (`src/main/consoles.ts`).
+    pub consoles: crate::consoles::Consoles,
+    /// What the core keeps of each Pub/Sub page beside the app's state (`src/main/pubsub.ts`).
+    pub pubsub: crate::pubsub::PubSubLives,
+    /// The change streams of the Watch changes pages (`src/main/watch-streams.ts`).
+    pub watch: crate::watch_streams::WatchStreams,
+    /// The searches of the Search documents tabs (`src/main/search.ts`).
+    pub searches: crate::search::Searches,
+    /// The references kept per connection and database (`src/main/relations.ts`).
+    pub relations: crate::relations::Relations,
     runner: OnceLock<Weak<Runner>>,
     quitting: AtomicBool,
 }
+
+/// What an area does when Datardo quits, before the stores are written for the last time (`services.onQuit`).
+pub type QuitHook = Box<dyn FnOnce() + Send>;
 
 /// What [`Services::new`] is made of.
 pub struct ServicesParts {
@@ -150,6 +180,15 @@ impl Services {
                 connection_states: crate::connection_states::ConnectionStates::default(),
                 playgrounds: PlaygroundHost::default(),
                 written: Mutex::new(Vec::new()),
+                tasks: OnceLock::new(),
+                last_folders: Mutex::new(std::collections::HashMap::new()),
+                gridfs_copies: Mutex::new(None),
+                quit_hooks: Mutex::new(Vec::new()),
+                consoles: crate::consoles::Consoles::default(),
+                pubsub: crate::pubsub::PubSubLives::default(),
+                watch: crate::watch_streams::WatchStreams::default(),
+                searches: crate::search::Searches::default(),
+                relations: crate::relations::Relations::default(),
                 state: parts.state,
                 data_folder: parts.data_folder,
                 platform: parts.platform,
@@ -221,6 +260,19 @@ impl Services {
     /// Datardo is quitting from now on.
     pub fn set_quitting(&self) {
         self.quitting.store(true, Ordering::SeqCst);
+    }
+
+    /// Does `hook` when Datardo quits, before the stores are written for the last time.
+    pub fn on_quit(&self, hook: QuitHook) {
+        lock(&self.quit_hooks).push(hook);
+    }
+
+    /// Does what the areas asked to do at quit, once.
+    pub fn run_quit_hooks(&self) {
+        let hooks = std::mem::take(&mut *lock(&self.quit_hooks));
+        for hook in hooks {
+            hook();
+        }
     }
 
     /// Records a file a step of this session wrote, with its writer: only such a file may be opened with the system's

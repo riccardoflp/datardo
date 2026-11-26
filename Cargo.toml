@@ -74,8 +74,13 @@ panic = "warn"
 todo = "warn"
 dbg_macro = "warn"
 
+# Debug builds keep line tables only, and none for dependencies: the binaries the tests link stay small.
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.dev.package."*"]
 opt-level = 1
+debug = false
 
 [profile.release]
 lto = "thin"

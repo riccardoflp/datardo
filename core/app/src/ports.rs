@@ -60,11 +60,11 @@ impl Connections for ConnectionsPort {
     }
 }
 
-/// The feeds of fed steps until the app's transfer feeds are ported (`src/main/transfer-feeds.ts`): every reading
-/// fails at once, so a plan with fed steps stops at its first one with nothing written.
-pub struct NotPortedFeeds;
+/// The feeds of fed steps, for the runner: read by the app's transfer feeds (`src/main/transfer-feeds.ts`), a batch
+/// at a time.
+pub struct FeedsPort(pub Arc<datardo_engines::Engines>);
 
-/// A reading that fails with its one error.
+/// A reading that could not start: it gives its one error, then ends.
 struct FailedReading(Option<Thrown>);
 
 impl FeedReader for FailedReading {
@@ -74,13 +74,11 @@ impl FeedReader for FailedReading {
     }
 }
 
-impl Feeds for NotPortedFeeds {
-    fn read(
-        &self,
-        _feeds: Vec<DocumentsFeed>,
-        _batches: FeedBatches,
-        _cancel: CancellationToken,
-    ) -> Box<dyn FeedReader> {
-        Box::new(FailedReading(Some(Thrown::message("Not yet ported: feeds"))))
+impl Feeds for FeedsPort {
+    fn read(&self, feeds: Vec<DocumentsFeed>, batches: FeedBatches, cancel: CancellationToken) -> Box<dyn FeedReader> {
+        match crate::transfer_feeds::read_feeds(&self.0, feeds, batches, &cancel) {
+            Ok(taken) => Box::new(taken),
+            Err(error) => Box::new(FailedReading(Some(error))),
+        }
     }
 }
