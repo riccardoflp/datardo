@@ -5,6 +5,7 @@ pub mod add;
 pub mod allow_changes;
 pub mod color_from_compass;
 pub mod color_presets;
+pub mod commands;
 pub mod connect;
 pub mod copy_string;
 pub mod disconnect;
