@@ -174,9 +174,9 @@ async fn a_console_opens_with_its_tab_and_closes_with_its_connection() {
         until(&core, |state| state.consoles.get(&id).is_some_and(|console| console.status == ConsoleStatus::Closed))
             .await;
     assert!(closed);
-    assert!(
-        !core.services().engines.is_connected(&datardo_features::console::types::console_client(&id.as_str().into()))
-    );
+    // The console's client is closed after the console says so, as `connection.disconnect` does not wait for it.
+    let client = datardo_features::console::types::console_client(&id.as_str().into());
+    assert!(until(&core, |_| !core.services().engines.is_connected(&client)).await);
 }
 
 #[tokio::test(flavor = "multi_thread")]

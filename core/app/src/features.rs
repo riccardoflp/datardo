@@ -6,7 +6,6 @@
 use crate::tab_rules::{is_saved, step_name, target_key};
 use crate::tabs::{draft_of, read_memory, read_tab_shows};
 use datardo_features::connection as c;
-use datardo_features::console as k;
 use datardo_features::playground as p;
 use datardo_features::tab::text as tab_text;
 use datardo_features::window as w;
@@ -133,14 +132,6 @@ fn unlisted() -> Vec<RunnableFeature> {
         Operation(p::stop::STOP),
         Read(p::target::DATABASES_READ),
         Operation(p::target::TARGET),
-        Operation(k::connect::CONNECT),
-        Operation(k::show::SHOW),
-        Operation(k::stop::STOP),
-        Operation(k::clear::CLEAR),
-        Operation(k::clear_history::CLEAR_HISTORY),
-        Operation(k::copy_reply::COPY_REPLY),
-        Read(k::command_flags::COMMAND_FLAGS),
-        Read(k::command_docs::COMMAND_DOCS),
     ]
 }
 
