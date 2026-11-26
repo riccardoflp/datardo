@@ -269,14 +269,23 @@ pub(crate) fn bytes(value: &str) -> Json {
     bytes_json(value.as_bytes())
 }
 
-/// The step of the tools ported so far, in place of `toolStep` of the area's index: the group `mcp.data-tools`, and
-/// `watch_changes` and `redis_oplog_status` (whose groups are not ported yet) as their groups run them.
+/// The step of the tools ported so far, in place of `toolStep` of the area's index: the groups `mcp.data-tools`,
+/// `mcp.debugging-tools`, `mcp.deployment-tools`, `mcp.performance-tools` and `mcp.redis-key-tools`, and
+/// `redis_oplog_status` (whose group is not ported yet) as its group runs it.
 pub(crate) fn ported_step(context: &Context, call: &ToolCall) -> Result<ToolStep, Failure> {
-    match call.tool.as_str() {
-        "watch_changes" => super::tool::program::step_of(super::tool::watch::watch_changes, context, call),
-        "redis_oplog_status" => {
-            super::tool::program::step_of(super::tool::oplog_status::redis_oplog_status, context, call)
-        }
-        _ => super::data_tools::step(context, call),
+    if call.tool == "redis_oplog_status" {
+        return super::tool::program::step_of(super::tool::oplog_status::redis_oplog_status, context, call);
     }
+    let groups = [
+        super::debugging_tools::group(),
+        super::deployment_tools::group(),
+        super::performance_tools::group(),
+        super::redis_key_tools::group(),
+    ];
+    for group in groups {
+        if group.tools.iter().any(|tool| tool.name == call.tool) {
+            return (group.step)(context, call);
+        }
+    }
+    super::data_tools::step(context, call)
 }
