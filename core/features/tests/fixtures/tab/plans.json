@@ -1,0 +1,369 @@
+{
+ "strip": {
+  "label": "Tabs",
+  "groups": [
+   {
+    "collapsed": false,
+    "count": 1,
+    "tabs": [
+     {
+      "id": "tab-1",
+      "title": "Home",
+      "icon": "home",
+      "active": false,
+      "unsaved": false,
+      "closable": true,
+      "path": "Home",
+      "spoken": "Home, app tab"
+     }
+    ]
+   },
+   {
+    "connection": "local",
+    "label": {
+     "name": "Local",
+     "fullName": "Local",
+     "color": "blue",
+     "dot": "ring",
+     "current": true,
+     "spoken": "Local, not connected"
+    },
+    "collapsed": false,
+    "count": 2,
+    "tabs": [
+     {
+      "id": "tab-2",
+      "title": "orders",
+      "icon": "table",
+      "active": false,
+      "unsaved": false,
+      "closable": true,
+      "path": "Local / shop / orders",
+      "spoken": "orders, collection tab, Local"
+     },
+     {
+      "id": "tab-3",
+      "title": "users",
+      "icon": "table",
+      "active": true,
+      "unsaved": false,
+      "closable": true,
+      "path": "Local / shop / users",
+      "spoken": "users, collection tab, Local"
+     }
+    ]
+   },
+   {
+    "connection": "cache-local",
+    "label": {
+     "name": "Cache local",
+     "fullName": "Cache local",
+     "color": "green",
+     "dot": "ring",
+     "current": false,
+     "spoken": "Cache local, 1 tab"
+    },
+    "collapsed": true,
+    "count": 1,
+    "tabs": []
+   }
+  ],
+  "allTabs": {
+   "label": "All tabs",
+   "element": "palette.open@tab-strip",
+   "feature": "palette.open",
+   "prefix": "="
+  }
+ },
+ "openPlayground": {
+  "kind": "run",
+  "plan": {
+   "title": "Open tab",
+   "steps": [
+    {
+     "kind": "app",
+     "text": "open the tab Playground 1 of Local",
+     "action": "tab.open",
+     "args": {
+      "shows": {
+       "kind": "playground",
+       "connection": "local",
+       "title": "Playground 1"
+      },
+      "background": true,
+      "section": "Run"
+     }
+    }
+   ],
+   "danger": {
+    "kind": "none"
+   },
+   "undo": {
+    "cannot": "Nothing is written to a deployment, so nothing is recorded."
+   },
+   "publishes": false,
+   "after": []
+  }
+ },
+ "openNew": {
+  "kind": "run",
+  "plan": {
+   "title": "Open tab",
+   "steps": [
+    {
+     "kind": "app",
+     "text": "open the tab shop.orders of Local",
+     "action": "tab.open",
+     "args": {
+      "shows": {
+       "kind": "collection",
+       "connection": "local",
+       "database": "shop",
+       "collection": "orders"
+      },
+      "background": false,
+      "section": "Indexes",
+      "memory": {
+       "query": "{}"
+      }
+     }
+    }
+   ],
+   "danger": {
+    "kind": "none"
+   },
+   "undo": {
+    "cannot": "Nothing is written to a deployment, so nothing is recorded."
+   },
+   "publishes": false,
+   "after": [
+    {
+     "kind": "start",
+     "feature": "connection.connect",
+     "target": {
+      "kind": "connection",
+      "connection": "local"
+     }
+    }
+   ]
+  }
+ },
+ "openSame": {
+  "kind": "run",
+  "plan": {
+   "title": "Open tab",
+   "steps": [
+    {
+     "kind": "app",
+     "text": "make the tab shop.orders of Local active",
+     "action": "tab.activate",
+     "args": {
+      "tab": "tab-1",
+      "section": "Indexes",
+      "memory": {
+       "query": "{}"
+      }
+     }
+    }
+   ],
+   "danger": {
+    "kind": "none"
+   },
+   "undo": {
+    "cannot": "Nothing is written to a deployment, so nothing is recorded."
+   },
+   "publishes": false,
+   "after": []
+  }
+ },
+ "question": {
+  "kind": "ask",
+  "question": {
+   "title": "Do you want to save the changes you made to orders · 7?",
+   "text": "Your changes will be lost if you don't save them.",
+   "button": "Close",
+   "fields": [
+    {
+     "kind": "pick-one",
+     "key": "changes:tab-1",
+     "label": "Changes",
+     "choices": [
+      {
+       "value": "save",
+       "label": "Save"
+      },
+      {
+       "value": "discard",
+       "label": "Don't save"
+      }
+     ],
+     "default": "save"
+    }
+   ]
+  }
+ },
+ "closeMany": {
+  "kind": "run",
+  "plan": {
+   "title": "Close tabs of Local",
+   "steps": [
+    {
+     "kind": "app",
+     "text": "close the tab shop.orders of Local",
+     "action": "tab.close",
+     "args": {
+      "tab": "tab-2"
+     }
+    },
+    {
+     "kind": "app",
+     "text": "close the tab shop.users of Local",
+     "action": "tab.close",
+     "args": {
+      "tab": "tab-3"
+     }
+    }
+   ],
+   "danger": {
+    "kind": "none"
+   },
+   "undo": {
+    "cannot": "Nothing is written to a deployment, so nothing is recorded."
+   },
+   "publishes": false,
+   "after": []
+  }
+ },
+ "reorder": {
+  "kind": "run",
+  "plan": {
+   "title": "Move tab",
+   "steps": [
+    {
+     "kind": "app",
+     "text": "move the tab shop.users of Local to place 1",
+     "action": "tab.move",
+     "args": {
+      "tab": "tab-3",
+      "to": 0
+     }
+    }
+   ],
+   "danger": {
+    "kind": "none"
+   },
+   "undo": {
+    "cannot": "Nothing is written to a deployment, so nothing is recorded."
+   },
+   "publishes": false,
+   "after": []
+  }
+ },
+ "reopen": {
+  "kind": "run",
+  "plan": {
+   "title": "Reopen closed tab",
+   "steps": [
+    {
+     "kind": "app",
+     "text": "open the tab shop.orders of Local",
+     "action": "tab.open",
+     "args": {
+      "shows": {
+       "kind": "collection",
+       "connection": "local",
+       "database": "shop",
+       "collection": "orders"
+      },
+      "background": false,
+      "place": 0,
+      "section": "Indexes"
+     }
+    }
+   ],
+   "danger": {
+    "kind": "none"
+   },
+   "undo": {
+    "cannot": "Nothing is written to a deployment, so nothing is recorded."
+   },
+   "publishes": false,
+   "after": []
+  }
+ },
+ "collapse": {
+  "kind": "run",
+  "plan": {
+   "title": "Collapse group",
+   "steps": [
+    {
+     "kind": "app",
+     "text": "collapse the group of Local",
+     "action": "tab.collapse",
+     "args": {
+      "connection": "local",
+      "collapsed": true
+     }
+    }
+   ],
+   "danger": {
+    "kind": "none"
+   },
+   "undo": {
+    "cannot": "Nothing is written to a deployment, so nothing is recorded."
+   },
+   "publishes": false,
+   "after": []
+  }
+ },
+ "keepDraft": {
+  "kind": "run",
+  "plan": {
+   "title": "Restore tabs",
+   "steps": [
+    {
+     "kind": "app",
+     "text": "keep the unsaved changes of shop.users of Local",
+     "action": "tab.keep-draft",
+     "args": {
+      "tab": "tab-3",
+      "draft": {
+       "text": "a",
+       "original": "b"
+      }
+     }
+    }
+   ],
+   "danger": {
+    "kind": "none"
+   },
+   "undo": {
+    "cannot": "Nothing is written to a deployment, so nothing is recorded."
+   },
+   "publishes": false,
+   "after": []
+  }
+ },
+ "saveSession": {
+  "kind": "run",
+  "plan": {
+   "title": "Restore tabs",
+   "steps": [
+    {
+     "kind": "app",
+     "text": "save the open tabs",
+     "action": "tab.save-session",
+     "args": null
+    }
+   ],
+   "danger": {
+    "kind": "none"
+   },
+   "undo": {
+    "cannot": "Nothing is written to a deployment, so nothing is recorded."
+   },
+   "publishes": false,
+   "after": []
+  }
+ }
+}

@@ -5,9 +5,11 @@
 //! It needs no window: the application gives it its [`Shell`], the tests [`crate::shell::NoWindow`].
 
 use crate::actions::app_actions;
+use crate::console_commands::WithConsoles;
 use crate::core::{Core, CoreFuture, Events, platform};
 use crate::files::Files;
 use crate::ports::{ConnectionsPort, EnginesPort};
+use crate::pubsub_commands::{WithPubSub, start_with_pubsub};
 use crate::secrets_kept::SecretsKept;
 use crate::services::{Services, ServicesParts};
 use crate::shell::{Choosing, FileDialog, Filter, Shell};
@@ -22,7 +24,6 @@ use datardo_shared::ids::WorkId;
 use datardo_shared::json::Json;
 use datardo_shared::state::app::{AppInfoEvent, AppInfoState, Runtime};
 use datardo_shared::state::runner::{LogKind, RunnerEvent};
-use datardo_shared::state::tabs::TabsEvent;
 use datardo_shared::state::{AppEvent, initial_state};
 use datardo_shared::zone::LocalZone;
 use datardo_storage::electron::ElectronScheme;
@@ -128,7 +129,13 @@ impl RealCore {
         let registry = app_actions(&services)?;
         let runner = Runner::new(RunnerPorts {
             features: options.features,
-            engines: Arc::new(EnginesPort(Arc::clone(&services.engines))),
+            engines: Arc::new(WithPubSub {
+                inner: Arc::new(WithConsoles {
+                    inner: Arc::new(EnginesPort(Arc::clone(&services.engines))),
+                    services: Arc::downgrade(&services),
+                }),
+                services: Arc::downgrade(&services),
+            }),
             app_actions: Arc::new(registry),
             files: Arc::new(Files(Arc::downgrade(&services))),
             dialogs: Arc::clone(&services.dialogs) as _,
@@ -138,26 +145,29 @@ impl RealCore {
             connections: Arc::new(ConnectionsPort(Arc::downgrade(&services))),
             clock: Arc::new(SystemClock),
             oplog: None,
-            ends_with_own_message: None,
+            ends_with_own_message: Some(crate::transfer_steps::own_message_port()),
         });
         services.set_runner(&runner);
         crate::areas::load_settings(&services);
         crate::connections::load(&services, options.electron);
+        crate::undo::start(&services);
         crate::areas::load_known_hosts(&services);
         crate::areas::load_pins(&services);
         // Before the tabs are restored, so that the playground of each restored tab is loaded.
         crate::actions::playground::start(&services);
+        // Before the tabs are restored, so that each restored Watch changes tab gets its page.
+        crate::watch::start(&services);
         crate::tabs::load(&services);
+        crate::palette::start(&services);
+        crate::table::start(&services);
         crate::areas::load_formatting(&services);
+        crate::consoles::start(&services);
+        crate::pubsub::start(&services);
+        crate::search::start(&services);
+        crate::relations::start(&services);
         crate::areas::load_window_file(&services);
-        let weak = Arc::downgrade(&services);
-        state.listen(Arc::new(move |event, _| {
-            if let (AppEvent::Tabs(TabsEvent::ConnectionRemoved { connection, .. }), Some(services)) =
-                (event, weak.upgrade())
-            {
-                services.connection_states.forget(connection);
-            }
-        }));
+        crate::tasks::start(&services);
+        crate::gridfs::start(&services);
         let ticking = Arc::downgrade(&services);
         tokio::spawn(async move {
             let mut every = tokio::time::interval(TICK);
@@ -190,8 +200,13 @@ impl Core for RealCore {
         Box::pin(async move { self.services.state.json() })
     }
 
+    /// What the window starts goes through what the Pub/Sub pages and the consoles add around their features.
     fn start(&self, intent: Intent) -> CoreFuture<'_, IntentResult> {
-        Box::pin(async move { self.runner.start(intent, StartOptions::default()).await })
+        // **Run now** of the page runs as the scheduler's runs do (`task_runs.rs`).
+        if let Some(run) = crate::tasks::task_run_of(&self.services, &intent) {
+            return run;
+        }
+        Box::pin(async move { start_with_pubsub(&self.services, &self.runner, intent).await })
     }
 
     fn answer(&self, answer: DialogAnswer) -> CoreFuture<'_, ()> {

@@ -187,3 +187,29 @@ pub(crate) fn date(iso: &str) -> Json {
 pub(crate) fn timestamp(t: i64, i: i64) -> Json {
     json!({ "$timestamp": { "t": t, "i": i } })
 }
+
+/// A slow operation built for the tests of the Slow queries section (`test/unit/monitor/slow-query-builder.ts`): the
+/// fields given, the others of a `find` of `{ status: "paid" }` on `shop.orders`, its shape made by
+/// `monitor.query-shape` unless given.
+#[track_caller]
+pub(crate) fn slow_query(fields: &Json) -> crate::monitor::types::SlowQuery {
+    use crate::connection::testing::merged;
+    let kind = fields.get("kind").and_then(Json::as_str).unwrap_or("find").to_owned();
+    let query = fields.get("query").cloned().unwrap_or_else(|| json!({ "filter": { "status": "paid" } }));
+    let parts: crate::monitor::types::QueryParts = from_json(query.clone());
+    let shape = match fields.get("shape").and_then(Json::as_str) {
+        Some(shape) => shape.to_owned(),
+        None => crate::monitor::query_shape::query_shape(&kind, &parts),
+    };
+    let base = json!({
+        "source": "profiler",
+        "time": NOW,
+        "namespace": "shop.orders",
+        "getMore": false,
+        "millis": 100,
+        "inMemorySort": false,
+        "command": format!("{{ {kind}: \"orders\" }}"),
+        "record": { "op": kind },
+    });
+    from_json(merged(merged(base, fields), &json!({ "kind": kind, "query": query, "shape": shape })))
+}

@@ -145,6 +145,24 @@ impl Stores {
         lock(&self.kept).push(Arc::new(Watched { store, failing: AtomicBool::new(false) }));
     }
 
+    /// Stops writing this store: a store forgotten (the state file of a connection removed, whose file is deleted)
+    /// is never written again, and goes once nothing else holds it.
+    pub fn remove(&self, store: &Arc<dyn Flushable>) {
+        lock(&self.kept).retain(|watched| !std::ptr::addr_eq(Arc::as_ptr(&watched.store), Arc::as_ptr(store)));
+    }
+
+    /// How many stores are written.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        lock(&self.kept).len()
+    }
+
+    /// Whether no store is written.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        lock(&self.kept).is_empty()
+    }
+
     fn all(&self) -> Vec<Arc<Watched>> {
         lock(&self.kept).clone()
     }
@@ -217,6 +235,23 @@ mod tests {
             assert!(note.change(|text| format!("{text} two")));
             stores.flush();
             assert!(std::fs::read_to_string(folder.path().join("note.json")).unwrap().contains("one two"));
+        }
+
+        #[test]
+        fn never_write_a_store_removed_again() {
+            let folder = tempfile::tempdir().unwrap();
+            let note = Arc::new(Kept::new(folder.path(), Note, Box::new(|_| {})));
+            let other = Arc::new(Kept::new(folder.path(), Note, Box::new(|_| {})));
+            let stores = Stores::new();
+            stores.add(Arc::clone(&note) as Arc<dyn Flushable>);
+            stores.add(Arc::clone(&other) as Arc<dyn Flushable>);
+            stores.remove(&(Arc::clone(&note) as Arc<dyn Flushable>));
+            assert_eq!(stores.len(), 1);
+            note.set("one".to_owned());
+            drop(other);
+            stores.flush();
+            assert!(!folder.path().join("note.json").exists());
+            assert_eq!(Arc::strong_count(&note), 1);
         }
 
         #[test]
