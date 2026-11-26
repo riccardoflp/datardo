@@ -4,13 +4,12 @@
 //! of `backup.create` or the export of `transfer.export` written in the task's folder, which a run's own Cancel stops
 //! too (`task.cancel`), its progress shown on the page; and the deletes of retention (`task.retention`), which delete
 //! an output only while it is still of the kind recorded and never fail, the paths they could not delete kept for
-//! `task.forget-outputs`. A run sends no notification of `backup.create`: `task.notify` speaks for it.
-//!
-//! The writer of an export waits for the features it is made with (`transfer/export`, `transfer/csv-write`): until
-//! then a run that exports fails with *Not yet ported: transfer.export*, in its run log.
+//! `task.forget-outputs`. A run sends no notification of `backup.create` or `transfer.export`: `task.notify` speaks
+//! for it.
 
 use crate::task_backup::{BackupSource, planned_backup};
 use crate::task_host::{TaskHost, WrittenOutput, task_now};
+use crate::transfer_export::{EXPORT_WRITER, write_export};
 use crate::transfer_writers::{WriteRun, write_backup};
 use datardo_features::task::retention::RETENTION_WRITER;
 use datardo_runner::Thrown;
@@ -97,10 +96,18 @@ async fn write_output(
     task: &str,
     run: &WriteRun<'_>,
 ) -> Result<WrittenOutput, Thrown> {
-    if writer != "backup.create" {
-        return Err(Thrown::message(format!("Not yet ported: {writer}")));
-    }
     let args = step.content.as_ref().map_or(Json::Null, |content| content.args.clone());
+    if writer == EXPORT_WRITER {
+        let export = serde_json::from_value(args).map_err(|error| Thrown::message(error.to_string()))?;
+        let documents = write_export(run, &step.path, &export).await?;
+        #[allow(clippy::cast_precision_loss)]
+        return Ok(WrittenOutput {
+            documents: documents as f64,
+            collections: None,
+            size: bytes_of(&step.path)?,
+            note: None,
+        });
+    }
     let planned = planned_backup(host, &BackupSource::of(&args), run.cancel).await?;
     let name = task_now(host, task).map_or_else(|| task.to_owned(), |each| each.name);
     let done = write_backup(run, &name, &step.path, &planned.args).await?;

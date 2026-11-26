@@ -1,13 +1,10 @@
 //! Ported from `src/main/transfer-writers.ts`
 //!
-//! The writers of a backup (`backup.create`) and, once its features are ported, of an export (`transfer.export`): the
-//! documents read a batch at a time through the connection's client and written as they come, never a whole
-//! collection in memory. An archive is written beside the chosen file as `<file>.part` and renamed once complete; a
-//! folder backup is written in its new folder. Cancel stops after the batch being written, and a cancel or a failure
-//! deletes what was written.
-//!
-//! The writer of an export waits for `transfer/export`, `transfer/csv-write` and `transfer/types`: a step that writes
-//! one fails with *Not yet ported: transfer.export*.
+//! The writers of a backup (`backup.create`), and what the writer of an export (`transfer.export`,
+//! `transfer_export.rs`) shares with them: the documents read a batch at a time through the connection's client and
+//! written as they come, never a whole collection in memory. An archive is written beside the chosen file as
+//! `<file>.part` and renamed once complete; a folder backup is written in its new folder. Cancel stops after the batch
+//! being written, and a cancel or a failure deletes what was written.
 
 use crate::connections::thrown;
 use crate::files::io_thrown;

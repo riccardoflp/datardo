@@ -103,7 +103,7 @@ fn tell_the_system(services: &Services, ran: Duration, error: Option<&str>) {
 /// What follows each feature the window starts, once it has ended (`followIntents` of `src/main/bridge.ts`): the query
 /// and the pipeline a collection tab keeps, the choices of its chart, the references kept, and the system told of work
 /// that ended while the window was not in front.
-pub fn follow_intent(services: &Services, intent: &Intent, result: &IntentResult, ran: Duration) {
+pub fn follow_intent(services: &Arc<Services>, intent: &Intent, result: &IntentResult, ran: Duration) {
     crate::query::keep_tab_query(services, intent, result);
     crate::aggregate::keep_tab_pipeline(services, intent, result);
     crate::chart::keep_chart_choices(services, intent, result);

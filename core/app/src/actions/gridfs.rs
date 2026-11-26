@@ -1,13 +1,14 @@
 //! Ported from `src/main/actions/gridfs.ts`
 //!
 //! The actions of the GridFS area: the system's dialogs of an upload and of a download (`gridfs.choose-file`), the
-//! private folder of the copies in the system's temporary folder (`gridfs.temporary-folder`), and the check of the
-//! files of an upload (`gridfs.check-files`, `src/main/gridfs.ts`). The chunks of an upload (`gridfs.write-chunks`)
-//! and the opening of a copy (`gridfs.open-copy`, which needs the types of `gridfs/open`) are not yet ported.
+//! private folder of the copies in the system's temporary folder (`gridfs.temporary-folder`), the check of the files
+//! of an upload (`gridfs.check-files`, `gridfs.rs`), and those of `gridfs_upload.rs`: the chunks of an upload
+//! (`gridfs.write-chunks`) and the opening of a copy with the system's application (`gridfs.open-copy`).
 
-use super::action;
+use super::{action, at_once};
 use crate::files::io_thrown;
 use crate::gridfs::{check_files, copies_folder};
+use crate::gridfs_upload::{open_copy, write_chunks};
 use crate::services::Services;
 use crate::shell::{Choosing, FileDialog};
 use datardo_engines::mongodb::new_object_id;
@@ -56,6 +57,8 @@ fn choose_file(services: &Arc<Services>) -> AppAction {
 /// The actions of this area, by name.
 pub fn actions(services: &Arc<Services>) -> Vec<(&'static str, AppAction)> {
     let folder = Arc::clone(services);
+    let writing = Arc::clone(services);
+    let opening = Arc::clone(services);
     vec![
         ("gridfs.choose-file", choose_file(services)),
         (
@@ -72,5 +75,10 @@ pub fn actions(services: &Arc<Services>) -> Vec<(&'static str, AppAction)> {
             "gridfs.check-files",
             action(|args, _cancel, _progress| async move { check_files(&args).await.map(|()| Json::Null) }),
         ),
+        (
+            "gridfs.write-chunks",
+            action(move |args, cancel, progress| write_chunks(Arc::clone(&writing), args, cancel, progress)),
+        ),
+        ("gridfs.open-copy", at_once(move |args| open_copy(&opening, args))),
     ]
 }

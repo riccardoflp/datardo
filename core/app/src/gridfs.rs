@@ -13,8 +13,7 @@
 //! of this run's own in the system's temporary folder, `datardo-gridfs-` and six random characters, readable by the
 //! user alone, made at the first **Open** and deleted when Datardo quits (T20, R14.11).
 //!
-//! `gridfs.write-chunks`, the chunks of an upload, waits for the features it is made with (`gridfs/types`,
-//! `gridfs/write/upload`, `gridfs/upload`) and is not yet ported.
+//! `gridfs.write-chunks`, the chunks of an upload, is in `gridfs_upload.rs`.
 
 use crate::connections::thrown;
 use crate::services::Services;

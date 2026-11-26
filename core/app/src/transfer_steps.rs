@@ -1,25 +1,28 @@
 //! Ported from `src/main/transfer-steps.ts`
 //!
-//! The file steps of a backup (`backup.create`), as the runner's file writer carries them out: the writer of
-//! `transfer_writers.rs`, then the notification of its card, done, cancelled or failed, which the writer sends itself
-//! (as `key.export` does); the runner then says nothing of its own. The export (`transfer.export`) joins them once
-//! its writer is ported.
+//! The file steps of an export (`transfer.export`) and of a backup (`backup.create`), as the runner's file writer
+//! carries them out: the writer of `transfer_export.rs` or `transfer_writers.rs`, then the notification of its card,
+//! done, cancelled or failed, which the writer sends itself (as `key.export` does); the runner then says nothing of
+//! its own.
 
 use crate::connections::connection_name;
 use crate::services::Services;
+use crate::transfer_export::{EXPORT_WRITER, write_export};
 use crate::transfer_writers::{WriteRun, write_backup};
 use datardo_features::backup::create::BackupWriterArgs;
 use datardo_features::backup::creating::message::{BackupEnded, MessageArgs, backup_message, backup_what};
 use datardo_features::backup::text::create_text;
+use datardo_features::transfer::export::{ExportEnded, ExportWriterArgs, export_message};
 use datardo_runner::Thrown;
 use datardo_runner::notify::Notice;
 use datardo_runner::ports::{CancellationToken, EndsWithOwnMessage, Progress};
 use datardo_shared::feature::{After, FileAction, FileStep, Plan, Step};
+use datardo_shared::json::Json;
 use datardo_shared::target::Target;
 use std::sync::Arc;
 
 /// The writers whose notification their writer sends.
-const OWN_MESSAGES: [&str; 1] = ["backup.create"];
+const OWN_MESSAGES: [&str; 2] = [EXPORT_WRITER, "backup.create"];
 
 /// Whether a plan writes a file with one of these writers: the runner then says nothing of its own.
 #[must_use]
@@ -58,8 +61,35 @@ fn backup_what_of(args: &BackupWriterArgs, name: &str) -> String {
     backup_what(&target, name)
 }
 
-/// Carries out a file step of a backup, and sends its notification; `None` for a step of another writer. Cancel and a
-/// failure are given again, after their notification, for the runner to end the plan.
+/// Carries out the file step of an export, and sends its notification. Cancel and a failure are given again, after
+/// their notification, for the runner to end the plan.
+async fn carry_out_export(
+    services: &Services,
+    step: &FileStep,
+    args: &Json,
+    cancel: &CancellationToken,
+    progress: Progress,
+) -> Result<(), Thrown> {
+    let args: ExportWriterArgs =
+        serde_json::from_value(args.clone()).map_err(|error| Thrown::message(error.to_string()))?;
+    let run = WriteRun { engines: &services.engines, cancel, progress: Some(progress) };
+    match write_export(&run, &step.path, &args).await {
+        Ok(documents) => {
+            let ended = ExportEnded::Done { documents, path: step.path.clone() };
+            notify(services, EXPORT_WRITER, export_message(&args, &ended));
+            Ok(())
+        }
+        Err(error) => {
+            let ended =
+                if error.is_cancelled() { ExportEnded::Cancelled } else { ExportEnded::Failed { error: error.text() } };
+            notify(services, EXPORT_WRITER, export_message(&args, &ended));
+            Err(error)
+        }
+    }
+}
+
+/// Carries out a file step of an export or a backup, and sends its notification; `None` for a step of another writer.
+/// Cancel and a failure are given again, after their notification, for the runner to end the plan.
 pub async fn carry_out_transfer_step(
     services: &Services,
     step: &FileStep,
@@ -69,6 +99,9 @@ pub async fn carry_out_transfer_step(
     let content = step.content.as_ref()?;
     if step.action != FileAction::Write || !OWN_MESSAGES.contains(&content.writer.as_str()) {
         return None;
+    }
+    if content.writer == EXPORT_WRITER {
+        return Some(carry_out_export(services, step, &content.args, cancel, progress).await);
     }
     let args: BackupWriterArgs = match serde_json::from_value(content.args.clone()) {
         Ok(args) => args,

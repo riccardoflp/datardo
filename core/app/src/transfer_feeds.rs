@@ -8,10 +8,11 @@
 //! The TypeScript read with async generators. Here a file is read in a blocking thread, through the synchronous
 //! readers of `backup/archive-read`, and the batches come through a channel of one: the next batch is read only once
 //! the last one is taken, as the generators did. These are plain functions, which the runner's feeds port calls
-//! ([`read_feeds`], through `ports::FeedsPort`). Generated documents wait for `transfer/generate-values` and
-//! `transfer/generate/analysis`: such a feed fails with *Not yet ported: transfer.generate-values*.
+//! ([`read_feeds`], through `ports::FeedsPort`). Generated documents are made in a blocking thread too, from the
+//! analysis of a sample and the options of `transfer.generate-values` (`transfer_generated.rs`).
 
 use crate::connections::thrown;
+use crate::transfer_generated::{Generated, generated_batches};
 use crate::transfer_writers::Batches;
 use datardo_engines::Engines;
 use datardo_engines::mongodb::document_of_bytes;
@@ -411,8 +412,10 @@ pub fn read_feeds(
                 }
             });
         }
-        DocumentsFeed::Generated { .. } => {
-            return Err(Thrown::message("Not yet ported: transfer.generate-values"));
+        DocumentsFeed::Generated { analysis, options, count } => {
+            blocking(given, cancel, move |cancel, give| {
+                generated_batches(&Generated { analysis, options, count }, batches, cancel, give)
+            });
         }
         DocumentsFeed::Archive { .. } => {}
     }
@@ -522,6 +525,37 @@ mod tests {
                 DocumentsFeed::Documents { documents: Vec::new() },
             ];
             assert!(read_feeds(&Engines::new(), mixed, batches, &CancellationToken::new()).is_err());
+        }
+
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        async fn generates_the_documents_asked_from_the_analysis_and_the_seed() {
+            use datardo_features::transfer::generate::sample::analyze_sample;
+            let sample: Vec<_> = (1..=3)
+                .map(|n| json!({ "_id": { "$numberInt": n.to_string() }, "status": "paid" }))
+                .filter_map(|document| document.as_object().cloned())
+                .collect();
+            let analysis = serde_json::to_value(analyze_sample(&sample)).unwrap();
+            let options = json!({ "seed": "orders", "now": 1_700_000_000_000_i64 });
+            let feeds =
+                || vec![DocumentsFeed::Generated { analysis: analysis.clone(), options: options.clone(), count: 5 }];
+            let batches = FeedBatches { documents: 2, bytes: None };
+            let read = |feeds| async move {
+                let mut taken = read_feeds(&Engines::new(), feeds, batches, &CancellationToken::new()).unwrap();
+                let mut read = Vec::new();
+                while let Some(batch) = taken.recv().await {
+                    read.push(batch.unwrap());
+                }
+                read
+            };
+            let first = read(feeds()).await;
+            assert_eq!(first.iter().map(|batch| batch.documents.len()).collect::<Vec<_>>(), [2, 2, 1]);
+            assert!(all_of(first.clone()).iter().all(|document| document.get("status").is_some()));
+            // The same seed makes the same documents.
+            assert_eq!(all_of(read(feeds()).await), all_of(first));
+            let unreadable = vec![DocumentsFeed::Generated { analysis: json!({}), options, count: 1 }];
+            let mut taken = read_feeds(&Engines::new(), unreadable, batches, &CancellationToken::new()).unwrap();
+            let failed = taken.recv().await.unwrap().unwrap_err();
+            assert_eq!(failed.text(), "The analysis of the documents to generate cannot be read.");
         }
     }
 }

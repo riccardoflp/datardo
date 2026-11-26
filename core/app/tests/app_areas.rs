@@ -121,6 +121,48 @@ async fn remembers_the_columns_the_pins_the_colors_and_the_choices_of_home() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn opens_a_slow_query_in_its_collection_tab_on_the_section_asked() {
+    use datardo_shared::state::tabs::TabShows;
+    let folder = data_folder();
+    let core = started(folder.path());
+    let find = json!({ "connection": "c-local", "database": "shop", "collection": "orders",
+        "filter": { "status": "paid" }, "sort": { "createdAt": { "$numberInt": "-1" } }, "explain": true });
+    run(&core, "monitor.open-query", find).await.unwrap();
+    let state = core.services().state.get();
+    let tab = state.tabs.tabs.iter().find(|tab| matches!(&tab.shows, TabShows::Collection { .. })).unwrap();
+    assert_eq!(state.tabs.active.as_ref(), Some(&tab.id));
+    assert_eq!(tab.section.as_deref(), Some("explain"));
+    let load = state.saved_query.loads.get(tab.id.as_str()).unwrap();
+    assert_eq!(load.query["kind"], json!("find"));
+    assert_eq!(load.query["filter"], json!("{ status: \"paid\" }"));
+    // The same collection with a pipeline: the same tab, made active, on Documents.
+    let pipeline = json!({ "connection": "c-local", "database": "shop", "collection": "orders",
+        "pipeline": [{ "$match": { "status": "paid" } }], "explain": false });
+    run(&core, "monitor.open-query", pipeline).await.unwrap();
+    let state = core.services().state.get();
+    let load = state.saved_query.loads.get(tab.id.as_str()).unwrap();
+    assert_eq!(load.query["kind"], json!("pipeline"));
+    assert_eq!(load.query["stages"][0]["name"], json!("$match"));
+    assert!(run(&core, "monitor.open-query", json!({ "connection": "c-local" })).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn opens_only_a_copy_this_run_wrote_and_refuses_the_chunks_of_a_read_only_connection() {
+    let folder = data_folder();
+    let core = started(folder.path());
+    let elsewhere = folder.path().join("report.pdf");
+    std::fs::write(&elsewhere, "x").unwrap();
+    let refused = run(&core, "gridfs.open-copy", json!({ "path": elsewhere.to_string_lossy() })).await.unwrap_err();
+    assert_eq!(refused.text(), "Datardo doesn't open files of this type: download it instead.");
+    let state = core.services().state.get();
+    let read_only = state.connections.saved.iter().find(|each| each.saved.read_only).unwrap().saved.id.clone();
+    let chunks = json!({ "connection": read_only, "database": "shop", "bucket": "fs",
+        "path": elsewhere.to_string_lossy(), "size": 1 });
+    let refused = run(&core, "gridfs.write-chunks", chunks).await.unwrap_err();
+    assert_eq!(refused.code(), Some(&json!("gridfs.upload/read-only")));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn moves_what_datardo_keeps_of_a_collection_renamed() {
     let folder = data_folder();
     let core = started(folder.path());

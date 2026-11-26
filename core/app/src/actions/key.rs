@@ -1,11 +1,11 @@
 //! Ported from `src/main/actions/key.ts`
 //!
-//! The actions of the keys area: the system's dialogs of the file of an export and of an import. The scans to the end
-//! of a database (`key.scan-all`, `key.unlink-scanned`, `src/main/key-scans.ts`) wait for the features they are made
-//! with (`key/scan`, `key/delete-by-pattern`, `key/types`) and are not yet ported.
+//! The actions of the keys area: the scans of `key_scans.rs` (`key.scan-all`, `key.unlink-scanned`) through the
+//! connections' clients, and the system's dialogs of the file of an export and of an import.
 
 use super::{action, fields};
 use crate::files::io_thrown;
+use crate::key_scans::{redis_sender, scan_all, unlink_scanned_on};
 use crate::services::Services;
 use crate::shell::{Choosing, FileDialog, Filter};
 use datardo_runner::Thrown;
@@ -68,5 +68,18 @@ fn read_keys_file(services: &Arc<Services>) -> AppAction {
 
 /// The actions of this area, by name.
 pub fn actions(services: &Arc<Services>) -> Vec<(&'static str, AppAction)> {
-    vec![("key.choose-file", choose_file(services)), ("key.read-file", read_keys_file(services))]
+    let scanning = Arc::clone(services);
+    let unlinking = Arc::clone(services);
+    vec![
+        (
+            "key.scan-all",
+            action(move |args, cancel, _| {
+                let send = redis_sender(&scanning);
+                async move { scan_all(&send, &args, &cancel).await }
+            }),
+        ),
+        ("key.unlink-scanned", action(move |args, cancel, _| unlink_scanned_on(Arc::clone(&unlinking), args, cancel))),
+        ("key.choose-file", choose_file(services)),
+        ("key.read-file", read_keys_file(services)),
+    ]
 }

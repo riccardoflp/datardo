@@ -2,11 +2,11 @@
 //!
 //! The actions of the relation area the runner carries out for its app steps and app reads: selecting a box of an open
 //! diagram (`relation.select-box`), the system's save dialog of **Save SVG…** (`relation.choose-file`) and **Reveal** of
-//! its notification (`relation.reveal-file`). The sample of a Relationship diagram (`relation.sample`) waits for
-//! `relation.read`, as does `relation.detect`, which the MCP tool `describe_relations` asks.
+//! its notification (`relation.reveal-file`), the sample of a Relationship diagram (`relation.sample`) and the
+//! references a database is sampled for again (`relation.detect`), which the MCP tool `describe_relations` asks.
 
-use super::{action, at_once, fields, not_yet_ported, text};
-use crate::relations::select_box;
+use super::{action, at_once, fields, text};
+use crate::relations::{detect, sample, select_box};
 use crate::services::Services;
 use crate::shell::{Choosing, FileDialog, Filter};
 use crate::stores::lock;
@@ -76,10 +76,12 @@ pub fn actions(services: &Arc<Services>) -> Vec<(&'static str, AppAction)> {
     let selecting = Arc::clone(services);
     let choosing = Arc::clone(services);
     let revealing = Arc::clone(services);
+    let sampling = Arc::clone(services);
+    let detecting = Arc::clone(services);
     vec![
-        // Waits for `relation.read` (`src/main/relation-read.ts`, `src/features/relation/read.ts`).
-        ("relation.sample", not_yet_ported("relation.sample")),
+        ("relation.sample", at_once(move |args| sample(&sampling, args))),
         ("relation.select-box", at_once(move |args| select_box(&selecting, args))),
+        ("relation.detect", action(move |args, _, _| detect(Arc::clone(&detecting), args))),
         ("relation.choose-file", action(move |args, _, _| choose_file(Arc::clone(&choosing), args))),
         ("relation.reveal-file", at_once(move |args| reveal_file(&revealing, args))),
     ]

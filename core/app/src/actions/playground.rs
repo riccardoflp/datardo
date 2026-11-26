@@ -38,7 +38,10 @@ fn text_field<'a>(args: &'a Json, name: &str) -> Result<&'a str, Thrown> {
 }
 
 /// The playground tab the arguments name, with its connection, title and file.
-fn playground_tab(services: &Services, id: &str) -> Result<(Tab, ConnectionId, String, Option<String>), Thrown> {
+pub(crate) fn playground_tab(
+    services: &Services,
+    id: &str,
+) -> Result<(Tab, ConnectionId, String, Option<String>), Thrown> {
     let state = services.state.get();
     let tab = state.tabs.tabs.iter().find(|each| each.id.as_str() == id);
     match tab.map(|tab| (tab, &tab.shows)) {

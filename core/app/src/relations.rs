@@ -5,19 +5,25 @@
 //! and the diagram, and what makes them old or forgets them (an event of the state, or a feature the window started:
 //! [`follow_intent`]); the box of an open diagram selected; a diagram tab that closes forgotten.
 //!
-//! The reads themselves (the background sample of a database whose collection tab shows its documents, the sample of a
-//! Relationship diagram, `relation.detect` for the MCP tool `describe_relations`) wait for `relation.read`
-//! (`src/main/relation-read.ts` and `src/features/relation/read.ts`), which is not ported yet: until then nothing is
-//! found, and what is kept stays empty.
+//! The reads themselves ([`crate::relation_read`]): the background sample of a database whose collection tab shows its
+//! documents, found once with a sample of 100; the sample of a Relationship diagram (`relation.sample`), which replaces
+//! them; and `relation.detect` for the MCP tool `describe_relations`. Each read shows on the status line as work in
+//! progress, with **Cancel**.
 
-use crate::app_reads::needed_text;
+use crate::app_reads::{message_of, needed_text, send};
 use crate::query::argument;
-use crate::services::Services;
+use crate::relation_read::{ReferencesAsked, ReferencesPorts, TellProgress, read_references};
+use crate::services::{Services, spawn};
 use crate::stores::lock;
-use datardo_features::relation::kept::references::{KeptEvent, KeptReferences, kept_after};
+use datardo_features::relation::kept::references::{KeptEvent, KeptPlace, KeptReferences, kept_after, needs_reading};
+use datardo_features::relation::read::BACKGROUND_SAMPLE;
+use datardo_features::relation::text::{diagram as diagram_text, follow as follow_text};
 use datardo_features::relation::types::{ReferenceGraph, RelationKind};
+use datardo_features::settings::read::setting;
+use datardo_features::settings::types::SettingValue;
 use datardo_runner::Thrown;
-use datardo_runner::ports::StateHolder;
+use datardo_runner::ports::{CancellationToken, StateHolder};
+use datardo_runner::work::WorkStart;
 use datardo_shared::bridge::{Intent, IntentResult};
 use datardo_shared::connection::ConnectionStateName;
 use datardo_shared::ids::{ConnectionId, TabId};
@@ -25,18 +31,27 @@ use datardo_shared::json::{Json, JsonObject, to_json};
 use datardo_shared::state::AppEvent;
 use datardo_shared::state::connections::ConnectionsEvent;
 use datardo_shared::state::relation::RelationStateEvent;
+use datardo_shared::state::runner::{LogKind, WorkChange};
 use datardo_shared::state::tabs::{TabShows, TabsEvent};
 use datardo_shared::target::Target;
 use serde_json::json;
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// The page of the Relationship diagram tabs.
 pub const DIAGRAM_PAGE: &str = "diagram";
 
-/// The references kept, one entry per connection and database.
+/// The references kept, one entry per connection and database, and the reads under way.
 #[derive(Default)]
 pub struct Relations {
     kept: Mutex<KeptReferences>,
+    /// The reads under way for the tabs, by connection and database: a tab that asks meanwhile waits for the same one.
+    reading: Mutex<HashSet<(ConnectionId, String)>>,
+    /// The sample of each diagram tab under way: its number, and what stops it.
+    sampling: Mutex<HashMap<TabId, (u64, CancellationToken)>>,
+    /// The number of the next sample of a diagram.
+    next_sample: AtomicU64,
 }
 
 /// The references as the app's state keeps them: without the sampled values of the fields.
@@ -124,6 +139,147 @@ pub fn detect_reply(graph: &ReferenceGraph) -> Json {
     json!({ "collections": collections, "relations": relations })
 }
 
+/// The sample of a database, followed on the status line as `relation.read`, its progress told to `progress` too.
+async fn sampled(
+    services: &Arc<Services>,
+    asked: &ReferencesAsked,
+    progress: TellProgress,
+    stop: Option<CancellationToken>,
+) -> Result<ReferenceGraph, Thrown> {
+    let Some(runner) = services.runner() else { return Err(Thrown::message("Datardo is not ready yet.")) };
+    let mut start = WorkStart::new("relation.read".into(), follow_text::finding(&asked.database));
+    start.connection = Some(asked.connection.clone());
+    start.cancel = stop;
+    let work = runner.work().begin(start);
+    let sending = Arc::downgrade(services);
+    let telling = Arc::clone(&work);
+    let ports = ReferencesPorts {
+        send: Arc::new(move |request, cancel| {
+            let services = sending.upgrade();
+            Box::pin(async move {
+                let Some(services) = services else { return Err(Thrown::cancelled()) };
+                send(&services, &request, &cancel).await
+            })
+        }),
+        progress: Arc::new(move |shown: String| {
+            telling.change(WorkChange { title: Some(shown.clone()), ..WorkChange::default() });
+            progress(shown);
+        }),
+    };
+    let read = read_references(&ports, asked, work.token()).await;
+    work.end(None);
+    read
+}
+
+/// Finds the references of a database for its tabs, when they are found by themselves and none are kept or new.
+pub fn ensure_references(services: &Arc<Services>, connection: &ConnectionId, database: &str) {
+    let detect =
+        matches!(setting(&services.state.get().settings, "datardo.relation.detect"), Ok(SettingValue::Boolean(true)));
+    let key = (connection.clone(), database.to_owned());
+    let place = KeptPlace { connection: connection.clone(), database: database.to_owned() };
+    let needed = needs_reading(&lock(&services.relations.kept), &place, detect);
+    if !needed || !lock(&services.relations.reading).insert(key.clone()) {
+        return;
+    }
+    change(services, &KeptEvent::Reading { connection: place.connection.clone(), database: place.database.clone() });
+    let asked = ReferencesAsked { connection: place.connection, database: place.database, size: BACKGROUND_SAMPLE };
+    let reading = Arc::clone(services);
+    spawn(async move {
+        match sampled(&reading, &asked, Arc::new(|_| {}), None).await {
+            Ok(graph) => change(&reading, &KeptEvent::Found { graph, connection: asked.connection.clone() }),
+            Err(error) => {
+                // A read that fails keeps nothing, and the old references stay as old: the next tab tries again.
+                let failed =
+                    KeptEvent::Failed { connection: asked.connection.clone(), database: asked.database.clone() };
+                change(&reading, &failed);
+                reading.log("relation.read", LogKind::Error, message_of(&error));
+            }
+        }
+        lock(&reading.relations.reading).remove(&key);
+    });
+}
+
+/// Tells the diagram tab how its sample goes, while that sample is the tab's latest.
+fn tell_diagram(services: &Services, tab: &TabId, number: u64, progress: Option<String>, error: Option<String>) {
+    let latest = lock(&services.relations.sampling).get(tab).is_some_and(|(latest, _)| *latest == number);
+    if latest {
+        let read = RelationStateEvent::DiagramRead { tab: tab.clone(), progress, error };
+        services.state.dispatch(AppEvent::Relation(read));
+    }
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn size_of(value: Option<&Json>) -> u64 {
+    value.and_then(Json::as_f64).filter(|size| *size >= 0.0).map_or(BACKGROUND_SAMPLE, |size| size as u64)
+}
+
+/// `relation.sample` `{ tab, connection, database, size }`: the sample of a Relationship diagram, which replaces the
+/// references kept for the database once it ends; its progress, and the server's message when it fails, go to the tab.
+///
+/// # Errors
+/// Arguments that name no tab or no database.
+pub fn sample(services: &Arc<Services>, args: &Json) -> Result<Json, Thrown> {
+    let tab = TabId::from(needed_text(args, "tab")?);
+    let connection = ConnectionId::from(needed_text(args, "connection")?);
+    let database = needed_text(args, "database")?.to_owned();
+    let size = size_of(crate::actions::fields(args).get("size"));
+    let stop = CancellationToken::new();
+    let number = services.relations.next_sample.fetch_add(1, Ordering::SeqCst) + 1;
+    if let Some((_, before)) = lock(&services.relations.sampling).insert(tab.clone(), (number, stop.clone())) {
+        before.cancel();
+    }
+    tell_diagram(services, &tab, number, Some(diagram_text::LOADING.to_owned()), None);
+    let sampling = Arc::clone(services);
+    spawn(async move {
+        let weak = Arc::downgrade(&sampling);
+        let told = tab.clone();
+        let progress: TellProgress = Arc::new(move |shown: String| {
+            if let Some(services) = weak.upgrade() {
+                tell_diagram(&services, &told, number, Some(shown), None);
+            }
+        });
+        let asked = ReferencesAsked { connection: connection.clone(), database, size };
+        match sampled(&sampling, &asked, progress, Some(stop.clone())).await {
+            Ok(graph) => {
+                change(&sampling, &KeptEvent::Found { graph, connection });
+                tell_diagram(&sampling, &tab, number, None, None);
+            }
+            Err(error) => {
+                let error = (!stop.is_cancelled()).then(|| message_of(&error));
+                tell_diagram(&sampling, &tab, number, None, error);
+            }
+        }
+        let mut samples = lock(&sampling.relations.sampling);
+        if samples.get(&tab).is_some_and(|(latest, _)| *latest == number) {
+            samples.remove(&tab);
+        }
+    });
+    Ok(Json::Null)
+}
+
+/// `relation.detect` `{ connection, database, sample }`: the references of a database sampled again, kept, and given
+/// to the MCP tool `describe_relations` as its collections and its relations.
+///
+/// # Errors
+/// Arguments that name no database, the listing's error, or a cancel.
+pub async fn detect(services: Arc<Services>, args: Json) -> Result<Json, Thrown> {
+    let connection = ConnectionId::from(needed_text(&args, "connection")?);
+    let database = needed_text(&args, "database")?.to_owned();
+    let size = size_of(crate::actions::fields(&args).get("sample"));
+    let asked = ReferencesAsked { connection: connection.clone(), database, size };
+    let graph = sampled(&services, &asked, Arc::new(|_| {}), None).await?;
+    let reply = detect_reply(&graph);
+    change(&services, &KeptEvent::Found { graph, connection });
+    Ok(reply)
+}
+
+/// Stops the sample of a diagram tab that closes.
+fn stop_sample(services: &Services, tab: &TabId) {
+    if let Some((_, stop)) = lock(&services.relations.sampling).get(tab) {
+        stop.cancel();
+    }
+}
+
 /// What follows an event of the app's state: the references of a connection that is disconnected or removed are
 /// forgotten, and a diagram tab that closes forgets its diagram.
 pub fn follow_event(services: &Services, event: &AppEvent) {
@@ -137,6 +293,7 @@ pub fn follow_event(services: &Services, event: &AppEvent) {
         AppEvent::Tabs(TabsEvent::Closed { tab, .. })
             if services.state.get().relation.diagrams.get(tab.as_str()).is_some() =>
         {
+            stop_sample(services, tab);
             services.state.dispatch(AppEvent::Relation(RelationStateEvent::DiagramClosed { tab: tab.clone() }));
         }
         _ => {}
@@ -161,13 +318,18 @@ fn database_of(intent: &Intent) -> Option<(ConnectionId, String)> {
 /// The features after which the references of their database are forgotten (the cards of the manage area).
 const FORGETTING: [&str; 3] = ["manage.rename-collection", "manage.drop-collection", "manage.drop-database"];
 
-/// What the window started that changes the references kept: **Refresh** of the tree island makes them old, and
-/// renaming or dropping forgets them. The documents of a collection tab shown (`query.run`) would find them, which
-/// waits for `relation.read`.
-pub fn follow_intent(services: &Services, intent: &Intent, result: &IntentResult) {
+/// What the window started that changes the references kept: the documents of a collection tab shown (`query.run`)
+/// find them, **Refresh** of the tree island makes them old, and renaming or dropping forgets them.
+pub fn follow_intent(services: &Arc<Services>, intent: &Intent, result: &IntentResult) {
     let place = database_of(intent);
     let feature = intent.feature.as_str();
     if feature == "query.run" && matches!(result, IntentResult::Read { .. }) && place.is_some() {
+        let state = services.state.get();
+        let named = argument(intent, "tab").and_then(Json::as_str);
+        let tab = state.tabs.tabs.iter().find(|each| Some(each.id.as_str()) == named);
+        if let Some(TabShows::Collection { connection, database, .. }) = tab.map(|tab| &tab.shows) {
+            ensure_references(services, connection, database);
+        }
         return;
     }
     if feature == "tree.refresh" {

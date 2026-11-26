@@ -1,13 +1,14 @@
 //! Ported from `src/main/actions/compare.ts`
 //!
 //! The actions of the compare and structure areas: the comparison of two collections (`compare.compare`, made in
-//! `compare_reads.rs`, the pairing on a blocking thread), the read of two structures (`structure.read-both`, not yet
-//! ported: `structure.read` is not), and what a comparison's tab keeps (`compare.keep`, `structure.keep`): its title
-//! and the choices of its page in its memory.
+//! `compare_reads.rs`, the pairing on a blocking thread), the read of two structures (`structure.read-both`, in
+//! `structure_reads.rs`), and what a comparison's tab keeps (`compare.keep`, `structure.keep`): its title and the
+//! choices of its page in its memory.
 
-use super::{action, at_once, fields, not_yet_ported};
+use super::{action, at_once, fields};
 use crate::compare_reads::compare_sides;
 use crate::services::Services;
+use crate::structure_reads::read_both_sides;
 use datardo_runner::Thrown;
 use datardo_runner::ports::{AppAction, StateHolder};
 use datardo_shared::ids::TabId;
@@ -67,6 +68,7 @@ pub fn actions(services: &Arc<Services>) -> Vec<(&'static str, AppAction)> {
     let comparing = Arc::clone(services);
     let keeping = Arc::clone(services);
     let keeping_structure = Arc::clone(services);
+    let reading = Arc::clone(services);
     vec![
         (
             "compare.compare",
@@ -76,8 +78,10 @@ pub fn actions(services: &Arc<Services>) -> Vec<(&'static str, AppAction)> {
             }),
         ),
         ("compare.keep", at_once(move |args| keep(&keeping, args))),
-        // Waits for `structure.read` (`nextRequests`, `parse`, `readProgress` of `src/features/structure/read.ts`).
-        ("structure.read-both", not_yet_ported("structure.read-both")),
+        (
+            "structure.read-both",
+            action(move |args, cancel, progress| read_both_sides(Arc::clone(&reading), args, cancel, progress)),
+        ),
         ("structure.keep", at_once(move |args| keep(&keeping_structure, args))),
     ]
 }

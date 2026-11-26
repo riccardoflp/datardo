@@ -2,10 +2,12 @@
 //! writers run in the core, so what they read (the passwords of an export) never reaches the window. Ported from
 //! `src/main/files.ts`; the steps of a run of a scheduled task go to `task_writer.rs`, a backup to
 //! `transfer_steps.rs`, a GridFS download to `gridfs.rs`, a file of a queries folder to `saved_queries.rs`, and the
-//! writers of the areas not yet ported (exports, keys) fail with *Not yet ported*. A writer gives text or bytes: the
+//! keys of `key.export` to `key_export.rs`, and a writer not yet ported fails with *Not yet ported*. A writer gives text or bytes: the
 //! picture of a chart (`chart.picture`, from `src/main/chart.ts`) is the PNG the window drew, given as base64.
 
 use crate::connections::{full_connection_string, option_secrets, saved_connections};
+use crate::key_export::{KEY_EXPORT_WRITER, key_export_of, write_key_export};
+use crate::key_scans::redis_sender;
 use crate::saved_queries::{FileChange, QUERY_FILE_WRITER, query_file};
 use crate::services::Services;
 use datardo_features::chart::save_picture::PICTURE_WRITER;
@@ -17,12 +19,13 @@ use datardo_features::connection::write_file::{ExportFormat, ExportOptions, Expo
 use datardo_features::playground::text::save as playground_save;
 use datardo_features::relation::text::svg;
 use datardo_runner::Thrown;
+use datardo_runner::notify::Notice;
 use datardo_runner::ports::{CancellationToken, FileWriter, PortFuture, Progress};
-use datardo_shared::feature::{FileAction, FileStep};
+use datardo_shared::feature::{FileAction, FileStep, Level};
 use datardo_shared::json::Json;
 use datardo_storage::{file_crypto, write_atomically};
 use std::path::{Path, PathBuf};
-use std::sync::Weak;
+use std::sync::{Arc, Weak};
 
 /// The cryptography of `connection.encryption`, from the storage's: PBKDF2-SHA512, AES-256-GCM, random bytes.
 pub struct StorageCrypto;
@@ -200,6 +203,23 @@ impl Files {
     }
 }
 
+/// `key.export`: the keys read a page at a time and written beside the file as `.part`, renamed once complete; what it
+/// exported is said in a notification, with the line on consumer groups when a stream had some.
+async fn write_keys(
+    services: &Arc<Services>,
+    step: &FileStep,
+    args: &Json,
+    cancel: &CancellationToken,
+) -> Result<(), Thrown> {
+    let send = redis_sender(services);
+    let asked = key_export_of(Path::new(&step.path), args);
+    let clock = Arc::clone(services);
+    let now = move || clock.now();
+    let done = write_key_export(&send, &asked, &now, cancel).await?;
+    services.notify(Notice::new(KEY_EXPORT_WRITER, Level::Success, done.message));
+    Ok(())
+}
+
 /// Records the file a write step wrote, with its writer.
 fn record(services: &Services, step: &FileStep) {
     if step.action == FileAction::Write {
@@ -234,11 +254,21 @@ impl FileWriter for Files {
             {
                 return done.inspect(|()| record(&services, step));
             }
-            if step.content.as_ref().is_some_and(|content| content.writer == "backup.create")
+            if step
+                .content
+                .as_ref()
+                .is_some_and(|content| ["backup.create", "transfer.export"].contains(&content.writer.as_str()))
                 && let Some(done) =
                     crate::transfer_steps::carry_out_transfer_step(&services, step, cancel, progress.clone()).await
             {
                 return done.inspect(|()| record(&services, step));
+            }
+            if let (FileAction::Write, Some(content)) = (step.action, &step.content)
+                && content.writer == KEY_EXPORT_WRITER
+            {
+                write_keys(&services, step, &content.args, cancel).await?;
+                record(&services, step);
+                return Ok(());
             }
             if let (FileAction::Write, Some(content)) = (step.action, &step.content)
                 && content.writer == "gridfs.download"
