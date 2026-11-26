@@ -54,7 +54,6 @@ export function windowOptions(
     backgroundColor: frame.backgroundColor,
     frame: frame.frame,
     ...(frame.titleBarStyle === 'default' ? {} : { titleBarStyle: frame.titleBarStyle }),
-    ...(frame.titleBarOverlay === undefined ? {} : { titleBarOverlay: { ...frame.titleBarOverlay } }),
     autoHideMenuBar: !frame.menuBar,
     webPreferences: {
       preload,

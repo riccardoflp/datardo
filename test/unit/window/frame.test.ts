@@ -2,22 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { frame, frameColors } from '../../../src/features/window/frame';
 
 describe('window.frame', () => {
-  it('on Windows, dark: the system draws its buttons over the top bar, 40 px high, in the dark colors', () => {
+  it("on Windows, dark: no frame, Datardo's own buttons, no menu bar", () => {
     const result = frame('windows', 'dark');
-    expect(result.titleBarStyle).toBe('hidden');
-    expect(result.titleBarOverlay).toEqual({
-      color: frameColors.dark.background,
-      symbolColor: frameColors.dark.symbols,
-      height: 40,
-    });
-    expect(result.room).toEqual({ left: 0, right: 138 });
-    expect(result.buttons).toBe('system');
+    expect(result.frame).toBe(false);
+    expect(result.titleBarStyle).toBe('default');
+    expect(result.room).toEqual({ left: 0, right: 0 });
+    expect(result.buttons).toBe('datardo');
     expect(result.menuBar).toBe(false);
     expect([result.minWidth, result.minHeight]).toEqual([640, 400]);
   });
 
-  it('on Windows, light: the system buttons take the light colors', () => {
-    expect(frame('windows', 'light').titleBarOverlay?.symbolColor).toBe(frameColors.light.symbols);
+  it('on Windows, light: the window starts with the light background', () => {
     expect(frame('windows', 'light').backgroundColor).toBe(frameColors.light.background);
   });
 

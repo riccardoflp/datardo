@@ -302,6 +302,12 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 - Compass colors are read as their own presets (teal, indigo, pink, gray) instead of the closest of six.
 - In a list of connection strings, a `// name` comment names only the line right below it.
 - A right click on a column's header no longer moves the selected cell to the header.
+- On Windows, as on Linux, Datardo draws the window's **Minimize**, **Maximize** and **Close** at the right of the top
+  bar; macOS keeps its own three buttons.
+- About names what Datardo runs on as Tauri and the system's web view with their versions (`Tauri 2.12.7, WebKitGTK
+  2.54.1.`), instead of Electron, Chromium and Node.js.
+- The web view's own context menu and its keys that reload, print or search the page do nothing, and a link the page
+  follows opens in the system's browser.
 
 ### Fixed
 

@@ -14,11 +14,11 @@ use crate::tauri_shell::{TauriShell, WINDOW, place_window};
 use crate::window_recover::{Recovery, TauriRecoverHost};
 use datardo_features::settings::read::setting;
 use datardo_features::settings::types::SettingValue;
-use datardo_features::window::frame::{ThemeInUse, frame_colors};
+use datardo_features::window::frame::{ThemeInUse, frame, frame_colors};
 use datardo_features::window::placement::{Placement, placement};
 use datardo_features::window::remember::REMEMBER_DELAY_MS;
 use datardo_runner::ports::StateHolder;
-use datardo_shared::state::app::Runtime;
+use datardo_shared::state::app::{Runtime, RuntimePart};
 use datardo_shared::state::window::{WindowChange, WindowEvent as WindowSlice};
 use datardo_shared::state::{AppEvent, AppState};
 use datardo_storage::electron::{ELECTRON_APP_NAME, electron_scheme};
@@ -40,9 +40,21 @@ const WEBVIEW: &str = if cfg!(target_os = "windows") {
     "WebKitGTK"
 };
 
-/// What runs Datardo, in the fields About has: the shared type still names Electron's.
+/// What runs Datardo, as About names it: Tauri's version, and the system's web view with its version when the system
+/// says it.
 fn runtime() -> Runtime {
-    Runtime { electron: format!("Tauri {}", tauri::VERSION), chromium: WEBVIEW.to_owned(), node: String::new() }
+    Runtime {
+        shell: RuntimePart { name: "Tauri".to_owned(), version: tauri::VERSION.to_owned() },
+        web_view: RuntimePart { name: WEBVIEW.to_owned(), version: tauri::webview_version().unwrap_or_default() },
+    }
+}
+
+/// Whether an address is one of Datardo's own page: what Tauri serves (`tauri://localhost` on macOS and Linux,
+/// `http://tauri.localhost` on Windows), or the development server while Datardo runs from the sources.
+fn is_own_page(address: &tauri::Url, development: Option<&tauri::Url>) -> bool {
+    address.scheme() == "tauri"
+        || (address.scheme() == "http" && address.host_str() == Some("tauri.localhost"))
+        || development.is_some_and(|server| address.origin() == server.origin())
 }
 
 /// A color of the frame, `#rrggbb`.
@@ -237,17 +249,37 @@ pub fn run(data_folder: PathBuf, held: DataFolderLock) -> ExitCode {
                 }
             });
             tauri::async_runtime::spawn(bridge::forward_events(app.handle().clone(), received));
-            // The page is loaded once the bridge is managed: its first call is `state`.
-            let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::default())
+            // The page is loaded once the bridge is managed: its first call is `state`. The frame is `window.frame`'s:
+            // Datardo draws its own buttons on Windows and Linux, and macOS keeps its three over the top bar.
+            let framed = frame(crate::core::platform(), ThemeInUse::Dark);
+            // The page never navigates: a link it follows goes to `window.open-link`, which opens only web links in
+            // the system's browser, as Electron's guard of the window did (D27, T19).
+            let development = if cfg!(debug_assertions) { app.config().build.dev_url.clone() } else { None };
+            let linking = Arc::clone(&core);
+            let builder = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::default())
                 .title("Datardo")
                 .inner_size(1280.0, 800.0)
-                .min_inner_size(640.0, 400.0)
-                .decorations(false)
+                .min_inner_size(framed.min_width, framed.min_height)
+                .decorations(framed.frame)
                 .shadow(true)
-                .background_color(Color(0x0b, 0x0d, 0x11, 255))
+                .background_color(color_of(&framed.background_color).unwrap_or(Color(0x0b, 0x0d, 0x11, 255)))
                 .disable_drag_drop_handler()
-                .visible(false)
-                .build()?;
+                .on_navigation(move |address| {
+                    if is_own_page(address, development.as_ref()) {
+                        return true;
+                    }
+                    let _entered = tauri::async_runtime::handle().inner().enter();
+                    linking.start_soon("window.open-link", Some(serde_json::json!({ "address": address.as_str() })));
+                    false
+                })
+                .visible(false);
+            // Electron's hidden inset title bar: the system's buttons over the top bar, centered on its 40 px.
+            #[cfg(target_os = "macos")]
+            let builder = builder
+                .title_bar_style(tauri::TitleBarStyle::Overlay)
+                .hidden_title(true)
+                .traffic_light_position(tauri::LogicalPosition::new(16.0, 14.0));
+            let window = builder.build()?;
             // Where `window.placement` says, from what `window.json` kept and the displays now connected.
             let saved = core.services().window_file.read(|file| file.placement);
             let placed = placement(saved.as_ref(), &shell.displays());
@@ -320,6 +352,41 @@ pub fn run(data_folder: PathBuf, held: DataFolderLock) -> ExitCode {
         Err(error) => {
             eprintln!("datardo: {error}");
             ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    mod window_guard {
+        use super::super::is_own_page;
+        use tauri::Url;
+
+        fn url(address: &str) -> Url {
+            Url::parse(address).unwrap()
+        }
+
+        #[test]
+        fn keeps_the_pages_tauri_serves_on_every_system() {
+            assert!(is_own_page(&url("tauri://localhost/index.html"), None));
+            assert!(is_own_page(&url("http://tauri.localhost/"), None));
+        }
+
+        #[test]
+        fn keeps_the_development_server_only_when_one_is_given() {
+            let server = url("http://localhost:5173");
+            assert!(is_own_page(&url("http://localhost:5173/src/main.tsx"), Some(&server)));
+            assert!(!is_own_page(&url("http://localhost:5173/"), None));
+            assert!(!is_own_page(&url("http://localhost:5174/"), Some(&server)));
+        }
+
+        #[test]
+        fn hands_any_other_address_to_the_system_s_browser() {
+            assert!(!is_own_page(&url("https://github.com/"), None));
+            assert!(!is_own_page(&url("https://tauri.localhost/"), None));
+            assert!(!is_own_page(&url("file:///etc/passwd"), None));
         }
     }
 }

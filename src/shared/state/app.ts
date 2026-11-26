@@ -3,13 +3,29 @@
  */
 import type { Platform } from '../feature';
 
+/** A program Datardo runs on, by its name and version: `Tauri` `2.12.7`, `WebKitGTK` `2.48.3`. */
+export interface RuntimePart {
+  readonly name: string;
+  /** Empty when the program does not say it. */
+  readonly version: string;
+}
+
+/**
+ * What Datardo runs on, as About names it: the application's framework (Tauri), and the system's web view that draws
+ * the window (WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux).
+ */
+export interface Runtime {
+  readonly shell: RuntimePart;
+  readonly webView: RuntimePart;
+}
+
 /** Which Datardo runs, on which system, and where its data is. */
 export interface AppInfoState {
   readonly version: string;
   readonly platform: Platform;
   /** The system and its architecture as About shows them: `Windows 11 x64`. */
   readonly system: string;
-  readonly runtime: { readonly electron: string; readonly chromium: string; readonly node: string };
+  readonly runtime: Runtime;
   /** The data folder in use (data.md). */
   readonly dataFolder: string;
 }
@@ -22,7 +38,7 @@ export const initialAppInfo: AppInfoState = {
   version: '0.0.0',
   platform: 'windows',
   system: '',
-  runtime: { electron: '', chromium: '', node: '' },
+  runtime: { shell: { name: '', version: '' }, webView: { name: '', version: '' } },
   dataFolder: '',
 };
 

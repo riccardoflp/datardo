@@ -27,7 +27,7 @@ export interface AboutView {
   readonly update?: { readonly text: string; readonly download?: AboutLink };
   /** **Check for updates**, offered when Datardo knows its repository. */
   readonly check?: { readonly title: string; readonly element: string; readonly intent: Intent };
-  /** *MongoDB and Redis client. Electron …, Chromium …, Node.js ….* */
+  /** *MongoDB and Redis client. Tauri …, \<web view\> ….* */
   readonly runtime: string;
   /** `Windows 11 x64`. */
   readonly system: string;

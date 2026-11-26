@@ -6,42 +6,37 @@ the tray icon, quitting, About, the data folder, the system's menu bar on macOS,
 process crashes or stops answering. What the window holds (the rail, the islands, the status line, the dialogs) is
 in [nav.md](nav.md); the tab strip in [tab.md](tab.md); Go to in [palette.md](palette.md).
 
-Datardo has one window. It is an Electron window: the main process creates it, and the window process draws it.
+Datardo has one window. It is a Tauri window: the application creates it, and the system's web view draws it.
 
 ## The frame
 
 ### `window.frame` — The frame on each platform
 
-Datardo draws its whole window, so the frame the system gives is reduced to what each platform needs: its own
-buttons where the system can draw them over the top bar, and nothing where it cannot.
+Datardo draws its whole window and its buttons; only macOS keeps the system's own three buttons, over the top bar.
 
 - **Kind**: Derivation
 - **Engine**: Any
 - **Function**: `src/features/window/frame.ts › frame(platform, theme)`
 - **Inputs**: the platform (Windows, macOS, Linux) and the theme in use (dark or light, after `window.theme`).
-- **Output**: the options the main process creates the window with: how the frame is drawn, where the system's
-  buttons are, the room the top bar leaves for them, the minimum size, the background color.
+- **Output**: the options the window is created with: whether the system draws a frame, who draws the buttons, the
+  room the top bar leaves for the system's, the minimum size, the background color.
 - **Rules**:
   - Every platform: no title bar of the operating system. The top bar (`window.top-bar`) is 40 px high *(Datardo's
     choice)* and takes its place. The minimum size is 640 × 400 px. The window is resized from its edges and
     corners. It is created hidden and shown when its first frame is drawn, with the background color of the theme,
     so that no white rectangle is ever seen.
-  - Windows: the system's own **Minimize**, **Maximize** and **Close** buttons are drawn by the system over the right
-    end of the top bar (Electron's hidden title bar with the title bar overlay), 40 px high, in the theme's colors.
-    The top bar leaves them the room the system reports, 138 px at 100% scaling. Snap layouts open from the
-    system's **Maximize** button. There is no menu bar.
-  - macOS: the system's three buttons (close, minimize, full screen) are inset at the left of the top bar (Electron's
-    hidden inset title bar), centered on its height. The top bar leaves 78 px *(Datardo's choice)* free at its left.
-    The system's menu bar is kept (`window.app-menu`).
-  - Linux: no frame at all. Datardo draws three buttons at the right end of the top bar, in this order: **Minimize**,
-    **Maximize** (which reads **Restore** while the window is maximized), **Close**; each is 46 × 40 px *(Datardo's
-    choice)*. There is no menu bar.
+  - Windows and Linux: no frame at all (Tauri's window without decorations). Datardo draws three buttons at the
+    right end of the top bar, in this order: **Minimize**, **Maximize** (which reads **Restore** while the window is
+    maximized), **Close**; each is 46 × 40 px *(Datardo's choice)*. There is no menu bar.
+  - macOS: the system's three buttons (close, minimize, full screen) are inset at the left of the top bar (Tauri's
+    overlay title bar with the title hidden), centered on its height. The top bar leaves 78 px *(Datardo's choice)*
+    free at its left. The system's menu bar is kept (`window.app-menu`).
 - **Invariants**: the result depends on nothing but its two inputs; the top bar is never under a button of the
   system; the minimum size is the same on every platform.
 - **Worked examples**:
-  - Windows, dark → hidden title bar with the overlay 40 px high in the dark theme's colors; 138 px left free at the
-    right of the top bar; no menu bar; minimum 640 × 400.
-  - macOS, light → hidden inset title bar; 78 px left free at the left of the top bar; the system's menu bar;
+  - Windows, dark → no frame; Datardo's **Minimize**, **Maximize** and **Close** at the right of the top bar; no
+    menu bar; minimum 640 × 400; the dark background.
+  - macOS, light → overlay title bar; 78 px left free at the left of the top bar; the system's menu bar;
     minimum 640 × 400.
   - Linux, dark → no frame; Datardo's **Minimize**, **Maximize** and **Close** at the right of the top bar, 138 px
     in all; no menu bar; minimum 640 × 400.
@@ -51,13 +46,11 @@ buttons where the system can draw them over the top bar, and nothing where it ca
 
 Acceptance:
 
-- [ ] On Windows 11, hovering the system's **Maximize** button of Datardo's window shows the snap layouts.
-- [ ] On Windows, the buttons at the right of the top bar are the system's: with the dark theme their background is
-  the top bar's and their symbols are light; changing to the light theme changes them at once, without a restart.
+- [ ] On Windows and Linux the top bar ends with **Minimize**, **Maximize** and **Close**, each with a name a screen
+  reader says; while the window is maximized the middle one reads **Restore**. Their symbols take the theme's colors,
+  and change at once when the theme changes, without a restart.
 - [ ] On macOS the three buttons of the system are at the left of the top bar, and the app's name starts 78 px from
   the window's left edge.
-- [ ] On Linux the top bar ends with **Minimize**, **Maximize** and **Close**, each with a name a screen reader says;
-  while the window is maximized the middle one reads **Restore**.
 - [ ] On no platform does the window show a title bar of the system or, on Windows and Linux, a menu bar; pressing
   `Alt` alone shows no menu.
 - [ ] The window cannot be made smaller than 640 × 400 px by dragging its edges.
@@ -106,14 +99,14 @@ window's buttons. Its empty part moves the window.
      *(Datardo's choice)*; below that only a button with a magnifying glass, named **Go to**, is left;
   4. the state of the MCP server: the text **MCP** and a dot. What the dot says and what a click on it does are on
      the card of `mcp.server`;
-  5. the window's buttons: the system's on Windows, Datardo's on Linux (`window.frame`), none here on macOS.
+  5. the window's buttons: Datardo's on Windows and Linux (`window.frame`), none here on macOS.
 - **States**:
   - Dragging: the part of the top bar that holds no control drags the window. The **Go to** field, the MCP state and
     the buttons do not.
   - A double click on the empty part maximizes the window, or restores it when it is maximized (`window.size`). On
     macOS it does what the system's own setting for a double click on a title bar says.
-  - A right click on the empty part opens the system's window menu on Windows; it does nothing on macOS and Linux.
-  - Full screen (`window.full-screen`): the top bar stays; on Windows and macOS the system hides its buttons, on
+  - A right click on the empty part does nothing: neither the system's window menu nor the web view's own menu.
+  - Full screen (`window.full-screen`): the top bar stays; on macOS the system hides its buttons, on Windows and
     Linux Datardo's three buttons are replaced by one, **Exit full screen**.
   - A dialog is open (`nav.dialog`): the empty part still drags the window; the **Go to** field and the MCP state
     do not answer.
@@ -128,21 +121,22 @@ Acceptance:
   it had.
 - [ ] A click on the **Go to** field opens Go to with the text field focused, exactly as `Ctrl+K` does.
 - [ ] In a window 700 px wide the field is replaced by the button **Go to**, which opens the same list.
-- [ ] On Linux, in full screen, the top bar ends with the single button **Exit full screen**.
+- [ ] On Windows and Linux, in full screen, the top bar ends with the single button **Exit full screen**.
 - [ ] Every control of the top bar has a name a screen reader says: **Go to**, **MCP server**, **Minimize**,
   **Maximize** or **Restore**, **Close**.
 
 ### `window.size` — Minimize, maximize and restore the window
 
-The three changes of size every window has, for whoever uses the keyboard or Datardo's own buttons on Linux.
+The three changes of size every window has, for whoever uses the keyboard or Datardo's own buttons on Windows and
+Linux.
 
 - **Kind**: Operation
 - **Engine**: Any
 - **Function**: `src/features/window/size.ts › plan(context, answers)`
-- **Entry points**: on Linux, the buttons **Minimize** and **Maximize** or **Restore** of the top bar (`@top-bar`);
-  a double click on the empty part of the top bar (`@top-bar`); on macOS the **Window** menu (`@app-menu`); Go to
-  (**Minimize window**, **Maximize window**, **Restore window**). On Windows and macOS the system's own buttons and
-  keys do the same without passing through Datardo.
+- **Entry points**: on Windows and Linux, the buttons **Minimize** and **Maximize** or **Restore** of the top bar
+  (`@top-bar`); a double click on the empty part of the top bar (`@top-bar`); on macOS the **Window** menu
+  (`@app-menu`); Go to (**Minimize window**, **Maximize window**, **Restore window**). The system's own keys, and on
+  macOS its buttons, do the same without passing through Datardo.
 - **Offered when**: **Maximize window** while the window is neither maximized nor in full screen; **Restore window**
   while it is maximized; **Minimize window** always.
 - **Plan**: one app step: `minimize the window`, `maximize the window` or `restore the window`.
@@ -157,8 +151,8 @@ The three changes of size every window has, for whoever uses the keyboard or Dat
 
 Acceptance:
 
-- [ ] On Linux, **Maximize** fills the work area of the display the window is on, and the button then reads
-  **Restore**; **Restore** gives back the exact size and place the window had.
+- [ ] On Windows and Linux, **Maximize** fills the work area of the display the window is on, and the button then
+  reads **Restore**; **Restore** gives back the exact size and place the window had.
 - [ ] **Minimize window**, run from Go to, minimizes the window; work in progress goes on while it is minimized.
 - [ ] While the window is maximized, Go to lists **Restore window** and not **Maximize window**.
 - [ ] Maximizing on Windows with the system's keys (`Win+Up`) has the same effect, and Go to then lists **Restore
@@ -341,8 +335,8 @@ Gives the window the whole display, without the taskbar or the Dock.
 - **Engine**: Any
 - **Function**: `src/features/window/full-screen.ts › plan(context, answers)`
 - **Entry points**: `F11` (on macOS `Ctrl+Cmd+F` and the system's green button); on macOS **View › Enter full
-  screen** (`@app-menu`); on Linux, in full screen, the button **Exit full screen** of the top bar (`@top-bar`); Go
-  to (**Enter full screen**, or **Exit full screen** while in it).
+  screen** (`@app-menu`); on Windows and Linux, in full screen, the button **Exit full screen** of the top bar
+  (`@top-bar`); Go to (**Enter full screen**, or **Exit full screen** while in it).
 - **Plan**: one app step: `enter full screen` or `exit full screen`.
 - **Danger**: None.
 - **Read-only**: Allowed, because it writes nothing to a deployment.
@@ -403,7 +397,7 @@ Closing the window quits Datardo, unless scheduled tasks keep it running in the 
 - **Kind**: Operation
 - **Engine**: Any
 - **Function**: `src/features/window/close.ts › plan(context, answers)`
-- **Entry points**: the system's **Close** button on Windows and macOS; Datardo's **Close** button on Linux
+- **Entry points**: the system's **Close** button on macOS; Datardo's **Close** button on Windows and Linux
   (`@top-bar`); `Alt+F4` on Windows and Linux; the system's window menu; Go to (**Close window**).
 - **Reads**: whether closing keeps Datardo in the tray, which `task.tray` decides.
 - **Plan**: when `task.tray` says Datardo stays: the app steps `hide the window` and `show the tray icon`. Otherwise
@@ -544,12 +538,14 @@ Says which Datardo this is, and where its documentation and its data are.
   - what the last check for a newer version found (`window.check-update`): *Datardo 1.0.0 is the latest version.*,
     or *Datardo 1.1.0 is available.* with **Download**, or nothing when no check was made in this run; and the
     button **Check for updates**;
-  - *MongoDB and Redis client. Electron \<version\>, Chromium \<version\>, Node.js \<version\>.*;
+  - *MongoDB and Redis client. Tauri \<version\>, \<web view\> \<version\>.*, the web view being the system's
+    that draws the window: WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux; its version is left out when
+    the system does not say it;
   - the system and its architecture (`Windows 11 x64`, `macOS 15.1 arm64`, `Linux 6.8 x64`);
   - the data folder, as a path, with **Open** (`window.open-data-folder`);
   - the links **Documentation** and **Report an issue** (`window.open-link`);
   - the buttons **Copy** and **Close**.
-- **States**: **Copy** copies the version, the three versions of the runtime and the system as lines of text, never
+- **States**: **Copy** copies the version, the line of Tauri and the web view and the system as lines of text, never
   the path of the data folder, which may hold the user's name; the button then reads **Copied** for 2 seconds
   *(Datardo's choice)*. `Esc` and `Enter` close the dialog.
 - **Commands**: `window.about`.
@@ -560,10 +556,10 @@ Says which Datardo this is, and where its documentation and its data are.
 
 Acceptance:
 
-- [ ] **About Datardo** shows `Datardo` followed by the version of the installed package, and the versions of
-  Electron, Chromium and Node.js it runs on.
-- [ ] **Copy** puts on the clipboard four lines: the version of Datardo, the line of Electron, Chromium and Node.js,
-  the system, and nothing that names the user or a connection.
+- [ ] **About Datardo** shows `Datardo` followed by the version of the installed package, and the versions of Tauri
+  and of the web view it runs on (`Tauri 2.12.7, WebKitGTK 2.54.1.` on Linux).
+- [ ] **Copy** puts on the clipboard four lines: the version of Datardo, the line of Tauri and the web view, the
+  system, and nothing that names the user or a connection.
 - [ ] **Open** opens the data folder in the system's file manager and leaves the dialog open.
 - [ ] **Documentation** opens the system's browser; Datardo's window still shows the dialog.
 - [ ] `Esc` closes the dialog and gives the focus back to what had it.

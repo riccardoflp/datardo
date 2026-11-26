@@ -1,8 +1,8 @@
 /**
  * Feature: window.frame
  *
- * The frame of the window on each platform: Datardo draws the whole window, and the system keeps only its own buttons
- * where it can draw them over the top bar.
+ * The frame of the window on each platform: Datardo draws the whole window and its buttons; only macOS keeps the
+ * system's own three buttons, over the top bar.
  */
 import type { Platform } from '../../shared/feature';
 import { minimumSize } from './placement';
@@ -20,16 +20,14 @@ export const frameColors: Readonly<Record<ThemeInUse, { readonly background: str
 };
 
 /** Who draws the window's buttons. */
-export type WindowButtons = 'system' | 'datardo' | 'none';
+export type WindowButtons = 'datardo' | 'none';
 
-/** The options the main process creates the window with, and the room the top bar leaves the system. */
+/** The options the window is created with, and the room the top bar leaves the system. */
 export interface Frame {
-  /** Electron's style of title bar: `hidden` with an overlay, `hiddenInset`, or none at all (`frame: false`). */
-  readonly titleBarStyle: 'hidden' | 'hiddenInset' | 'default';
+  /** The style of title bar: `hiddenInset` on macOS (Tauri's overlay title bar), or none at all (`frame: false`). */
+  readonly titleBarStyle: 'hiddenInset' | 'default';
   readonly frame: boolean;
-  /** The system's buttons drawn over the top bar, on Windows. */
-  readonly titleBarOverlay?: { readonly color: string; readonly symbolColor: string; readonly height: number };
-  /** The pixels the top bar leaves free at each end, for the system's buttons. */
+  /** The pixels the top bar leaves free at each end, for the system's buttons (on macOS). */
   readonly room: { readonly left: number; readonly right: number };
   /** Who draws minimize, maximize and close at the right of the top bar. */
   readonly buttons: WindowButtons;
@@ -39,14 +37,11 @@ export interface Frame {
   readonly backgroundColor: string;
 }
 
-/** The room of the system's three buttons on Windows at 100% scaling. */
-const windowsButtonsWidth = 138;
-
 /** The room left for the system's three buttons on macOS (Datardo's choice). */
 const macButtonsWidth = 78;
 
-/** The size of each of Datardo's own buttons on Linux (Datardo's choice). */
-export const linuxButtonSize = { width: 46, height: topBarHeight } as const;
+/** The size of each of Datardo's own buttons on Windows and Linux (Datardo's choice). */
+export const ownButtonSize = { width: 46, height: topBarHeight } as const;
 
 /**
  * Feature: window.frame
@@ -61,16 +56,6 @@ export function frame(platform: Platform, theme: ThemeInUse): Frame {
     backgroundColor: colors.background,
   };
   switch (platform) {
-    case 'windows':
-      return {
-        ...common,
-        titleBarStyle: 'hidden',
-        frame: true,
-        titleBarOverlay: { color: colors.background, symbolColor: colors.symbols, height: topBarHeight },
-        room: { left: 0, right: windowsButtonsWidth },
-        buttons: 'system',
-        menuBar: false,
-      };
     case 'macos':
       return {
         ...common,
@@ -80,6 +65,7 @@ export function frame(platform: Platform, theme: ThemeInUse): Frame {
         buttons: 'none',
         menuBar: true,
       };
+    case 'windows':
     case 'linux':
       return {
         ...common,

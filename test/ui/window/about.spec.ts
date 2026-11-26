@@ -32,7 +32,7 @@ test('window.about: About shows the version, the runtime, the data folder and th
   const about = started.window.getByRole('dialog', { name: 'About Datardo' });
   await expect(about).toBeVisible();
   await expect(about.getByText(/^Datardo \d+\.\d+\.\d+/u)).toBeVisible();
-  await expect(about.getByText(/Electron .+, Chromium .+, Node\.js .+\.$/u)).toBeVisible();
+  await expect(about.getByText(/Electron .+, Chromium .+\.$/u)).toBeVisible();
   await expect(about.getByText(dataFolder)).toBeVisible();
   await expect(about.locator('[data-feature="window.open-data-folder@dialog"]')).toBeVisible();
   await expect(about.getByRole('button', { name: 'Documentation' })).toBeVisible();

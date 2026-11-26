@@ -1,6 +1,6 @@
 /**
- * Datardo's own window's buttons, on Linux: **Minimize**, **Maximize** or **Restore**, **Close**; in full screen, only
- * **Exit full screen** (`window.frame`, `window.top-bar`).
+ * Datardo's own window's buttons, on Windows and Linux: **Minimize**, **Maximize** or **Restore**, **Close**; in full
+ * screen, only **Exit full screen** (`window.frame`, `window.top-bar`).
  */
 import type { WindowButton } from '../../../features/window/top-bar';
 import { startIntent } from './start';

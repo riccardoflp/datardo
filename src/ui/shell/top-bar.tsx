@@ -1,8 +1,10 @@
 /**
  * `window.top-bar`: the strip at the top of the window, drawn from what `src/features/window/top-bar.ts` returns:
  * Datardo's icon and name, the **Go to** field (`palette.open`), the MCP state (`mcp.status`: its dot, and its tooltip
- * as the name) and, on Linux, the window's buttons. Its empty part drags
- * the window (`data-tauri-drag-region`, which Tauri reads on the element clicked itself). It also names the window for the system (`window.title`), takes the window area's keys, and holds About.
+ * as the name) and, on Windows and Linux, the window's buttons. Its empty part drags the window
+ * (`data-tauri-drag-region`, which Tauri reads on the element clicked itself; a double click there maximizes or
+ * restores it). It also names the window for the system (`window.title`), takes the window area's keys, and holds
+ * About.
  */
 import '@vscode/codicons/dist/codicon.css';
 import { useEffect } from 'react';

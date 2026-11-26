@@ -167,7 +167,7 @@ const events: unknown[] = [
       version: '1.2.3',
       platform: 'linux',
       system: 'Linux x64',
-      runtime: { electron: '1', chromium: '2', node: '3' },
+      runtime: { shell: { name: 'Tauri', version: '1' }, webView: { name: 'WebKitGTK', version: '2' } },
       dataFolder: '/d',
     },
   },

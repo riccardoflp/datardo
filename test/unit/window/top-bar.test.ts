@@ -26,15 +26,15 @@ describe('window.top-bar', () => {
     });
   });
 
-  it("on Windows has no buttons of its own and leaves the system's 138 px at the right", () => {
+  it('on Windows ends with Minimize, Maximize and Close, and leaves no room at the right', () => {
     const bar = view(stateWith({ platform: 'windows' }));
-    expect(bar.buttons).toEqual([]);
-    expect(bar.room).toEqual({ left: 0, right: 138 });
+    expect(bar.buttons.map((button) => button.name)).toEqual(['Minimize', 'Maximize', 'Close']);
+    expect(bar.room).toEqual({ left: 0, right: 0 });
   });
 
-  it("at 150% leaves the system's buttons the same room on the screen", () => {
-    const bar = view(stateWith({ platform: 'windows', settings: { 'datardo.window.zoom': 150 } }));
-    expect(bar.room.right * 1.5).toBe(138);
+  it("at 150% leaves the system's buttons of macOS the same room on the screen", () => {
+    const bar = view(stateWith({ platform: 'macos', settings: { 'datardo.window.zoom': 150 } }));
+    expect(bar.room.left * 1.5).toBe(78);
   });
 
   it('on macOS leaves 78 px at the left', () => {

@@ -13,7 +13,7 @@ import { frame, topBarHeight } from './frame';
 import { appName, windowText } from './text';
 import { zoomInUse } from './zoom';
 
-/** One of Datardo's own window's buttons, on Linux. */
+/** One of Datardo's own window's buttons, on Windows and Linux. */
 export interface WindowButton {
   readonly name: string;
   readonly icon: 'minimize' | 'maximize' | 'restore' | 'close' | 'exit-full-screen';
@@ -25,8 +25,8 @@ export interface WindowButton {
 export interface TopBarView {
   readonly height: number;
   /**
-   * The room left free for the system's buttons, in pixels of the page: the system's buttons keep their size whatever
-   * the zoom, so the room is divided by it.
+   * The room left free for the system's buttons on macOS, in pixels of the page: the system's buttons keep their size
+   * whatever the zoom, so the room is divided by it.
    */
   readonly room: { readonly left: number; readonly right: number };
   readonly name: string;
@@ -51,7 +51,7 @@ export interface TopBarView {
     readonly intent: Intent;
     readonly enabled: boolean;
   };
-  /** Datardo's own buttons: on Linux only; one, **Exit full screen**, in full screen. */
+  /** Datardo's own buttons: on Windows and Linux; one, **Exit full screen**, in full screen. */
   readonly buttons: readonly WindowButton[];
 }
 
@@ -64,7 +64,7 @@ function intent(feature: string, args?: string): Intent {
   };
 }
 
-function linuxButtons(state: AppState): readonly WindowButton[] {
+function ownButtons(state: AppState): readonly WindowButton[] {
   const { maximized, fullScreen } = state.window;
   if (fullScreen) {
     return [
@@ -104,14 +104,14 @@ function linuxButtons(state: AppState): readonly WindowButton[] {
  * Feature: window.top-bar
  *
  * On macOS the room of the system's buttons; Datardo's icon and name; the **Go to** field; the MCP state; the
- * window's buttons (the system's on Windows, Datardo's on Linux, none on macOS). A dialog that is open makes the field
- * and the MCP state not answer.
+ * window's buttons (Datardo's on Windows and Linux, none on macOS, where the system draws its own). A dialog that is
+ * open makes the field and the MCP state not answer.
  */
 export function view(state: AppState): TopBarView {
   const { platform } = state.app;
   const theFrame = frame(platform, state.window.dark ? 'dark' : 'light');
   const zoom = zoomInUse(state.settings) / 100;
-  const inFullScreen = state.window.fullScreen && platform !== 'linux';
+  const inFullScreen = state.window.fullScreen && platform === 'macos';
   const enabled = state.runner.dialogs.length === 0;
   const status = mcpStatus(state);
   return {
@@ -136,6 +136,6 @@ export function view(state: AppState): TopBarView {
       intent: intent('mcp.setup'),
       enabled,
     },
-    buttons: theFrame.buttons === 'datardo' ? linuxButtons(state) : [],
+    buttons: theFrame.buttons === 'datardo' ? ownButtons(state) : [],
   };
 }

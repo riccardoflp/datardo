@@ -5,16 +5,16 @@ import { stateWith } from './context';
 const app = {
   version: '1.0.0',
   system: 'Windows 11 x64',
-  runtime: { electron: '44.1.0', chromium: '140.0.7339.80', node: '24.5.0' },
+  runtime: { shell: { name: 'Tauri', version: '2.12.7' }, webView: { name: 'WebView2', version: '142.0.3595.53' } },
   dataFolder: 'C:\\Users\\riccardo\\AppData\\Roaming\\Datardo',
 };
 const repository = 'https://github.com/riccardoflp/datardo';
 
 describe('window.about', () => {
-  it('shows Datardo followed by its version, and the versions of Electron, Chromium and Node.js', () => {
+  it('shows Datardo followed by its version, and the versions of Tauri and of the web view', () => {
     const about = view(stateWith({ app }), { repository });
     expect(about.name).toBe('Datardo 1.0.0');
-    expect(about.runtime).toBe('MongoDB and Redis client. Electron 44.1.0, Chromium 140.0.7339.80, Node.js 24.5.0.');
+    expect(about.runtime).toBe('MongoDB and Redis client. Tauri 2.12.7, WebView2 142.0.3595.53.');
     expect(about.system).toBe('Windows 11 x64');
     expect(about.dataFolder.path).toBe(app.dataFolder);
   });
@@ -24,10 +24,17 @@ describe('window.about', () => {
     expect(lines).toEqual([
       'Datardo 1.0.0',
       'MongoDB and Redis client.',
-      'Electron 44.1.0, Chromium 140.0.7339.80, Node.js 24.5.0.',
+      'Tauri 2.12.7, WebView2 142.0.3595.53.',
       'Windows 11 x64',
     ]);
     expect(lines.join('\n')).not.toContain('riccardo');
+  });
+
+  it('names the web view alone when it does not say its version', () => {
+    const runtime = { shell: { name: 'Tauri', version: '2.12.7' }, webView: { name: 'WebKitGTK', version: '' } };
+    expect(view(stateWith({ app: { ...app, runtime } }), { repository }).runtime).toBe(
+      'MongoDB and Redis client. Tauri 2.12.7, WebKitGTK.',
+    );
   });
 
   it('links Documentation and Report an issue to the repository', () => {

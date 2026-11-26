@@ -1,6 +1,6 @@
 /**
  * The start of the window process: installs the bridge when the page runs on Tauri (Electron's preload installs its
- * own), mirrors the app's state, then draws Datardo into the page.
+ * own) and turns off the web view's own context menu there, mirrors the app's state, then draws Datardo into the page.
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -12,9 +12,11 @@ import './theme/base.css';
 import { App } from './app';
 import { installTauriBridge, runsUnderTauri } from './bridge/tauri';
 import { connectState } from './state/store';
+import { quietTheWebView } from './window/web-view';
 
 if (runsUnderTauri()) {
   installTauriBridge();
+  quietTheWebView();
 }
 const root = document.getElementById('root');
 if (root === null) {

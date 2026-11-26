@@ -11,6 +11,7 @@ import type { Place } from '../../shared/ids';
 import type { AppState } from '../../shared/state';
 import { isDialogOpen } from '../shell/focus';
 import { useAppState } from '../state/store';
+import { isBrowserKey } from '../window/web-view';
 import { closeGoTo, isGoToOpen } from './go-to-store';
 import { runCommand, setSwitcherOpener } from './run-command';
 
@@ -64,6 +65,9 @@ export function useCommandKeys(openSwitcher: () => void): void {
         if (!event.repeat || isRepeated(outcome.command)) {
           runCommand(outcome.command, now);
         }
+      } else if (isBrowserKey(event)) {
+        // A key of the web view's own (reload, print, find) that no command took does nothing.
+        event.preventDefault();
       }
     };
     window.addEventListener('keydown', press);

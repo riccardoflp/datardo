@@ -41,7 +41,7 @@ from the first milestone.
 
 | Need | Windows | macOS | Linux |
 | --- | --- | --- | --- |
-| The frame | `titleBarStyle: 'hidden'` with `titleBarOverlay`: the system's buttons over the top bar, colored from the theme's tokens; snap layouts work | `titleBarStyle: 'hiddenInset'`: the traffic lights inset in the top bar, which leaves them room | `frame: false`: Datardo draws minimize, maximize and close |
+| The frame | no decorations (`decorations: false`): Datardo draws minimize, maximize and close; no snap layouts from a system's button | Tauri's overlay title bar with the title hidden: the traffic lights inset in the top bar, which leaves them room | no decorations: Datardo draws minimize, maximize and close |
 | Dragging | the top bar is a drag region; its controls are not | the same | the same; resizing by the window's edges |
 | The menu bar | none | the system's menu, with the standard application, Edit and Window menus | none |
 | The key of commands | `Ctrl` | `Cmd` | `Ctrl` |

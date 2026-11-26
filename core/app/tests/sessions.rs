@@ -91,7 +91,7 @@ fn started(folder: &Path) -> Arc<RealCore> {
     RealCore::start(CoreOptions {
         data_folder: folder.to_path_buf(),
         version: "0.0.0-test".to_owned(),
-        runtime: Runtime { electron: String::new(), chromium: String::new(), node: String::new() },
+        runtime: Runtime::default(),
         shell: Arc::new(NoWindow::default()),
         cipher: Box::new(FakeCipher),
         electron: Box::new(|| ElectronScheme::Linux { password: None }),

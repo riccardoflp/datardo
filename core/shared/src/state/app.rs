@@ -4,15 +4,24 @@
 use crate::feature::Platform;
 use serde::{Deserialize, Serialize};
 
-/// The versions of what Datardo runs on, as About shows them.
+/// A program Datardo runs on, by its name and version: `Tauri` `2.12.7`, `WebKitGTK` `2.48.3`.
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+pub struct RuntimePart {
+    /// Its name.
+    pub name: String,
+    /// Its version; empty when the program does not say it.
+    pub version: String,
+}
+
+/// What Datardo runs on, as About names it: the application's framework (Tauri), and the system's web view that
+/// draws the window (WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux).
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Runtime {
-    /// The version of Electron.
-    pub electron: String,
-    /// The version of Chromium.
-    pub chromium: String,
-    /// The version of Node.js.
-    pub node: String,
+    /// The application's framework.
+    pub shell: RuntimePart,
+    /// The web view that draws the window.
+    pub web_view: RuntimePart,
 }
 
 /// Which Datardo runs, on which system, and where its data is.

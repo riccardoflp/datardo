@@ -1,6 +1,7 @@
 /**
  * The text of the interface of the window area, word for word as its cards write it (R10.1).
  */
+import type { Runtime, RuntimePart } from '../../shared/state/app';
 
 /** Datardo's name, as the window, the top bar and About write it. */
 export const appName = 'Datardo';
@@ -39,13 +40,14 @@ export const windowText = {
   nothingRecorded: 'Nothing is written to a deployment, so nothing is recorded.',
 } as const;
 
-/** The line of the runtime About shows: `Electron 44.1.0, Chromium 140.0.0.0, Node.js 24.1.0.` */
-export function runtimeLine(runtime: {
-  readonly electron: string;
-  readonly chromium: string;
-  readonly node: string;
-}): string {
-  return `Electron ${runtime.electron}, Chromium ${runtime.chromium}, Node.js ${runtime.node}.`;
+/** One program of the runtime: `Tauri 2.12.7`, or its name alone when it does not say its version. */
+function partLine(part: RuntimePart): string {
+  return part.version === '' ? part.name : `${part.name} ${part.version}`;
+}
+
+/** The line of the runtime About shows: `Tauri 2.12.7, WebKitGTK 2.48.3.` */
+export function runtimeLine(runtime: Runtime): string {
+  return `${partLine(runtime.shell)}, ${partLine(runtime.webView)}.`;
 }
 
 /** The message when the data folder cannot be opened, with its path so that it can be copied. */

@@ -143,7 +143,10 @@ async function startDatardo(): Promise<void> {
       version: app.getVersion(),
       platform,
       system: systemName(),
-      runtime: { electron: process.versions.electron, chromium: process.versions.chrome, node: process.versions.node },
+      runtime: {
+        shell: { name: 'Electron', version: process.versions.electron },
+        webView: { name: 'Chromium', version: process.versions.chrome },
+      },
       dataFolder: services.dataFolder,
     },
   });

@@ -26,16 +26,13 @@ export function applyTheme(holder: AppStateHolder): ThemeInUse {
   return dark ? 'dark' : 'light';
 }
 
-/** Colors the frame of an open window in the theme: its background and, on Windows, the system's buttons. */
+/** Colors the frame of an open window in the theme: its background. */
 export function colorTheFrame(window: BrowserWindow, platform: Platform, theme: ThemeInUse): void {
   if (window.isDestroyed()) {
     return;
   }
   const theFrame = frame(platform, theme);
   window.setBackgroundColor(theFrame.backgroundColor);
-  if (theFrame.titleBarOverlay !== undefined) {
-    window.setTitleBarOverlay({ ...theFrame.titleBarOverlay });
-  }
 }
 
 /** Draws the window at the zoom of the setting. */

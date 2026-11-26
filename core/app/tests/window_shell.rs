@@ -51,7 +51,7 @@ fn started() -> Started {
     let core = RealCore::start(CoreOptions {
         data_folder: folder.path().to_path_buf(),
         version: "0.0.0-test".to_owned(),
-        runtime: Runtime { electron: String::new(), chromium: String::new(), node: String::new() },
+        runtime: Runtime::default(),
         shell: Arc::clone(&shell) as Arc<dyn Shell>,
         cipher: Box::new(FakeCipher),
         electron: Box::new(|| ElectronScheme::Linux { password: None }),

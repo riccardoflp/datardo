@@ -4,9 +4,14 @@
     "platform": "windows",
     "system": "",
     "runtime": {
-      "electron": "",
-      "chromium": "",
-      "node": ""
+      "shell": {
+        "name": "",
+        "version": ""
+      },
+      "webView": {
+        "name": "",
+        "version": ""
+      }
     },
     "dataFolder": ""
   },

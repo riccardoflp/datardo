@@ -9,9 +9,14 @@
           "platform": "linux",
           "system": "Linux x64",
           "runtime": {
-            "electron": "1",
-            "chromium": "2",
-            "node": "3"
+            "shell": {
+              "name": "Tauri",
+              "version": "1"
+            },
+            "webView": {
+              "name": "WebKitGTK",
+              "version": "2"
+            }
           },
           "dataFolder": "/d"
         }
@@ -22,9 +27,14 @@
         "platform": "linux",
         "system": "Linux x64",
         "runtime": {
-          "electron": "1",
-          "chromium": "2",
-          "node": "3"
+          "shell": {
+            "name": "Tauri",
+            "version": "1"
+          },
+          "webView": {
+            "name": "WebKitGTK",
+            "version": "2"
+          }
         },
         "dataFolder": "/d"
       }
@@ -26237,9 +26247,14 @@
       "platform": "linux",
       "system": "Linux x64",
       "runtime": {
-        "electron": "1",
-        "chromium": "2",
-        "node": "3"
+        "shell": {
+          "name": "Tauri",
+          "version": "1"
+        },
+        "webView": {
+          "name": "WebKitGTK",
+          "version": "2"
+        }
       },
       "dataFolder": "/d"
     },
