@@ -4,6 +4,7 @@
 //! fails leaves the others as they are (`monitor.show`, "States").
 
 use super::ejson::record_of;
+use datardo_shared::feature::Reply;
 use datardo_shared::json::Json;
 use serde::{Deserialize, Serialize};
 
@@ -71,6 +72,18 @@ pub fn failure_of(reply: &Json) -> Option<Failure> {
     Some(Failure { message, code })
 }
 
+/// The failure of a reply given to `parse`: a failed request ([`Reply::Failed`]) with the server's code when it is a
+/// number, as the TypeScript's `failureOf` keeps it; or a reply whose JSON is a failure.
+#[must_use]
+pub fn failure_of_reply(reply: &Reply) -> Option<Failure> {
+    match reply {
+        Reply::Failed { message, code } => {
+            Some(Failure { message: message.clone(), code: code.as_ref().filter(|code| code.is_number()).and_then(Json::as_f64) })
+        }
+        other => failure_of(&other.to_json()),
+    }
+}
+
 /// A reply as a part: the failure it is, or the value `read` makes of it.
 pub fn part_of<T>(reply: &Json, read: impl FnOnce(&Json) -> T) -> PartRead<T> {
     match failure_of(reply) {
@@ -129,5 +142,24 @@ mod tests {
         assert_eq!(short_message("not authorized on config to execute command { a: 1 }"), "not authorized on config");
         let part: PartRead<Json> = part_of(&json!({ "kind": "error", "message": "x" }), Clone::clone);
         assert_eq!(serde_json::to_value(&part).ok(), Some(json!({ "kind": "failed", "failure": { "message": "x" } })));
+    }
+
+    #[test]
+    fn tells_a_missing_role_from_a_command_the_server_does_not_allow_by_the_code_of_the_reply() {
+        let failed = |code: Option<Json>| Reply::Failed { message: "no".to_owned(), code };
+        let kind = |reply: &Reply| failure_of_reply(reply).as_ref().map(refusal_kind_of);
+        assert_eq!(kind(&failed(Some(json!(13)))), Some(RefusalKind::NeedsRole));
+        for code in [8000, 115, 59] {
+            assert_eq!(kind(&failed(Some(json!(code)))), Some(RefusalKind::NotAllowed), "{code}");
+        }
+        assert_eq!(kind(&failed(Some(json!(11_600)))), Some(RefusalKind::Other));
+        assert_eq!(kind(&failed(Some(json!("13")))), Some(RefusalKind::Other));
+        assert_eq!(kind(&failed(None)), Some(RefusalKind::Other));
+        assert_eq!(failure_of_reply(&failed(Some(json!("ECONNRESET")))).and_then(|failure| failure.code), None);
+        assert_eq!(kind(&Reply::Mongo(json!({ "ok": 1 }))), None);
+        // The JSON `parse` is given, as the runner of the TypeScript wrote it.
+        assert_eq!(failed(Some(json!(13))).to_json(), json!({ "kind": "error", "message": "no", "code": 13 }));
+        assert_eq!(failed(Some(json!("ERR"))).to_json(), json!({ "kind": "error", "message": "no", "code": "ERR" }));
+        assert_eq!(failed(None).to_json(), json!({ "kind": "error", "message": "no" }));
     }
 }

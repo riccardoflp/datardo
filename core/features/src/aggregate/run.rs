@@ -246,7 +246,7 @@ mod tests {
         }
 
         fn failed(message: &str) -> Reply {
-            Reply::Failed { message: message.to_owned() }
+            Reply::Failed { message: message.to_owned(), code: None }
         }
 
         fn paid_by_customer() -> Vec<Stage> {

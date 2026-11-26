@@ -49,7 +49,7 @@ fn list_of(reply: Option<&RedisReply>) -> &[RedisReply] {
 /// The message of a reply that is an error.
 fn error_of(reply: Option<&Reply>) -> Option<&str> {
     match reply? {
-        Reply::Failed { message } | Reply::Redis(RedisReply::Error { message, .. }) => Some(message),
+        Reply::Failed { message, .. } | Reply::Redis(RedisReply::Error { message, .. }) => Some(message),
         _ => None,
     }
 }
@@ -198,7 +198,7 @@ mod tests {
         fn gives_a_user_whose_acl_denies_command_not_told() {
             let denied = Reply::Redis(recorded_reply(DENIED, None));
             assert_eq!(parse(&[denied], &json!({ "name": "set" })).ok(), Some(json!({ "kind": "not-told" })));
-            let unknown = Reply::Failed { message: "ERR unknown command 'COMMAND'".into() };
+            let unknown = Reply::Failed { message: "ERR unknown command 'COMMAND'".into(), code: None };
             assert_eq!(parse(&[unknown], &json!({ "name": "set" })).ok(), Some(json!({ "kind": "not-told" })));
         }
     }
