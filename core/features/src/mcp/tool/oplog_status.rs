@@ -247,9 +247,7 @@ mod tests {
     mod mcp_data_model_tools {
         use super::super::*;
         use crate::connection::testing::mongo_connection;
-        use crate::mcp::testing::{
-            Replies, StateOptions, answer_of, bytes, cache, drive, local, mcp_state, ported_step,
-        };
+        use crate::mcp::testing::{Replies, StateOptions, answer_of, bytes, cache, drive, local, mcp_state, tool_step};
         use datardo_shared::state::AppState;
         use serde_json::json;
 
@@ -261,7 +259,7 @@ mod tests {
         fn says_a_connection_that_does_not_publish_and_one_that_is_read_only() {
             let read_only = mongo_connection(&json!({ "id": "c-prod", "name": "Prod", "readOnly": true }));
             let text = answer_of(&drive(
-                ported_step,
+                tool_step,
                 "redis_oplog_status",
                 json!({ "connection": "Prod" }),
                 &Replies::default(),
@@ -287,7 +285,7 @@ mod tests {
             }));
             let state = || with(vec![publishing.clone(), cache()]);
             let text = answer_of(&drive(
-                ported_step,
+                tool_step,
                 "redis_oplog_status",
                 json!({ "connection": "Local", "database": "shop", "collection": "orders", "check": true }),
                 &Replies::redis(|_, _| Some(bytes("PONG"))),
@@ -299,7 +297,7 @@ mod tests {
             assert!(!text.contains("secret"));
             assert!(text.contains("Redis answers (PING)."));
             let out = answer_of(&drive(
-                ported_step,
+                tool_step,
                 "redis_oplog_status",
                 json!({ "connection": "Local", "database": "other", "collection": "orders" }),
                 &Replies::default(),
@@ -309,7 +307,7 @@ mod tests {
             let missing = mongo_connection(&json!({ "oplog": { "enabled": true } }));
             assert!(
                 answer_of(&drive(
-                    ported_step,
+                    tool_step,
                     "redis_oplog_status",
                     json!({ "connection": "Local" }),
                     &Replies::default(),

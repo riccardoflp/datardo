@@ -1,3 +1,4 @@
+//! Ported from `src/features/registry.ts`
 //! Every feature the runner can start, by its identifier: the Operations and the Reads of every area. Each area lists
 //! its own in its `features()`; a new area adds one line to [`areas`].
 
@@ -24,6 +25,7 @@ fn areas() -> Vec<Vec<RunnableFeature>> {
         crate::index::features(),
         crate::key::features(),
         crate::manage::features(),
+        crate::mcp::features(),
         crate::monitor::features(),
         crate::nav::features(),
         crate::oplog::features(),
@@ -32,6 +34,7 @@ fn areas() -> Vec<Vec<RunnableFeature>> {
         crate::query::features(),
         crate::relation::features(),
         crate::runner::features(),
+        crate::saved_query::features(),
         crate::schema::features(),
         crate::server::features(),
         crate::settings::features(),

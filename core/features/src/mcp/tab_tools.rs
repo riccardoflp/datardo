@@ -1,0 +1,686 @@
+//! Ported from `src/features/mcp/tab-tools.ts`
+//! Feature: mcp.tab-tools
+//!
+//! When the user wants to see, browse or edit the results, the AI opens them in Datardo: for MongoDB a query, an
+//! aggregation, a search, a change stream, the Monitor page or an explain; for Redis the keys of a pattern, one key or
+//! the Server page; and the undo history. The tab opens in Datardo's window and becomes active; the AI gets one
+//! sentence. Opening a tab writes nothing, and no tool clicks for the user, opens a console or a playground, or fills
+//! in a command for the user to run.
+
+use super::arguments::{
+    CollectionArgs, DatabaseAndCollection, MAX_SAFE_INTEGER, bool_arg, collection_args, database_and_collection,
+    int_arg, one_of_arg, required_arg, string_arg, tool_connection,
+};
+use super::output_limits::counted;
+use super::tool::mongo::{MongoPlace, mongo_command, record_of, text_in};
+use super::tool::program::{ToolResult, ToolSession, problem, reply_at};
+use super::tool::query::{QueryArgs, pipeline_arg, query_args};
+use super::tool::redis_tabs::{open_key, open_keys, open_server, server_section_names};
+use super::tool::schemas::{
+    ToolDeclaration, ToolGroupOf, boolean_prop, collection_prop, connection_prop, database_prop, end_of, filter_prop,
+    group_of, key_prop, names_prop, pipeline_prop, projection_prop, redis_database_prop, sort_prop, step_in,
+    string_prop,
+};
+use super::tool::tabs::{TabOpening, collection_shows, open_tab, pipeline_memory, query_memory};
+use super::types::{MCP_ACTIONS, PropertySchema, PropertyType, ToolCall, ToolEnd, ToolGroup, ToolStep};
+use crate::key::types::KNOWN_TYPES;
+use crate::palette::sources::connection_page_shows;
+use crate::search::text::JsRegExp;
+use crate::settings::read::setting;
+use datardo_shared::engine_request::EngineName;
+use datardo_shared::feature::{Context, Failure};
+use datardo_shared::js::{js_number_text, json_quoted};
+use datardo_shared::json::{Json, JsonObject, js_number};
+use datardo_shared::state::tabs::TabShows;
+use serde_json::json;
+
+/// The documents a search reads per collection: 0 for all.
+pub const SEARCH_LIMITS: [f64; 4] = [0.0, 1000.0, 10_000.0, 100_000.0];
+
+/// The sections of the Monitor page `open_monitor` opens on.
+pub const MONITOR_SECTIONS: [&str; 5] = ["operations", "slow-queries", "stats", "replication", "sharding"];
+
+/// `the filter { a: 1 }, sort { b: -1 }, projection { c: 1 }`, as the texts were given.
+#[must_use]
+pub fn query_words(query: &QueryArgs) -> String {
+    let text = &query.text;
+    let mut words = vec![format!("the filter {}", if text.filter.is_empty() { "{}" } else { &text.filter })];
+    if !text.sort.is_empty() {
+        words.push(format!("sort {}", text.sort));
+    }
+    if !text.projection.is_empty() {
+        words.push(format!("projection {}", text.projection));
+    }
+    words.join(", ")
+}
+
+fn is_view(target: &CollectionArgs) -> bool {
+    target.entry.get("type").and_then(Json::as_str) == Some("view")
+}
+
+fn shows_of(target: &CollectionArgs) -> TabShows {
+    collection_shows(&target.connection.saved.id, &target.database, &target.collection, is_view(target))
+}
+
+fn open_query(session: &mut ToolSession<'_>) -> ToolResult<String> {
+    let query = query_args(session)?;
+    let target = collection_args(session)?;
+    let opening = TabOpening {
+        section: Some("documents".to_owned()),
+        memory: Some(query_memory(&query.text.filter, &query.text.sort, &query.text.projection)),
+        ..TabOpening::of(shows_of(&target))
+    };
+    let sentence = format!(
+        "Opened {}.{} on {} with {}.",
+        target.database,
+        target.collection,
+        target.connection.saved.name,
+        query_words(&query)
+    );
+    open_tab(session, &opening, &sentence)
+}
+
+#[allow(clippy::cast_precision_loss)]
+fn open_aggregation(session: &mut ToolSession<'_>) -> ToolResult<String> {
+    let pipeline = pipeline_arg(session)?;
+    let target = collection_args(session)?;
+    let opening = TabOpening {
+        section: Some("documents".to_owned()),
+        memory: Some(pipeline_memory(&pipeline.stages)),
+        ..TabOpening::of(shows_of(&target))
+    };
+    let sentence = format!(
+        "Opened {}.{} on {} in Aggregate mode with {}: {}.",
+        target.database,
+        target.collection,
+        target.connection.saved.name,
+        counted(pipeline.names.len() as f64, "stage", None),
+        pipeline.names.join(", ")
+    );
+    open_tab(session, &opening, &sentence)
+}
+
+#[allow(clippy::cast_precision_loss)]
+fn open_explain(session: &mut ToolSession<'_>) -> ToolResult<String> {
+    let mut has_query = false;
+    for key in ["filter", "sort", "projection"] {
+        if string_arg(session.args, key)?.is_some() {
+            has_query = true;
+            break;
+        }
+    }
+    let has_pipeline = string_arg(session.args, "pipeline")?.is_some();
+    if has_query && has_pipeline {
+        return Err(problem("Give either filter/sort/projection or pipeline, not both."));
+    }
+    let pipeline = if has_pipeline { Some(pipeline_arg(session)?) } else { None };
+    let query = if has_pipeline { None } else { Some(query_args(session)?) };
+    let target = collection_args(session)?;
+    let shows = shows_of(&target);
+    let place = format!("{}.{} on {}", target.database, target.collection, target.connection.saved.name);
+    if let Some(pipeline) = pipeline {
+        let opening = TabOpening {
+            section: Some("explain".to_owned()),
+            memory: Some(pipeline_memory(&pipeline.stages)),
+            ..TabOpening::of(shows)
+        };
+        let sentence = format!(
+            "Opened {place} in Aggregate mode with {} ({}) and its explain plan.",
+            counted(pipeline.names.len() as f64, "stage", None),
+            pipeline.names.join(", ")
+        );
+        return open_tab(session, &opening, &sentence);
+    }
+    let memory = query.as_ref().map_or_else(
+        || query_memory("", "", ""),
+        |query| query_memory(&query.text.filter, &query.text.sort, &query.text.projection),
+    );
+    let words = query.as_ref().map_or_else(|| "the filter {}".to_owned(), query_words);
+    let opening = TabOpening { section: Some("explain".to_owned()), memory: Some(memory), ..TabOpening::of(shows) };
+    open_tab(session, &opening, &format!("Opened {place} with {words} and its explain plan."))
+}
+
+/// The source between the slashes of `/…/flags`, as `/^\/(.*)\/[a-z]*$/su` replaced with `$1` gives it.
+fn regex_source(text: &str) -> &str {
+    let Some(last) = text.rfind('/') else {
+        return text;
+    };
+    let flags = text.get(last + 1..).unwrap_or_default();
+    if last == 0 || !text.starts_with('/') || !flags.bytes().all(|byte| byte.is_ascii_lowercase()) {
+        return text;
+    }
+    text.get(1..last).unwrap_or(text)
+}
+
+fn checked_regex(text: &str) -> ToolResult<()> {
+    let regex = JsRegExp { source: regex_source(text).to_owned(), flags: "u".to_owned() };
+    // The pattern the AI wrote cannot be read: the sentence says why, nothing opens.
+    regex.compiled().map(|_| ()).map_err(|message| problem(format!("Invalid regular expression: {message}")))
+}
+
+fn check_collection(session: &mut ToolSession<'_>, place: &DatabaseAndCollection) -> ToolResult<()> {
+    if place.database.is_some() && place.collection.is_some() {
+        collection_args(session)?;
+    }
+    Ok(())
+}
+
+fn where_json(place: &DatabaseAndCollection, into: &mut JsonObject) {
+    if let Some(database) = &place.database {
+        into.insert("database".to_owned(), Json::String(database.clone()));
+    }
+    if let Some(collection) = &place.collection {
+        into.insert("collection".to_owned(), Json::String(collection.clone()));
+    }
+}
+
+fn open_search(session: &mut ToolSession<'_>) -> ToolResult<String> {
+    let place = database_and_collection(session.args)?;
+    let connection = tool_connection(session, EngineName::Mongodb)?;
+    let text = required_arg(session.args, "text")?;
+    let regex = bool_arg(session.args, "regex", false)?;
+    if regex {
+        checked_regex(&text)?;
+    }
+    let limit = int_arg(session.args, "limit", [0.0, 0.0, MAX_SAFE_INTEGER])?;
+    #[allow(clippy::float_cmp)]
+    if !SEARCH_LIMITS.contains(&limit) {
+        let limits: Vec<String> = SEARCH_LIMITS.iter().map(|each| js_number_text(*each)).collect();
+        return Err(problem(format!("limit must be one of {}.", limits.join(", "))));
+    }
+    check_collection(session, &place)?;
+    let scope = match (&place.database, &place.collection) {
+        (database, None) => database.clone().unwrap_or_else(|| "every database".to_owned()),
+        (database, Some(collection)) => format!("{}.{collection}", database.as_deref().unwrap_or("")),
+    };
+    let mut start = JsonObject::new();
+    start.insert("text".to_owned(), Json::String(text.clone()));
+    start.insert("mode".to_owned(), json!(if regex { "regex" } else { "text" }));
+    start.insert("matchCase".to_owned(), Json::Bool(bool_arg(session.args, "matchCase", false)?));
+    start.insert("fieldNames".to_owned(), Json::Bool(bool_arg(session.args, "fieldNames", false)?));
+    start.insert("views".to_owned(), Json::Bool(bool_arg(session.args, "views", false)?));
+    start.insert("limit".to_owned(), js_number(limit));
+    where_json(&place, &mut start);
+    let opening = TabOpening {
+        start: Some(Json::Object(start)),
+        ..TabOpening::of(connection_page_shows(&connection.saved.id, "search"))
+    };
+    let sentence = format!(
+        "Opened the search for {} in {scope} on {}. The results appear in Datardo's Search documents page.",
+        json_quoted(&text),
+        connection.saved.name
+    );
+    open_tab(session, &opening, &sentence)
+}
+
+fn open_watch(session: &mut ToolSession<'_>) -> ToolResult<String> {
+    let place = database_and_collection(session.args)?;
+    let connection = tool_connection(session, EngineName::Mongodb)?;
+    check_collection(session, &place)?;
+    let mut hello = JsonObject::new();
+    hello.insert("hello".to_owned(), json!(1));
+    let replies = session.send(vec![mongo_command(&MongoPlace::database(&connection.saved.id, "admin"), hello)])?;
+    let reply = record_of(Some(reply_at(&replies, 0)));
+    let standalone = text_in(reply.get("setName")).is_none() && text_in(reply.get("msg")) != Some("isdbgrid");
+    let scope = match (&place.database, &place.collection) {
+        (database, None) => database.clone().unwrap_or_default(),
+        (database, Some(collection)) => format!("{}.{collection}", database.as_deref().unwrap_or("")),
+    };
+    let on =
+        if scope.is_empty() { connection.saved.name.clone() } else { format!("{scope} of {}", connection.saved.name) };
+    let sentence = format!("Opened the Watch changes page on {on}.");
+    let mut shows = connection_page_shows(&connection.saved.id, "watch");
+    if let (TabShows::Page { database, .. }, Some(asked)) = (&mut shows, &place.database) {
+        *database = Some(asked.clone());
+    }
+    let mut start = JsonObject::new();
+    where_json(&place, &mut start);
+    let opening = TabOpening { start: Some(Json::Object(start)), ..TabOpening::of(shows) };
+    let sentence = if standalone {
+        format!(
+            "{sentence} The server is a standalone: change streams need a replica set or a sharded cluster, so the page shows an error."
+        )
+    } else {
+        sentence
+    };
+    open_tab(session, &opening, &sentence)
+}
+
+fn open_monitor(session: &mut ToolSession<'_>) -> ToolResult<String> {
+    let connection = tool_connection(session, EngineName::Mongodb)?;
+    let section = one_of_arg(session.args, "section", &MONITOR_SECTIONS)?;
+    let on = section.map_or_else(String::new, |section| format!(" on {section}"));
+    let opening = TabOpening {
+        section: section.map(str::to_owned),
+        ..TabOpening::of(connection_page_shows(&connection.saved.id, "monitor"))
+    };
+    open_tab(session, &opening, &format!("Opened the Monitor page of {}{on}.", connection.saved.name))
+}
+
+fn open_history(session: &mut ToolSession<'_>) -> ToolResult<String> {
+    let reply = record_of(session.app(MCP_ACTIONS.undo_history, json!({ "limit": 0 }))?.as_ref());
+    let total = reply.get("total").and_then(Json::as_f64).unwrap_or(0.0);
+    let on = setting(&session.context.state.settings, "datardo.undo.enabled")?.as_bool() == Some(true);
+    let state = if on { "the history is on" } else { "the history is off, new writes are not recorded" };
+    let shows = TabShows::App { page: "undo".to_owned(), edits: None, engine: None, folder: None };
+    let sentence = format!("Opened the Undo history page ({} recorded; {state}).", counted(total, "write", None));
+    open_tab(session, &TabOpening::of(shows), &sentence)
+}
+
+fn mongo_target() -> Vec<(&'static str, PropertySchema)> {
+    vec![("connection", connection_prop()), ("database", database_prop()), ("collection", collection_prop())]
+}
+
+fn with(
+    mut properties: Vec<(&'static str, PropertySchema)>,
+    more: Vec<(&'static str, PropertySchema)>,
+) -> Vec<(&'static str, PropertySchema)> {
+    properties.extend(more);
+    properties
+}
+
+fn limit_prop() -> PropertySchema {
+    PropertySchema {
+        kind: PropertyType::Integer,
+        allowed: Some(SEARCH_LIMITS.iter().map(|each| js_number(*each)).collect()),
+        default: Some(json!(0)),
+        ..string_prop("Documents read per collection; 0 for all.")
+    }
+}
+
+fn pattern_prop() -> PropertySchema {
+    PropertySchema { default: Some(json!("*")), ..string_prop("A glob-style pattern, e.g. orders:*.") }
+}
+
+#[allow(clippy::too_many_lines)]
+fn declarations() -> Vec<ToolDeclaration> {
+    vec![
+        ToolDeclaration {
+            name: "open_query",
+            title: "Open a query in Datardo".to_owned(),
+            description: "Opens the collection's tab in Datardo with the filter, sort and projection filled in and run, so the user sees the documents in Datardo's table.".to_owned(),
+            properties: with(mongo_target(), vec![("filter", filter_prop()), ("sort", sort_prop()), ("projection", projection_prop())]),
+            required: vec!["connection", "database", "collection"],
+            reads_data: false,
+            run: open_query,
+        },
+        ToolDeclaration {
+            name: "open_aggregation",
+            title: "Open an aggregation in Datardo".to_owned(),
+            description: "Opens the collection's tab in Aggregate mode with the pipeline's stages, and runs it, so the user sees and can edit each stage.".to_owned(),
+            properties: with(mongo_target(), vec![("pipeline", pipeline_prop())]),
+            required: vec!["connection", "database", "collection", "pipeline"],
+            reads_data: false,
+            run: open_aggregation,
+        },
+        ToolDeclaration {
+            name: "open_search",
+            title: "Search every field in Datardo".to_owned(),
+            description: "Opens Datardo's Search documents page and starts searching a text in any field of the documents of a whole connection, a database or one collection. The user sees the results there.".to_owned(),
+            properties: vec![
+                ("connection", connection_prop()),
+                ("database", string_prop("Limit the search to this database.")),
+                ("collection", string_prop("Limit the search to this collection (needs database).")),
+                ("text", string_prop("Text, id, number or date to find; a regular expression when regex is true.")),
+                ("regex", boolean_prop(false, None)),
+                ("matchCase", boolean_prop(false, None)),
+                ("fieldNames", boolean_prop(false, Some("Also match field names."))),
+                ("views", boolean_prop(false, Some("Also search views."))),
+                ("limit", limit_prop()),
+            ],
+            required: vec!["connection", "text"],
+            reads_data: false,
+            run: open_search,
+        },
+        ToolDeclaration {
+            name: "open_watch",
+            title: "Open the Watch changes page".to_owned(),
+            description: "Opens the Watch changes page on a collection, a database or the whole deployment, so the user sees the writes as they happen.".to_owned(),
+            properties: mongo_target(),
+            required: vec!["connection"],
+            reads_data: false,
+            run: open_watch,
+        },
+        ToolDeclaration {
+            name: "open_monitor",
+            title: "Open the Monitor page".to_owned(),
+            description: "Opens the Monitor page of a connection on a section: operations, slow queries, statistics, replication or sharding.".to_owned(),
+            properties: vec![("connection", connection_prop()), ("section", names_prop(&MONITOR_SECTIONS, "The section to show."))],
+            required: vec!["connection"],
+            reads_data: false,
+            run: open_monitor,
+        },
+        ToolDeclaration {
+            name: "open_explain",
+            title: "Open the explain plan of a query".to_owned(),
+            description: "Opens the collection's tab with the query or the pipeline, on its Explain section.".to_owned(),
+            properties: with(
+                mongo_target(),
+                vec![
+                    ("filter", filter_prop()),
+                    ("sort", sort_prop()),
+                    ("projection", projection_prop()),
+                    ("pipeline", pipeline_prop()),
+                ],
+            ),
+            required: vec!["connection", "database", "collection"],
+            reads_data: false,
+            run: open_explain,
+        },
+        ToolDeclaration {
+            name: "open_history",
+            title: "Open the undo history".to_owned(),
+            description: "Opens Datardo's Undo history page, where the user sees and undoes the writes made from Datardo.".to_owned(),
+            properties: vec![],
+            required: vec![],
+            reads_data: false,
+            run: open_history,
+        },
+        ToolDeclaration {
+            name: "redis_open_keys",
+            title: "Open the keys of a Redis database".to_owned(),
+            description: "Opens the keys tab of a Redis database with a pattern and a type filter; the tab scans and shows the keys to the user.".to_owned(),
+            properties: vec![
+                ("connection", connection_prop()),
+                ("database", redis_database_prop()),
+                ("pattern", pattern_prop()),
+                ("type", names_prop(&KNOWN_TYPES, "Only the keys of this type.")),
+            ],
+            required: vec!["connection"],
+            reads_data: false,
+            run: open_keys,
+        },
+        ToolDeclaration {
+            name: "redis_open_key",
+            title: "Open a Redis key".to_owned(),
+            description: "Opens the tab of one key, where the user sees and edits its value.".to_owned(),
+            properties: vec![("connection", connection_prop()), ("database", redis_database_prop()), ("key", key_prop())],
+            required: vec!["connection", "key"],
+            reads_data: false,
+            run: open_key,
+        },
+        ToolDeclaration {
+            name: "redis_open_server",
+            title: "Open the Server page of Redis".to_owned(),
+            description: "Opens the Server page of a Redis connection on a section: overview, clients, slow-log, memory, replication, configuration.".to_owned(),
+            properties: vec![("connection", connection_prop()), ("section", names_prop(&server_section_names(), "The section to show."))],
+            required: vec!["connection"],
+            reads_data: false,
+            run: open_server,
+        },
+    ]
+}
+
+/// The step of a call of a tool of this group.
+///
+/// # Errors
+/// The failure of a run that is not the tool's own sentence.
+pub fn step(context: &Context, call: &ToolCall) -> Result<ToolStep, Failure> {
+    step_in(&declarations(), context, call)
+}
+
+/// The tools of this group.
+#[must_use]
+pub fn group() -> ToolGroupOf {
+    group_of(ToolGroup::TabTools, &declarations(), step)
+}
+
+/// Feature: mcp.tab-tools — what the tool of a call sends next, given the replies so far, or its end.
+///
+/// # Errors
+/// The failure of a run that is not the tool's own sentence.
+pub fn request(context: &Context, call: &ToolCall) -> Result<ToolStep, Failure> {
+    step(context, call)
+}
+
+/// Feature: mcp.tab-tools — the sentence once the tab opened; `None` before.
+///
+/// # Errors
+/// The failure of a run that is not the tool's own sentence.
+pub fn parse(context: &Context, call: &ToolCall) -> Result<Option<ToolEnd>, Failure> {
+    Ok(end_of(&request(context, call)?))
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    mod mcp_tab_tools {
+        use super::super::*;
+        use crate::mcp::all_tools;
+        use crate::mcp::testing::{
+            Driven, Replies, StateOptions, answer_of, bytes, drive, failed, failure_of, hello, mcp_state, name_of,
+            prod, tool_step,
+        };
+        use datardo_shared::engine_request::MongoRequest;
+
+        const PIPELINE: &str = "[ { $match: { status: \"paid\" } }, { $group: { _id: \"$city\", n: { $sum: 1 } } } ]";
+
+        fn shop_orders(more: Json) -> Json {
+            let mut args = json!({ "connection": "Local", "database": "shop", "collection": "orders" });
+            if let (Some(args), Some(more)) = (args.as_object_mut(), more.as_object()) {
+                args.extend(more.clone());
+            }
+            args
+        }
+
+        fn mongo(kind: &'static str) -> impl Fn(&MongoRequest) -> Option<Json> {
+            move |request| {
+                if request.method == "listCollections" {
+                    let name = request.arguments.first().and_then(|first| first.get("name")).and_then(Json::as_str);
+                    return Some(if name == Some("orders") {
+                        json!([{ "name": "orders", "type": "collection", "options": {} }])
+                    } else {
+                        json!([])
+                    });
+                }
+                Some(if name_of(request) == "runCommand:hello" {
+                    hello(kind)
+                } else {
+                    failed(&format!("unexpected {}", name_of(request)), None)
+                })
+            }
+        }
+
+        fn opened() -> Replies<'static> {
+            Replies::app(|_, _| Some(json!({ "hidden": false })))
+        }
+
+        fn mongo_opened(kind: &'static str) -> Replies<'static> {
+            Replies { mongo: Some(Box::new(mongo(kind))), ..opened() }
+        }
+
+        fn redis_opened(reply: &'static str) -> Replies<'static> {
+            Replies { redis: Some(Box::new(move |_, _| Some(bytes(reply)))), ..opened() }
+        }
+
+        fn run(tool: &str, args: Json, replies: &Replies<'_>) -> Driven {
+            drive(tool_step, tool, args, replies, mcp_state(StateOptions::default()))
+        }
+
+        fn intent_of(driven: &Driven) -> Json {
+            driven
+                .apps
+                .iter()
+                .find(|each| each.action == "mcp.open-tab")
+                .and_then(|open| open.args.get("intent").cloned())
+                .unwrap_or_else(|| json!({}))
+        }
+
+        #[test]
+        fn opens_a_query_and_says_what_it_opened() {
+            let args = shop_orders(json!({ "filter": "{ a: 1 }", "sort": "{ b: -1 }" }));
+            let driven = run("open_query", args, &mongo_opened("primary"));
+            assert_eq!(answer_of(&driven), "Opened shop.orders on Local with the filter { a: 1 }, sort { b: -1 }.");
+            let intent = intent_of(&driven);
+            assert_eq!(intent["feature"], json!("tab.open"));
+            let shows = &intent["args"]["shows"];
+            assert_eq!(shows["kind"], json!("collection"));
+            assert_eq!(shows["database"], json!("shop"));
+            assert_eq!(shows["collection"], json!("orders"));
+            assert_eq!(intent["args"]["background"], json!(false));
+        }
+
+        #[test]
+        fn opens_an_aggregation_with_its_stages() {
+            let args = shop_orders(json!({ "pipeline": PIPELINE }));
+            assert_eq!(
+                answer_of(&run("open_aggregation", args, &mongo_opened("primary"))),
+                "Opened shop.orders on Local in Aggregate mode with 2 stages: $match, $group."
+            );
+        }
+
+        #[test]
+        fn refuses_a_collection_that_does_not_exist_and_out_before_anything_opens() {
+            let missing = run("open_query", shop_orders(json!({ "collection": "nope" })), &mongo_opened("primary"));
+            assert!(failure_of(&missing).contains("nope"));
+            assert!(missing.apps.is_empty());
+            let args = shop_orders(json!({ "pipeline": "[ { $out: \"x\" } ]" }));
+            let out = run("open_aggregation", args, &mongo_opened("primary"));
+            assert_eq!(failure_of(&out), "$out writes to the database: Datardo's MCP server only reads.");
+            assert!(out.apps.is_empty());
+        }
+
+        #[test]
+        fn opens_an_explain_of_a_pipeline_and_refuses_a_pipeline_with_a_filter() {
+            let args = shop_orders(json!({ "pipeline": PIPELINE }));
+            assert_eq!(
+                answer_of(&run("open_explain", args, &mongo_opened("primary"))),
+                "Opened shop.orders on Local in Aggregate mode with 2 stages ($match, $group) and its explain plan."
+            );
+            let args = shop_orders(json!({ "filter": "{ a: 1 }", "sort": "{ b: -1 }" }));
+            assert_eq!(
+                answer_of(&run("open_explain", args, &mongo_opened("primary"))),
+                "Opened shop.orders on Local with the filter { a: 1 }, sort { b: -1 } and its explain plan."
+            );
+            let args = shop_orders(json!({ "pipeline": PIPELINE, "filter": "{ a: 1 }" }));
+            assert_eq!(
+                failure_of(&run("open_explain", args, &Replies::default())),
+                "Give either filter/sort/projection or pipeline, not both."
+            );
+        }
+
+        #[test]
+        fn opens_a_search_and_refuses_a_collection_without_database_a_bad_regex_and_a_limit_not_in_the_list() {
+            assert_eq!(
+                answer_of(&run("open_search", json!({ "connection": "Local", "text": "ada" }), &opened())),
+                "Opened the search for \"ada\" in every database on Local. The results appear in Datardo's Search documents page."
+            );
+            let args = json!({ "connection": "Local", "text": "ada", "collection": "orders" });
+            assert_eq!(failure_of(&run("open_search", args, &Replies::default())), "collection needs database.");
+            let args = json!({ "connection": "Local", "text": "(", "regex": true });
+            let regex = failure_of(&run("open_search", args, &Replies::default()));
+            assert!(regex.starts_with("Invalid regular expression: "), "{regex}");
+            let args = json!({ "connection": "Local", "text": "ada", "limit": 5 });
+            assert_eq!(
+                failure_of(&run("open_search", args, &Replies::default())),
+                "limit must be one of 0, 1000, 10000, 100000."
+            );
+        }
+
+        #[test]
+        fn opens_the_watch_changes_page_also_on_a_standalone_server() {
+            assert_eq!(
+                answer_of(&run("open_watch", shop_orders(json!({})), &mongo_opened("primary"))),
+                "Opened the Watch changes page on shop.orders of Local."
+            );
+            assert_eq!(
+                answer_of(&run("open_watch", shop_orders(json!({})), &mongo_opened("standalone"))),
+                "Opened the Watch changes page on shop.orders of Local. The server is a standalone: change streams need a replica set or a sharded cluster, so the page shows an error."
+            );
+        }
+
+        #[test]
+        fn opens_the_monitor_page_on_a_section_and_refuses_an_unknown_one() {
+            let state = || mcp_state(StateOptions { connections: Some(vec![prod()]), ..StateOptions::default() });
+            let args = json!({ "connection": "Prod", "section": "slow-queries" });
+            assert_eq!(
+                answer_of(&drive(tool_step, "open_monitor", args, &opened(), state())),
+                "Opened the Monitor page of Prod on slow-queries."
+            );
+            let args = json!({ "connection": "Prod", "section": "locks" });
+            assert_eq!(
+                failure_of(&drive(tool_step, "open_monitor", args, &opened(), state())),
+                "section must be one of operations, slow-queries, stats, replication, sharding."
+            );
+        }
+
+        #[test]
+        fn opens_the_undo_history_page() {
+            let replies = Replies::app(|action, _| {
+                Some(if action == "mcp.undo-history" {
+                    json!({ "total": 1, "entries": [] })
+                } else {
+                    json!({ "hidden": false })
+                })
+            });
+            let settings = Some(json!({ "datardo.undo.enabled": false }));
+            let state = mcp_state(StateOptions { settings, ..StateOptions::default() });
+            let driven = drive(tool_step, "open_history", json!({}), &replies, state);
+            assert_eq!(
+                answer_of(&driven),
+                "Opened the Undo history page (1 write recorded; the history is off, new writes are not recorded)."
+            );
+        }
+
+        #[test]
+        fn opens_the_keys_tab_which_scans_by_itself_and_returns_no_key() {
+            let args = json!({ "connection": "Cache local", "pattern": "orders:*", "type": "hash" });
+            let driven = run("redis_open_keys", args, &opened());
+            assert_eq!(
+                answer_of(&driven),
+                "Opened the keys of db0 on Cache local with the pattern orders:* (type hash)."
+            );
+            assert!(driven.sent.is_empty());
+            let args = &intent_of(&driven)["args"];
+            assert_eq!(args["shows"]["kind"], json!("keys"));
+            assert_eq!(args["shows"]["database"], json!(0));
+            assert_eq!(args["memory"]["pattern"], json!("orders:*"));
+            assert_eq!(args["memory"]["typeFilter"], json!("hash"));
+        }
+
+        #[test]
+        fn opens_a_key_that_exists_and_refuses_one_that_does_not_opening_nothing() {
+            let args = || json!({ "connection": "Cache local", "key": "orders:42" });
+            let driven = run("redis_open_key", args(), &redis_opened("hash"));
+            assert_eq!(answer_of(&driven), "Opened the key orders:42 of db0 on Cache local.");
+            let none = run("redis_open_key", args(), &redis_opened("none"));
+            assert_eq!(
+                failure_of(&none),
+                "The key orders:42 doesn't exist in db0 of Cache local: use redis_scan_keys."
+            );
+            assert!(none.apps.is_empty());
+        }
+
+        #[test]
+        fn opens_the_server_page_on_its_six_sections_and_refuses_any_other() {
+            for section in ["overview", "clients", "slow-log", "memory", "replication", "configuration"] {
+                let args = json!({ "connection": "Cache local", "section": section });
+                assert_eq!(
+                    answer_of(&run("redis_open_server", args, &opened())),
+                    format!("Opened the Server page of Cache local on {section}.")
+                );
+            }
+            let args = json!({ "connection": "Cache local", "section": "keys" });
+            assert_eq!(
+                failure_of(&run("redis_open_server", args, &opened())),
+                "section must be one of overview, clients, slow-log, memory, replication, configuration."
+            );
+        }
+
+        #[test]
+        fn says_when_datardo_s_window_is_hidden_in_the_tray() {
+            let hidden = Replies::app(|_, _| Some(json!({ "hidden": true })));
+            assert_eq!(
+                answer_of(&run("redis_open_server", json!({ "connection": "Cache local" }), &hidden)),
+                "Opened the Server page of Cache local. Datardo's window is hidden in the tray: the user sees the tab when they open it."
+            );
+        }
+
+        #[test]
+        fn has_no_tool_that_opens_a_console_or_a_playground() {
+            let opens = |name: &str| ["console", "playground", "shell", "eval"].iter().any(|word| name.contains(word));
+            assert!(!all_tools().iter().any(|tool| opens(&tool.name)));
+        }
+    }
+}

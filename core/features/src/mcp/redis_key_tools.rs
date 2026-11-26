@@ -403,7 +403,7 @@ mod tests {
         use super::super::*;
         use crate::mcp::read_data::offered_tools;
         use crate::mcp::testing::{
-            Driven, NOW, Replies, StateOptions, answer_of, bytes, drive, failure_of, mcp_state, ported_step, words_of,
+            Driven, NOW, Replies, StateOptions, answer_of, bytes, drive, failure_of, mcp_state, tool_step, words_of,
         };
         use datardo_shared::engine_request::EngineRequest;
         use datardo_shared::json::bytes_json;
@@ -420,11 +420,11 @@ mod tests {
         }
 
         fn run(tool: &str, args: Json, reply: &Reply) -> Driven {
-            drive(ported_step, tool, args, &Replies::redis(|words, _| reply(words)), mcp_state(StateOptions::default()))
+            drive(tool_step, tool, args, &Replies::redis(|words, _| reply(words)), mcp_state(StateOptions::default()))
         }
 
         fn run_without(tool: &str, args: Json) -> Driven {
-            drive(ported_step, tool, args, &Replies::default(), mcp_state(StateOptions::default()))
+            drive(tool_step, tool, args, &Replies::default(), mcp_state(StateOptions::default()))
         }
 
         fn sent_words(driven: &Driven) -> Vec<Vec<String>> {

@@ -566,7 +566,7 @@ mod tests {
     mod mcp_performance_tools {
         use super::super::*;
         use crate::mcp::testing::{
-            Driven, Replies, StateOptions, answer_of, drive, failed, failure_of, mcp_state, name_of, ported_step,
+            Driven, Replies, StateOptions, answer_of, drive, failed, failure_of, mcp_state, name_of, tool_step,
         };
         use crate::mcp::tool::advice::{AdvisorReply, advice_text};
         use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
@@ -610,11 +610,11 @@ mod tests {
         }
 
         fn run(tool: &str, args: Json, replies: &Replies<'_>) -> Driven {
-            drive(ported_step, tool, args, replies, mcp_state(StateOptions::default()))
+            drive(tool_step, tool, args, replies, mcp_state(StateOptions::default()))
         }
 
         fn run_in(tool: &str, args: Json, replies: &Replies<'_>, state: AppState) -> Driven {
-            drive(ported_step, tool, args, replies, state)
+            drive(tool_step, tool, args, replies, state)
         }
 
         fn collscan() -> Json {

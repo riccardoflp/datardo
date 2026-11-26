@@ -1,4 +1,5 @@
 //! Ported from `src/features/command.ts`
+//! Ported from `src/features/commands.ts`
 //! What a command is, and how one is declared: each area declares its own in its `commands` module, and the list of
 //! every command gathers them.
 
@@ -20,6 +21,57 @@ pub struct Command {
 #[must_use]
 pub fn command(id: &str, title: &str, key: Option<&str>) -> Command {
     Command { id: id.to_owned(), title: title.to_owned(), key: key.map(str::to_owned) }
+}
+
+/// The commands of every area, in the order Go to lists them when nothing is typed. Each is on the Commands line of
+/// exactly one card (R2.3), and is declared by a call to [`command`] with its identifier written whole.
+#[must_use]
+pub fn commands() -> Vec<Command> {
+    [
+        crate::window::commands::commands(),
+        crate::nav::commands::commands(),
+        crate::connection::commands::commands(),
+        crate::runner::commands::commands(),
+        crate::settings::commands::commands(),
+        crate::tab::commands::commands(),
+        crate::palette::commands::area_commands(),
+        crate::home::commands::commands(),
+        crate::tree::commands::commands(),
+        crate::undo::commands::commands(),
+        crate::query::commands::commands(),
+        crate::table::commands::commands(),
+        crate::key::commands::commands(),
+        crate::aggregate::commands::area_commands(),
+        crate::playground::commands::commands(),
+        crate::document::commands::commands(),
+        crate::server::commands::commands(),
+        crate::value::commands::commands(),
+        crate::console::commands::commands(),
+        crate::saved_query::commands::commands(),
+        crate::manage::commands::commands(),
+        crate::field::commands::commands(),
+        crate::gridfs::commands::area_commands(),
+        crate::mcp::commands::commands(),
+        crate::transfer::commands::commands(),
+        crate::backup::commands::commands(),
+        crate::history::commands::commands(),
+        crate::watch::commands::commands(),
+        crate::pubsub::commands::commands(),
+        crate::user::commands::area_commands(),
+        crate::index::commands::area_commands(),
+        crate::search::commands::area_commands(),
+        crate::relation::commands::area_commands(),
+        crate::compare::commands::area_commands(),
+        crate::structure::commands::area_commands(),
+        crate::task::commands::commands(),
+        crate::schema::commands::commands(),
+        crate::explain::commands::commands(),
+        crate::chart::commands::commands(),
+        crate::codegen::commands::commands(),
+        crate::monitor::commands::commands(),
+        crate::advisor::commands::commands(),
+    ]
+    .concat()
 }
 
 #[cfg(test)]

@@ -532,7 +532,7 @@ mod tests {
         use super::super::*;
         use crate::mcp::testing::{
             Driven, Replies, StateOptions, answer_of, cache, date, drive, failed, failure_of, hello, local, mcp_state,
-            name_of, ported_step, prod, timestamp,
+            name_of, prod, timestamp, tool_step,
         };
         use crate::mcp::tool::undo_writes::{KeptKey, kept_key_line};
         use datardo_shared::engine_request::{EngineRequest, MongoRequest};
@@ -558,11 +558,11 @@ mod tests {
         }
 
         fn run(tool: &str, args: Json, replies: &Replies<'_>) -> Driven {
-            drive(ported_step, tool, args, replies, mcp_state(StateOptions::default()))
+            drive(tool_step, tool, args, replies, mcp_state(StateOptions::default()))
         }
 
         fn run_in(tool: &str, args: Json, replies: &Replies<'_>, state: AppState) -> Driven {
-            drive(ported_step, tool, args, replies, state)
+            drive(tool_step, tool, args, replies, state)
         }
 
         fn object(value: Json) -> JsonObject {
