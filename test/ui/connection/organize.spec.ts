@@ -5,12 +5,19 @@
  * (`connection.export`, `connection.import`) with the system's dialogs answered by the test in the main process. No
  * connection is connected: none needs a server. The password is made here and only compared.
  */
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expectAccessible, startApp, type StartedApp } from '../app';
+import {
+  answerDialogs as answerShellDialogs,
+  clipboardText,
+  expectAccessible,
+  startApp,
+  type StartedApp,
+  type TestApp,
+} from '../app';
 
 const password = randomBytes(12).toString('hex');
 let started: StartedApp | undefined;
@@ -63,19 +70,8 @@ async function folderMenu(window: Page, folder: string, entry: string): Promise<
 }
 
 /** The answers of the system's dialogs, given in the main process before the feature opens them. */
-async function answerDialogs(
-  app: ElectronApplication,
-  open: string | undefined,
-  save: string | undefined,
-): Promise<void> {
-  await app.evaluate(
-    ({ dialog }, paths) => {
-      const chosen = dialog as unknown as Record<string, unknown>;
-      chosen['showOpenDialog'] = () => Promise.resolve({ canceled: paths.open === undefined, filePaths: [paths.open] });
-      chosen['showSaveDialog'] = () => Promise.resolve({ canceled: paths.save === undefined, filePath: paths.save });
-    },
-    { open, save },
-  );
+async function answerDialogs(app: TestApp, open: string | undefined, save: string | undefined): Promise<void> {
+  await answerShellDialogs(app, { open, save });
 }
 
 async function events(window: Page): Promise<string> {
@@ -123,7 +119,7 @@ test('colors, folders, a copy and the connection string from the menus of Home',
   await expect(
     window.getByText('Connection string copied (it may contain the password)', { exact: true }),
   ).toBeVisible();
-  const copied = await app.evaluate(({ clipboard }) => clipboard.readText());
+  const copied = await clipboardText(app);
   expect(copied === `redis://:${password}@127.0.0.1:6390`).toBe(true);
   expect((await events(window)).includes(password)).toBe(false);
 });

@@ -21,9 +21,7 @@ export default tseslint.config(
       '.claude/**',
       // Written by scripts/build-playground-runtime.mjs.
       'core/playground/runtime/**',
-      // The UI tests of the Electron application, kept as the record of what the window must do until a WebDriver
-      // drives the Tauri application (testing.md, Q147); nothing runs them.
-      'test/ui/**',
+      'playwright-report/**',
     ],
   },
   js.configs.recommended,

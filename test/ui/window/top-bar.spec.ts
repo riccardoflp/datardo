@@ -17,13 +17,13 @@ test.afterEach(async () => {
 });
 
 test('window.top-bar: the bar drags the window and its controls do not', async () => {
+  // Tauri drags the window from the element pressed itself when it has `data-tauri-drag-region`, not from its children.
   const regions = await started.window.evaluate(() => {
     const region = (element: Element | null): string => {
       if (element === null) {
         return 'missing';
       }
-      const style = getComputedStyle(element);
-      return style.getPropertyValue('app-region') || style.getPropertyValue('-webkit-app-region');
+      return element.hasAttribute('data-tauri-drag-region') ? 'drag' : 'no-drag';
     };
     return {
       bar: region(document.querySelector('header')),

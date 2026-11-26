@@ -7,8 +7,8 @@
 import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test, type ElectronApplication } from '@playwright/test';
-import type { StartedApp } from '../app';
+import { expect, test } from '@playwright/test';
+import { answerDialogs, type StartedApp } from '../app';
 import { bothThemes, firstConnection, startIntent, testMongo } from '../query/collection-app';
 import { closeAll, seedPeople, startOnPeople } from '../table/parts-app';
 
@@ -30,18 +30,6 @@ test.afterAll(async () => {
 test.afterEach(async () => {
   await closeAll(running);
 });
-
-async function answerDialogs(app: ElectronApplication, paths: { open?: string; save?: string }): Promise<void> {
-  await app.evaluate(({ dialog }, chosen) => {
-    const replaced = dialog as unknown as Record<string, unknown>;
-    replaced['showOpenDialog'] = () =>
-      Promise.resolve({
-        canceled: chosen.open === undefined,
-        filePaths: chosen.open === undefined ? [] : [chosen.open],
-      });
-    replaced['showSaveDialog'] = () => Promise.resolve({ canceled: chosen.save === undefined, filePath: chosen.save });
-  }, paths);
-}
 
 test.describe('backup.create', () => {
   test('the menu of the connection offers Back up… and Restore from backup…', async () => {

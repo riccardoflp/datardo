@@ -8,7 +8,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ObjectId } from 'mongodb';
-import type { StartedApp } from '../app';
+import { answerDialogs, openedPaths, type StartedApp } from '../app';
 import {
   bothThemes,
   firstConnection,
@@ -98,30 +98,15 @@ test.describe('relation.export-svg', () => {
     test.setTimeout(120_000);
     const { window, app } = await started();
     const path = join(files, 'shop-diagram.svg');
-    await app.evaluate(({ dialog }, chosen) => {
-      const stubbed = dialog as unknown as Record<string, unknown>;
-      stubbed['showSaveDialog'] = () => Promise.resolve({ canceled: false, filePath: chosen });
-    }, path);
+    await answerDialogs(app, { save: path });
     await openDiagram(window);
     await window.getByRole('button', { name: 'Save SVG…' }).click();
     await expect(window.getByText(`Saved the diagram of shop to ${path}.`, { exact: true })).toBeVisible();
     const written = await readFile(path, 'utf8');
     expect(written).toContain('<svg');
     expect(written).toContain('customers');
-    await app.evaluate(({ shell }) => {
-      const stubbed = shell as unknown as Record<string, unknown>;
-      const calls: string[] = [];
-      (globalThis as unknown as { shellCalls: string[] }).shellCalls = calls;
-      stubbed['showItemInFolder'] = (shown: string) => calls.push(`show ${shown}`);
-      stubbed['openPath'] = (opened: string) => {
-        calls.push(`open ${opened}`);
-        return Promise.resolve('');
-      };
-    });
     await window.getByRole('button', { name: 'Reveal', exact: true }).click();
-    await expect
-      .poll(() => app.evaluate(() => (globalThis as unknown as { shellCalls: string[] }).shellCalls))
-      .toEqual([`show ${path}`]);
+    await expect.poll(() => openedPaths(app)).toEqual([`show ${path}`]);
   });
 });
 

@@ -4,7 +4,8 @@
  * rule. Each Datardo runs on a new data folder whose `settings.json` names a free port of 127.0.0.1; no assistant's
  * configuration file is read or written.
  */
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { clipboardText } from '../app';
 import { writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { createServer, type Server } from 'node:net';
@@ -72,10 +73,6 @@ function mcpButton(window: Page) {
 
 function dot(window: Page) {
   return window.locator('[data-feature="mcp.status@top-bar"]');
-}
-
-async function clipboardText(app: ElectronApplication): Promise<string> {
-  return app.evaluate(({ clipboard }) => clipboard.readText());
 }
 
 function post(port: number, token: string, body: unknown): Promise<{ status: number; text: string }> {

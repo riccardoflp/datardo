@@ -4,14 +4,14 @@
  * connections and 20 tabs to restore). The saved connections and the recent places are written in the data folder
  * before Datardo starts. Each test closes its Datardo even when it fails.
  */
-import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expectAccessible, firstWindow } from '../app';
+import { expectAccessible, firstWindow, launchApp, type TestApp } from '../app';
 
 let folder: string;
-const running: ElectronApplication[] = [];
+const running: TestApp[] = [];
 
 test.beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'datardo-ui-home-'));
@@ -61,7 +61,7 @@ async function writeData(saved: readonly Saved[], more: Readonly<Record<string, 
 }
 
 async function launch(): Promise<Page> {
-  const app = await electron.launch({ args: ['.'], env: { ...process.env, DATARDO_DATA: folder, DATARDO_TEST: '1' } });
+  const app = await launchApp({ env: { ...process.env, DATARDO_DATA: folder, DATARDO_TEST: '1' } });
   running.push(app);
   const window = await firstWindow(app);
   await window.setViewportSize({ width: 1440, height: 900 });

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { windowState } from '../app';
 import { closeAll, launch, newDataFolder, removeDataFolder, type Launched } from './launch';
 
 let dataFolder: string;
@@ -14,8 +15,9 @@ test.afterEach(async () => {
   await removeDataFolder(dataFolder);
 });
 
-async function zoomFactor(): Promise<number | undefined> {
-  return started.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.getZoomFactor());
+/** The zoom the core gave the window. */
+async function zoomFactor(): Promise<number> {
+  return (await windowState(started.app)).zoom;
 }
 
 test('window.zoom: the keys zoom in, out and back to 100%', async () => {
@@ -24,14 +26,16 @@ test('window.zoom: the keys zoom in, out and back to 100%', async () => {
   await started.window.locator('header').click({ position: { x: 200, y: 20 } });
   await started.window.keyboard.press(`${modifier}+Equal`);
   await expect.poll(zoomFactor).toBeCloseTo(1.1);
+  // The page draws the zoom it was told before the next key, which it reads with the zoom it shows.
+  await expect(started.window.getByRole('contentinfo')).toContainText('110%');
   await started.window.keyboard.press(`${modifier}+Minus`);
   await started.window.keyboard.press(`${modifier}+Minus`);
   await expect.poll(zoomFactor).toBeCloseTo(0.9);
+  await expect(started.window.getByRole('contentinfo')).toContainText('90%');
   await started.window.keyboard.press(`${modifier}+Digit0`);
   await expect.poll(zoomFactor).toBeCloseTo(1);
 });
 
 test('window.theme: the theme follows the system until the user chooses one', async () => {
-  const source = await started.app.evaluate(({ nativeTheme }) => nativeTheme.themeSource);
-  expect(source).toBe('system');
+  expect((await windowState(started.app)).theme).toBe('system');
 });

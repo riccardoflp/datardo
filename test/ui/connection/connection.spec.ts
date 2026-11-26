@@ -6,7 +6,7 @@
  * no event sent to the window and no Log line (R14.1); a read-only connection refuses a write. Each test closes every
  * Datardo it started, even when it fails. No password is printed: each is made here and only compared.
  */
-import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer as createTlsServer, type Server } from 'node:tls';
 import { createClient } from 'redis';
-import { expectAccessible, firstWindow, keepsSecrets, noKeychain } from '../app';
+import { expectAccessible, firstWindow, keepsSecrets, noKeychain, launchApp, type TestApp } from '../app';
 
 const tlsFolder = join(import.meta.dirname, '..', '..', 'fixtures', 'tls');
 const caFile = join(tlsFolder, 'ca.pem');
@@ -28,7 +28,7 @@ const redisUser = `datardo-ui-${randomBytes(4).toString('hex')}`;
 let replicaSet: MongoMemoryReplSet | undefined;
 let proxy: { readonly port: number; readonly close: () => void } | undefined;
 let folder: string;
-const running: ElectronApplication[] = [];
+const running: TestApp[] = [];
 
 /** A TLS server with the test certificate that hands each connection to the plain Redis server. */
 async function tlsProxy(target: URL): Promise<{ readonly port: number; readonly close: () => void }> {
@@ -103,9 +103,8 @@ test.afterEach(async () => {
 });
 
 /** Starts Datardo on the test's data folder, and records every event the main process sends to the window. */
-async function launch(): Promise<{ readonly app: ElectronApplication; readonly window: Page }> {
-  const app = await electron.launch({
-    args: ['.'],
+async function launch(): Promise<{ readonly app: TestApp; readonly window: Page }> {
+  const app = await launchApp({
     env: {
       ...(process.env as Record<string, string>),
       DATARDO_TEST_UPDATE_ADDRESS: 'http://127.0.0.1:9/',
@@ -128,7 +127,7 @@ async function launch(): Promise<{ readonly app: ElectronApplication; readonly w
   return { app, window };
 }
 
-async function quit(app: ElectronApplication): Promise<void> {
+async function quit(app: TestApp): Promise<void> {
   running.splice(running.indexOf(app), 1);
   await app.close();
 }

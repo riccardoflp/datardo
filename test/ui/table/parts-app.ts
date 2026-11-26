@@ -5,7 +5,7 @@
  */
 import { expect, type Page } from '@playwright/test';
 import { BSON } from 'mongodb';
-import type { StartedApp } from '../app';
+import { clipboardText as readClipboard, setClipboard, type StartedApp, type TestApp } from '../app';
 import { openCollection, startWithMongo, type TestMongo } from '../query/collection-app';
 
 /** Seeds `shop.people` with Ada, Bob and Cy. */
@@ -56,13 +56,13 @@ export function headerOf(window: Page, key: string) {
 }
 
 /** The text on the clipboard. */
-export async function clipboardText(started: StartedApp): Promise<string> {
-  return started.app.evaluate(({ clipboard }) => clipboard.readText());
+export async function clipboardText(started: StartedApp | TestApp): Promise<string> {
+  return readClipboard('app' in started ? started.app : started);
 }
 
 /** Empties the clipboard. */
-export async function clearClipboard(started: StartedApp): Promise<void> {
-  await started.app.evaluate(({ clipboard }) => clipboard.writeText(''));
+export async function clearClipboard(started: StartedApp | TestApp): Promise<void> {
+  await setClipboard('app' in started ? started.app : started, '');
 }
 
 /** Runs a command from Go to by its title. */

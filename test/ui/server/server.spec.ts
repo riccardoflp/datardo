@@ -5,19 +5,19 @@
  * filters restored after a restart. Each section is checked for accessibility in both themes. The keys are
  * `m17:ui-<run>:*` in database 8 of the shared Redis; nothing is disconnected nor cleared on it.
  */
-import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createClient } from 'redis';
-import { expectAccessible, firstWindow } from '../app';
+import { expectAccessible, firstWindow, launchApp, type TestApp } from '../app';
 
 const redisUrl = process.env['DATARDO_TEST_REDIS_URL'] ?? 'redis://127.0.0.1:6390';
 /** The database of the shared Redis these tests may use (testing.md). */
 const redisDatabase = 8;
 const prefix = `m17:ui-${randomBytes(4).toString('hex')}`;
-const running: ElectronApplication[] = [];
+const running: TestApp[] = [];
 let folder = '';
 
 function newRedisClient() {
@@ -60,9 +60,8 @@ test.afterEach(async () => {
 });
 
 /** Starts Datardo on the test's data folder. */
-async function launch(): Promise<{ readonly app: ElectronApplication; readonly window: Page }> {
-  const app = await electron.launch({
-    args: ['.'],
+async function launch(): Promise<{ readonly app: TestApp; readonly window: Page }> {
+  const app = await launchApp({
     env: {
       ...(process.env as Record<string, string>),
       DATARDO_TEST_UPDATE_ADDRESS: 'http://127.0.0.1:9/',
@@ -77,7 +76,7 @@ async function launch(): Promise<{ readonly app: ElectronApplication; readonly w
   return { app, window };
 }
 
-async function quit(app: ElectronApplication): Promise<void> {
+async function quit(app: TestApp): Promise<void> {
   running.splice(running.indexOf(app), 1);
   await app.close();
 }

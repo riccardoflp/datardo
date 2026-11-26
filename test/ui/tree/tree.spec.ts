@@ -6,7 +6,7 @@
  * used from the keyboard alone, and checked for accessibility in both themes. Each test closes every Datardo it
  * started, even when it fails.
  */
-import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { MongoClient } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import { randomBytes } from 'node:crypto';
@@ -14,7 +14,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createClient } from 'redis';
-import { expectAccessible, firstWindow } from '../app';
+import { expectAccessible, firstWindow, launchApp, type TestApp } from '../app';
 
 const redisUrl = process.env['DATARDO_TEST_REDIS_URL'] ?? 'redis://127.0.0.1:6390';
 /** A database of the shared Redis the tests may use (testing.md): only the keys of this run are written and deleted. */
@@ -23,7 +23,7 @@ const prefix = `tree-ui-${randomBytes(4).toString('hex')}`;
 
 let mongo: MongoMemoryServer | undefined;
 let folder: string;
-const running: ElectronApplication[] = [];
+const running: TestApp[] = [];
 
 async function seedMongo(uri: string): Promise<void> {
   const client = new MongoClient(uri);
@@ -101,8 +101,7 @@ test.afterEach(async () => {
 });
 
 async function launch(): Promise<Page> {
-  const app = await electron.launch({
-    args: ['.'],
+  const app = await launchApp({
     env: {
       ...(process.env as Record<string, string>),
       DATARDO_TEST_UPDATE_ADDRESS: 'http://127.0.0.1:9/',

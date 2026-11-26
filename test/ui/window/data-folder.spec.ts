@@ -1,12 +1,12 @@
 /**
  * The data folder at a start on Linux and macOS (R14.11, T25; platform.md, "Per system"): files and folders an older
  * version made with the umask's modes are readable only by the user once Datardo has started, and what it writes then
- * is too; `chromium/` is left as Electron makes it.
+ * is too.
  */
 import { expect, test } from '@playwright/test';
 import { chmod, lstat, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
-import { closeAll, launch, newDataFolder, removeDataFolder } from './launch';
+import { closeAll, launch, newDataFolder, removeDataFolder, resize } from './launch';
 
 let dataFolder: string;
 
@@ -55,8 +55,6 @@ test('after a start every file of the data folder is 0600 and every folder 0700,
     expect(await modeOf(path), path).toBe(0o600);
   }
   // What Datardo writes after the start: the window's place, once the window has moved.
-  await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows()[0]?.setBounds({ x: 100, y: 100, width: 1000, height: 700 });
-  });
+  await resize(app, 1000, 700);
   await expect.poll(() => modeOf(join(dataFolder, 'window.json')).catch(() => 0), { timeout: 15_000 }).toBe(0o600);
 });

@@ -4,21 +4,14 @@
  * accessibility check in both themes. Each test starts Datardo on a data folder of its own, which it keeps across
  * the starts of the test, and closes every Datardo it started even when it fails.
  */
-import {
-  _electron as electron,
-  expect,
-  test,
-  type ElectronApplication,
-  type Locator,
-  type Page,
-} from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expectAccessible, firstWindow } from '../app';
+import { expectAccessible, firstWindow, launchApp, type TestApp } from '../app';
 
 let folder: string;
-const running: ElectronApplication[] = [];
+const running: TestApp[] = [];
 
 test.beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'datardo-ui-tabs-'));
@@ -35,8 +28,8 @@ test.afterEach(async () => {
 });
 
 /** Starts Datardo on the test's data folder, at the fixed window size. */
-async function launch(): Promise<{ readonly app: ElectronApplication; readonly window: Page }> {
-  const app = await electron.launch({ args: ['.'], env: { ...process.env, DATARDO_DATA: folder, DATARDO_TEST: '1' } });
+async function launch(): Promise<{ readonly app: TestApp; readonly window: Page }> {
+  const app = await launchApp({ env: { ...process.env, DATARDO_DATA: folder, DATARDO_TEST: '1' } });
   running.push(app);
   const window = await firstWindow(app);
   await window.setViewportSize({ width: 1440, height: 900 });
@@ -45,7 +38,7 @@ async function launch(): Promise<{ readonly app: ElectronApplication; readonly w
 }
 
 /** Quits a Datardo, which saves the open tabs. */
-async function quit(app: ElectronApplication): Promise<void> {
+async function quit(app: TestApp): Promise<void> {
   running.splice(running.indexOf(app), 1);
   await app.close();
 }

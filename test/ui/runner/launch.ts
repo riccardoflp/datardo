@@ -3,15 +3,15 @@
  * adds the test features `test.destroy`, `test.count` and `test.sent` and the test connections), on a new data folder.
  * The check for a newer version asks a local address where nothing listens unless a test says otherwise.
  */
-import { _electron as electron, type ElectronApplication, type Locator, type Page } from '@playwright/test';
-import { expectAccessible, firstWindow } from '../app';
+import type { Locator, Page } from '@playwright/test';
+import { expectAccessible, launchApp, type TestApp } from '../app';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 /** A started Datardo, its window and its data folder. */
 export interface Started {
-  readonly app: ElectronApplication;
+  readonly app: TestApp;
   readonly window: Page;
   readonly dataFolder: string;
   readonly close: () => Promise<void>;
@@ -23,18 +23,15 @@ export async function launch(
   dataFolder?: string,
 ): Promise<Started> {
   const folder = dataFolder ?? (await mkdtemp(join(tmpdir(), 'datardo-ui-runner-')));
-  const app = await electron.launch({
-    args: ['.'],
+  const app = await launchApp({
     env: {
-      ...(process.env as Record<string, string>),
       DATARDO_TEST_UPDATE_ADDRESS: 'http://127.0.0.1:9/',
       ...environment,
       DATARDO_DATA: folder,
       DATARDO_TEST: '1',
     },
   });
-  const window = await firstWindow(app);
-  await window.setViewportSize({ width: 1440, height: 900 });
+  const window = app.window;
   await window.locator('header').first().waitFor();
   return {
     app,

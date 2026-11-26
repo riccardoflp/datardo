@@ -7,8 +7,8 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
-import type { StartedApp } from '../app';
+import { expect, test, type Page } from '@playwright/test';
+import { answerDialogs, openedPaths, type StartedApp } from '../app';
 import { bothThemes, documentsOf, firstConnection, startIntent, testMongo } from '../query/collection-app';
 import { cellAt, closeAll, seedPeople, startOnPeople } from '../table/parts-app';
 
@@ -30,19 +30,6 @@ test.afterAll(async () => {
 test.afterEach(async () => {
   await closeAll(running);
 });
-
-/** The answers of the system's dialogs, given in the main process before the feature opens them. */
-async function answerDialogs(app: ElectronApplication, paths: { open?: string; save?: string }): Promise<void> {
-  await app.evaluate(({ dialog }, chosen) => {
-    const replaced = dialog as unknown as Record<string, unknown>;
-    replaced['showOpenDialog'] = () =>
-      Promise.resolve({
-        canceled: chosen.open === undefined,
-        filePaths: chosen.open === undefined ? [] : [chosen.open],
-      });
-    replaced['showSaveDialog'] = () => Promise.resolve({ canceled: chosen.save === undefined, filePath: chosen.save });
-  }, paths);
-}
 
 /** Picks a choice of the question open, by its label, and presses its button. */
 async function pick(window: Page, title: string, choice: RegExp, button = 'Choose'): Promise<void> {
@@ -79,18 +66,7 @@ test.describe('transfer.export', () => {
   test('Open hands a .json export to its program, and only shows one saved as orders.html in its folder', async () => {
     test.setTimeout(120_000);
     const { window, app } = await startOnPeople(mongo, running);
-    await app.evaluate(({ shell }) => {
-      const stubbed = shell as unknown as Record<string, unknown>;
-      const calls: string[] = [];
-      (globalThis as unknown as { shellCalls: string[] }).shellCalls = calls;
-      stubbed['showItemInFolder'] = (shown: string) => calls.push(`show ${shown}`);
-      stubbed['openPath'] = (opened: string) => {
-        calls.push(`open ${opened}`);
-        return Promise.resolve('');
-      };
-    });
-    const calls = (): Promise<string[]> =>
-      app.evaluate(() => (globalThis as unknown as { shellCalls: string[] }).shellCalls);
+    const calls = (): Promise<readonly string[]> => openedPaths(app);
     for (const [name, call] of [
       ['orders.json', 'open'],
       ['orders.html', 'show'],

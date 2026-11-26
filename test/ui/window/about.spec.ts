@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectAccessible } from '../app';
+import { clipboardText, dispatchEvent, expectAccessible } from '../app';
 import { closeAll, launch, newDataFolder, removeDataFolder, resize, type Launched } from './launch';
 
 let dataFolder: string;
@@ -18,13 +18,7 @@ test.afterEach(async () => {
 
 /** Asks the window to open About as the menu bar of macOS does, by counting `aboutAsked` up. */
 async function askAbout(): Promise<void> {
-  await started.app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows()[0]?.webContents.send('datardo:event', {
-      slice: 'window',
-      type: 'changed',
-      window: { aboutAsked: 1 },
-    });
-  });
+  await dispatchEvent(started.app, { slice: 'window', type: 'changed', window: { aboutAsked: 1 } });
 }
 
 test('window.about: About shows the version, the runtime, the data folder and the links', async () => {
@@ -32,7 +26,7 @@ test('window.about: About shows the version, the runtime, the data folder and th
   const about = started.window.getByRole('dialog', { name: 'About Datardo' });
   await expect(about).toBeVisible();
   await expect(about.getByText(/^Datardo \d+\.\d+\.\d+/u)).toBeVisible();
-  await expect(about.getByText(/Electron .+, Chromium .+\.$/u)).toBeVisible();
+  await expect(about.getByText(/Tauri .+, the test bridge\.$/u)).toBeVisible();
   await expect(about.getByText(dataFolder)).toBeVisible();
   await expect(about.locator('[data-feature="window.open-data-folder@dialog"]')).toBeVisible();
   await expect(about.getByRole('button', { name: 'Documentation' })).toBeVisible();
@@ -46,7 +40,7 @@ test('window.about: Copy puts the four lines on the clipboard and reads Copied',
   const about = started.window.getByRole('dialog', { name: 'About Datardo' });
   await about.getByRole('button', { name: 'Copy' }).click();
   await expect(about.getByRole('button', { name: 'Copied' })).toBeVisible();
-  const copied = await started.app.evaluate(({ clipboard }) => clipboard.readText());
+  const copied = await clipboardText(started.app);
   // The clipboard of Windows ends its lines with CR LF.
   const lines = copied.split(/\r?\n/u);
   expect(lines).toHaveLength(4);

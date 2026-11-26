@@ -1,14 +1,13 @@
 /**
  * A sharded cluster of the UI tests of the Sharding section, with the interface of the standalone server of the
  * collection tests: the config server, the shards `shard01` and `shard02` and the mongos that
- * `test/integration/monitor/own-deployments.ts` starts on free ports, stopped by `stop`. `use` talks to the mongos.
+ * `own-deployments.ts` starts on free ports, stopped by `stop`. `use` talks to the mongos.
  */
 import { MongoClient, type Db } from 'mongodb';
-import { ownCluster } from '../../integration/monitor/own-deployments';
-import type { OwnDeployment } from '../../integration/monitor/own-server';
+import { ownCluster, type OwnDeployment } from './own-deployments';
 import type { TestMongo } from '../query/collection-app';
 
-export { mongosBinary } from '../../integration/monitor/own-deployments';
+export { mongosBinary } from './own-deployments';
 
 /** A sharded cluster started by `start` with its seed and stopped by `stop`. */
 export function testCluster(): TestMongo {

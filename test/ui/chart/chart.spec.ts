@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { Int32 } from 'mongodb';
-import type { StartedApp } from '../app';
+import { answerDialogs, shellCalls, type StartedApp } from '../app';
 import {
   barOf,
   bothThemes,
@@ -204,13 +204,11 @@ test.describe('chart.save-picture', () => {
     const { window, app } = await showChart();
     await drawStatus(window);
     const path = join(files, 'orders-bar.png');
-    await app.evaluate(({ dialog }, chosen) => {
-      const stubbed = dialog as unknown as Record<string, unknown>;
-      stubbed['showSaveDialog'] = (_window: unknown, options: { defaultPath?: string }) =>
-        Promise.resolve({ canceled: false, filePath: options.defaultPath?.endsWith('orders-bar.png') ? chosen : '' });
-    }, path);
+    await answerDialogs(app, { save: path });
     await sectionOf(window).locator('[data-feature="chart.save-picture@toolbar"]').click();
     await expect(window.getByText(`Saved the chart to ${path}.`, { exact: true })).toBeVisible();
+    // The dialog proposed the name of the chart.
+    expect((await shellCalls(app)).dialogs.at(-1)?.defaultPath).toMatch(/orders-bar\.png$/u);
     const written = await readFile(path);
     expect([...written.subarray(1, 4)].map((byte) => String.fromCharCode(byte)).join('')).toBe('PNG');
     const size = await chartOf(window).evaluate((canvas) => ({
@@ -224,10 +222,7 @@ test.describe('chart.save-picture', () => {
     test.setTimeout(120_000);
     const { window, app } = await showChart();
     await drawStatus(window);
-    await app.evaluate(({ dialog }) => {
-      const stubbed = dialog as unknown as Record<string, unknown>;
-      stubbed['showSaveDialog'] = () => Promise.resolve({ canceled: true, filePath: '' });
-    });
+    await answerDialogs(app, {});
     await goTo(window, 'Save chart as picture…');
     await expect(window.getByText(/^Saved the chart/u)).toHaveCount(0);
   });

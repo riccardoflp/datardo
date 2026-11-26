@@ -3,11 +3,11 @@
  * tab runs its query when it opens and the status line counts the documents; a query run is kept by the tab and runs
  * again at the next start; `Ctrl+F` and Go to reach the bar.
  */
-import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { firstWindow, keepsSecrets, noKeychain, type StartedApp } from '../app';
+import { firstWindow, keepsSecrets, noKeychain, type StartedApp, launchApp, type TestApp } from '../app';
 import {
   addMongo,
   documentsOf,
@@ -156,7 +156,7 @@ test.describe('query.bar', () => {
 });
 
 test.describe('query.restore', () => {
-  const apps: ElectronApplication[] = [];
+  const apps: TestApp[] = [];
   let folder = '';
 
   test.beforeEach(async () => {
@@ -173,8 +173,7 @@ test.describe('query.restore', () => {
   });
 
   async function launch(): Promise<Page> {
-    const app = await electron.launch({
-      args: ['.'],
+    const app = await launchApp({
       env: {
         ...(process.env as Record<string, string>),
         DATARDO_TEST_UPDATE_ADDRESS: 'http://127.0.0.1:9/',
