@@ -1793,6 +1793,12 @@ Raised while the catalog was written; each names the cards that hold the current
   every crate, through `unicode-ident`), Zlib, CDLA-Permissive-2.0 (the roots of `webpki-roots`) and MPL-2.0 (a copyleft
   per file, met by shipping those files unchanged with their notice). Should they be allowed? Proposed: yes, all four,
   with the crates that need them listed after the first `cargo deny`.
+  The first `cargo deny check licenses`, on 2026-11-26, found a fifth: BSL-1.0, of `clipboard-win` and `error-code`,
+  which `tauri-plugin-clipboard-manager` brings on Windows. Until the author answers, `deny.toml` allows Unicode-3.0
+  (21 crates: `unicode-ident` and the ICU crates) and Zlib (24 crates: `miniz_oxide`, `bytemuck`, `tinyvec`, the
+  `objc2` crates of macOS), and as exceptions of their crates CDLA-Permissive-2.0 (`webpki-roots`), MPL-2.0
+  (`cssparser`, `cssparser-macros`, `selectors`, `dtoa-short`, `option-ext`) and BSL-1.0, so that the check passes and
+  another crate under one of these three fails it.
 - **Q150** — The runtime of the playground today is TypeScript run by Node: the rewrite of the script (with `acorn`),
   its BSON values (with `bson`), its cursors and what it prints. In QuickJS
   ([D78](#d78--the-playground-runs-in-quickjs-in-a-process-of-its-own)) it can stay JavaScript, bundled into the binary and loaded

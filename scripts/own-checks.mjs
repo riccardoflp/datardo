@@ -1,6 +1,7 @@
 // The project's own checks, which no tool does: R1.1 the dependencies of D22, R2.1 a module for each built card and a
-// card for each module, R8.2 TODOs that name an open question. Each returns the problems it found, as lines of text;
-// scripts/check.mjs runs them, and test/unit/workshop/checks.test.ts tries them on folders made for the test.
+// card for each module, and the identifier in each Rust module of a card, R8.2 TODOs that name an open question. Each
+// returns the problems it found, as lines of text; scripts/check.mjs runs them, and test/unit/workshop/checks.test.ts
+// tries them on folders made for the test.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
@@ -92,10 +93,36 @@ export function checkFeatureModules(root) {
   return problems;
 }
 
-/** R8.2: a TODO in the sources that names no open question. */
+/**
+ * R2.1 for the Rust core: a module of core/features/src/<area>/ named after a card (dashes as underscores, a keyword
+ * with a trailing underscore: `type_.rs`) says the card's identifier in its doc comment, `//! Feature: area.action`.
+ */
+export function checkRustFeatureModules(root) {
+  const problems = [];
+  const statuses = cardStatuses(root);
+  const featureFolder = join(root, 'core', 'features', 'src');
+  for (const file of files(featureFolder, ['.rs'])) {
+    const path = relative(featureFolder, file).split(sep);
+    if (path.length !== 2) {
+      continue;
+    }
+    const name = path[1].replace(/\.rs$/, '').replace(/_$/, '');
+    const identifier = `${path[0].replaceAll('_', '-')}.${name.replaceAll('_', '-')}`;
+    if (
+      statuses.has(identifier) &&
+      !new RegExp(`Feature: ${identifier.replace('.', '\\.')}(?![a-z-])`).test(readFileSync(file, 'utf8'))
+    ) {
+      problems.push(`R2.1: ${relative(root, file)} does not say "Feature: ${identifier}" in a doc comment.`);
+    }
+  }
+  return problems;
+}
+
+/** R8.2: a TODO in the sources, of the window and of the cores, that names no open question. */
 export function checkTodos(root) {
   const problems = [];
-  for (const file of files(join(root, 'src'), ['.ts', '.tsx', '.css'])) {
+  const sources = [...files(join(root, 'src'), ['.ts', '.tsx', '.css']), ...files(join(root, 'core'), ['.rs'])];
+  for (const file of sources) {
     readFileSync(file, 'utf8')
       .split('\n')
       .forEach((line, number) => {
@@ -109,5 +136,10 @@ export function checkTodos(root) {
 
 /** Every problem of the project's own checks, for the repository in `root`. */
 export function ownProblems(root) {
-  return [...checkDependencies(root), ...checkFeatureModules(root), ...checkTodos(root)];
+  return [
+    ...checkDependencies(root),
+    ...checkFeatureModules(root),
+    ...checkRustFeatureModules(root),
+    ...checkTodos(root),
+  ];
 }

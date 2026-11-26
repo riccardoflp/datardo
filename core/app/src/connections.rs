@@ -519,7 +519,7 @@ mod tests {
         fn end_at_once_on_a_wrong_password_a_refusal_or_a_host_key() {
             assert!(ends_the_attempts(&Thrown::with_code("Authentication failed.", 18)));
             assert!(ends_the_attempts(&Thrown::message("WRONGPASS invalid username-password pair")));
-            assert!(ends_the_attempts(&Thrown::with_code("old", "connection.connect/too-old")));
+            assert!(ends_the_attempts(&Thrown::with_code("old", "connection.connect/unsupported")));
             assert!(ends_the_attempts(&Thrown::message("The host key of bastion was not trusted.")));
             assert!(!ends_the_attempts(&Thrown::message("connect ECONNREFUSED 127.0.0.1:27017")));
             assert!(!ends_the_attempts(&Thrown::message("NOAUTHX something")));

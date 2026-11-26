@@ -1,0 +1,33 @@
+# This crate is pure (R1.5, R3.1; architecture.md, "Who may use whom"): it reads no clock, no environment, no file,
+# no network, and starts no thread and no process. What it needs is given to it: the time is `context.now`, the time
+# zone `context.zone`. scripts/crate-layers.mjs checks what it links; these lints check what it calls of `std`.
+# core/features/clippy.toml is the same file.
+disallowed-methods = [
+    { path = "std::time::SystemTime::now", reason = "R3.1: the time is `context.now`" },
+    { path = "std::time::Instant::now", reason = "R3.1: the time is `context.now`" },
+    { path = "std::env::var", reason = "R1.5: a pure crate reads no environment" },
+    { path = "std::env::var_os", reason = "R1.5: a pure crate reads no environment" },
+    { path = "std::env::vars", reason = "R1.5: a pure crate reads no environment" },
+    { path = "std::env::args", reason = "R1.5: a pure crate reads no environment" },
+    { path = "std::env::current_dir", reason = "R1.5: a pure crate reads no environment" },
+    { path = "std::env::temp_dir", reason = "R1.5: a pure crate reads no environment" },
+    { path = "std::fs::read", reason = "R1.5: a pure crate reads no file" },
+    { path = "std::fs::read_to_string", reason = "R1.5: a pure crate reads no file" },
+    { path = "std::fs::read_dir", reason = "R1.5: a pure crate reads no file" },
+    { path = "std::fs::metadata", reason = "R1.5: a pure crate reads no file" },
+    { path = "std::fs::write", reason = "R1.5: a pure crate writes no file" },
+    { path = "std::fs::create_dir_all", reason = "R1.5: a pure crate writes no file" },
+    { path = "std::fs::remove_file", reason = "R1.5: a pure crate writes no file" },
+    { path = "std::fs::rename", reason = "R1.5: a pure crate writes no file" },
+    { path = "std::fs::copy", reason = "R1.5: a pure crate writes no file" },
+    { path = "std::thread::spawn", reason = "R1.5: a pure crate starts no thread" },
+    { path = "std::thread::sleep", reason = "R1.5: a pure crate waits for nothing" },
+]
+disallowed-types = [
+    { path = "std::fs::File", reason = "R1.5: a pure crate opens no file" },
+    { path = "std::fs::OpenOptions", reason = "R1.5: a pure crate opens no file" },
+    { path = "std::net::TcpStream", reason = "R1.5: a pure crate opens no connection" },
+    { path = "std::net::TcpListener", reason = "R1.5: a pure crate listens on no port" },
+    { path = "std::net::UdpSocket", reason = "R1.5: a pure crate opens no connection" },
+    { path = "std::process::Command", reason = "R1.5: a pure crate starts no process" },
+]
