@@ -4,9 +4,11 @@
 pub mod ejson;
 pub mod failure;
 pub mod intervals;
+pub mod profiler_steps;
 pub mod replication_text;
 pub mod requests;
 pub mod sharding_text;
+pub mod slow_query_records;
 pub mod slow_text;
 pub mod statistics_text;
 pub mod tiles;
