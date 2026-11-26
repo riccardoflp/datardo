@@ -57,6 +57,7 @@ pub fn after_reply(reply: &RedisReply, name: &[u8], time_left_after: Option<f64>
 mod tests {
     use super::*;
     use crate::connection::testing::{assert_json, assert_match};
+    use crate::key::show::row_menu;
     use crate::key::testing::{
         cache_read_only, commands_of, connected, key_context, key_context_in, name, on_key, on_key_of, plan_of,
         recorded_replies, undo_names,
@@ -78,7 +79,11 @@ mod tests {
             assert_match(&plan_of(&persisted).after[0], &json!({ "text": "orders:42 no longer expires." }));
         }
 
-        // `is not in the menu of a key without an expiry` tests `key.show`'s row menu, not ported yet.
+        #[test]
+        fn is_not_in_the_menu_of_a_key_without_an_expiry() {
+            assert!(!row_menu(false, false).iter().any(|entry| entry.feature == "key.persist"));
+            assert!(row_menu(false, true).iter().any(|entry| entry.feature == "key.persist"));
+        }
 
         #[test]
         fn says_orders_42_is_already_persistent_when_persist_answers_0_on_a_key_that_exists() {
@@ -104,9 +109,9 @@ mod tests {
             );
         }
 
-        // Of this test, the row menu of `key.show` is not ported yet; the refusal is.
         #[test]
         fn has_no_make_persistent_on_a_read_only_connection() {
+            assert!(!row_menu(true, true).iter().any(|entry| entry.feature == "key.persist"));
             let read_only = cache_read_only();
             let context = key_context_in(
                 "key.persist",
