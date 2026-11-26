@@ -1,0 +1,243 @@
+[
+  {
+    "args": { "filter": "", "path": "status", "click": { "kind": "value", "value": "paid" }, "size": 100 },
+    "inTab": true,
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Add a condition to the filter",
+        "steps": [
+          {
+            "kind": "app",
+            "text": "add status: \"paid\" to the filter of orders",
+            "action": "query.set-filter",
+            "args": {
+              "connection": "c-local",
+              "database": "shop",
+              "collection": "orders",
+              "tab": "t1",
+              "filter": "{ status: \"paid\" }",
+              "filterJson": { "status": "paid" }
+            }
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": { "cannot": "It changes the filter of the tab, not a deployment, so nothing is recorded." },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "start",
+            "feature": "schema.sample",
+            "target": { "kind": "collection", "connection": "c-local", "database": "shop", "collection": "orders" },
+            "args": { "tab": "t1", "filter": "{ status: \"paid\" }", "size": 100 }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "args": {
+      "filter": "{ status: \"paid\" }",
+      "path": "age",
+      "click": { "kind": "range", "from": { "$numberInt": "15" }, "to": { "$numberInt": "20" } }
+    },
+    "inTab": false,
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Add a condition to the filter",
+        "steps": [
+          {
+            "kind": "app",
+            "text": "add age: { $gte: 15, $lt: 20 } to the filter of orders",
+            "action": "query.set-filter",
+            "args": {
+              "connection": "c-local",
+              "database": "shop",
+              "collection": "orders",
+              "filter": "{ status: \"paid\", age: { $gte: 15, $lt: 20 } }",
+              "filterJson": {
+                "status": "paid",
+                "age": { "$gte": { "$numberInt": "15" }, "$lt": { "$numberInt": "20" } }
+              }
+            }
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": { "cannot": "It changes the filter of the tab, not a deployment, so nothing is recorded." },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "start",
+            "feature": "schema.sample",
+            "target": { "kind": "collection", "connection": "c-local", "database": "shop", "collection": "orders" },
+            "args": { "filter": "{ status: \"paid\", age: { $gte: 15, $lt: 20 } }", "size": 1000 }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "args": {
+      "filter": "{ age: { $gte: 15, $lt: 20 } }",
+      "path": "age",
+      "click": { "kind": "type", "type": "int" },
+      "size": 10000
+    },
+    "inTab": false,
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Add a condition to the filter",
+        "steps": [
+          {
+            "kind": "app",
+            "text": "add age: { $type: \"int\" } to the filter of orders",
+            "action": "query.set-filter",
+            "args": {
+              "connection": "c-local",
+              "database": "shop",
+              "collection": "orders",
+              "filter": "{ age: { $gte: 15, $lt: 20, $type: \"int\" } }",
+              "filterJson": { "age": { "$gte": { "$numberInt": "15" }, "$lt": { "$numberInt": "20" }, "$type": "int" } }
+            }
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": { "cannot": "It changes the filter of the tab, not a deployment, so nothing is recorded." },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "start",
+            "feature": "schema.sample",
+            "target": { "kind": "collection", "connection": "c-local", "database": "shop", "collection": "orders" },
+            "args": { "filter": "{ age: { $gte: 15, $lt: 20, $type: \"int\" } }", "size": 10000 }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "args": { "filter": "{ b: 1, \"2\": 2 }", "path": "1", "click": { "kind": "value", "value": "x" } },
+    "inTab": false,
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Add a condition to the filter",
+        "steps": [
+          {
+            "kind": "app",
+            "text": "add \"1\": \"x\" to the filter of orders",
+            "action": "query.set-filter",
+            "args": {
+              "connection": "c-local",
+              "database": "shop",
+              "collection": "orders",
+              "filter": "{ \"1\": \"x\", \"2\": 2, b: 1 }",
+              "filterJson": { "1": "x", "2": { "$numberInt": "2" }, "b": { "$numberInt": "1" } }
+            }
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": { "cannot": "It changes the filter of the tab, not a deployment, so nothing is recorded." },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "start",
+            "feature": "schema.sample",
+            "target": { "kind": "collection", "connection": "c-local", "database": "shop", "collection": "orders" },
+            "args": { "filter": "{ \"1\": \"x\", \"2\": 2, b: 1 }", "size": 1000 }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "args": {
+      "filter": "",
+      "path": "items.sku",
+      "click": { "kind": "value", "value": { "$oid": "65f1c0de9a1b2c3d4e5f6a01" } }
+    },
+    "inTab": true,
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Add a condition to the filter",
+        "steps": [
+          {
+            "kind": "app",
+            "text": "add \"items.sku\": ObjectId(\"65f1c0de9a1b2c3d4e5f6a01\") to the filter of orders",
+            "action": "query.set-filter",
+            "args": {
+              "connection": "c-local",
+              "database": "shop",
+              "collection": "orders",
+              "tab": "t1",
+              "filter": "{ \"items.sku\": ObjectId(\"65f1c0de9a1b2c3d4e5f6a01\") }",
+              "filterJson": { "items.sku": { "$oid": "65f1c0de9a1b2c3d4e5f6a01" } }
+            }
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": { "cannot": "It changes the filter of the tab, not a deployment, so nothing is recorded." },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "start",
+            "feature": "schema.sample",
+            "target": { "kind": "collection", "connection": "c-local", "database": "shop", "collection": "orders" },
+            "args": { "tab": "t1", "filter": "{ \"items.sku\": ObjectId(\"65f1c0de9a1b2c3d4e5f6a01\") }", "size": 1000 }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "args": { "filter": "{ status: ", "path": "status", "click": { "kind": "value", "value": "paid" } },
+    "inTab": false,
+    "outcome": {
+      "kind": "refuse",
+      "code": "schema.filter-from-value/invalid-filter",
+      "message": "Fix the filter before adding conditions by drag & drop: JSON5: invalid end of input at 1:11"
+    }
+  },
+  {
+    "args": { "filter": "[1]", "path": "status", "click": { "kind": "value", "value": "paid" } },
+    "inTab": false,
+    "outcome": {
+      "kind": "refuse",
+      "code": "schema.filter-from-value/invalid-filter",
+      "message": "Fix the filter before adding conditions by drag & drop: must be an object"
+    }
+  },
+  {
+    "args": { "path": "status" },
+    "inTab": false,
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Add a condition to the filter",
+        "steps": [],
+        "danger": { "kind": "none" },
+        "undo": { "cannot": "It changes the filter of the tab, not a deployment, so nothing is recorded." },
+        "publishes": false,
+        "after": []
+      }
+    }
+  },
+  {
+    "args": { "path": "", "click": { "kind": "type", "type": "string" } },
+    "inTab": false,
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Add a condition to the filter",
+        "steps": [],
+        "danger": { "kind": "none" },
+        "undo": { "cannot": "It changes the filter of the tab, not a deployment, so nothing is recorded." },
+        "publishes": false,
+        "after": []
+      }
+    }
+  }
+]
