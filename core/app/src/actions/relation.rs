@@ -15,7 +15,7 @@ use datardo_runner::Thrown;
 use datardo_runner::ports::AppAction;
 use datardo_shared::feature::Platform;
 use datardo_shared::json::Json;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 /// The writer of the file steps of **Save SVG…** (`svgWriter`).
@@ -57,8 +57,8 @@ pub fn wrote_this_session(services: &Services, path: &str, writers: &[&str]) -> 
 }
 
 /// `relation.reveal-file` `{ path }`: the diagram shown in its folder, never opened: a browser would run the scripts an
-/// SVG may hold. Only a file **Save SVG…** wrote in this session is shown (R14.10, T24). The folder is opened by the
-/// system's file manager: the shell has no way yet to select the file in it.
+/// SVG may hold. Only a file **Save SVG…** wrote in this session is shown (R14.10, T24), selected in the system's file
+/// manager, as Electron's `shell.showItemInFolder`.
 ///
 /// # Errors
 /// *Datardo shows only a file it has just written: …*, or the system's error.
@@ -67,8 +67,7 @@ pub fn reveal_file(services: &Services, args: &Json) -> Result<Json, Thrown> {
     if !wrote_this_session(services, path, &[SVG_WRITER]) {
         return Err(Thrown::message(svg::not_written(path)));
     }
-    let folder = Path::new(path).parent().map_or_else(PathBuf::new, Path::to_path_buf);
-    services.shell.open_path(&folder.to_string_lossy()).map_err(Thrown::message)?;
+    services.shell.reveal(path).map_err(Thrown::message)?;
     Ok(Json::Null)
 }
 

@@ -1,6 +1,6 @@
 //! The actions of the window area the runner carries out for app steps and app reads: what the plans of the window's
-//! cards say, done to the one window, the system's file manager and browser. Ported from `src/main/actions/window.ts`
-//! and the quit of `src/main/window-host.ts`. The tray (`window.show-tray`) is not yet ported.
+//! cards say, done to the one window, the tray, the system's file manager and browser. Ported from
+//! `src/main/actions/window.ts` and the quit of `src/main/window-host.ts`.
 
 use super::{action, at_once, fields};
 use crate::services::Services;
@@ -78,6 +78,7 @@ pub fn actions(services: &Arc<Services>) -> Vec<(&'static str, AppAction)> {
     let folder = Arc::clone(services);
     let linking = Arc::clone(services);
     let full_screen = Arc::clone(services);
+    let tray = Arc::clone(services);
     vec![
         (
             "window.save-placement",
@@ -101,6 +102,13 @@ pub fn actions(services: &Arc<Services>) -> Vec<(&'static str, AppAction)> {
         ("window.show", on_the_window(services, WindowAct::Show)),
         ("window.focus", on_the_window(services, WindowAct::Focus)),
         ("window.hide", on_the_window(services, WindowAct::Hide)),
+        (
+            "window.show-tray",
+            at_once(move |_| {
+                let shown = datardo_features::window::tray::view(&tray.state.get());
+                tray.shell.show_tray(shown).map(|()| Json::Null).map_err(Thrown::message)
+            }),
+        ),
         (
             "window.quit",
             action(move |args, _cancel, _progress| {

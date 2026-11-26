@@ -16,6 +16,9 @@ use crate::shell::{Choosing, FileDialog, Filter, Shell};
 use crate::state::AppStateHolder;
 use crate::stores::TICK;
 use datardo_engines::Engines;
+use datardo_features::runner::notify::{EndedWork, notifies_the_system};
+use datardo_features::settings::read::setting;
+use datardo_features::settings::types::SettingValue;
 use datardo_runner::ports::{Features, RunnerPorts, StateHolder, SystemClock};
 use datardo_runner::{Runner, StartOptions};
 use datardo_shared::bridge::{DialogAnswer, Dismissal, DismissalKind, ExportResult, Intent, IntentResult};
@@ -31,7 +34,7 @@ use datardo_storage::secrets::SecretCipher;
 use datardo_storage::write_atomically;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// What the core is started with.
 pub struct CoreOptions {
@@ -82,6 +85,36 @@ fn system_name(platform: Platform) -> String {
     }
 }
 
+/// What the end of some work says in the system's notification when it did not fail.
+const WORK_ENDED: &str = "The work you started has ended.";
+
+/// Work that ran longer than 30 seconds and ended while the window was not in front notifies the system too
+/// (`runner.notify`), with its error when it failed.
+fn tell_the_system(services: &Services, ran: Duration, error: Option<&str>) {
+    let state = services.state.get();
+    let on = matches!(setting(&state.settings, "datardo.runner.systemNotifications"), Ok(SettingValue::Boolean(true)));
+    #[allow(clippy::cast_precision_loss)]
+    let work = EndedWork { duration_ms: ran.as_millis() as f64, window_in_front: state.window.focused, setting: on };
+    if notifies_the_system(work) {
+        services.shell.notify_system(error.unwrap_or(WORK_ENDED), Vec::new());
+    }
+}
+
+/// What follows each feature the window starts, once it has ended (`followIntents` of `src/main/bridge.ts`): the query
+/// and the pipeline a collection tab keeps, the choices of its chart, the references kept, and the system told of work
+/// that ended while the window was not in front.
+pub fn follow_intent(services: &Services, intent: &Intent, result: &IntentResult, ran: Duration) {
+    crate::query::keep_tab_query(services, intent, result);
+    crate::aggregate::keep_tab_pipeline(services, intent, result);
+    crate::chart::keep_chart_choices(services, intent, result);
+    crate::relations::follow_intent(services, intent, result);
+    let error = match result {
+        IntentResult::Failed { message, .. } => Some(message.as_str()),
+        _ => None,
+    };
+    tell_the_system(services, ran, error);
+}
+
 #[cfg(unix)]
 fn change_mode(path: &std::path::Path, mode: u32) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
@@ -127,6 +160,7 @@ impl RealCore {
         let mut said = |text: &str| services.log("window.open-data-folder", LogKind::Error, text);
         datardo_storage::modes::close_data_folder_with(&options.data_folder, &mut said, &mut change_mode);
         let registry = app_actions(&services)?;
+        let oplog = crate::oplog::OplogClientsPort::new(Arc::downgrade(&services));
         let runner = Runner::new(RunnerPorts {
             features: options.features,
             engines: Arc::new(WithPubSub {
@@ -144,7 +178,7 @@ impl RealCore {
             zone: services.zone,
             connections: Arc::new(ConnectionsPort(Arc::downgrade(&services))),
             clock: Arc::new(SystemClock),
-            oplog: None,
+            oplog: Some(Arc::clone(&oplog) as _),
             feeds: Some(Arc::new(FeedsPort(Arc::clone(&services.engines)))),
             fed_summary: None,
             ends_with_own_message: Some(crate::transfer_steps::own_message_port()),
@@ -153,6 +187,7 @@ impl RealCore {
         crate::areas::load_settings(&services);
         crate::connections::load(&services, options.electron);
         crate::undo::start(&services);
+        crate::oplog::start(&services, &oplog);
         crate::areas::load_known_hosts(&services);
         crate::areas::load_pins(&services);
         // Before the tabs are restored, so that the playground of each restored tab is loaded.
@@ -188,6 +223,24 @@ impl RealCore {
         &self.services
     }
 
+    /// Starts an intent as the window does, without what follows the window's features: what the window's own events
+    /// start and wait for (the close button).
+    pub async fn start_intent(&self, intent: Intent) -> IntentResult {
+        // **Run now** of the page runs as the scheduler's runs do (`task_runs.rs`).
+        if let Some(run) = crate::tasks::task_run_of(&self.services, &intent) {
+            return run.await;
+        }
+        start_with_pubsub(&self.services, &self.runner, intent).await
+    }
+
+    /// Starts intents one after the other, each once the one before it has ended: what the entries of the tray's menu
+    /// and a click on a notification of the system start.
+    pub async fn start_each(&self, intents: Vec<Intent>) {
+        for intent in intents {
+            self.runner.start(intent, StartOptions::default()).await;
+        }
+    }
+
     /// Starts an intent of the app, as the window would, without waiting for it: what the window's own events start
     /// (the close button, a move, a second instance).
     pub fn start_soon(self: &Arc<Self>, feature: &str, args: Option<Json>) {
@@ -202,13 +255,15 @@ impl Core for RealCore {
         Box::pin(async move { self.services.state.json() })
     }
 
-    /// What the window starts goes through what the Pub/Sub pages and the consoles add around their features.
+    /// What the window starts goes through what the Pub/Sub pages and the consoles add around their features; once it
+    /// has ended, what follows the window's features is told ([`follow_intent`]).
     fn start(&self, intent: Intent) -> CoreFuture<'_, IntentResult> {
-        // **Run now** of the page runs as the scheduler's runs do (`task_runs.rs`).
-        if let Some(run) = crate::tasks::task_run_of(&self.services, &intent) {
-            return run;
-        }
-        Box::pin(async move { start_with_pubsub(&self.services, &self.runner, intent).await })
+        Box::pin(async move {
+            let started = Instant::now();
+            let result = self.start_intent(intent.clone()).await;
+            follow_intent(&self.services, &intent, &result, started.elapsed());
+            result
+        })
     }
 
     fn answer(&self, answer: DialogAnswer) -> CoreFuture<'_, ()> {

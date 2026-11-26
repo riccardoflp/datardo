@@ -1,7 +1,7 @@
 //! The application: one window without the system's frame (D5, `window.frame`), the bridge between its page and the
 //! core, and what the window's own events start. Ported from `src/main/index.ts`, `src/main/window-host.ts` and
-//! `src/main/window-look.ts`; the tray (`window.show-tray`), the menu bar of macOS and the recovery of a window whose
-//! page stopped (`window.recover`) are not yet ported.
+//! `src/main/window-look.ts`; the tray is `tray.rs`, and the recovery of a window whose page stopped (`window.recover`)
+//! `window_recover.rs`. The menu bar of macOS is not yet ported.
 
 use crate::bridge::{self, Bridge};
 use crate::core::Events;
@@ -11,6 +11,7 @@ use crate::real_core::{CoreOptions, RealCore};
 use crate::shell::Shell;
 use crate::stores::lock;
 use crate::tauri_shell::{TauriShell, WINDOW, place_window};
+use crate::window_recover::{Recovery, TauriRecoverHost};
 use datardo_features::settings::read::setting;
 use datardo_features::settings::types::SettingValue;
 use datardo_features::window::frame::{ThemeInUse, frame_colors};
@@ -25,7 +26,7 @@ use datardo_storage::keychain::KeychainCipher;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use tauri::window::Color;
 use tauri::{Manager, Theme, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
@@ -169,7 +170,7 @@ impl Host {
         let closing = Arc::clone(&self.closing);
         tauri::async_runtime::spawn(async move {
             let intent = crate::services::Services::app_intent("window.close", None);
-            let _ = crate::core::Core::start(core.as_ref(), intent).await;
+            let _ = core.start_intent(intent).await;
             closing.store(false, Ordering::SeqCst);
         });
     }
@@ -177,10 +178,25 @@ impl Host {
 
 /// Runs Datardo on its data folder, held by `lock` until it ends.
 pub fn run(data_folder: PathBuf, held: DataFolderLock) -> ExitCode {
-    let run = tauri::Builder::default()
+    // `window.recover`: what Tauri tells of the web view's process, once the core runs.
+    let recovery: Arc<OnceLock<Arc<Recovery>>> = Arc::new(OnceLock::new());
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_notification::init());
+    // Only macOS tells that the web view's process is gone, and with no reason.
+    #[cfg(target_os = "macos")]
+    let builder = {
+        let watching = Arc::clone(&recovery);
+        builder.on_web_content_process_terminate(move |_| {
+            let _entered = tauri::async_runtime::handle().inner().enter();
+            if let Some(recovery) = watching.get() {
+                recovery.gone("crashed");
+            }
+        })
+    };
+    let run = builder
         .setup(move |app| {
             let (events, received) = Events::channel();
             let shell = Arc::new(TauriShell::new(app.handle().clone()));
@@ -201,6 +217,25 @@ pub fn run(data_folder: PathBuf, held: DataFolderLock) -> ExitCode {
                 zone: crate::zone::system_zone(),
             })?;
             app.manage(Bridge(Arc::clone(&core) as Arc<dyn crate::core::Core>));
+            let _ = recovery.set(Recovery::new(Arc::new(TauriRecoverHost {
+                core: Arc::clone(&core),
+                shell: Arc::clone(&shell),
+                app: app.handle().clone(),
+            })));
+            // The entries of the tray's menu and a click on a notification start their intents in order.
+            let starting = Arc::downgrade(&core);
+            shell.set_starter(Arc::new(move |intents| {
+                if let Some(core) = starting.upgrade() {
+                    tauri::async_runtime::spawn(async move { core.start_each(intents).await });
+                }
+            }));
+            let choosing = Arc::clone(&shell);
+            app.on_menu_event(move |_, event| {
+                let id = event.id().0.as_str();
+                if crate::tray::is_entry(id) {
+                    choosing.tray_menu(id);
+                }
+            });
             tauri::async_runtime::spawn(bridge::forward_events(app.handle().clone(), received));
             // The page is loaded once the bridge is managed: its first call is `state`.
             let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::default())

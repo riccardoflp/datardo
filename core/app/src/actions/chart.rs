@@ -11,16 +11,7 @@ use datardo_features::chart::text::picture;
 use datardo_runner::Thrown;
 use datardo_runner::ports::AppAction;
 use datardo_shared::json::Json;
-use std::path::PathBuf;
 use std::sync::Arc;
-
-/// The user's pictures folder, as Electron's `app.getPath('pictures')` names it: `Pictures` in the home folder, or the
-/// home folder itself when it has none.
-fn pictures(services: &Services) -> Option<PathBuf> {
-    let home = services.shell.home()?;
-    let pictures = home.join("Pictures");
-    Some(if pictures.is_dir() { pictures } else { home })
-}
 
 /// `chart.choose-file` `{ title, name, kind, extensions }`: the system's save dialog titled **Save chart**, in the user's
 /// pictures folder with the name proposed, for files of the kind *PNG image*; the path, or null when it was closed. The
@@ -28,7 +19,7 @@ fn pictures(services: &Services) -> Option<PathBuf> {
 async fn choose_file(services: Arc<Services>, args: Json) -> Result<Json, Thrown> {
     let name = text(&args, "name").unwrap_or("chart.png");
     let mut dialog = FileDialog::new(Choosing::SaveFile, text(&args, "title").unwrap_or(picture::TITLE));
-    dialog.default_path = Some(pictures(&services).map_or_else(|| name.into(), |folder| folder.join(name)));
+    dialog.default_path = Some(services.shell.pictures().map_or_else(|| name.into(), |folder| folder.join(name)));
     let kind = text(&args, "kind").unwrap_or(picture::KIND);
     dialog.filters = vec![Filter { name: kind.to_owned(), extensions: vec!["png".to_owned()] }];
     let chosen = services.shell.choose(dialog).await.filter(|path| !path.as_os_str().is_empty());

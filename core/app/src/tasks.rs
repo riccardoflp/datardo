@@ -74,9 +74,12 @@ impl TaskSystem for ServicesSystem {
         self.0.upgrade().is_none_or(|services| services.shell.is_hidden())
     }
 
+    /// The system's notification, whose click shows the window with the page of the tasks.
     fn notify_system(&self, text: &str) {
         if let Some(services) = self.0.upgrade() {
-            services.shell.notify_system(text);
+            let click =
+                vec![Services::app_intent("window.single-instance", None), Services::app_intent("task.show", None)];
+            services.shell.notify_system(text, click);
         }
     }
 
