@@ -24,6 +24,7 @@ fn areas() -> Vec<Vec<RunnableFeature>> {
         crate::index::features(),
         crate::key::features(),
         crate::manage::features(),
+        crate::monitor::features(),
         crate::nav::features(),
         crate::oplog::features(),
         crate::playground::features(),
