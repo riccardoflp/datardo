@@ -57,8 +57,15 @@ mod tests {
         use datardo_shared::feature::Answers;
         use std::sync::Arc;
 
-        /// The first half of the `it`: the step and the title. That the table then shows no color is
-        /// `table.format-table`'s, not ported yet.
+        fn failed() -> datardo_shared::formatting_rules::FormatRule {
+            datardo_shared::formatting_rules::FormatRule::Condition(crate::table::testing::condition(
+                "r1",
+                "{ status: \"failed\" }",
+                "red",
+                None,
+            ))
+        }
+
         #[test]
         fn hide_formatting_takes_every_color_off_the_table_the_head_then_reads_show_formatting() {
             let outcome = plan(&context_of("table.toggle-formatting"), &Answers::new()).unwrap();
@@ -69,6 +76,17 @@ mod tests {
                 ] } }),
             );
             assert_eq!(toggle_title(true), "Show formatting");
+            let page = crate::table::testing::documents(&["{ status: \"failed\" }"]);
+            let format = crate::table::format_table::table_format(&[failed()], &page, true, 0.0);
+            assert_eq!(format.documents[0].row, None);
+        }
+
+        #[test]
+        fn a_rule_added_while_formatting_is_hidden_colors_nothing_until_show_formatting() {
+            use crate::table::format_table::table_format;
+            let page = crate::table::testing::documents(&["{ status: \"failed\" }"]);
+            assert_eq!(table_format(&[failed()], &page, true, 0.0).documents[0].row, None);
+            assert!(table_format(&[failed()], &page, false, 0.0).documents[0].row.is_some());
         }
 
         #[test]

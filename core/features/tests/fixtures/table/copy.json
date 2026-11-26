@@ -1,0 +1,1673 @@
+{
+  "copies": [
+    {
+      "name": "everyType",
+      "documents": [
+        {
+          "string": "paid",
+          "multiline": "line one\nline two",
+          "int32": {
+            "$numberInt": "5"
+          },
+          "int32Negative": {
+            "$numberInt": "-2147483648"
+          },
+          "int64": {
+            "$numberLong": "5"
+          },
+          "int64Big": {
+            "$numberLong": "9007199254740993"
+          },
+          "int64Negative": {
+            "$numberLong": "-9223372036854775808"
+          },
+          "double": {
+            "$numberDouble": "5.0"
+          },
+          "doubleFraction": {
+            "$numberDouble": "42.5"
+          },
+          "doubleBig": {
+            "$numberDouble": "1e+21"
+          },
+          "doubleWhole": {
+            "$numberDouble": "3000000000.0"
+          },
+          "doubleSmall": {
+            "$numberDouble": "1.5e-7"
+          },
+          "doubleNegativeZero": {
+            "$numberDouble": "-0.0"
+          },
+          "doubleNaN": {
+            "$numberDouble": "NaN"
+          },
+          "doubleInfinity": {
+            "$numberDouble": "Infinity"
+          },
+          "doubleMinusInfinity": {
+            "$numberDouble": "-Infinity"
+          },
+          "decimal": {
+            "$numberDecimal": "12.50"
+          },
+          "decimalNaN": {
+            "$numberDecimal": "NaN"
+          },
+          "boolean": true,
+          "null": null,
+          "objectId": {
+            "$oid": "65f1c0de65f1c0de65f1c0de"
+          },
+          "date": {
+            "$date": {
+              "$numberLong": "1710498600000"
+            }
+          },
+          "dateBefore1970": {
+            "$date": {
+              "$numberLong": "-1000"
+            }
+          },
+          "dateFar": {
+            "$date": {
+              "$numberLong": "253402300800000"
+            }
+          },
+          "dateBeyondJavaScript": {
+            "$date": {
+              "$numberLong": "9000000000000000000"
+            }
+          },
+          "regex": {
+            "$regularExpression": {
+              "pattern": "^mario",
+              "options": "i"
+            }
+          },
+          "regexSlash": {
+            "$regularExpression": {
+              "pattern": "a/b",
+              "options": "i"
+            }
+          },
+          "uuid": {
+            "$binary": {
+              "base64": "D4+tW9nLRp+hZXCGdyiVDg==",
+              "subType": "04"
+            }
+          },
+          "binary": {
+            "$binary": {
+              "base64": "aGVsbG8=",
+              "subType": "00"
+            }
+          },
+          "binaryUuidOld": {
+            "$binary": {
+              "base64": "BwcHBwcHBwcHBwcHBwcHBw==",
+              "subType": "03"
+            }
+          },
+          "binaryMd5": {
+            "$binary": {
+              "base64": "CQkJCQkJCQkJCQkJCQkJCQ==",
+              "subType": "05"
+            }
+          },
+          "timestamp": {
+            "$timestamp": {
+              "t": 1700000000,
+              "i": 1
+            }
+          },
+          "minKey": {
+            "$minKey": 1
+          },
+          "maxKey": {
+            "$maxKey": 1
+          },
+          "undefined": {
+            "$undefined": true
+          },
+          "symbol": {
+            "$symbol": "x"
+          },
+          "code": {
+            "$code": "function () { return 1 }"
+          },
+          "codeWithScope": {
+            "$code": "x + 1",
+            "$scope": {
+              "x": {
+                "$numberInt": "1"
+              }
+            }
+          },
+          "dbRef": {
+            "$ref": "users",
+            "$id": {
+              "$oid": "65f1c0de65f1c0de65f1c0de"
+            }
+          },
+          "dbRefWithDatabase": {
+            "$ref": "users",
+            "$id": {
+              "$numberInt": "7"
+            },
+            "$db": "shop"
+          },
+          "array": [
+            {
+              "$numberInt": "1"
+            },
+            {
+              "$numberLong": "1"
+            },
+            {
+              "$numberDouble": "2.0"
+            }
+          ],
+          "emptyArray": [],
+          "document": {
+            "city": "Milano",
+            "zip": "20100",
+            "geo": {
+              "lat": {
+                "$numberDouble": "41.9"
+              }
+            }
+          },
+          "emptyDocument": {},
+          "keys": {
+            "status": {
+              "$numberInt": "1"
+            },
+            "$gte": {
+              "$numberInt": "5"
+            },
+            "address.city": {
+              "$numberInt": "1"
+            },
+            "2fa": true
+          }
+        }
+      ],
+      "columns": [
+        {
+          "path": ["string"],
+          "key": "string",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["multiline"],
+          "key": "multiline",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["int32"],
+          "key": "int32",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["int32Negative"],
+          "key": "int32Negative",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["int64"],
+          "key": "int64",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["int64Big"],
+          "key": "int64Big",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["int64Negative"],
+          "key": "int64Negative",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["double"],
+          "key": "double",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["doubleFraction"],
+          "key": "doubleFraction",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["doubleBig"],
+          "key": "doubleBig",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["doubleWhole"],
+          "key": "doubleWhole",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["doubleSmall"],
+          "key": "doubleSmall",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["doubleNegativeZero"],
+          "key": "doubleNegativeZero",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["doubleNaN"],
+          "key": "doubleNaN",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["doubleInfinity"],
+          "key": "doubleInfinity",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["doubleMinusInfinity"],
+          "key": "doubleMinusInfinity",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["decimal"],
+          "key": "decimal",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["decimalNaN"],
+          "key": "decimalNaN",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["boolean"],
+          "key": "boolean",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["null"],
+          "key": "null",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["objectId"],
+          "key": "objectId",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["date"],
+          "key": "date",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["dateBefore1970"],
+          "key": "dateBefore1970",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["dateFar"],
+          "key": "dateFar",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["dateBeyondJavaScript"],
+          "key": "dateBeyondJavaScript",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["regex"],
+          "key": "regex",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["regexSlash"],
+          "key": "regexSlash",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["uuid"],
+          "key": "uuid",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["binary"],
+          "key": "binary",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["binaryUuidOld"],
+          "key": "binaryUuidOld",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["binaryMd5"],
+          "key": "binaryMd5",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["timestamp"],
+          "key": "timestamp",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["minKey"],
+          "key": "minKey",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["maxKey"],
+          "key": "maxKey",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["undefined"],
+          "key": "undefined",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["symbol"],
+          "key": "symbol",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["code"],
+          "key": "code",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["codeWithScope"],
+          "key": "codeWithScope",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["dbRef"],
+          "key": "dbRef",
+          "expandable": true,
+          "array": false
+        },
+        {
+          "path": ["dbRefWithDatabase"],
+          "key": "dbRefWithDatabase",
+          "expandable": true,
+          "array": false
+        },
+        {
+          "path": ["array"],
+          "key": "array",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["emptyArray"],
+          "key": "emptyArray",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["document"],
+          "key": "document",
+          "expandable": true,
+          "array": false,
+          "children": [
+            {
+              "path": ["document", "city"],
+              "key": "document.city",
+              "expandable": false,
+              "array": false
+            },
+            {
+              "path": ["document", "zip"],
+              "key": "document.zip",
+              "expandable": false,
+              "array": false
+            },
+            {
+              "path": ["document", "geo"],
+              "key": "document.geo",
+              "expandable": true,
+              "array": false
+            }
+          ]
+        },
+        {
+          "path": ["emptyDocument"],
+          "key": "emptyDocument",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["keys"],
+          "key": "keys",
+          "expandable": true,
+          "array": false
+        }
+      ],
+      "texts": {
+        "mongosh": "{\n  string: \"paid\",\n  multiline: \"line one\\nline two\",\n  int32: 5,\n  int32Negative: -2147483648,\n  int64: NumberLong(5),\n  int64Big: NumberLong(\"9007199254740993\"),\n  int64Negative: NumberLong(\"-9223372036854775808\"),\n  double: Double(5),\n  doubleFraction: 42.5,\n  doubleBig: Double(1e+21),\n  doubleWhole: Double(3000000000),\n  doubleSmall: 1.5e-7,\n  doubleNegativeZero: Double(-0),\n  doubleNaN: NaN,\n  doubleInfinity: Infinity,\n  doubleMinusInfinity: -Infinity,\n  decimal: NumberDecimal(\"12.50\"),\n  decimalNaN: NumberDecimal(\"NaN\"),\n  boolean: true,\n  null: null,\n  objectId: ObjectId(\"65f1c0de65f1c0de65f1c0de\"),\n  date: ISODate(\"2024-03-15T10:30:00.000Z\"),\n  dateBefore1970: ISODate(\"1969-12-31T23:59:59.000Z\"),\n  dateFar: ISODate(\"+010000-01-01T00:00:00.000Z\"),\n  dateBeyondJavaScript: new Date(9000000000000000000),\n  regex: /^mario/i,\n  regexSlash: /a\\/b/i,\n  uuid: UUID(\"0f8fad5b-d9cb-469f-a165-70867728950e\"),\n  binary: BinData(0, \"aGVsbG8=\"),\n  binaryUuidOld: BinData(3, \"BwcHBwcHBwcHBwcHBwcHBw==\"),\n  binaryMd5: BinData(5, \"CQkJCQkJCQkJCQkJCQkJCQ==\"),\n  timestamp: Timestamp({ t: 1700000000, i: 1 }),\n  minKey: MinKey(),\n  maxKey: MaxKey(),\n  undefined: undefined,\n  symbol: BSONSymbol(\"x\"),\n  code: Code(\"function () { return 1 }\"),\n  codeWithScope: Code(\"x + 1\", { x: 1 }),\n  dbRef: {\n    $ref: \"users\",\n    $id: ObjectId(\"65f1c0de65f1c0de65f1c0de\")\n  },\n  dbRefWithDatabase: {\n    $ref: \"users\",\n    $id: 7,\n    $db: \"shop\"\n  },\n  array: [\n    1,\n    NumberLong(1),\n    Double(2)\n  ],\n  emptyArray: [],\n  document: {\n    city: \"Milano\",\n    zip: \"20100\",\n    geo: {\n      lat: 41.9\n    }\n  },\n  emptyDocument: {},\n  keys: {\n    status: 1,\n    $gte: 5,\n    \"address.city\": 1,\n    \"2fa\": true\n  }\n}",
+        "extended-json": "{\n  \"string\": \"paid\",\n  \"multiline\": \"line one\\nline two\",\n  \"int32\": 5,\n  \"int32Negative\": -2147483648,\n  \"int64\": {\n    \"$numberLong\": \"5\"\n  },\n  \"int64Big\": {\n    \"$numberLong\": \"9007199254740993\"\n  },\n  \"int64Negative\": {\n    \"$numberLong\": \"-9223372036854775808\"\n  },\n  \"double\": {\n    \"$numberDouble\": \"5.0\"\n  },\n  \"doubleFraction\": 42.5,\n  \"doubleBig\": {\n    \"$numberDouble\": \"1e+21\"\n  },\n  \"doubleWhole\": {\n    \"$numberDouble\": \"3000000000.0\"\n  },\n  \"doubleSmall\": 1.5e-7,\n  \"doubleNegativeZero\": {\n    \"$numberDouble\": \"-0.0\"\n  },\n  \"doubleNaN\": {\n    \"$numberDouble\": \"NaN\"\n  },\n  \"doubleInfinity\": {\n    \"$numberDouble\": \"Infinity\"\n  },\n  \"doubleMinusInfinity\": {\n    \"$numberDouble\": \"-Infinity\"\n  },\n  \"decimal\": {\n    \"$numberDecimal\": \"12.50\"\n  },\n  \"decimalNaN\": {\n    \"$numberDecimal\": \"NaN\"\n  },\n  \"boolean\": true,\n  \"null\": null,\n  \"objectId\": {\n    \"$oid\": \"65f1c0de65f1c0de65f1c0de\"\n  },\n  \"date\": {\n    \"$date\": \"2024-03-15T10:30:00.000Z\"\n  },\n  \"dateBefore1970\": {\n    \"$date\": {\n      \"$numberLong\": \"-1000\"\n    }\n  },\n  \"dateFar\": {\n    \"$date\": {\n      \"$numberLong\": \"253402300800000\"\n    }\n  },\n  \"dateBeyondJavaScript\": {\n    \"$date\": {\n      \"$numberLong\": \"9000000000000000000\"\n    }\n  },\n  \"regex\": {\n    \"$regularExpression\": {\n      \"pattern\": \"^mario\",\n      \"options\": \"i\"\n    }\n  },\n  \"regexSlash\": {\n    \"$regularExpression\": {\n      \"pattern\": \"a/b\",\n      \"options\": \"i\"\n    }\n  },\n  \"uuid\": {\n    \"$binary\": {\n      \"base64\": \"D4+tW9nLRp+hZXCGdyiVDg==\",\n      \"subType\": \"04\"\n    }\n  },\n  \"binary\": {\n    \"$binary\": {\n      \"base64\": \"aGVsbG8=\",\n      \"subType\": \"00\"\n    }\n  },\n  \"binaryUuidOld\": {\n    \"$binary\": {\n      \"base64\": \"BwcHBwcHBwcHBwcHBwcHBw==\",\n      \"subType\": \"03\"\n    }\n  },\n  \"binaryMd5\": {\n    \"$binary\": {\n      \"base64\": \"CQkJCQkJCQkJCQkJCQkJCQ==\",\n      \"subType\": \"05\"\n    }\n  },\n  \"timestamp\": {\n    \"$timestamp\": {\n      \"t\": 1700000000,\n      \"i\": 1\n    }\n  },\n  \"minKey\": {\n    \"$minKey\": 1\n  },\n  \"maxKey\": {\n    \"$maxKey\": 1\n  },\n  \"undefined\": {\n    \"$undefined\": true\n  },\n  \"symbol\": {\n    \"$symbol\": \"x\"\n  },\n  \"code\": {\n    \"$code\": \"function () { return 1 }\"\n  },\n  \"codeWithScope\": {\n    \"$code\": \"x + 1\",\n    \"$scope\": {\n      \"x\": {\n        \"$numberInt\": \"1\"\n      }\n    }\n  },\n  \"dbRef\": {\n    \"$ref\": \"users\",\n    \"$id\": {\n      \"$oid\": \"65f1c0de65f1c0de65f1c0de\"\n    }\n  },\n  \"dbRefWithDatabase\": {\n    \"$ref\": \"users\",\n    \"$id\": 7,\n    \"$db\": \"shop\"\n  },\n  \"array\": [\n    1,\n    {\n      \"$numberLong\": \"1\"\n    },\n    {\n      \"$numberDouble\": \"2.0\"\n    }\n  ],\n  \"emptyArray\": [],\n  \"document\": {\n    \"city\": \"Milano\",\n    \"zip\": \"20100\",\n    \"geo\": {\n      \"lat\": 41.9\n    }\n  },\n  \"emptyDocument\": {},\n  \"keys\": {\n    \"status\": 1,\n    \"$gte\": 5,\n    \"address.city\": 1,\n    \"2fa\": true\n  }\n}",
+        "json-lines": "{\"string\":\"paid\",\"multiline\":\"line one\\nline two\",\"int32\":5,\"int32Negative\":-2147483648,\"int64\":{\"$numberLong\":\"5\"},\"int64Big\":{\"$numberLong\":\"9007199254740993\"},\"int64Negative\":{\"$numberLong\":\"-9223372036854775808\"},\"double\":{\"$numberDouble\":\"5.0\"},\"doubleFraction\":42.5,\"doubleBig\":{\"$numberDouble\":\"1e+21\"},\"doubleWhole\":{\"$numberDouble\":\"3000000000.0\"},\"doubleSmall\":1.5e-7,\"doubleNegativeZero\":{\"$numberDouble\":\"-0.0\"},\"doubleNaN\":{\"$numberDouble\":\"NaN\"},\"doubleInfinity\":{\"$numberDouble\":\"Infinity\"},\"doubleMinusInfinity\":{\"$numberDouble\":\"-Infinity\"},\"decimal\":{\"$numberDecimal\":\"12.50\"},\"decimalNaN\":{\"$numberDecimal\":\"NaN\"},\"boolean\":true,\"null\":null,\"objectId\":{\"$oid\":\"65f1c0de65f1c0de65f1c0de\"},\"date\":{\"$date\":\"2024-03-15T10:30:00.000Z\"},\"dateBefore1970\":{\"$date\":{\"$numberLong\":\"-1000\"}},\"dateFar\":{\"$date\":{\"$numberLong\":\"253402300800000\"}},\"dateBeyondJavaScript\":{\"$date\":{\"$numberLong\":\"9000000000000000000\"}},\"regex\":{\"$regularExpression\":{\"pattern\":\"^mario\",\"options\":\"i\"}},\"regexSlash\":{\"$regularExpression\":{\"pattern\":\"a/b\",\"options\":\"i\"}},\"uuid\":{\"$binary\":{\"base64\":\"D4+tW9nLRp+hZXCGdyiVDg==\",\"subType\":\"04\"}},\"binary\":{\"$binary\":{\"base64\":\"aGVsbG8=\",\"subType\":\"00\"}},\"binaryUuidOld\":{\"$binary\":{\"base64\":\"BwcHBwcHBwcHBwcHBwcHBw==\",\"subType\":\"03\"}},\"binaryMd5\":{\"$binary\":{\"base64\":\"CQkJCQkJCQkJCQkJCQkJCQ==\",\"subType\":\"05\"}},\"timestamp\":{\"$timestamp\":{\"t\":1700000000,\"i\":1}},\"minKey\":{\"$minKey\":1},\"maxKey\":{\"$maxKey\":1},\"undefined\":{\"$undefined\":true},\"symbol\":{\"$symbol\":\"x\"},\"code\":{\"$code\":\"function () { return 1 }\"},\"codeWithScope\":{\"$code\":\"x + 1\",\"$scope\":{\"x\":{\"$numberInt\":\"1\"}}},\"dbRef\":{\"$ref\":\"users\",\"$id\":{\"$oid\":\"65f1c0de65f1c0de65f1c0de\"}},\"dbRefWithDatabase\":{\"$ref\":\"users\",\"$id\":7,\"$db\":\"shop\"},\"array\":[1,{\"$numberLong\":\"1\"},{\"$numberDouble\":\"2.0\"}],\"emptyArray\":[],\"document\":{\"city\":\"Milano\",\"zip\":\"20100\",\"geo\":{\"lat\":41.9}},\"emptyDocument\":{},\"keys\":{\"status\":1,\"$gte\":5,\"address.city\":1,\"2fa\":true}}\n",
+        "json": "{\n  \"string\": \"paid\",\n  \"multiline\": \"line one\\nline two\",\n  \"int32\": 5,\n  \"int32Negative\": -2147483648,\n  \"int64\": 5,\n  \"int64Big\": \"9007199254740993\",\n  \"int64Negative\": \"-9223372036854775808\",\n  \"double\": 5,\n  \"doubleFraction\": 42.5,\n  \"doubleBig\": 1e+21,\n  \"doubleWhole\": 3000000000,\n  \"doubleSmall\": 1.5e-7,\n  \"doubleNegativeZero\": 0,\n  \"doubleNaN\": \"NaN\",\n  \"doubleInfinity\": \"Infinity\",\n  \"doubleMinusInfinity\": \"-Infinity\",\n  \"decimal\": \"12.50\",\n  \"decimalNaN\": \"NaN\",\n  \"boolean\": true,\n  \"null\": null,\n  \"objectId\": \"65f1c0de65f1c0de65f1c0de\",\n  \"date\": \"2024-03-15T10:30:00.000Z\",\n  \"dateBefore1970\": \"1969-12-31T23:59:59.000Z\",\n  \"dateFar\": \"+010000-01-01T00:00:00.000Z\",\n  \"dateBeyondJavaScript\": \"9000000000000000000\",\n  \"regex\": \"/^mario/i\",\n  \"regexSlash\": \"/a\\\\/b/i\",\n  \"uuid\": \"0f8fad5b-d9cb-469f-a165-70867728950e\",\n  \"binary\": \"aGVsbG8=\",\n  \"binaryUuidOld\": \"BwcHBwcHBwcHBwcHBwcHBw==\",\n  \"binaryMd5\": \"CQkJCQkJCQkJCQkJCQkJCQ==\",\n  \"timestamp\": {\n    \"t\": 1700000000,\n    \"i\": 1\n  },\n  \"minKey\": \"MinKey\",\n  \"maxKey\": \"MaxKey\",\n  \"undefined\": null,\n  \"symbol\": \"x\",\n  \"code\": \"function () { return 1 }\",\n  \"codeWithScope\": \"x + 1\",\n  \"dbRef\": {\n    \"$ref\": \"users\",\n    \"$id\": \"65f1c0de65f1c0de65f1c0de\"\n  },\n  \"dbRefWithDatabase\": {\n    \"$ref\": \"users\",\n    \"$id\": 7,\n    \"$db\": \"shop\"\n  },\n  \"array\": [\n    1,\n    1,\n    2\n  ],\n  \"emptyArray\": [],\n  \"document\": {\n    \"city\": \"Milano\",\n    \"zip\": \"20100\",\n    \"geo\": {\n      \"lat\": 41.9\n    }\n  },\n  \"emptyDocument\": {},\n  \"keys\": {\n    \"status\": 1,\n    \"$gte\": 5,\n    \"address.city\": 1,\n    \"2fa\": true\n  }\n}",
+        "yaml": "string: paid\nmultiline: |-\n  line one\n  line two\nint32: 5\nint32Negative: -2147483648\nint64: 5\nint64Big: \"9007199254740993\"\nint64Negative: \"-9223372036854775808\"\ndouble: 5\ndoubleFraction: 42.5\ndoubleBig: 1e+21\ndoubleWhole: 3000000000\ndoubleSmall: 1.5e-7\ndoubleNegativeZero: 0\ndoubleNaN: \"NaN\"\ndoubleInfinity: Infinity\ndoubleMinusInfinity: \"-Infinity\"\ndecimal: \"12.50\"\ndecimalNaN: \"NaN\"\nboolean: true\n\"null\": null\nobjectId: \"65f1c0de65f1c0de65f1c0de\"\ndate: 2024-03-15T10:30:00.000Z\ndateBefore1970: 1969-12-31T23:59:59.000Z\ndateFar: +010000-01-01T00:00:00.000Z\ndateBeyondJavaScript: 9000000000000000000\nregex: \"/^mario/i\"\nregexSlash: \"/a\\\\/b/i\"\nuuid: \"0f8fad5b-d9cb-469f-a165-70867728950e\"\nbinary: \"aGVsbG8=\"\nbinaryUuidOld: \"BwcHBwcHBwcHBwcHBwcHBw==\"\nbinaryMd5: \"CQkJCQkJCQkJCQkJCQkJCQ==\"\ntimestamp:\n  t: 1700000000\n  i: 1\nminKey: MinKey\nmaxKey: MaxKey\nundefined: null\nsymbol: x\ncode: \"function () { return 1 }\"\ncodeWithScope: x + 1\ndbRef:\n  \"$ref\": users\n  \"$id\": \"65f1c0de65f1c0de65f1c0de\"\ndbRefWithDatabase:\n  \"$ref\": users\n  \"$id\": 7\n  \"$db\": shop\narray:\n  - 1\n  - 1\n  - 2\nemptyArray: []\ndocument:\n  city: Milano\n  zip: \"20100\"\n  geo:\n    lat: 41.9\nemptyDocument: {}\nkeys:\n  status: 1\n  \"$gte\": 5\n  address.city: 1\n  \"2fa\": true\n",
+        "insert-command": "db.getCollection(\"my \\\"orders\\\"\").insertOne({\n  string: \"paid\",\n  multiline: \"line one\\nline two\",\n  int32: 5,\n  int32Negative: -2147483648,\n  int64: NumberLong(5),\n  int64Big: NumberLong(\"9007199254740993\"),\n  int64Negative: NumberLong(\"-9223372036854775808\"),\n  double: Double(5),\n  doubleFraction: 42.5,\n  doubleBig: Double(1e+21),\n  doubleWhole: Double(3000000000),\n  doubleSmall: 1.5e-7,\n  doubleNegativeZero: Double(-0),\n  doubleNaN: NaN,\n  doubleInfinity: Infinity,\n  doubleMinusInfinity: -Infinity,\n  decimal: NumberDecimal(\"12.50\"),\n  decimalNaN: NumberDecimal(\"NaN\"),\n  boolean: true,\n  null: null,\n  objectId: ObjectId(\"65f1c0de65f1c0de65f1c0de\"),\n  date: ISODate(\"2024-03-15T10:30:00.000Z\"),\n  dateBefore1970: ISODate(\"1969-12-31T23:59:59.000Z\"),\n  dateFar: ISODate(\"+010000-01-01T00:00:00.000Z\"),\n  dateBeyondJavaScript: new Date(9000000000000000000),\n  regex: /^mario/i,\n  regexSlash: /a\\/b/i,\n  uuid: UUID(\"0f8fad5b-d9cb-469f-a165-70867728950e\"),\n  binary: BinData(0, \"aGVsbG8=\"),\n  binaryUuidOld: BinData(3, \"BwcHBwcHBwcHBwcHBwcHBw==\"),\n  binaryMd5: BinData(5, \"CQkJCQkJCQkJCQkJCQkJCQ==\"),\n  timestamp: Timestamp({ t: 1700000000, i: 1 }),\n  minKey: MinKey(),\n  maxKey: MaxKey(),\n  undefined: undefined,\n  symbol: BSONSymbol(\"x\"),\n  code: Code(\"function () { return 1 }\"),\n  codeWithScope: Code(\"x + 1\", { x: 1 }),\n  dbRef: {\n    $ref: \"users\",\n    $id: ObjectId(\"65f1c0de65f1c0de65f1c0de\")\n  },\n  dbRefWithDatabase: {\n    $ref: \"users\",\n    $id: 7,\n    $db: \"shop\"\n  },\n  array: [\n    1,\n    NumberLong(1),\n    Double(2)\n  ],\n  emptyArray: [],\n  document: {\n    city: \"Milano\",\n    zip: \"20100\",\n    geo: {\n      lat: 41.9\n    }\n  },\n  emptyDocument: {},\n  keys: {\n    status: 1,\n    $gte: 5,\n    \"address.city\": 1,\n    \"2fa\": true\n  }\n});",
+        "csv": "string,multiline,int32,int32Negative,int64,int64Big,int64Negative,double,doubleFraction,doubleBig,doubleWhole,doubleSmall,doubleNegativeZero,doubleNaN,doubleInfinity,doubleMinusInfinity,decimal,decimalNaN,boolean,null,objectId,date,dateBefore1970,dateFar,dateBeyondJavaScript,regex,regexSlash,uuid,binary,binaryUuidOld,binaryMd5,timestamp,minKey,maxKey,undefined,symbol,code,codeWithScope,dbRef,dbRefWithDatabase,array,emptyArray,document.city,document.zip,document.geo,emptyDocument,keys\r\npaid,\"line one\nline two\",5,-2147483648,5,9007199254740993,-9223372036854775808,5.0,42.5,1e+21,3000000000.0,1.5e-7,-0.0,NaN,Infinity,-Infinity,12.50,NaN,true,,65f1c0de65f1c0de65f1c0de,2024-03-15T10:30:00.000Z,1969-12-31T23:59:59.000Z,+010000-01-01T00:00:00.000Z,\"\"\"9000000000000000000\"\"\",\"\"\"/^mario/i\"\"\",\"\"\"/a\\\\/b/i\"\"\",\"\"\"0f8fad5b-d9cb-469f-a165-70867728950e\"\"\",\"\"\"aGVsbG8=\"\"\",\"\"\"BwcHBwcHBwcHBwcHBwcHBw==\"\"\",\"\"\"CQkJCQkJCQkJCQkJCQkJCQ==\"\"\",\"{\"\"t\"\":1700000000,\"\"i\"\":1}\",\"\"\"MinKey\"\"\",\"\"\"MaxKey\"\"\",,\"\"\"x\"\"\",\"\"\"function () { return 1 }\"\"\",\"\"\"x + 1\"\"\",\"{\"\"$ref\"\":\"\"users\"\",\"\"$id\"\":\"\"65f1c0de65f1c0de65f1c0de\"\"}\",\"{\"\"$ref\"\":\"\"users\"\",\"\"$id\"\":7,\"\"$db\"\":\"\"shop\"\"}\",\"[1,1,2]\",[],Milano,20100,\"{\"\"lat\"\":41.9}\",{},\"{\"\"status\"\":1,\"\"$gte\"\":5,\"\"address.city\"\":1,\"\"2fa\"\":true}\"\r\n"
+      }
+    },
+    {
+      "name": "people",
+      "documents": [
+        {
+          "_id": {
+            "$numberInt": "1"
+          },
+          "name": "Ada",
+          "address": {
+            "city": "Milano",
+            "zip": "20100"
+          },
+          "items": [
+            {
+              "sku": "A1",
+              "qty": {
+                "$numberInt": "2"
+              }
+            },
+            {
+              "sku": "B2",
+              "qty": {
+                "$numberInt": "1"
+              },
+              "options": {
+                "color": "red"
+              }
+            }
+          ],
+          "tags": ["a", "b"]
+        },
+        {
+          "_id": {
+            "$numberInt": "2"
+          },
+          "name": "Bob",
+          "address": "unknown",
+          "email": "bob@example.com",
+          "items": [],
+          "tags": []
+        },
+        {
+          "_id": {
+            "$numberInt": "3"
+          },
+          "name": "Cy",
+          "address": {
+            "city": "Roma",
+            "geo": {
+              "lat": {
+                "$numberDouble": "41.9"
+              },
+              "lng": {
+                "$numberDouble": "12.5"
+              }
+            }
+          },
+          "items": [
+            {
+              "sku": "C3",
+              "qty": {
+                "$numberInt": "5"
+              },
+              "parts": [
+                {
+                  "n": {
+                    "$numberInt": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "$numberInt": "7"
+            }
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "path": ["_id"],
+          "key": "_id",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["name"],
+          "key": "name",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["address"],
+          "key": "address",
+          "expandable": true,
+          "array": false,
+          "children": [
+            {
+              "path": ["address", "city"],
+              "key": "address.city",
+              "expandable": false,
+              "array": false
+            },
+            {
+              "path": ["address", "zip"],
+              "key": "address.zip",
+              "expandable": false,
+              "array": false
+            },
+            {
+              "path": ["address", "geo"],
+              "key": "address.geo",
+              "expandable": true,
+              "array": false
+            }
+          ]
+        },
+        {
+          "path": ["items"],
+          "key": "items",
+          "expandable": true,
+          "array": true,
+          "children": [
+            {
+              "path": ["items", "sku"],
+              "key": "items.sku",
+              "expandable": false,
+              "array": false,
+              "arrayDepth": 1
+            },
+            {
+              "path": ["items", "qty"],
+              "key": "items.qty",
+              "expandable": false,
+              "array": false,
+              "arrayDepth": 1
+            },
+            {
+              "path": ["items", "options"],
+              "key": "items.options",
+              "expandable": true,
+              "array": false,
+              "arrayDepth": 1,
+              "children": [
+                {
+                  "path": ["items", "options", "color"],
+                  "key": "items.options.color",
+                  "expandable": false,
+                  "array": false,
+                  "arrayDepth": 1
+                }
+              ]
+            },
+            {
+              "path": ["items", "parts"],
+              "key": "items.parts",
+              "expandable": false,
+              "array": false,
+              "arrayDepth": 1
+            }
+          ]
+        },
+        {
+          "path": ["tags"],
+          "key": "tags",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["email"],
+          "key": "email",
+          "expandable": false,
+          "array": false
+        }
+      ],
+      "texts": {
+        "mongosh": "[\n  {\n    _id: 1,\n    name: \"Ada\",\n    address: {\n      city: \"Milano\",\n      zip: \"20100\"\n    },\n    items: [\n      {\n        sku: \"A1\",\n        qty: 2\n      },\n      {\n        sku: \"B2\",\n        qty: 1,\n        options: {\n          color: \"red\"\n        }\n      }\n    ],\n    tags: [\n      \"a\",\n      \"b\"\n    ]\n  },\n  {\n    _id: 2,\n    name: \"Bob\",\n    address: \"unknown\",\n    email: \"bob@example.com\",\n    items: [],\n    tags: []\n  },\n  {\n    _id: 3,\n    name: \"Cy\",\n    address: {\n      city: \"Roma\",\n      geo: {\n        lat: 41.9,\n        lng: 12.5\n      }\n    },\n    items: [\n      {\n        sku: \"C3\",\n        qty: 5,\n        parts: [\n          {\n            n: 1\n          }\n        ]\n      },\n      7\n    ]\n  }\n]",
+        "extended-json": "[\n  {\n    \"_id\": 1,\n    \"name\": \"Ada\",\n    \"address\": {\n      \"city\": \"Milano\",\n      \"zip\": \"20100\"\n    },\n    \"items\": [\n      {\n        \"sku\": \"A1\",\n        \"qty\": 2\n      },\n      {\n        \"sku\": \"B2\",\n        \"qty\": 1,\n        \"options\": {\n          \"color\": \"red\"\n        }\n      }\n    ],\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ]\n  },\n  {\n    \"_id\": 2,\n    \"name\": \"Bob\",\n    \"address\": \"unknown\",\n    \"email\": \"bob@example.com\",\n    \"items\": [],\n    \"tags\": []\n  },\n  {\n    \"_id\": 3,\n    \"name\": \"Cy\",\n    \"address\": {\n      \"city\": \"Roma\",\n      \"geo\": {\n        \"lat\": 41.9,\n        \"lng\": 12.5\n      }\n    },\n    \"items\": [\n      {\n        \"sku\": \"C3\",\n        \"qty\": 5,\n        \"parts\": [\n          {\n            \"n\": 1\n          }\n        ]\n      },\n      7\n    ]\n  }\n]",
+        "json-lines": "{\"_id\":1,\"name\":\"Ada\",\"address\":{\"city\":\"Milano\",\"zip\":\"20100\"},\"items\":[{\"sku\":\"A1\",\"qty\":2},{\"sku\":\"B2\",\"qty\":1,\"options\":{\"color\":\"red\"}}],\"tags\":[\"a\",\"b\"]}\n{\"_id\":2,\"name\":\"Bob\",\"address\":\"unknown\",\"email\":\"bob@example.com\",\"items\":[],\"tags\":[]}\n{\"_id\":3,\"name\":\"Cy\",\"address\":{\"city\":\"Roma\",\"geo\":{\"lat\":41.9,\"lng\":12.5}},\"items\":[{\"sku\":\"C3\",\"qty\":5,\"parts\":[{\"n\":1}]},7]}\n",
+        "json": "[\n  {\n    \"_id\": 1,\n    \"name\": \"Ada\",\n    \"address\": {\n      \"city\": \"Milano\",\n      \"zip\": \"20100\"\n    },\n    \"items\": [\n      {\n        \"sku\": \"A1\",\n        \"qty\": 2\n      },\n      {\n        \"sku\": \"B2\",\n        \"qty\": 1,\n        \"options\": {\n          \"color\": \"red\"\n        }\n      }\n    ],\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ]\n  },\n  {\n    \"_id\": 2,\n    \"name\": \"Bob\",\n    \"address\": \"unknown\",\n    \"email\": \"bob@example.com\",\n    \"items\": [],\n    \"tags\": []\n  },\n  {\n    \"_id\": 3,\n    \"name\": \"Cy\",\n    \"address\": {\n      \"city\": \"Roma\",\n      \"geo\": {\n        \"lat\": 41.9,\n        \"lng\": 12.5\n      }\n    },\n    \"items\": [\n      {\n        \"sku\": \"C3\",\n        \"qty\": 5,\n        \"parts\": [\n          {\n            \"n\": 1\n          }\n        ]\n      },\n      7\n    ]\n  }\n]",
+        "yaml": "- _id: 1\n  name: Ada\n  address:\n    city: Milano\n    zip: \"20100\"\n  items:\n    - sku: A1\n      qty: 2\n    - sku: B2\n      qty: 1\n      options:\n        color: red\n  tags:\n    - a\n    - b\n- _id: 2\n  name: Bob\n  address: unknown\n  email: bob@example.com\n  items: []\n  tags: []\n- _id: 3\n  name: Cy\n  address:\n    city: Roma\n    geo:\n      lat: 41.9\n      lng: 12.5\n  items:\n    - sku: C3\n      qty: 5\n      parts:\n        - n: 1\n    - 7\n",
+        "insert-command": "db.getCollection(\"my \\\"orders\\\"\").insertMany([\n  {\n    _id: 1,\n    name: \"Ada\",\n    address: {\n      city: \"Milano\",\n      zip: \"20100\"\n    },\n    items: [\n      {\n        sku: \"A1\",\n        qty: 2\n      },\n      {\n        sku: \"B2\",\n        qty: 1,\n        options: {\n          color: \"red\"\n        }\n      }\n    ],\n    tags: [\n      \"a\",\n      \"b\"\n    ]\n  },\n  {\n    _id: 2,\n    name: \"Bob\",\n    address: \"unknown\",\n    email: \"bob@example.com\",\n    items: [],\n    tags: []\n  },\n  {\n    _id: 3,\n    name: \"Cy\",\n    address: {\n      city: \"Roma\",\n      geo: {\n        lat: 41.9,\n        lng: 12.5\n      }\n    },\n    items: [\n      {\n        sku: \"C3\",\n        qty: 5,\n        parts: [\n          {\n            n: 1\n          }\n        ]\n      },\n      7\n    ]\n  }\n]);",
+        "csv": "_id,name,address.city,address.zip,address.geo,items.sku,items.qty,items.options.color,items.parts,tags,email\r\n1,Ada,Milano,20100,,A1,2,,,\"[\"\"a\"\",\"\"b\"\"]\",\r\n1,Ada,Milano,20100,,B2,1,red,,\"[\"\"a\"\",\"\"b\"\"]\",\r\n2,Bob,unknown,,,[],,,,[],bob@example.com\r\n3,Cy,Roma,,\"{\"\"lat\"\":41.9,\"\"lng\"\":12.5}\",C3,5,,\"[{\"\"n\"\":1}]\",,\r\n3,Cy,Roma,,\"{\"\"lat\"\":41.9,\"\"lng\"\":12.5}\",7,,,,,\r\n"
+      }
+    },
+    {
+      "name": "onePerson",
+      "documents": [
+        {
+          "_id": {
+            "$numberInt": "1"
+          },
+          "name": "Ada",
+          "address": {
+            "city": "Milano",
+            "zip": "20100"
+          },
+          "items": [
+            {
+              "sku": "A1",
+              "qty": {
+                "$numberInt": "2"
+              }
+            },
+            {
+              "sku": "B2",
+              "qty": {
+                "$numberInt": "1"
+              },
+              "options": {
+                "color": "red"
+              }
+            }
+          ],
+          "tags": ["a", "b"]
+        }
+      ],
+      "columns": [
+        {
+          "path": ["_id"],
+          "key": "_id",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["name"],
+          "key": "name",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["address"],
+          "key": "address",
+          "expandable": true,
+          "array": false
+        },
+        {
+          "path": ["items"],
+          "key": "items",
+          "expandable": true,
+          "array": true
+        },
+        {
+          "path": ["tags"],
+          "key": "tags",
+          "expandable": false,
+          "array": false
+        }
+      ],
+      "texts": {
+        "mongosh": "{\n  _id: 1,\n  name: \"Ada\",\n  address: {\n    city: \"Milano\",\n    zip: \"20100\"\n  },\n  items: [\n    {\n      sku: \"A1\",\n      qty: 2\n    },\n    {\n      sku: \"B2\",\n      qty: 1,\n      options: {\n        color: \"red\"\n      }\n    }\n  ],\n  tags: [\n    \"a\",\n    \"b\"\n  ]\n}",
+        "extended-json": "{\n  \"_id\": 1,\n  \"name\": \"Ada\",\n  \"address\": {\n    \"city\": \"Milano\",\n    \"zip\": \"20100\"\n  },\n  \"items\": [\n    {\n      \"sku\": \"A1\",\n      \"qty\": 2\n    },\n    {\n      \"sku\": \"B2\",\n      \"qty\": 1,\n      \"options\": {\n        \"color\": \"red\"\n      }\n    }\n  ],\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ]\n}",
+        "json-lines": "{\"_id\":1,\"name\":\"Ada\",\"address\":{\"city\":\"Milano\",\"zip\":\"20100\"},\"items\":[{\"sku\":\"A1\",\"qty\":2},{\"sku\":\"B2\",\"qty\":1,\"options\":{\"color\":\"red\"}}],\"tags\":[\"a\",\"b\"]}\n",
+        "json": "{\n  \"_id\": 1,\n  \"name\": \"Ada\",\n  \"address\": {\n    \"city\": \"Milano\",\n    \"zip\": \"20100\"\n  },\n  \"items\": [\n    {\n      \"sku\": \"A1\",\n      \"qty\": 2\n    },\n    {\n      \"sku\": \"B2\",\n      \"qty\": 1,\n      \"options\": {\n        \"color\": \"red\"\n      }\n    }\n  ],\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ]\n}",
+        "yaml": "_id: 1\nname: Ada\naddress:\n  city: Milano\n  zip: \"20100\"\nitems:\n  - sku: A1\n    qty: 2\n  - sku: B2\n    qty: 1\n    options:\n      color: red\ntags:\n  - a\n  - b\n",
+        "insert-command": "db.getCollection(\"my \\\"orders\\\"\").insertOne({\n  _id: 1,\n  name: \"Ada\",\n  address: {\n    city: \"Milano\",\n    zip: \"20100\"\n  },\n  items: [\n    {\n      sku: \"A1\",\n      qty: 2\n    },\n    {\n      sku: \"B2\",\n      qty: 1,\n      options: {\n        color: \"red\"\n      }\n    }\n  ],\n  tags: [\n    \"a\",\n    \"b\"\n  ]\n});",
+        "csv": "_id,name,address,items,tags\r\n1,Ada,\"{\"\"city\"\":\"\"Milano\"\",\"\"zip\"\":\"\"20100\"\"}\",\"[{\"\"sku\"\":\"\"A1\"\",\"\"qty\"\":2},{\"\"sku\"\":\"\"B2\"\",\"\"qty\"\":1,\"\"options\"\":{\"\"color\"\":\"\"red\"\"}}]\",\"[\"\"a\"\",\"\"b\"\"]\"\r\n"
+      }
+    },
+    {
+      "name": "odd",
+      "documents": [
+        {
+          "2": "two",
+          "10": "ten",
+          "_id": {
+            "$numberInt": "1"
+          },
+          " lead": " space",
+          "trail": "space ",
+          "quote": "say \"hi\"",
+          "lines": "a\r\nb",
+          "comma": "a,b",
+          "tab": "\tx",
+          "big": {
+            "$numberDouble": "1e+21"
+          },
+          "small": {
+            "$numberDouble": "1.5e-7"
+          },
+          "negativeZero": {
+            "$numberDouble": "-0.0"
+          },
+          "nested": [
+            [
+              {
+                "$numberInt": "1"
+              },
+              {
+                "$numberInt": "2"
+              }
+            ],
+            {
+              "a": [
+                {
+                  "$numberInt": "3"
+                }
+              ]
+            }
+          ],
+          "unicode": "é😀"
+        },
+        {
+          "_id": {
+            "$numberInt": "2"
+          },
+          "nested": [],
+          "when": {
+            "$date": {
+              "$numberLong": "-62198755200000"
+            }
+          },
+          "id": {
+            "$oid": "65f1c0de65f1c0de65f1c0de"
+          }
+        },
+        {
+          "_id": {
+            "$numberInt": "3"
+          },
+          "far": {
+            "$date": {
+              "$numberLong": "9000000000000000000"
+            }
+          },
+          "undef": {
+            "$undefined": true
+          }
+        }
+      ],
+      "columns": [
+        {
+          "path": ["_id"],
+          "key": "_id",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["2"],
+          "key": "2",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["10"],
+          "key": "10",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": [" lead"],
+          "key": " lead",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["trail"],
+          "key": "trail",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["quote"],
+          "key": "quote",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["lines"],
+          "key": "lines",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["comma"],
+          "key": "comma",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["tab"],
+          "key": "tab",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["big"],
+          "key": "big",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["small"],
+          "key": "small",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["negativeZero"],
+          "key": "negativeZero",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["nested"],
+          "key": "nested",
+          "expandable": true,
+          "array": true,
+          "children": [
+            {
+              "path": ["nested", "a"],
+              "key": "nested.a",
+              "expandable": false,
+              "array": false,
+              "arrayDepth": 1
+            }
+          ]
+        },
+        {
+          "path": ["unicode"],
+          "key": "unicode",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["when"],
+          "key": "when",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["id"],
+          "key": "id",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["far"],
+          "key": "far",
+          "expandable": false,
+          "array": false
+        },
+        {
+          "path": ["undef"],
+          "key": "undef",
+          "expandable": false,
+          "array": false
+        }
+      ],
+      "texts": {
+        "mongosh": "[\n  {\n    \"2\": \"two\",\n    \"10\": \"ten\",\n    _id: 1,\n    \" lead\": \" space\",\n    trail: \"space \",\n    quote: \"say \\\"hi\\\"\",\n    lines: \"a\\r\\nb\",\n    comma: \"a,b\",\n    tab: \"\\tx\",\n    big: Double(1e+21),\n    small: 1.5e-7,\n    negativeZero: Double(-0),\n    nested: [\n      [\n        1,\n        2\n      ],\n      {\n        a: [\n          3\n        ]\n      }\n    ],\n    unicode: \"é😀\"\n  },\n  {\n    _id: 2,\n    nested: [],\n    when: ISODate(\"-000001-01-01T00:00:00.000Z\"),\n    id: ObjectId(\"65f1c0de65f1c0de65f1c0de\")\n  },\n  {\n    _id: 3,\n    far: new Date(9000000000000000000),\n    undef: undefined\n  }\n]",
+        "extended-json": "[\n  {\n    \"2\": \"two\",\n    \"10\": \"ten\",\n    \"_id\": 1,\n    \" lead\": \" space\",\n    \"trail\": \"space \",\n    \"quote\": \"say \\\"hi\\\"\",\n    \"lines\": \"a\\r\\nb\",\n    \"comma\": \"a,b\",\n    \"tab\": \"\\tx\",\n    \"big\": {\n      \"$numberDouble\": \"1e+21\"\n    },\n    \"small\": 1.5e-7,\n    \"negativeZero\": {\n      \"$numberDouble\": \"-0.0\"\n    },\n    \"nested\": [\n      [\n        1,\n        2\n      ],\n      {\n        \"a\": [\n          3\n        ]\n      }\n    ],\n    \"unicode\": \"é😀\"\n  },\n  {\n    \"_id\": 2,\n    \"nested\": [],\n    \"when\": {\n      \"$date\": {\n        \"$numberLong\": \"-62198755200000\"\n      }\n    },\n    \"id\": {\n      \"$oid\": \"65f1c0de65f1c0de65f1c0de\"\n    }\n  },\n  {\n    \"_id\": 3,\n    \"far\": {\n      \"$date\": {\n        \"$numberLong\": \"9000000000000000000\"\n      }\n    },\n    \"undef\": {\n      \"$undefined\": true\n    }\n  }\n]",
+        "json-lines": "{\"2\":\"two\",\"10\":\"ten\",\"_id\":1,\" lead\":\" space\",\"trail\":\"space \",\"quote\":\"say \\\"hi\\\"\",\"lines\":\"a\\r\\nb\",\"comma\":\"a,b\",\"tab\":\"\\tx\",\"big\":{\"$numberDouble\":\"1e+21\"},\"small\":1.5e-7,\"negativeZero\":{\"$numberDouble\":\"-0.0\"},\"nested\":[[1,2],{\"a\":[3]}],\"unicode\":\"é😀\"}\n{\"_id\":2,\"nested\":[],\"when\":{\"$date\":{\"$numberLong\":\"-62198755200000\"}},\"id\":{\"$oid\":\"65f1c0de65f1c0de65f1c0de\"}}\n{\"_id\":3,\"far\":{\"$date\":{\"$numberLong\":\"9000000000000000000\"}},\"undef\":{\"$undefined\":true}}\n",
+        "json": "[\n  {\n    \"2\": \"two\",\n    \"10\": \"ten\",\n    \"_id\": 1,\n    \" lead\": \" space\",\n    \"trail\": \"space \",\n    \"quote\": \"say \\\"hi\\\"\",\n    \"lines\": \"a\\r\\nb\",\n    \"comma\": \"a,b\",\n    \"tab\": \"\\tx\",\n    \"big\": 1e+21,\n    \"small\": 1.5e-7,\n    \"negativeZero\": 0,\n    \"nested\": [\n      [\n        1,\n        2\n      ],\n      {\n        \"a\": [\n          3\n        ]\n      }\n    ],\n    \"unicode\": \"é😀\"\n  },\n  {\n    \"_id\": 2,\n    \"nested\": [],\n    \"when\": \"-000001-01-01T00:00:00.000Z\",\n    \"id\": \"65f1c0de65f1c0de65f1c0de\"\n  },\n  {\n    \"_id\": 3,\n    \"far\": \"9000000000000000000\",\n    \"undef\": null\n  }\n]",
+        "yaml": "- \"2\": two\n  \"10\": ten\n  _id: 1\n  \" lead\": \" space\"\n  trail: \"space \"\n  quote: \"say \\\"hi\\\"\"\n  lines: \"a\\r\\nb\"\n  comma: \"a,b\"\n  tab: \"\\tx\"\n  big: 1e+21\n  small: 1.5e-7\n  negativeZero: 0\n  nested:\n    - - 1\n      - 2\n    - a:\n        - 3\n  unicode: \"é😀\"\n- _id: 2\n  nested: []\n  when: -000001-01-01T00:00:00.000Z\n  id: \"65f1c0de65f1c0de65f1c0de\"\n- _id: 3\n  far: 9000000000000000000\n  undef: null\n",
+        "insert-command": "db.getCollection(\"my \\\"orders\\\"\").insertMany([\n  {\n    \"2\": \"two\",\n    \"10\": \"ten\",\n    _id: 1,\n    \" lead\": \" space\",\n    trail: \"space \",\n    quote: \"say \\\"hi\\\"\",\n    lines: \"a\\r\\nb\",\n    comma: \"a,b\",\n    tab: \"\\tx\",\n    big: Double(1e+21),\n    small: 1.5e-7,\n    negativeZero: Double(-0),\n    nested: [\n      [\n        1,\n        2\n      ],\n      {\n        a: [\n          3\n        ]\n      }\n    ],\n    unicode: \"é😀\"\n  },\n  {\n    _id: 2,\n    nested: [],\n    when: ISODate(\"-000001-01-01T00:00:00.000Z\"),\n    id: ObjectId(\"65f1c0de65f1c0de65f1c0de\")\n  },\n  {\n    _id: 3,\n    far: new Date(9000000000000000000),\n    undef: undefined\n  }\n]);",
+        "csv": "_id,2,10,\" lead\",trail,quote,lines,comma,tab,big,small,negativeZero,nested.a,unicode,when,id,far,undef\r\n1,two,ten,\" space\",\"space \",\"say \"\"hi\"\"\",\"a\r\nb\",\"a,b\",\"\tx\",1e+21,1.5e-7,-0.0,\"[1,2]\",é😀,,,,\r\n1,two,ten,\" space\",\"space \",\"say \"\"hi\"\"\",\"a\r\nb\",\"a,b\",\"\tx\",1e+21,1.5e-7,-0.0,[3],é😀,,,,\r\n2,,,,,,,,,,,,[],,-000001-01-01T00:00:00.000Z,65f1c0de65f1c0de65f1c0de,,\r\n3,,,,,,,,,,,,,,,,\"\"\"9000000000000000000\"\"\",\r\n"
+      }
+    },
+    {
+      "name": "none",
+      "documents": [],
+      "columns": [],
+      "texts": {
+        "mongosh": "[]",
+        "extended-json": "[]",
+        "json-lines": "",
+        "json": "[]",
+        "yaml": "[]\n",
+        "insert-command": "db.getCollection(\"my \\\"orders\\\"\").insertMany([]);",
+        "csv": "\r\n"
+      }
+    }
+  ],
+  "rows": {
+    "rules": [
+      {
+        "id": "r1",
+        "condition": "{ name: \"Bob\" }",
+        "color": "red"
+      },
+      {
+        "id": "r2",
+        "condition": "{ \"items.qty\": { $gt: 1 } }",
+        "color": "green",
+        "field": "items.qty"
+      },
+      {
+        "id": "r3",
+        "kind": "field",
+        "field": "items.sku",
+        "target": "cell",
+        "mode": "auto"
+      },
+      {
+        "id": "r4",
+        "kind": "field",
+        "field": "address.city",
+        "target": "row",
+        "mode": "auto",
+        "name": "By city"
+      },
+      {
+        "id": "r5",
+        "kind": "field",
+        "field": "_id",
+        "target": "cell",
+        "mode": "scale",
+        "scale": {
+          "from": "red",
+          "to": "green"
+        }
+      },
+      {
+        "id": "r6",
+        "condition": "{ tags: \"a\" }",
+        "color": "blue",
+        "field": "tags"
+      },
+      {
+        "id": "r7",
+        "condition": "{ email: { $exists: true } }",
+        "color": "teal",
+        "field": "email",
+        "enabled": false
+      },
+      {
+        "id": "r8",
+        "condition": "{ $where: \"1\" }",
+        "color": "red"
+      }
+    ],
+    "expanded": ["items", "address", "items.options"],
+    "format": {
+      "documents": [
+        {
+          "row": {
+            "rule": "r4",
+            "color": "purple",
+            "percent": 12
+          },
+          "cells": {
+            "items.qty": {
+              "rule": "r2",
+              "color": "green",
+              "percent": 28
+            },
+            "_id": {
+              "rule": "r5",
+              "color": "red",
+              "percent": 29
+            },
+            "tags": {
+              "rule": "r6",
+              "color": "blue",
+              "percent": 28
+            }
+          },
+          "elements": {
+            "items.qty": [
+              {
+                "rule": "r2",
+                "color": "green",
+                "percent": 28
+              },
+              null
+            ],
+            "items.sku": [
+              {
+                "rule": "r3",
+                "color": "brown",
+                "percent": 28
+              },
+              {
+                "rule": "r3",
+                "color": "purple",
+                "percent": 28
+              }
+            ],
+            "tags": [
+              {
+                "rule": "r6",
+                "color": "blue",
+                "percent": 28
+              },
+              null
+            ]
+          }
+        },
+        {
+          "row": {
+            "rule": "r1",
+            "color": "red",
+            "percent": 12
+          },
+          "cells": {
+            "_id": {
+              "rule": "r5",
+              "color": "yellow",
+              "percent": 29
+            }
+          },
+          "elements": {
+            "items.qty": [],
+            "items.sku": [],
+            "tags": []
+          }
+        },
+        {
+          "row": {
+            "rule": "r4",
+            "color": "blue",
+            "percent": 12
+          },
+          "cells": {
+            "items.qty": {
+              "rule": "r2",
+              "color": "green",
+              "percent": 28
+            },
+            "_id": {
+              "rule": "r5",
+              "color": "green",
+              "percent": 29
+            }
+          },
+          "elements": {
+            "items.qty": [
+              {
+                "rule": "r2",
+                "color": "green",
+                "percent": 28
+              },
+              null
+            ],
+            "items.sku": [
+              {
+                "rule": "r3",
+                "color": "orange",
+                "percent": 28
+              },
+              null
+            ]
+          }
+        }
+      ],
+      "problems": [
+        {
+          "rule": "r8",
+          "message": "$where is not supported in a formatting rule."
+        }
+      ]
+    },
+    "rows": [
+      {
+        "number": 41,
+        "key": "id:{\"$numberInt\":\"1\"}",
+        "height": 2,
+        "cells": [
+          {
+            "column": "_id",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "1"
+              }
+            },
+            "color": {
+              "drawn": {
+                "rule": "r5",
+                "color": "red",
+                "percent": 29
+              },
+              "line": "Formatting: by _id (scale)"
+            }
+          },
+          {
+            "column": "name",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "value",
+              "value": "Ada"
+            }
+          },
+          {
+            "column": "address.city",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "value",
+              "value": "Milano"
+            }
+          },
+          {
+            "column": "address.zip",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "value",
+              "value": "20100"
+            }
+          },
+          {
+            "column": "address.geo",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "missing"
+            }
+          },
+          {
+            "column": "items.sku",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": "A1"
+            },
+            "element": {
+              "array": "items",
+              "index": 0
+            },
+            "color": {
+              "drawn": {
+                "rule": "r3",
+                "color": "brown",
+                "percent": 28
+              },
+              "line": "Formatting: by items.sku (brown)"
+            }
+          },
+          {
+            "column": "items.qty",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "2"
+              }
+            },
+            "element": {
+              "array": "items",
+              "index": 0
+            },
+            "color": {
+              "drawn": {
+                "rule": "r2",
+                "color": "green",
+                "percent": 28
+              },
+              "line": "Formatting: { \"items.qty\": { $gt: 1 } } (green)"
+            }
+          },
+          {
+            "column": "items.options",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "missing"
+            },
+            "element": {
+              "array": "items",
+              "index": 0
+            }
+          },
+          {
+            "column": "items.parts",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "missing"
+            },
+            "element": {
+              "array": "items",
+              "index": 0
+            }
+          },
+          {
+            "column": "items.sku",
+            "span": 1,
+            "subRow": 1,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": "B2"
+            },
+            "element": {
+              "array": "items",
+              "index": 1
+            },
+            "color": {
+              "drawn": {
+                "rule": "r3",
+                "color": "purple",
+                "percent": 28
+              },
+              "line": "Formatting: by items.sku (purple)"
+            }
+          },
+          {
+            "column": "items.qty",
+            "span": 1,
+            "subRow": 1,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "1"
+              }
+            },
+            "element": {
+              "array": "items",
+              "index": 1
+            }
+          },
+          {
+            "column": "items.options.color",
+            "span": 1,
+            "subRow": 1,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": "red"
+            },
+            "element": {
+              "array": "items",
+              "index": 1
+            }
+          },
+          {
+            "column": "items.parts",
+            "span": 1,
+            "subRow": 1,
+            "height": 1,
+            "content": {
+              "kind": "missing"
+            },
+            "element": {
+              "array": "items",
+              "index": 1
+            }
+          },
+          {
+            "column": "tags",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "value",
+              "value": ["a", "b"]
+            },
+            "color": {
+              "drawn": {
+                "rule": "r6",
+                "color": "blue",
+                "percent": 28
+              },
+              "line": "Formatting: { tags: \"a\" } (blue)"
+            }
+          },
+          {
+            "column": "email",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "missing"
+            }
+          }
+        ],
+        "color": {
+          "drawn": {
+            "rule": "r4",
+            "color": "purple",
+            "percent": 12
+          },
+          "line": "Formatting: By city (purple)"
+        }
+      },
+      {
+        "number": 42,
+        "key": "id:{\"$numberInt\":\"2\"}",
+        "height": 1,
+        "cells": [
+          {
+            "column": "_id",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "2"
+              }
+            },
+            "color": {
+              "drawn": {
+                "rule": "r5",
+                "color": "yellow",
+                "percent": 29
+              },
+              "line": "Formatting: by _id (scale)"
+            }
+          },
+          {
+            "column": "name",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": "Bob"
+            }
+          },
+          {
+            "column": "address",
+            "span": 3,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": "unknown"
+            },
+            "note": "address is not a sub-document here"
+          },
+          {
+            "column": "items",
+            "span": 4,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": []
+            },
+            "note": "items is not an array of sub-documents here"
+          },
+          {
+            "column": "tags",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": []
+            }
+          },
+          {
+            "column": "email",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": "bob@example.com"
+            }
+          }
+        ],
+        "color": {
+          "drawn": {
+            "rule": "r1",
+            "color": "red",
+            "percent": 12
+          },
+          "line": "Formatting: { name: \"Bob\" } (red)"
+        }
+      },
+      {
+        "number": 43,
+        "key": "id:{\"$numberInt\":\"3\"}",
+        "height": 2,
+        "cells": [
+          {
+            "column": "_id",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "3"
+              }
+            },
+            "color": {
+              "drawn": {
+                "rule": "r5",
+                "color": "green",
+                "percent": 29
+              },
+              "line": "Formatting: by _id (scale)"
+            }
+          },
+          {
+            "column": "name",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "value",
+              "value": "Cy"
+            }
+          },
+          {
+            "column": "address.city",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "value",
+              "value": "Roma"
+            }
+          },
+          {
+            "column": "address.zip",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "missing"
+            }
+          },
+          {
+            "column": "address.geo",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "value",
+              "value": {
+                "lat": {
+                  "$numberDouble": "41.9"
+                },
+                "lng": {
+                  "$numberDouble": "12.5"
+                }
+              }
+            }
+          },
+          {
+            "column": "items.sku",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": "C3"
+            },
+            "element": {
+              "array": "items",
+              "index": 0
+            },
+            "color": {
+              "drawn": {
+                "rule": "r3",
+                "color": "orange",
+                "percent": 28
+              },
+              "line": "Formatting: by items.sku (orange)"
+            }
+          },
+          {
+            "column": "items.qty",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "5"
+              }
+            },
+            "element": {
+              "array": "items",
+              "index": 0
+            },
+            "color": {
+              "drawn": {
+                "rule": "r2",
+                "color": "green",
+                "percent": 28
+              },
+              "line": "Formatting: { \"items.qty\": { $gt: 1 } } (green)"
+            }
+          },
+          {
+            "column": "items.options",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "missing"
+            },
+            "element": {
+              "array": "items",
+              "index": 0
+            }
+          },
+          {
+            "column": "items.parts",
+            "span": 1,
+            "subRow": 0,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": [
+                {
+                  "n": {
+                    "$numberInt": "1"
+                  }
+                }
+              ]
+            },
+            "element": {
+              "array": "items",
+              "index": 0
+            }
+          },
+          {
+            "column": "items",
+            "span": 4,
+            "subRow": 1,
+            "height": 1,
+            "content": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "7"
+              }
+            },
+            "element": {
+              "array": "items",
+              "index": 1
+            },
+            "note": "This element of items is not a sub-document"
+          },
+          {
+            "column": "tags",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "missing"
+            }
+          },
+          {
+            "column": "email",
+            "span": 1,
+            "subRow": 0,
+            "height": 2,
+            "content": {
+              "kind": "missing"
+            }
+          }
+        ],
+        "color": {
+          "drawn": {
+            "rule": "r4",
+            "color": "blue",
+            "percent": 12
+          },
+          "line": "Formatting: By city (blue)"
+        }
+      }
+    ]
+  }
+}

@@ -4,12 +4,17 @@
 
 #![allow(dead_code, reason = "the helpers of every test of the area, some used by few")]
 
-use super::types::{ColumnNode, Document};
-use crate::connection::testing::from_json;
+use super::format_scopes::with_collection_rules;
+use super::types::{ColumnNode, Document, TableCollection};
+use crate::connection::testing::{from_json, mongo_connection};
 use crate::query::parse::parsed_value;
-use datardo_shared::formatting_rules::{ConditionRule, FieldRule};
+use datardo_shared::feature::Context;
+use datardo_shared::formatting_rules::{ConditionRule, FieldRule, FormatRule, KeptFormatting, written_rules};
 use datardo_shared::json::Json;
+use datardo_shared::state::{AppState, initial_state};
+use datardo_shared::target::Target;
 use serde_json::json;
+use std::sync::Arc;
 
 fn document_of(value: Json) -> Document {
     match value {
@@ -101,4 +106,33 @@ pub(crate) fn by_field(id: &str, field: &str, more: &Json) -> FieldRule {
         }
     }
     from_json(rule)
+}
+
+/// `shop.orders` on Local, the collection of the tests of formatting.
+pub(crate) fn orders_place() -> TableCollection {
+    TableCollection { connection: "c-local".into(), database: "shop".into(), collection: "orders".into() }
+}
+
+/// The app's state with Local saved and the rules of `shop.orders` given (`stateWith` of the tests of formatting).
+pub(crate) fn formatting_state(rules: &[FormatRule]) -> AppState {
+    let mut state = initial_state();
+    state.connections.saved = vec![mongo_connection(&json!({}))];
+    state.table.formatting.hidden = false;
+    state.table.formatting.kept = with_collection_rules(&KeptFormatting::default(), &orders_place(), rules.to_vec());
+    state
+}
+
+/// A context of the feature on `shop.orders` of Local, with the rules of `shop.orders` given.
+pub(crate) fn formatting_context(feature: &str, rules: &[FormatRule]) -> Context {
+    formatting_context_on(feature, rules, crate::query::testing::orders())
+}
+
+/// [`formatting_context`] on another target.
+pub(crate) fn formatting_context_on(feature: &str, rules: &[FormatRule], target: Target) -> Context {
+    Context { state: Arc::new(formatting_state(rules)), target, ..crate::query::testing::context_of(feature) }
+}
+
+/// A rule as `formatting.json` writes it (`writtenRules([rule])[0]`).
+pub(crate) fn written(rule: &FormatRule) -> Json {
+    written_rules(std::slice::from_ref(rule)).into_iter().next().unwrap_or(Json::Null)
 }

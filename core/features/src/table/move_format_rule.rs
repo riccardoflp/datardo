@@ -203,6 +203,29 @@ mod tests {
         }
 
         #[test]
+        fn moving_a_rule_to_everywhere_colors_at_once_another_collection_s_table_that_has_its_field() {
+            use crate::table::format_scopes::rules_in_order;
+            use crate::table::format_table::table_format;
+            use crate::table::format_transfer::NOW;
+            use crate::table::testing::documents;
+            use crate::table::types::TableCollection;
+            let rule = cond("s", "{ status: \"failed\" }", "red");
+            let kept = kept_with(Scopes { collection: vec![rule], ..Scopes::default() }, &[]);
+            let outcome = decided(plan(
+                &context_of("table.move-format-rule", state_of(kept.clone())),
+                &answers(json!({ "args": { "id": "s", "to": "global" } })),
+            ));
+            let customers = TableCollection { collection: "customers".into(), ..place() };
+            let in_order: Vec<FormatRule> = rules_in_order(&after_steps(&kept, &steps_of(&outcome)), &customers)
+                .rules
+                .into_iter()
+                .map(|each| each.rule)
+                .collect();
+            let format = table_format(&in_order, &documents(&["{ status: \"failed\" }"]), false, NOW);
+            assert_eq!(format.documents[0].row.as_ref().map(|row| row.color.name()), Some("red"));
+        }
+
+        #[test]
         fn moving_into_a_section_that_has_100_rules_is_refused_with_its_message_reordering_within_it_is_not() {
             let full: Vec<FormatRule> = (0..100).map(|index| cond(&format!("g{index}"), "{}", "gray")).collect();
             let kept = kept_with(
