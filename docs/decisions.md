@@ -830,6 +830,12 @@ encrypted with a key the keychain holds, and only Electron's `safeStorage` goes)
 packages of D22 that draw. The crates Tauri brings have licenses outside the allowed list (Q149).
 *Decided on 2026-11-25 while recording D75 to D78: to confirm.*
 
+Added while porting, on 2026-11-26: `regress` 0.12 with `utf16` for JavaScript's regular expressions (search, the
+table's filter matching, the GridFS filter), which match by UTF-16 code units as V8 does; `flate2` for the gzip of
+the undo history; `aes-gcm` for the secret storage, and `aes`, `cbc`, `pbkdf2`, `sha1` and `windows-dpapi` to read
+Electron's `safeStorage` once (Q148); `sha2`, `getrandom`, `zeroize` and `tempfile` beside them; `pkcs8` for
+encrypted client keys of TLS. All are MIT or Apache-2.0.
+
 ## Open questions
 
 - **Q1** — *Answered on 2026-11-18 by [D7](#d7--home-is-the-first-page)*: the last active tab when tabs are restored,
