@@ -1,8 +1,7 @@
 import { appStateWith, at, contextOf, stepsOf, stepTexts, task, tasksWith } from './harness';
 import { describe, expect, it } from 'vitest';
 import { dueTasks } from '../../../src/features/task/due';
-import { plan, recordMissed } from '../../../src/features/task/missed';
-import { view as notification } from '../../../src/features/task/notify';
+import { plan } from '../../../src/features/task/missed';
 import { view } from '../../../src/features/task/show';
 import type { ScheduledTask, TaskState } from '../../../src/features/task/types';
 import { initialSettingsState } from '../../../src/shared/state/settings';
@@ -19,29 +18,6 @@ function missedPlan(scheduled: ScheduledTask, state: TaskState, now: number) {
 }
 
 describe('task.missed', () => {
-  it('records one missed run for Wednesday 02:30, and notifies nothing', () => {
-    const outcome = missedPlan(daily, sunday, wednesday);
-    expect(stepTexts(outcome)).toEqual(['record the missed run of "Back up shop"']);
-    expect(stepsOf(outcome)[0]).toMatchObject({
-      action: 'task.record-missed',
-      args: { slot: at(2026, 11, 11, 2, 30) },
-    });
-    const recorded = recordMissed(sunday, at(2026, 11, 11, 2, 30));
-    expect(recorded.runs).toEqual([
-      {
-        start: at(2026, 11, 11, 2, 30),
-        end: at(2026, 11, 11, 2, 30),
-        trigger: 'schedule',
-        status: 'missed',
-        error: "Datardo wasn't running (or the computer was asleep) at that time",
-      },
-    ]);
-    expect(recorded.lastSlot).toBe(at(2026, 11, 11, 2, 30));
-    expect(missedPlan(daily, recorded, wednesday + 15_000)).toMatchObject({ kind: 'run', plan: { steps: [] } });
-    const run = recorded.runs[0];
-    expect(run === undefined ? 'none' : notification({ task: daily, run, hidden: false })).toBeUndefined();
-  });
-
   it('runs once instead with Run a missed run when Datardo starts, logged as missed, run late', () => {
     const late = { ...daily, runMissed: true };
     const outcome = missedPlan(late, sunday, wednesday);

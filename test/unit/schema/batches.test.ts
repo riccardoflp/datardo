@@ -1,57 +1,10 @@
 /**
- * The analysis a batch at a time, on a worker thread and in the main process (`src/runner/workers`), and the tab's
- * sample in the app's state (`src/shared/state/schema.ts`), which the Schema section shows however it was started.
+ * The tab's sample in the app's state (`src/shared/state/schema.ts`), which the Schema section shows however it was
+ * started.
  */
 import { describe, expect, it } from 'vitest';
-import { analysisBatch, schemaSummary } from '../../../src/features/schema/analyze';
-import { Cancelled } from '../../../src/runner/cancel';
-import { analyzeHere } from '../../../src/runner/workers/analysis';
-import { analyzeInBatches, type AnalysisMessage } from '../../../src/runner/workers/analysis-thread';
-import type { Json } from '../../../src/shared/engine-request';
 import { tabId } from '../../../src/shared/ids';
 import { initialSchemaState, reduceSchema, type SchemaState } from '../../../src/shared/state/schema';
-
-const documents: readonly Json[] = Array.from({ length: analysisBatch * 2 + 10 }, (_, index) => ({
-  n: { $numberInt: String(index) },
-  even: index % 2 === 0,
-}));
-
-describe('schema.analyze', () => {
-  it('gives a batch at a time on a worker what it gives at once, saying how far it is after each batch', () => {
-    const said: AnalysisMessage[] = [];
-    analyzeInBatches({ kind: 'schema.analyze', documents, cancelled: new Int32Array(1) }, (message) => {
-      said.push(message);
-    });
-    expect(said.slice(0, -1)).toEqual([
-      { kind: 'progress', done: analysisBatch },
-      { kind: 'progress', done: analysisBatch * 2 },
-      { kind: 'progress', done: analysisBatch * 2 + 10 },
-    ]);
-    expect(said.at(-1)).toEqual({ kind: 'done', summary: schemaSummary(documents) });
-  });
-
-  it('stops on a worker within one batch once the flag is raised', () => {
-    const cancelled = new Int32Array(1);
-    const said: AnalysisMessage[] = [];
-    analyzeInBatches({ kind: 'schema.analyze', documents, cancelled }, (message) => {
-      said.push(message);
-      Atomics.store(cancelled, 0, 1);
-    });
-    expect(said).toEqual([{ kind: 'progress', done: analysisBatch }, { kind: 'cancelled' }]);
-  });
-
-  it('gives in the main process what it gives at once, and stops within one batch when cancelled', async () => {
-    expect(await analyzeHere(documents, new AbortController().signal)).toEqual(schemaSummary(documents));
-    const controller = new AbortController();
-    const done: number[] = [];
-    const stopped = analyzeHere(documents, controller.signal, (count) => {
-      done.push(count);
-      controller.abort();
-    });
-    await expect(stopped).rejects.toBeInstanceOf(Cancelled);
-    expect(done).toEqual([analysisBatch]);
-  });
-});
 
 describe('schema.sample', () => {
   const tab = tabId('t1');

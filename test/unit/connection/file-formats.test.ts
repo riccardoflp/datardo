@@ -4,8 +4,7 @@ import { presetColors } from '../../../src/shared/color';
 import { colorFrom, compassColor } from '../../../src/features/connection/color-from-compass';
 import { decryptSecrets, encryptSecrets, fromBase64 } from '../../../src/features/connection/encryption';
 import { connectionsFromList } from '../../../src/features/connection/read-list';
-import { throughTunnel, tunnelTarget } from '../../../src/features/connection/ssh-tunnel-target';
-import { nodeFileCrypto } from '../../../src/main/file-crypto';
+import { nodeFileCrypto } from './file-crypto';
 
 /** A value encrypted as Compass's `encrypt.ts` does it, written here with Node's crypto alone. */
 function compassEncrypted(text: string, passphrase: string): string {
@@ -16,55 +15,6 @@ function compassEncrypted(text: string, passphrase: string): string {
   const ciphertext = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
   return Buffer.concat([Buffer.from([0, 1]), salt, iv, cipher.getAuthTag(), ciphertext]).toString('base64');
 }
-
-describe('connection.ssh-tunnel-target', () => {
-  it('leads to the first host of a MongoDB connection string, as a direct connection', () => {
-    expect(tunnelTarget('mongodb', 'mongodb://u:p@db1:27018,db2/app?replicaSet=rs0')).toEqual({
-      host: 'db1',
-      port: 27018,
-    });
-    expect(throughTunnel('mongodb', 'mongodb://u:p@db1:27018,db2/app?replicaSet=rs0', 50000)).toBe(
-      'mongodb://u:p@127.0.0.1:50000/app?replicaSet=rs0&directConnection=true',
-    );
-  });
-
-  it('takes the brackets off an IPv6 address and replaces directConnection', () => {
-    expect(tunnelTarget('mongodb', 'mongodb://[::1]/?directConnection=false&tls=true')).toEqual({
-      host: '::1',
-      port: 27017,
-    });
-    expect(throughTunnel('mongodb', 'mongodb://[::1]/?directConnection=false&tls=true', 50000)).toBe(
-      'mongodb://127.0.0.1:50000/?tls=true&directConnection=true',
-    );
-    expect(throughTunnel('mongodb', 'mongodb://h', 50000)).toBe('mongodb://127.0.0.1:50000/?directConnection=true');
-  });
-
-  it('decodes the host and keeps the credentials as written', () => {
-    expect(tunnelTarget('mongodb', 'mongodb://a%40b@my%2Dhost:1/db')).toEqual({ host: 'my-host', port: 1 });
-    expect(throughTunnel('mongodb', 'mongodb://a%40b@my%2Dhost:1/db', 50000)).toBe(
-      'mongodb://a%40b@127.0.0.1:50000/db?directConnection=true',
-    );
-  });
-
-  it('refuses what cannot go through a tunnel', () => {
-    expect(tunnelTarget('mongodb', 'mongodb+srv://c.example.net')).toEqual({
-      problem:
-        'A mongodb+srv:// connection string can not go through an SSH tunnel: use the mongodb://host:port form of one of the servers.',
-    });
-    expect(tunnelTarget('mongodb', 'http://h')).toEqual({
-      problem: 'The connection string must start with mongodb://',
-    });
-    expect(tunnelTarget('mongodb', 'mongodb:///db')).toEqual({
-      problem: 'Unexpected host in the connection string: (none)',
-    });
-  });
-
-  it('leads a Redis connection to its host and port, keeping the user and the database', () => {
-    expect(tunnelTarget('redis', 'rediss://ada@cache.internal:6380/2')).toEqual({ host: 'cache.internal', port: 6380 });
-    expect(throughTunnel('redis', 'rediss://ada@cache.internal:6380/2', 50000)).toBe('rediss://ada@127.0.0.1:50000/2');
-    expect(tunnelTarget('redis', 'redis://cache')).toEqual({ host: 'cache', port: 6379 });
-  });
-});
 
 describe('connection.color-from-compass', () => {
   it('turns names, codes and hex colors into the eleven presets', () => {

@@ -12,7 +12,7 @@ import { connectionsFromList } from '../../../src/features/connection/read-list'
 import { connectionsFromText } from '../../../src/features/connection/read-file';
 import type { FileConnection, FileConnections } from '../../../src/features/connection/types';
 import { connectionsToText } from '../../../src/features/connection/write-file';
-import { nodeFileCrypto } from '../../../src/main/file-crypto';
+import { nodeFileCrypto } from './file-crypto';
 import type { SavedConnection } from '../../../src/shared/connection';
 import type { Answers, Outcome } from '../../../src/shared/feature';
 import { contextOf, mongoConnection, stateWith } from './context';

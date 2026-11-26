@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as exportConnections from '../../../src/features/connection/export';
 import { connectionsFromText } from '../../../src/features/connection/read-file';
-import { nodeFileCrypto } from '../../../src/main/file-crypto';
+import { nodeFileCrypto } from './file-crypto';
 import * as importConnections from '../../../src/features/connection/import';
 import { view as menu } from '../../../src/features/connection/menu';
 import * as trustHostKey from '../../../src/features/connection/trust-host-key';

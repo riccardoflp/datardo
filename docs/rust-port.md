@@ -4,9 +4,8 @@
 the rule of the same JSON, in the [architecture](architecture.md#values); the rules of the code and their checks in
 the [code rules](code-rules.md) (`npm run check:rust`); a feature as `datardo_shared::feature` has it in the
 [feature contract](feature-contract.md); the tests of each crate, the servers and the fixtures written from the
-TypeScript in [testing](testing.md). The page stays, as the record of how the port was done, until the TypeScript
-core is deleted; while areas are still ported, its last two sections still say how (`python scripts/port_rounds.py`
-and the line ``//! Ported from `src/features/<path>.ts` ``).
+TypeScript in [testing](testing.md). The port is complete and the TypeScript core is deleted; the page stays as the
+record of how the port was done.
 
 Datardo's core moves from TypeScript on Electron to Rust on Tauri 2
 ([D75](decisions.md#d75--tauri-2-with-a-core-in-rust-the-window-stays-react) to
@@ -95,21 +94,29 @@ Build in a target folder of your own on the Linux disk, not on `/mnt/d`:
 
 ## Work in parallel
 
-Each piece is built by an agent in a worktree of its own, on a branch from `rust`, committed there with one imperative
-sentence per commit; the main session merges into `rust`. An agent touches only the files of its piece; a change it
-needs elsewhere (a type of `shared`, a dependency) is said in its report.
+Each piece was built by an agent in a worktree of its own, on a branch from `rust`, committed there with one
+imperative sentence per commit; the main session merged into `rust`. An agent touched only the files of its piece; a
+change it needed elsewhere (a type of `shared`, a dependency) was said in its report.
 
 ## Rounds of the features
 
-The files of `src/features` import one another across areas, so they are ported in rounds: in each round, an area
-takes the files whose imports are already ported (or taken by the same area in the same round), and areas are grouped
-into batches for one agent each. `python scripts/port_rounds.py` prints the next round; it knows a file is ported when
-a Rust module begins with the line ``//! Ported from `src/features/<path>.ts` `` (one line per file the module ports).
+The port is complete. Every file of `src/features` that the TypeScript core used has its Rust module, and the
+TypeScript core (`src/main`, `src/runner`, `src/engines`, `src/storage`, `src/preload`), the files of `src/features`
+only it used, their tests and the Electron application are deleted. What stays of the TypeScript is the window's:
+`src/ui`, and the files of `src/features` and `src/shared` it calls while it draws (D76); and the runtime of the
+playground (`src/main/playground/script.ts` and what it uses), which `scripts/build-playground-runtime.mjs` bundles
+for QuickJS (`core/playground/runtime/runtime.js`).
 
-- `src/features/<area>/<path>.ts` becomes `core/features/src/<area>/<path>.rs`, dashes as underscores; a file named
-  `index.ts` becomes the folder's `mod.rs`; a name that is a Rust keyword takes a trailing underscore (`type_.rs`).
-- The first round that ports a file of an area writes its `mod.rs` and the line `pub mod <area>;` in `lib.rs`; later
-  rounds add their modules to it. The area's `features()` is written with its `index.ts`, and then listed in
+The files of `src/features` import one another across areas, so they were ported in rounds: in each round, an area
+took the files whose imports were already ported (or taken by the same area in the same round), and areas were
+grouped into batches for one agent each. A script, deleted with the TypeScript core, printed the next round; it knew a
+file was ported when a Rust module began with the line ``//! Ported from `src/features/<path>.ts` `` (one line per
+file the module ports), which the modules keep.
+
+- `src/features/<area>/<path>.ts` became `core/features/src/<area>/<path>.rs`, dashes as underscores; a file named
+  `index.ts` became the folder's `mod.rs`; a name that is a Rust keyword took a trailing underscore (`type_.rs`).
+- The first round that ported a file of an area wrote its `mod.rs` and the line `pub mod <area>;` in `lib.rs`; later
+  rounds added their modules to it. The area's `features()` was written with its `index.ts`, and then listed in
   `registry.rs`.
-- The unit tests of a file go at the end of its module, in `#[cfg(test)] mod tests`; the helpers of
-  `test/unit/<area>/context.ts` and the like go in the area's `#[cfg(test)] pub(crate) mod testing`.
+- The unit tests of a file went at the end of its module, in `#[cfg(test)] mod tests`; the helpers of
+  `test/unit/<area>/context.ts` and the like went in the area's `#[cfg(test)] pub(crate) mod testing`.

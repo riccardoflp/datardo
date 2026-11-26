@@ -1,33 +1,18 @@
 /**
  * The exclusions from searches in the files of connections and in the saved connections (`tree.excluded`): read from
  * Datardo's and Mongoster's formats, written to each format with the notes of what is left out, shown in the detail
- * of an import and carried by **Replace**, and copied by **Duplicate** (the action of the main process, on a fake of
- * `src/main/connections.ts`, which reads the secret storage of Electron in the app).
+ * of an import and carried by **Replace**.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import * as importConnections from '../../../src/features/connection/import';
 import { connectionsFromList } from '../../../src/features/connection/read-list';
 import { connectionsFromText } from '../../../src/features/connection/read-file';
 import type { FileConnection, FileConnections } from '../../../src/features/connection/types';
 import { connectionsToText } from '../../../src/features/connection/write-file';
-import { nodeFileCrypto } from '../../../src/main/file-crypto';
+import { nodeFileCrypto } from './file-crypto';
 import type { SavedConnection } from '../../../src/shared/connection';
 import type { Answers, Outcome } from '../../../src/shared/feature';
 import { contextOf, mongoConnection, stateWith } from './context';
-
-const saved = vi.hoisted(() => ({ connections: [] as SavedConnection[] }));
-
-vi.mock('electron', () => ({ app: {}, clipboard: {}, dialog: {} }));
-
-vi.mock('../../../src/main/connections', () => ({
-  findConnection: (id: string) => saved.connections.find((each) => each.id === id),
-  fullConnectionString: () => undefined,
-  savedOptionSecrets: () => ({}),
-  writeGivenSecrets: () => undefined,
-  writeConnection: (connection: SavedConnection) => {
-    saved.connections = [...saved.connections.filter((each) => each.id !== connection.id), connection];
-  },
-}));
 
 async function read(text: string): Promise<FileConnections> {
   const result = await connectionsFromText(text, undefined, nodeFileCrypto);
@@ -222,35 +207,5 @@ describe('connection.import', () => {
     const plain = stateWith([mongoConnection({ name: 'Shop' })]);
     const [becomes] = savedOf(imported({ format: 'datardo', connections: [shop], skipped: 0 }, choose, plain));
     expect(becomes).toMatchObject({ excluded: true, exclusions: ['shop.logs'] });
-  });
-});
-
-describe('connection.duplicate', () => {
-  beforeEach(() => {
-    const {
-      secrets: _secrets,
-      address: _address,
-      ...local
-    } = mongoConnection({
-      databaseColors: { shop: 'teal' },
-      collectionColors: { 'shop.orders': 'pink' },
-      excluded: true,
-      exclusions: ['archive', 'shop.logs'],
-    });
-    saved.connections = [local];
-  });
-
-  it('gives the copy the colors and the exclusions of the original', async () => {
-    const { actions } = await import('../../../src/main/actions/connection-organize');
-    const action = actions({} as never)['connection.duplicate'];
-    await action?.({ connection: 'c-local', copy: 'c-copy', name: 'Local (2)' }, new AbortController().signal);
-    const copy = saved.connections.find((each) => each.id === 'c-copy');
-    expect(copy).toMatchObject({
-      name: 'Local (2)',
-      databaseColors: { shop: 'teal' },
-      collectionColors: { 'shop.orders': 'pink' },
-      excluded: true,
-      exclusions: ['archive', 'shop.logs'],
-    });
   });
 });

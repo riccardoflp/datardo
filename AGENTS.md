@@ -2,9 +2,9 @@
 
 Datardo is a desktop client for MongoDB and Redis (a core in Rust on Tauri 2, a window in TypeScript and React), a
 rewrite of Mongoster with a window of its own and Redis added. The product is described in
-[docs/product.md](docs/product.md); the documents are listed in [docs/README.md](docs/README.md). The Electron
-application and its TypeScript core stay in the repository until the Rust one replaces them (D77); new work goes into
-the Rust core.
+[docs/product.md](docs/product.md); the documents are listed in [docs/README.md](docs/README.md). The Rust core
+replaced the Electron application and its TypeScript core, which are deleted (D77); what the window calls while it
+draws stays TypeScript (D76).
 
 ## Ground rules
 
@@ -42,27 +42,27 @@ the Rust core.
 
 ```bash
 npm ci                     # install exactly what the lockfile says
-npm run tauri:dev          # start Datardo from the sources on Tauri, with its data in ./.data
+npm run tauri:dev          # start Datardo from the sources on Tauri, with its data in ./.data (npm run dev too)
+npm run window:dev         # the window alone, served by Vite on port 5173 (tauri:dev starts it)
 npm run check              # the TypeScript's checks and unit tests, the catalog, then npm run check:rust
 npm run check:rust         # rustfmt, the crates' layers, cargo deny, clippy, the crates' unit tests
 npm run test:rust          # the crates' unit tests only (cargo test --workspace --lib --bins)
 npm run test:rust:integration   # every test of the crates, against real MongoDB and Redis servers
-npm test                   # the TypeScript's unit tests only
-npm run test:integration   # the TypeScript core's tests against real servers, while it exists
-npm run test:ui            # the Electron application driven through its window, with the accessibility check
+npm test                   # the window's unit tests only
+npm run test:integration   # the window's matcher (table.match) against a real MongoDB
 npm run tauri:build        # the installer of the Tauri application for this system
 python scripts/catalog.py docs            # check the catalog alone
 python scripts/roadmap.py docs            # write docs/roadmap.md again after adding, renaming or moving a card
 python scripts/catalog.py docs --index    # then write docs/features/README.md again
 ```
 
-`npm run dev` and `npm run package` still start and package the Electron application. `python
+The window's UI tests (`test/ui`) wait for a WebDriver for the Tauri application (Q147): nothing runs them. `python
 scripts/check_catalog.py docs` is the catalog check that `npm run check` runs: catalog.py with the checks of the
 sources (`src` and `core`), the tests (`test` and `core`), the commands and the settings, for the cards the index marks
 *Built*. Cargo builds in `CARGO_TARGET_DIR` when it is set; on a mounted Windows disk, set it to a folder of the Linux
 disk. `npm run check:rust` needs `cargo deny` (`cargo install cargo-deny --locked`). The integration tests need a
-MongoDB and a Redis: [docs/testing.md](docs/testing.md) says how they are found (`MONGOMS_SYSTEM_BINARY`,
-`DATARDO_TEST_REDIS_BINARY` or `DATARDO_TEST_REDIS_URL`).
+MongoDB, and those of the crates a Redis too: [docs/testing.md](docs/testing.md) says how they are found
+(`MONGOMS_SYSTEM_BINARY`, `DATARDO_TEST_REDIS_BINARY` or `DATARDO_TEST_REDIS_URL`).
 
 ## Where to start
 

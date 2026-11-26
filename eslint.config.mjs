@@ -21,6 +21,9 @@ export default tseslint.config(
       '.claude/**',
       // Written by scripts/build-playground-runtime.mjs.
       'core/playground/runtime/**',
+      // The UI tests of the Electron application, kept as the record of what the window must do until a WebDriver
+      // drives the Tauri application (testing.md, Q147); nothing runs them.
+      'test/ui/**',
     ],
   },
   js.configs.recommended,
@@ -95,7 +98,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['node:*', 'electron', 'react', 'react-dom', 'mongodb', 'redis', 'ssh2', 'fs', 'path'],
+              group: ['node:*', 'react', 'react-dom', 'mongodb', 'redis', 'ssh2', 'fs', 'path'],
               message: 'src/shared and src/features are pure (R1.5).',
             },
           ],
@@ -119,15 +122,14 @@ export default tseslint.config(
     },
   },
   {
-    // R15.4: only src/storage writes to the disk; the window process never waits (R10.6).
+    // R15.4: only the core's storage writes to the disk, never the TypeScript of src.
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/storage/**', 'src/main/**', 'src/engines/**', 'src/runner/**'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
-            { group: ['node:fs', 'node:fs/*', 'fs', 'fs/*'], message: 'Only src/storage writes to the disk (R15.4).' },
+            { group: ['node:fs', 'node:fs/*', 'fs', 'fs/*'], message: 'Only the core writes to the disk (R15.4).' },
           ],
         },
       ],
@@ -149,7 +151,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['node:*', 'electron', 'mongodb', 'redis', 'ssh2'],
+              group: ['node:*', 'mongodb', 'redis', 'ssh2'],
               message: 'The window process reaches these only through the bridge.',
             },
           ],
@@ -158,20 +160,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/preload/**/*.ts'],
-    rules: {
-      // R10.6: the window process never waits.
-      'no-restricted-properties': ['error', { object: 'ipcRenderer', property: 'sendSync', message: 'R10.6' }],
-    },
-  },
-  {
-    files: [
-      'test/**/*.{ts,tsx}',
-      '*.config.{ts,mjs}',
-      'electron.vite.config.ts',
-      'scripts/**/*.mjs',
-      'eslint.config.mjs',
-    ],
+    files: ['test/**/*.{ts,tsx}', '*.config.{ts,mjs}', 'scripts/**/*.mjs', 'eslint.config.mjs'],
     rules: {
       'max-lines-per-function': 'off',
       'max-lines': 'off',

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { describe as detail } from '../../../src/features/connection/import';
 import { connectionsFromText } from '../../../src/features/connection/read-file';
 import type { FileConnection, FileConnections } from '../../../src/features/connection/types';
-import { nodeFileCrypto } from '../../../src/main/file-crypto';
+import { nodeFileCrypto } from './file-crypto';
 
 async function fileOf(entries: readonly unknown[], type: string): Promise<FileConnections> {
   const text = JSON.stringify({ type, version: 1, secrets: 'included', connections: entries });

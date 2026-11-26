@@ -3,7 +3,7 @@ import { fit } from '../../../src/features/tab/fit';
 import { targetKey } from '../../../src/features/tab/same-target';
 import { newPlaygroundTitle, tabTitle, titledTabs } from '../../../src/features/tab/title';
 import type { TabShows } from '../../../src/shared/state/tabs';
-import { cacheLocal, collection, document, harness, keys, local, orders, staging } from './harness';
+import { cacheLocal, collection, document, keys, local, orders, staging } from './harness';
 
 const playground = (title: string, file?: string): TabShows => ({
   kind: 'playground',
@@ -13,16 +13,6 @@ const playground = (title: string, file?: string): TabShows => ({
 });
 
 describe('tab.title', () => {
-  it('opening crm.orders while shop.orders is open titles both with their database; closing one gives orders back', async () => {
-    const h = harness();
-    await h.open(orders);
-    expect(h.titles()).toEqual(['orders']);
-    await h.open(collection('orders', 'crm'));
-    expect(h.titles()).toEqual(['orders · shop', 'orders · crm']);
-    await h.start((await import('../../../src/features/tab/close')).feature, { tab: h.tab('orders · crm').id });
-    expect(h.titles()).toEqual(['orders']);
-  });
-
   it('the same two collections on two connections are both titled orders', () => {
     const tabs = [orders, collection('orders', 'shop', staging.id)].map((shows, index) => ({
       id: `tab-${String(index)}` as never,
@@ -72,17 +62,6 @@ describe('tab.title', () => {
 });
 
 describe('tab.same-target', () => {
-  it('shop.orders of Local twice, the second time with another filter, leaves one tab', async () => {
-    const h = harness();
-    await h.open(orders);
-    await h.start((await import('../../../src/features/tab/open')).feature, {
-      shows: JSON.parse(JSON.stringify(orders)) as never,
-      memory: { query: '{ status: "paid" }' },
-    });
-    expect(h.titles()).toEqual(['orders']);
-    expect(h.tab('orders').memory).toEqual({ query: '{ status: "paid" }' });
-  });
-
   it('the document _id NumberLong(7) is the document _id 7; "7" is another', () => {
     const seven = targetKey(document('7', '{"$numberInt":"7"}'));
     expect(targetKey(document('NumberLong(7)', '{"$numberLong":"7"}'))).toBe(seven);
@@ -94,24 +73,6 @@ describe('tab.same-target', () => {
     expect(targetKey(playground('Playground 1'))).not.toBe(targetKey(playground('Playground 2')));
     const one = targetKey(playground('cleanup.mongodb.js', 'C:\\work\\cleanup.mongodb.js'), 'windows');
     expect(targetKey(playground('cleanup.mongodb.js', 'c:\\WORK\\cleanup.mongodb.js'), 'windows')).toBe(one);
-  });
-
-  it('the console of Cache local chosen twice leaves one console tab', async () => {
-    const h = harness();
-    const console: TabShows = { kind: 'console', connection: cacheLocal.id };
-    await h.open(console);
-    await h.open(console);
-    expect(h.titles()).toEqual(['Console']);
-  });
-
-  it('the same collection on two connections has two tabs, one in each group', async () => {
-    const h = harness([local, staging]);
-    await h.open(orders);
-    await h.open(collection('orders', 'shop', staging.id));
-    expect(h.state().tabs.tabs.map((tab) => (tab.shows.kind === 'app' ? '' : tab.shows.connection))).toEqual([
-      'local',
-      'staging',
-    ]);
   });
 
   it('the keys of db0 with a pattern and without are the same; a namespace and db0 are not', () => {

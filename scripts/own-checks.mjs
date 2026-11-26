@@ -58,9 +58,24 @@ export function cardStatuses(root) {
 /** Modules of src/features that are not a card's: the commands, the texts and the types an area shares. */
 const sharedModules = new Set(['commands.ts', 'text.ts', 'types.ts', 'index.ts']);
 
+/** The cards whose module the Rust core has: core/features/src/<area>/<action>.rs, dashes as underscores. */
+function rustCardModules(root) {
+  const featureFolder = join(root, 'core', 'features', 'src');
+  return new Set(
+    files(featureFolder, ['.rs'])
+      .map((file) => relative(featureFolder, file).split(sep))
+      .filter((path) => path.length === 2)
+      .map(
+        ([area, name]) =>
+          `${area.replaceAll('_', '-')}.${name.replace(/\.rs$/, '').replace(/_$/, '').replaceAll('_', '-')}`,
+      ),
+  );
+}
+
 /**
  * R2.1: a module of src/features/<area>/ that names no card, a built card's module that does not say its identifier,
- * and a built card with no module. The runner's cards live in src/runner, as their cards say.
+ * and a built card with no module, in the window's TypeScript or in the Rust core. The runner's cards live in the
+ * runner, as their cards say.
  */
 export function checkFeatureModules(root) {
   const problems = [];
@@ -85,8 +100,10 @@ export function checkFeatureModules(root) {
       problems.push(`R2.1: ${relative(root, file)} does not say "Feature: ${identifier}" in a doc comment.`);
     }
   }
+  const rust = rustCardModules(root);
   for (const [identifier, status] of statuses) {
-    if ((status === 'Built' || status === 'Seen') && !modules.has(identifier) && !identifier.startsWith('runner.')) {
+    const built = status === 'Built' || status === 'Seen';
+    if (built && !modules.has(identifier) && !rust.has(identifier) && !identifier.startsWith('runner.')) {
       problems.push(`R2.1: ${identifier} is built but src/features/${identifier.replace('.', '/')}.ts is missing.`);
     }
   }

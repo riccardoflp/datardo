@@ -1,9 +1,10 @@
 /**
- * The primitives of `connection.encryption`, from Node's crypto: PBKDF2-SHA512, AES-256-GCM with a 16-byte tag, and
- * random bytes. The format of the files is the feature's; this module only gives it the system's cryptography.
+ * The primitives of `connection.encryption` from Node's crypto, for the tests of the connection files: PBKDF2-SHA512,
+ * AES-256-GCM with a 16-byte tag, and random bytes. The format of the files is the feature's; this module only gives
+ * it a system's cryptography, as the core does.
  */
 import { createCipheriv, createDecipheriv, pbkdf2, randomBytes } from 'node:crypto';
-import type { FileCrypto } from '../features/connection/encryption';
+import type { FileCrypto } from '../../../src/features/connection/encryption';
 
 const tagLength = 16;
 

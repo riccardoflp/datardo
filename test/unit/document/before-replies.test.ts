@@ -11,8 +11,7 @@ import { plan as editPlan } from '../../../src/features/document/inline-edit';
 import { plan as insertPlan } from '../../../src/features/document/insert';
 import { insertedNotice, plan as fromTabPlan } from '../../../src/features/document/insert-from-tab';
 import { plan as updatePlan } from '../../../src/features/document/update-many';
-import { generatedInsertIds } from '../../../src/features/undo/plans/record-args';
-import { contextOn, int, local, planOf, questionOf, recorded, started } from './context';
+import { contextOn, int, local, planOf, questionOf, started } from './context';
 
 const orders = { collection: 'orders' };
 
@@ -122,17 +121,4 @@ describe('document.inline-edit', () => {
   });
 
   it.todo('says The value changed again: refresh and try again. from the reply of a guarded update (Q58)');
-});
-
-describe('undo.record', () => {
-  it('takes the _id the server gave to an inserted document that had none from the reply of insertOne', () => {
-    const insert = contextOn('document.insert');
-    const [step] = planOf(insertPlan(insert, started({}, { documents: '{ name: "Ada" }' }))).steps;
-    const [given] = planOf(insertPlan(insert, started({}, { documents: '{ _id: 1 }' }))).steps;
-    if (step === undefined || given === undefined) {
-      throw new Error('Expected the steps of the inserts');
-    }
-    expect(generatedInsertIds(step, recorded('insertOne'))).toEqual([{ $oid: '6afe48bc6ece4e0d19cc4293' }]);
-    expect(generatedInsertIds(given, recorded('insertOne'))).toEqual([]);
-  });
 });

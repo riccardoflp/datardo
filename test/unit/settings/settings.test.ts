@@ -1,23 +1,15 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { plan as changePlan, planChange } from '../../../src/features/settings/change';
-import { open as openPage, settingGroups, view as pageView } from '../../../src/features/settings/page';
+import { describe, expect, it } from 'vitest';
+import { planChange } from '../../../src/features/settings/change';
+import { settingGroups, view as pageView } from '../../../src/features/settings/page';
 import { settingValue, settingsSchema } from '../../../src/features/settings/read';
 import { changedSettings, isOffered, planReset } from '../../../src/features/settings/reset';
 import { settingFromText, settingProblem } from '../../../src/features/settings/validate';
-import { start as loadSettings, writeSetting } from '../../../src/main/settings';
-import type { MainServices } from '../../../src/main/services';
-import { start } from '../../../src/runner/start';
-import type { AppAction } from '../../../src/runner/ports';
 import type { Json } from '../../../src/shared/engine-request';
 import type { Context, Outcome, Plan } from '../../../src/shared/feature';
 import { featureId } from '../../../src/shared/ids';
-import { initialState, reduce, type AppEvent, type AppState } from '../../../src/shared/state';
+import { initialState } from '../../../src/shared/state';
 import type { SettingsState } from '../../../src/shared/state/settings';
 import { appTarget } from '../../../src/shared/target';
-import { harness } from '../runner/harness';
 
 function context(settings: Partial<SettingsState> = {}): Context {
   return {
@@ -111,27 +103,6 @@ describe('settings.change', () => {
       args: { name: 'datardo.undo.maxDays', value: '14' },
     });
     expect(outcome).toMatchObject({ kind: 'refuse', code: 'settings.change/newer-version' });
-  });
-
-  it('writes [settings.change] set datardo.undo.maxDays to 14 in the Log', async () => {
-    const written: Json[] = [];
-    const write: AppAction = (args) => {
-      written.push(args);
-      return Promise.resolve();
-    };
-    const feature = {
-      kind: 'operation' as const,
-      id: featureId('settings.change'),
-      plan: changePlan,
-    };
-    const test = harness({ features: [feature], appActions: { 'settings.write': write } });
-    await start(test.ports, {
-      feature: feature.id,
-      target: appTarget,
-      args: { name: 'datardo.undo.maxDays', value: '14' },
-    });
-    expect(written).toEqual([{ name: 'datardo.undo.maxDays', value: 14 }]);
-    expect(test.log()[0]).toBe('[settings.change] set datardo.undo.maxDays to 14');
   });
 });
 
@@ -230,80 +201,5 @@ describe('settings.page', () => {
     expect(control('datardo.undo.maxDays')).toBe('number');
     expect(control('datardo.window.theme')).toBe('menu');
     expect(control('datardo.key.separator')).toBe('text');
-  });
-
-  it('opens at a group when one is asked', async () => {
-    const test = harness({ features: [openPage] });
-    await start(test.ports, { feature: openPage.id, target: appTarget, args: { group: 'Undo history' } });
-    expect(test.state().runner.opened).toMatchObject({ page: 'settings', at: 'Undo history' });
-  });
-});
-
-describe('settings.change', () => {
-  let folder: string | undefined;
-
-  afterEach(async () => {
-    if (folder !== undefined) {
-      await rm(folder, { recursive: true, force: true });
-    }
-  });
-
-  async function services(): Promise<{ services: MainServices; state: () => AppState; quit: () => Promise<void> }> {
-    folder = await mkdtemp(join(tmpdir(), 'datardo-settings-'));
-    let state = initialState;
-    const flushes: (() => Promise<void>)[] = [];
-    const holder = { get: () => state, dispatch: (event: AppEvent) => (state = reduce(state, event)) };
-    const made = {
-      state: holder,
-      dataFolder: folder,
-      window: () => undefined,
-      onQuit: (flush: () => Promise<void>) => flushes.push(flush),
-    } as unknown as MainServices;
-    return {
-      services: made,
-      state: () => state,
-      quit: async () => {
-        await Promise.all(flushes.map((flush) => flush()));
-      },
-    };
-  }
-
-  it('keeps a change with its version, and writes no setting left at its default', async () => {
-    const test = await services();
-    await loadSettings(test.services);
-    writeSetting(test.services, 'datardo.undo.maxDays', 14);
-    writeSetting(test.services, 'datardo.undo.enabled', false);
-    writeSetting(test.services, 'datardo.undo.enabled', null);
-    await test.quit();
-    const written = JSON.parse(await readFile(join(folder ?? '', 'settings.json'), 'utf8')) as Record<string, Json>;
-    expect(written).toEqual({ version: 1, 'datardo.undo.maxDays': 14 });
-    expect(test.state().settings.stored).toEqual({ 'datardo.undo.maxDays': 14 });
-  });
-
-  it('loads what was stored, and keeps a name this version does not declare', async () => {
-    const test = await services();
-    await writeFile(
-      join(folder ?? '', 'settings.json'),
-      JSON.stringify({ version: 1, 'datardo.window.zoom': 120, 'datardo.future': 1 }),
-    );
-    await loadSettings(test.services);
-    expect(test.state().settings).toEqual({
-      stored: { 'datardo.window.zoom': 120, 'datardo.future': 1 },
-      writable: true,
-    });
-  });
-
-  it('never overwrites a settings.json of a newer version', async () => {
-    const test = await services();
-    const newer = JSON.stringify({ version: 2, 'datardo.window.zoom': 120 });
-    await writeFile(join(folder ?? '', 'settings.json'), newer);
-    await loadSettings(test.services);
-    expect(test.state().settings.writable).toBe(false);
-    expect(() => {
-      writeSetting(test.services, 'datardo.window.zoom', 150);
-    }).toThrow();
-    await test.quit();
-    expect(await readFile(join(folder ?? '', 'settings.json'), 'utf8')).toBe(newer);
-    expect(test.state().runner.notifications.at(-1)).toMatchObject({ level: 'warning' });
   });
 });

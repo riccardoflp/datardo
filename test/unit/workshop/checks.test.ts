@@ -55,6 +55,14 @@ describe('the checks of the workshop', () => {
     ]);
   });
 
+  it('take the Rust module of a built card for its module', async () => {
+    const folder = await repository({
+      'docs/features/README.md': index,
+      'core/features/src/window/zoom.rs': '//! Feature: window.zoom\n',
+    });
+    expect(checkFeatureModules(folder)).toEqual([]);
+  });
+
   it('fail on a Rust module of a card that does not say its identifier', async () => {
     const folder = await repository({
       'docs/features/README.md': index,

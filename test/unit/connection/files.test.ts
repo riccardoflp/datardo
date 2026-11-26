@@ -3,7 +3,7 @@ import { encryptSecrets } from '../../../src/features/connection/encryption';
 import { connectionsFromText, isEncrypted } from '../../../src/features/connection/read-file';
 import type { FileConnection, FileConnections } from '../../../src/features/connection/types';
 import { connectionsToText } from '../../../src/features/connection/write-file';
-import { nodeFileCrypto } from '../../../src/main/file-crypto';
+import { nodeFileCrypto } from './file-crypto';
 
 async function read(value: unknown, passphrase?: string): Promise<FileConnections> {
   const text = typeof value === 'string' ? value : JSON.stringify(value);

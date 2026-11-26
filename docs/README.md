@@ -15,7 +15,7 @@ engine can be added later. It does everything Mongoster 0.8.0 does for MongoDB, 
 | [features/](features/README.md) | The catalog: one file per area, one card per feature, with its function, its plan, its refusals and the acceptance lines that become its tests. The index lists every card with its milestone and status. |
 | [architecture.md](architecture.md) | The context and the containers (C4), the crates of the Rust core and the folders of the window, which may use which, how a click becomes an effect, processes, state, values, long work. |
 | [code-rules.md](code-rules.md) | The numbered rules, each with its source and the check that enforces it, for the Rust core and the window's TypeScript. |
-| [platform.md](platform.md) | What is asked of Electron and of Windows, macOS and Linux; the minimum versions; networking. |
+| [platform.md](platform.md) | What is asked of Tauri, of the system's web view and of Windows, macOS and Linux; the minimum versions; networking. |
 | [testing.md](testing.md) | The kinds of tests, the throwaway servers, how an acceptance line becomes a test, what is checked by hand. |
 | [security.md](security.md) | The threat model: what is protected, the threats and their mitigations, secrets, input that is not trusted, what is not defended. |
 | [data.md](data.md) | Everything Datardo keeps between runs: the files, their versions and migrations, how they are written. |

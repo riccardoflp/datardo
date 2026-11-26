@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   feature as connectionListFeature,
@@ -15,10 +14,7 @@ import {
 } from '../../../src/features/saved-query/read-folder';
 import { queryFileText } from '../../../src/features/saved-query/file-format';
 import { mineJson, type SavedQuery } from '../../../src/features/saved-query/types';
-import { readQueriesFolder } from '../../../src/storage/queries-folder';
 import { bare, contextOn, find, local, mine, production, repoFolder } from './harness';
-
-const recorded = join(import.meta.dirname, '..', '..', 'fixtures', 'saved-query', 'mongoster-0.8.0');
 
 function fileOf(name: string, more: Readonly<Record<string, string>> = {}): string {
   return JSON.stringify({ name, database: 'shop', collection: 'orders', filter: '{}', ...more });
@@ -103,15 +99,6 @@ describe('saved-query.list', () => {
     const result = parse([{ connectionName: 'Local', mine: [], recent, folder: null }], args);
     expect(result.recent).toHaveLength(50);
     expect(result.recent[0]?.at).toBe(59);
-  });
-
-  it('lists the folder Mongoster 0.8.0 wrote', async () => {
-    const folder = await readQueriesFolder(recorded);
-    const result = parse([{ connectionName: 'Production', mine: [], recent: [], folder }], args);
-    expect(result.saved.map((each) => each.name)).toEqual(['All', 'Mine', 'Paid this month', 'Totals by customer']);
-    expect(
-      parse([{ connectionName: 'Local', mine: [], recent: [], folder }], args).saved.map((each) => each.name),
-    ).toEqual(['All', 'Mine', 'Paid this month']);
   });
 
   it('answers list_saved_queries with "No saved or recent queries for shop.orders on Local." when there are none', () => {

@@ -4,10 +4,10 @@ How Datardo is tested, where the tests live, and how the acceptance lines of a c
 of [code-rules.md](code-rules.md); the choice of real servers over mocks is
 [D24](decisions.md#d24--tests-against-real-servers-and-the-built-application-driven-through-its-window).
 
-The core is Rust, and its tests are Cargo's, in each crate. The window is TypeScript, and its tests are Vitest's.
-While the Electron application is in the repository
-([D77](decisions.md#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)), its TypeScript
-core keeps its tests in `test/`, and they are what the Rust port is compared with.
+The core is Rust, and its tests are Cargo's, in each crate. The window is TypeScript, and its tests are Vitest's, in
+`test/`. The TypeScript core of the Electron application and its tests are deleted
+([D77](decisions.md#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)): the crates have
+their ports.
 
 ## The kinds, from cheapest to most real
 
@@ -17,8 +17,8 @@ core keeps its tests in `test/`, and they are what the Rust port is compared wit
 | Runner | The runner with ports that record what they are sent: the order around a write, the guard, the confirmation's content, stopping at a failing step, the Log. | the modules of `core/runner/src`, with the fakes of `testing.rs` | `npm run test:rust` |
 | Storage | Every stored file: written, read back, an older version migrated, a newer one left alone, a damaged one kept aside; the secret storage with and without a keychain. | the modules of `core/storage/src`, with recorded files in `test/fixtures/stored/` | `npm run test:rust`, in a temporary folder |
 | Integration | Requests and steps against real servers: that a plan's steps do what the card says to a real collection or key, the undo history end to end, backups read by `mongorestore`'s format, the SSH tunnel, the core started on a data folder and driven as the window drives it, the playground's process. | `core/<crate>/tests/*.rs`: `engines`, `runner`, `app`, `playground` | `npm run test:rust:integration` (`cargo test --workspace --tests`) |
-| Window | What the window computes and draws without the core: the Views, the texts, the mirror of the state, the bridge's codec, the tokens' contrast. | `test/unit/<area>/`, `test/unit/ui-bridge/`, `test/unit/theme/` | `npm test` (Vitest) |
-| UI | The built application driven through its window: that a control with its `data-feature` starts its feature, what a page shows in each state, the keyboard alone, and axe-core on every page in both themes. | `test/ui/<area>/` | `npm run test:ui`: Playwright, with the Electron application ([Q147](#the-windows-tests-under-tauri)) |
+| Window | What the window computes and draws without the core: the Views, the texts, the mirror of the state, the bridge's codec, the tokens' contrast; and the matcher of `table.match` against a real MongoDB. | `test/unit/<area>/`, `test/unit/ui-bridge/`, `test/unit/theme/`; `test/integration/table/` | `npm test` (Vitest); `npm run test:integration` for the matcher |
+| UI | The built application driven through its window: that a control with its `data-feature` starts its feature, what a page shows in each state, the keyboard alone, and axe-core on every page in both themes. | `test/ui/<area>/`, the specs written for the Electron application | none yet: they wait for a WebDriver for the Tauri application ([Q147](#the-windows-tests-under-tauri)) |
 
 A test's name holds the identifier of the card it checks: in Rust its module, `mod document_delete { #[test] fn
 refuses_on_a_read_only_connection() … }`, in TypeScript `describe('document.delete', () => { it('refuses on a
@@ -45,8 +45,9 @@ ported to Rust is tested on the cases of its TypeScript:
 - the reducer of the app's state is tested on `core/shared/tests/fixtures/`: the initial state and a scenario that
   touches every event, each with the part of the state TypeScript's `reduce` left (`core/shared/tests/state_json.rs`).
 
-These fixtures are written while the TypeScript exists. Once it is deleted they stay, as recorded files, and a change
-of behavior changes them by hand, with its card.
+The scripts that needed the deleted TypeScript core (those of `backup`'s restore, `transfer`'s summary, `home`,
+`palette` and `tab`'s plans) are deleted with it; the fixtures they wrote stay, as recorded files, and a change of
+behavior changes them by hand, with its card. The scripts that remain write from the window's TypeScript.
 
 ## Throwaway servers
 
@@ -67,12 +68,8 @@ whose server is not given says so on its error output and passes without running
   `test/fixtures/stored/` copied in when a test starts from them.
 - Each test uses a database (or a key prefix) named after itself and drops it at the end, so tests run in parallel.
 
-The TypeScript's integration tests (`npm run test:integration`) find their servers the same way, and some more that
-the Rust tests do not use yet: deployments of a test file's own (a replica set of three members, a sharded cluster)
-started from the binaries next to `MONGOMS_SYSTEM_BINARY`; a Redis whose `CONFIG` and `CLIENT` are renamed away
-(`DATARDO_TEST_REDIS_RENAMED_URL`); a server with search (`DATARDO_TEST_SEARCH_URI`); the MongoDB Database Tools
-(`DATARDO_TEST_MONGO_TOOLS`); the packaged Electron application (`DATARDO_TEST_PACKAGED`). A Rust test that needs one
-of them reads the same variable.
+The window's integration test (`npm run test:integration`, `test/integration/servers.ts`) starts a standalone
+`mongod` the same way, from `MONGOMS_SYSTEM_BINARY`.
 
 ## Determinism
 
@@ -88,17 +85,19 @@ of them reads the same variable.
 
 ## The window's tests under Tauri
 
-Playwright cannot drive the system's web views. Until the author answers
-[Q147](decisions.md#open-questions), the window is tested by:
+Playwright cannot drive the system's web views, and the Electron application its UI tests drove is deleted. The
+window's UI tests wait for a WebDriver for the Tauri application: `tauri-driver`, which on Linux drives
+`WebKitWebDriver` of the same version as WebKitGTK, not installed here ([Q147](decisions.md#open-questions)). Until
+the author answers, the window is tested by:
 
 - the Vitest tests of what it computes (`test/unit`), which the Rust core does not replace: the Views, the texts, the
   mirror of the state, and the bridge (`test/unit/ui-bridge/`: the codec of bytes and big integers, the calls of
   `tauri.ts`, the page in a web view);
-- the UI tests of the Electron application, which draws the same window with the TypeScript core;
 - by hand on each system before a release, as below.
 
-The proposal of Q147 is WebDriver (`tauri-driver`) on Windows and Linux, with axe-core injected in the page, and
-macOS by hand.
+The specs of `test/ui`, written for Playwright and the Electron application, stay as the record of what the window
+must do; nothing runs them, and `tsc` and ESLint leave them out. The proposal of Q147 is WebDriver on Windows and
+Linux, with axe-core injected in the page, and macOS by hand.
 
 ## From a card to a test
 
@@ -135,8 +134,7 @@ has a test and the tests pass ([roadmap](roadmap.md)).
 npm run check                    # the TypeScript's checks and unit tests, then npm run check:rust
 npm run check:rust               # rustfmt, the crates' layers, cargo deny, clippy, the crates' unit tests
 npm run test:rust:integration    # when it touches an engine, the runner, storage, the app or the playground
-npm run test:integration         # when it touches the TypeScript core, while it exists
-npm run test:ui                  # when it touches the window
+npm run test:integration         # when it touches the window's matcher (table.match)
 ```
 
 `npm run check:rust` runs `scripts/check-rust.mjs`: `cargo fmt --all --check`; `scripts/crate-layers.mjs`, which
@@ -149,7 +147,7 @@ warnings`; `cargo test --workspace --lib --bins` and the tests of `datardo-share
 src,core --tests test,core`, the commands of `src/features/commands.ts` and of each area's `commands.ts` and
 `core/features/src/<area>/commands.rs`, and `--settings resources/settings.schema.json`, and leaves out what the cards
 not yet *Built* in the index would require: a card's elements, codes, test and commands are required from the end of
-its milestone, and either core is enough for them while both exist. The CI runs all of these on Windows, macOS and
+its milestone. The CI runs all of these on Windows, macOS and
 Linux for every pull request.
 
 ## What no test reaches
