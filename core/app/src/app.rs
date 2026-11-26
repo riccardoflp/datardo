@@ -1,7 +1,6 @@
 //! The application: one window without the system's frame (D5, `window.frame`), the bridge between its page and the
 //! core, and what the window's own events start. Ported from `src/main/index.ts`, `src/main/window-host.ts` and
-//! `src/main/window-look.ts`; the tray (`window.show-tray`), the menu bar of macOS and the recovery of a window whose
-//! page stopped (`window.recover`) are not yet ported.
+//! `src/main/window-look.ts`; the tray is `tray.rs`. The menu bar of macOS is not yet ported.
 
 use crate::bridge::{self, Bridge};
 use crate::core::Events;
@@ -181,6 +180,7 @@ pub fn run(data_folder: PathBuf, held: DataFolderLock) -> ExitCode {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
             let (events, received) = Events::channel();
             let shell = Arc::new(TauriShell::new(app.handle().clone()));
@@ -201,6 +201,20 @@ pub fn run(data_folder: PathBuf, held: DataFolderLock) -> ExitCode {
                 zone: crate::zone::system_zone(),
             })?;
             app.manage(Bridge(Arc::clone(&core) as Arc<dyn crate::core::Core>));
+            // The entries of the tray's menu and a click on a notification start their intents in order.
+            let starting = Arc::downgrade(&core);
+            shell.set_starter(Arc::new(move |intents| {
+                if let Some(core) = starting.upgrade() {
+                    tauri::async_runtime::spawn(async move { core.start_each(intents).await });
+                }
+            }));
+            let choosing = Arc::clone(&shell);
+            app.on_menu_event(move |_, event| {
+                let id = event.id().0.as_str();
+                if crate::tray::is_entry(id) {
+                    choosing.tray_menu(id);
+                }
+            });
             tauri::async_runtime::spawn(bridge::forward_events(app.handle().clone(), received));
             // The page is loaded once the bridge is managed: its first call is `state`.
             let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::default())

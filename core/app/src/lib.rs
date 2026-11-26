@@ -56,6 +56,7 @@ pub mod transfer_feeds;
 pub mod transfer_files;
 pub mod transfer_steps;
 pub mod transfer_writers;
+pub mod tray;
 pub mod undo;
 pub mod undo_actions;
 pub mod undo_reads;

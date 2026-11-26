@@ -190,6 +190,14 @@ impl RealCore {
         &self.services
     }
 
+    /// Starts intents one after the other, each once the one before it has ended: what the entries of the tray's menu
+    /// and a click on a notification of the system start.
+    pub async fn start_each(&self, intents: Vec<Intent>) {
+        for intent in intents {
+            self.runner.start(intent, StartOptions::default()).await;
+        }
+    }
+
     /// Starts an intent of the app, as the window would, without waiting for it: what the window's own events start
     /// (the close button, a move, a second instance).
     pub fn start_soon(self: &Arc<Self>, feature: &str, args: Option<Json>) {

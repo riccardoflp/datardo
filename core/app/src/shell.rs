@@ -3,7 +3,9 @@
 //! without a window (the tests) gives [`NoWindow`], which does nothing and chooses no file.
 
 use datardo_features::window::placement::{Placement, Rectangle};
+use datardo_features::window::tray::TrayView;
 use datardo_runner::ports::PortFuture;
+use datardo_shared::bridge::Intent;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -80,7 +82,7 @@ pub trait Shell: Send + Sync {
     /// The work areas of the displays now connected, the primary one first.
     fn displays(&self) -> Vec<Rectangle>;
 
-    /// Ends Datardo: what had to be written is written.
+    /// Ends Datardo: what had to be written is written; the tray icon is taken away.
     fn exit(&self);
 
     /// Opens a folder in the system's file manager, or a file with its program.
@@ -134,15 +136,50 @@ pub trait Shell: Send + Sync {
         false
     }
 
-    /// A notification of the system, while the window is hidden (`task.notify`): none where the system shows none.
-    fn notify_system(&self, _text: &str) {}
+    /// A notification of the system titled *Datardo* (`task.notify`, `runner.notify`): none where the system shows
+    /// none. A click on it starts `click`, in order, where the system tells of clicks.
+    fn notify_system(&self, _text: &str, _click: Vec<Intent>) {}
+
+    /// Shows the icon in the system's tray with its menu (`window.tray`); nothing when it is there already.
+    ///
+    /// # Errors
+    /// The system's reason.
+    fn show_tray(&self, _tray: TrayView) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// Takes the tray icon away: the window is shown again, or Datardo quits.
+    fn hide_tray(&self) {}
+
+    /// The user's documents folder, as Electron's `app.getPath('documents')`: `Documents` in the home folder, or the
+    /// home folder itself when it has none, by default.
+    fn documents(&self) -> Option<PathBuf> {
+        folder_in_home(self.home(), "Documents")
+    }
+
+    /// The user's pictures folder, as Electron's `app.getPath('pictures')`: `Pictures` in the home folder, or the home
+    /// folder itself when it has none, by default.
+    fn pictures(&self) -> Option<PathBuf> {
+        folder_in_home(self.home(), "Pictures")
+    }
 }
 
-/// The shell of a core with no window: the tests. Nothing is shown and no file is chosen; the clipboard is kept here.
+/// A folder of the home folder when it exists, else the home folder.
+#[must_use]
+pub fn folder_in_home(home: Option<PathBuf>, name: &str) -> Option<PathBuf> {
+    let home = home?;
+    let folder = home.join(name);
+    Some(if folder.is_dir() { folder } else { home })
+}
+
+/// The shell of a core with no window: the tests. Nothing is shown and no file is chosen; the clipboard, the tray icon
+/// and the system's notifications are kept here.
 #[derive(Debug, Default)]
 pub struct NoWindow {
     clipboard: Mutex<String>,
     exited: Mutex<bool>,
+    tray: Mutex<Option<TrayView>>,
+    notified: Mutex<Vec<(String, Vec<Intent>)>>,
 }
 
 impl NoWindow {
@@ -151,10 +188,40 @@ impl NoWindow {
     pub fn has_exited(&self) -> bool {
         *crate::stores::lock(&self.exited)
     }
+
+    /// The tray icon, while it is shown.
+    #[must_use]
+    pub fn tray(&self) -> Option<TrayView> {
+        crate::stores::lock(&self.tray).clone()
+    }
+
+    /// The notifications of the system shown, with what a click on each starts.
+    #[must_use]
+    pub fn notified(&self) -> Vec<(String, Vec<Intent>)> {
+        crate::stores::lock(&self.notified).clone()
+    }
 }
 
 impl Shell for NoWindow {
-    fn act(&self, _act: WindowAct) {}
+    fn act(&self, act: WindowAct) {
+        // Showing the window takes the tray icon away, as the application's does.
+        if act == WindowAct::Show {
+            self.hide_tray();
+        }
+    }
+
+    fn notify_system(&self, text: &str, click: Vec<Intent>) {
+        crate::stores::lock(&self.notified).push((text.to_owned(), click));
+    }
+
+    fn show_tray(&self, tray: TrayView) -> Result<(), String> {
+        crate::stores::lock(&self.tray).get_or_insert(tray);
+        Ok(())
+    }
+
+    fn hide_tray(&self) {
+        *crate::stores::lock(&self.tray) = None;
+    }
 
     fn placement(&self) -> Option<Placement> {
         None
@@ -165,6 +232,7 @@ impl Shell for NoWindow {
     }
 
     fn exit(&self) {
+        self.hide_tray();
         *crate::stores::lock(&self.exited) = true;
     }
 
