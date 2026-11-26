@@ -19,6 +19,7 @@ pub mod matching;
 pub mod move_format_rule;
 pub mod page_window;
 pub mod parts;
+pub mod refresh;
 pub mod text;
 pub mod toggle_formatting;
 pub mod types;

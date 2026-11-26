@@ -1,6 +1,7 @@
 //! What the tools of the MCP server share.
 
 pub mod advice;
+pub mod advice_reply;
 pub mod changes;
 pub mod collection_options;
 pub mod deployment;

@@ -5,6 +5,7 @@ pub mod commands;
 pub mod create_suggested_index;
 pub mod group_slow_queries;
 pub mod kill_operation;
+pub mod open_slow_query;
 pub mod oplog_summary;
 pub mod parts;
 pub mod query_shape;
