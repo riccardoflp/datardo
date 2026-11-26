@@ -1,7 +1,7 @@
 //! The features the runner starts: those of the registry of `datardo_features`, then, until their areas list them
 //! there, the features of the areas this application carries out that are ported but not listed yet (connections,
-//! window, playground, scheduled tasks), and `tab.open`, which every page that opens a tab starts and whose feature is
-//! not ported yet.
+//! playground, scheduled tasks), and `tab.open`, which every page that opens a tab starts and whose feature is not
+//! ported yet.
 //! A feature the registry has is always the registry's: this list only fills what it lacks, and goes once it has them.
 
 use crate::tab_rules::{is_saved, step_name, target_key};
@@ -10,7 +10,6 @@ use datardo_features::connection as c;
 use datardo_features::playground as p;
 use datardo_features::tab::text as tab_text;
 use datardo_features::task as t;
-use datardo_features::window as w;
 use datardo_runner::ports::{Catalog, Features};
 use datardo_shared::connection::ConnectionStateName;
 use datardo_shared::feature::{
@@ -119,15 +118,6 @@ fn unlisted() -> Vec<RunnableFeature> {
         Read(c::test::FEATURE),
         Operation(c::trust_host_key::FEATURE),
         Operation(c::unlink_redis::FEATURE),
-        Read(w::check_update::CHECK_UPDATE),
-        Operation(w::close::CLOSE),
-        Operation(w::full_screen::FULL_SCREEN),
-        Operation(w::open_data_folder::OPEN_DATA_FOLDER),
-        Operation(w::open_link::OPEN_LINK),
-        Operation(w::quit::QUIT),
-        Operation(w::remember::REMEMBER),
-        Operation(w::single_instance::SINGLE_INSTANCE),
-        Operation(w::size::SIZE),
         Operation(p::run::RUN),
         Read(p::run::CONNECT_READ),
         Read(p::run::STATEMENTS_READ),
@@ -171,6 +161,7 @@ mod tests {
             assert!(AppFeatures.get("settings.change").is_some());
             assert!(AppFeatures.get("connection.save").is_some());
             assert!(AppFeatures.get("tab.open").is_some());
+            assert!(AppFeatures.get("window.close").is_some());
             assert!(AppFeatures.get("nothing.at-all").is_none());
         }
 

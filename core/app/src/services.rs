@@ -96,6 +96,10 @@ pub struct Services {
     pub pubsub: crate::pubsub::PubSubLives,
     /// The change streams of the Watch changes pages (`src/main/watch-streams.ts`).
     pub watch: crate::watch_streams::WatchStreams,
+    /// The searches of the Search documents tabs (`src/main/search.ts`).
+    pub searches: crate::search::Searches,
+    /// The references kept per connection and database (`src/main/relations.ts`).
+    pub relations: crate::relations::Relations,
     /// `undo/index.json`, and how it was found (`src/main/undo.ts`).
     pub undo: crate::undo::UndoHistory,
     /// `home.json`, the recent places and the choices of Home (`src/main/palette.ts`).
@@ -189,6 +193,8 @@ impl Services {
                 consoles: crate::consoles::Consoles::default(),
                 pubsub: crate::pubsub::PubSubLives::default(),
                 watch: crate::watch_streams::WatchStreams::default(),
+                searches: crate::search::Searches::default(),
+                relations: crate::relations::Relations::default(),
                 undo: crate::undo::UndoHistory::new(Kept::new(
                     &folder,
                     datardo_storage::undo::UndoIndexFile,
