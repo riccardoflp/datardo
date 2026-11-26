@@ -4,8 +4,7 @@
 
 use crate::query::mongosh::ejson::{BsonType, JsonObject, bson_type, json_object, object_field};
 use crate::relation::types::ReferenceType;
-use datardo_shared::js::json_text;
-use datardo_shared::js::string_to_number;
+use datardo_shared::js::{json_text, string_to_number};
 use datardo_shared::json::Json;
 use datardo_shared::text_units::js_number_text;
 use std::collections::HashSet;

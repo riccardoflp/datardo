@@ -8,8 +8,7 @@
 
 use super::types::EqualityOptions;
 use crate::query::mongosh::ejson::{BsonType, wrapper_type};
-use datardo_shared::js::string_to_number;
-use datardo_shared::js::{is_whole_number_text, js_entries, json_text};
+use datardo_shared::js::{is_js_space, is_whole_number_text, js_entries, json_text, string_to_number};
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::text_units::js_number_text;
 use std::cmp::Ordering;
@@ -24,13 +23,6 @@ pub fn ignored_paths(text: &str) -> Vec<String> {
         }
     }
     paths
-}
-
-/// Whether a character is matched by `\s` of a JavaScript regular expression.
-fn is_js_space(character: char) -> bool {
-    matches!(character, '\u{feff}' | '\u{a0}' | '\u{1680}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}')
-        || matches!(character, '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{3000}')
-        || ('\u{2000}'..='\u{200a}').contains(&character)
 }
 
 /// The path of a field under `path`: the path of the fields of array elements has no index (`items.price`).

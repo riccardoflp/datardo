@@ -6,8 +6,7 @@
 
 use super::types::{IndexKey, JsonDocument, json_document};
 use crate::aggregate::mongosh::format::{Layout, formatted_value, is_typed_value};
-use datardo_shared::js::js_ordered;
-use datardo_shared::js::{js_entries, string_to_number};
+use datardo_shared::js::{js_entries, js_ordered, string_to_number};
 use datardo_shared::json::{Json, JsonObject};
 use serde_json::json;
 

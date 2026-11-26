@@ -10,8 +10,7 @@
 use super::publish::{WriteEffect, plan as publish};
 use super::updated_fields::document_fields;
 use datardo_shared::feature::{Answers, Context, Decided, OperationFeature, Outcome};
-use datardo_shared::js::js_entries;
-use datardo_shared::js::json_to_number;
+use datardo_shared::js::{js_entries, json_to_number};
 use datardo_shared::json::{Json, JsonObject, to_json};
 use serde::{Deserialize, Serialize};
 use serde_json::json;

@@ -20,8 +20,7 @@ use datardo_shared::feature::{
     ReadRequest, ReadStart, Reply, Step, Undo, ask, need_read, refuse, run,
 };
 use datardo_shared::ids::ConnectionId;
-use datardo_shared::js::date_parts;
-use datardo_shared::js::json_text;
+use datardo_shared::js::{date_parts, json_text};
 use datardo_shared::json::Json;
 use datardo_shared::question::{Choice, Field, PickOne, Question};
 use datardo_shared::state::connections::saved_connection;
