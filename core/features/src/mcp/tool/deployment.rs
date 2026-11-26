@@ -4,9 +4,9 @@
 
 use super::mongo::{MongoPlace, mongo_command, record_of, text_in};
 use super::program::{ToolResult, ToolSession, reply_at, reply_or_problem};
-use crate::javascript::parse_int;
 use crate::mcp::types::{failed_reply, is_failed};
 use datardo_shared::connection::ConnectionView;
+use datardo_shared::js::parse_int;
 use datardo_shared::json::{Json, JsonObject};
 use serde::{Deserialize, Serialize};
 use serde_json::json;

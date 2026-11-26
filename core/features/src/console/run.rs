@@ -18,10 +18,8 @@ use super::session::opened_session;
 use super::text;
 use super::types::{
     CONTAINERS, CommandArguments, CommandFlags, ConsoleConnection, ConsoleSession, ConsoleState, KeyCounts, Protocol,
-    ServerKeys, argument_text, console_client, console_connection, console_of, decoded, json_field, start_args,
-    upper_words,
+    ServerKeys, argument_text, console_client, console_connection, console_of, json_field, start_args, upper_words,
 };
-use crate::javascript::number_of_json;
 use crate::runner::step_text::command_line;
 use datardo_shared::connection::ConnectionStateName;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisReply, RedisRequest, redis_command};
@@ -30,6 +28,8 @@ use datardo_shared::feature::{
     ReadFeature, ReadRequest, ReadStart, Reply, Step, Undo, need_read, refuse, run,
 };
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::json_to_number;
+use datardo_shared::js::text_decode;
 use datardo_shared::json::{Bytes, Json, JsonObject, js_number};
 use datardo_shared::state::connections::{connection_state, saved_connection};
 use datardo_shared::state::consoles::ConsoleStatus;
@@ -368,7 +368,7 @@ pub const RUN: OperationFeature = OperationFeature { id: "console.run", plan };
 pub fn key_count_request(_context: &Context, args: &Json) -> Decided<ReadStart> {
     let connection = ConnectionId::from(json_field(args, "connection").and_then(Json::as_str).unwrap_or(""));
     let named = json_field(args, "database").filter(|database| !database.is_null());
-    let number = named.map_or(0.0, |database| number_of_json(Some(database)));
+    let number = named.map_or(0.0, |database| json_to_number(Some(database)));
     let mut request = if json_field(args, "count").and_then(Json::as_str) == Some("server") {
         redis_command(0, &["INFO", "keyspace"])
     } else {
@@ -431,7 +431,7 @@ pub fn key_counts(replies: &[Reply]) -> KeyCounts {
     match replies.first() {
         Some(Reply::Redis(RedisReply::Number(count))) => KeyCounts { database: Some(*count), server: None },
         Some(Reply::Redis(RedisReply::Bytes(bytes))) => {
-            let counts = keyspace_counts(&decoded(bytes.as_slice()));
+            let counts = keyspace_counts(&text_decode(bytes.as_slice()));
             #[allow(clippy::cast_precision_loss)]
             let databases = counts.len() as f64;
             KeyCounts { database: None, server: Some(ServerKeys { keys: counts.iter().sum(), databases }) }
@@ -509,7 +509,7 @@ mod tests {
     fn sent(outcome: Decided<Outcome>) -> Vec<String> {
         match plan_of(outcome).steps.first() {
             Some(Step::Engine(EngineStep { request: EngineRequest::Redis(request), .. })) => {
-                request.command.iter().map(|word| decoded(word.as_slice())).collect()
+                request.command.iter().map(|word| text_decode(word.as_slice())).collect()
             }
             _ => vec![],
         }

@@ -5,9 +5,9 @@
 use super::program::{ToolResult, problem, reply_at};
 use super::redis::{key_text, redis_call, reply_bytes, reply_items, reply_number, reply_text, utf8_text, value_text};
 use crate::mcp::output_limits::{STRING_PART, counted};
-use crate::query::mongosh::ejson::json_quoted;
 use datardo_shared::engine_request::ConnectionRequest;
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::json_quoted;
 use datardo_shared::json::{Bytes, Json};
 use datardo_shared::text_units::{group_thousands, js_number_text};
 

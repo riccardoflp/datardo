@@ -10,9 +10,10 @@
 
 use super::types::{DEFAULT_PORT, FailedReply, McpSettings, ToolDefinition};
 use crate::query::format::{Layout, formatted_value, key_text};
-use crate::query::mongosh::ejson::{is_operator_object, is_subdocument, js_entries, js_to_string};
+use crate::query::mongosh::ejson::{is_operator_object, is_subdocument};
 use crate::query::mongosh::ejson::{json_object, number_of};
 use crate::settings::read::setting;
+use datardo_shared::js::{js_entries, string_of};
 use datardo_shared::json::Json;
 use datardo_shared::state::settings::SettingsState;
 
@@ -225,7 +226,7 @@ fn is_code_name(name: &str) -> bool {
 #[must_use]
 pub fn error_code(failure: &FailedReply) -> String {
     let number = failure.code.as_ref().map_or_else(String::new, |code| {
-        let units: Vec<u16> = js_to_string(code).encode_utf16().take(20).collect();
+        let units: Vec<u16> = string_of(Some(code)).encode_utf16().take(20).collect();
         format!(" {}", String::from_utf16_lossy(&units))
     });
     let name = failure

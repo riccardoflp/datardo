@@ -9,10 +9,10 @@ use super::archive_read::{ArchiveSource, Chunks, HeaderField, header_fields, rea
 use super::archive_write::{archive_prelude, collection_section, join_bytes};
 use super::folder_layout::collection_metadata;
 use super::types::{ArchiveCollection, ArchiveItem, CollectionInfo};
-use crate::javascript::base64_decode;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::feature::{Context, Decided, Failure, Outcome, Plan, Platform, StartedBy};
 use datardo_shared::ids::FeatureId;
+use datardo_shared::js::base64_decode;
 use datardo_shared::json::Json;
 use datardo_shared::state::AppState;
 use datardo_shared::target::Target;
@@ -169,6 +169,7 @@ pub(crate) fn context_on(target: Target, feature: &str, state: AppState) -> Cont
         place: None,
         target,
         state: Arc::new(state),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 

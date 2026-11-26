@@ -8,7 +8,7 @@
 //! <https://github.com/mongodb/mongo-tools/tree/master/common/archive>
 
 use super::types::ArchiveCollection;
-use crate::js_like::json_text;
+use datardo_shared::js::json_text;
 use datardo_shared::json::Json;
 
 /// The first 4 bytes of an archive, little-endian.

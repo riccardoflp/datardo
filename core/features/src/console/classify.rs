@@ -12,9 +12,10 @@ use super::command_docs::builtin_flags;
 use super::text;
 use super::types::{
     CONTAINERS, CommandArguments, CommandFlags, ConsoleConnection, ConsoleSession, KeyCounts, Protocol, argument_text,
-    is_at_least, js_number_of, upper_words,
+    is_at_least, upper_words,
 };
 use crate::runner::step_text::command_line;
+use datardo_shared::js::string_to_number;
 use datardo_shared::json::Bytes;
 use datardo_shared::text_units::js_trim;
 use serde::Serialize;
@@ -142,7 +143,7 @@ fn breaks_connection(words: &[String], session: &ConsoleSession) -> Option<Class
     if name == "SYNC" || name == "PSYNC" {
         return Some(refusal("console.run/replication-stream", text::classify::replication_stream(name), false));
     }
-    let version = second.map(js_number_of);
+    let version = second.map(string_to_number);
     let changes_state = (name == "HELLO"
         && version.is_some_and(|version| !version.is_nan() && version != protocol_number(session.protocol)))
         || name == "RESET"
@@ -311,7 +312,7 @@ fn blocks_forever(command: &[Bytes]) -> Option<Classification> {
     let (index, unit) = timeout_place(&words)?;
     let timeout = argument_text(command.get(index));
     let timeout = js_trim(&timeout);
-    if timeout.is_empty() || js_number_of(timeout) != 0.0 {
+    if timeout.is_empty() || string_to_number(timeout) != 0.0 {
         return None;
     }
     let example: CommandArguments = command

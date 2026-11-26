@@ -4,9 +4,10 @@
 //! that reads the same fields (the plan, its stages and their numbers), to be replaced by theirs once they are built.
 
 use super::mongo::{field_of, list_of, number_in, shell_text, text_in};
-use crate::javascript::math_round;
 use crate::mcp::output_limits::counted;
-use crate::query::mongosh::ejson::{is_json_object, is_operator_object, js_entries, js_ordered, json_quoted};
+use crate::query::mongosh::ejson::{is_json_object, is_operator_object};
+use datardo_shared::js::math_round;
+use datardo_shared::js::{js_entries, js_ordered, json_quoted};
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::text_units::js_number_text;
 

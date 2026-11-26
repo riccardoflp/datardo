@@ -6,9 +6,9 @@
 use super::program::{ToolResult, problem};
 use crate::mcp::output_limits::{LONGEST_VALUE, MAX_TIME_MS, clipped_value};
 use crate::mcp::types::{failed_reply, is_timed_out};
-use crate::query::mongosh::ejson::{js_string_to_number, js_to_string, json_quoted};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, redis_command_bytes};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{json_quoted, string_of, string_to_number, text_decode};
 use datardo_shared::json::{Bytes, Json, json_bytes};
 use datardo_shared::text_units::js_trim;
 use std::fmt::Write as _;
@@ -48,9 +48,9 @@ pub fn reply_bytes(reply: &Json) -> Option<Vec<u8>> {
 #[must_use]
 pub fn reply_text(reply: &Json) -> String {
     if let Some(bytes) = reply_bytes(reply) {
-        return without_bom(&String::from_utf8_lossy(&bytes)).to_owned();
+        return text_decode(&bytes);
     }
-    if reply.is_number() { js_to_string(reply) } else { String::new() }
+    if reply.is_number() { string_of(Some(reply)) } else { String::new() }
 }
 
 /// A reply as a number: an integer reply, or digits as bytes.
@@ -61,7 +61,7 @@ pub fn reply_number(reply: &Json) -> Option<f64> {
     }
     let text = reply_text(reply);
     let text = js_trim(&text);
-    let number = js_string_to_number(text);
+    let number = string_to_number(text);
     (!text.is_empty() && number.is_finite()).then_some(number)
 }
 

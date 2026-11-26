@@ -5,11 +5,11 @@
 use crate::backup::folder_layout::mongorestore_command;
 use crate::backup::text::{BackupTotals, create_text as text};
 use crate::backup::types::BackupFormat;
-use crate::js_like::to_fixed;
 use crate::transfer::ask::choose_path::{PathAction, path_step};
 use crate::tree::types::is_object;
 use datardo_shared::feature::{After, Answers, Level, NotificationAction, Step};
 use datardo_shared::ids::{ConnectionId, FeatureId};
+use datardo_shared::js::to_fixed;
 use datardo_shared::json::{Json, serialize_js_number};
 use datardo_shared::target::Target;
 use serde::{Deserialize, Serialize};

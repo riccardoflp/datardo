@@ -11,13 +11,13 @@ use super::types::{
     namespace_of,
 };
 use crate::compare::pairing::sha1::sha1;
-use crate::javascript::{base64_decode, base64_encode, decode_uri_component};
-use crate::js_like::json_text;
 use crate::task::file_names::free_name;
 use crate::task::run::path_in;
 use crate::tree::types::{compare_names, is_object};
 use datardo_shared::feature::{Decided, Failure, FileAction, FileContent, FileStep, Platform, Step};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::json_text;
+use datardo_shared::js::{base64_decode, base64_encode, decode_uri_component};
 use datardo_shared::json::{Json, js_number, serialize_js_number};
 use serde::{Deserialize, Serialize};
 use serde_json::json;

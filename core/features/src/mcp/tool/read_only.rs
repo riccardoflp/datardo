@@ -8,8 +8,8 @@
 
 use crate::mcp::refuse_write_stages::write_stage_anywhere;
 use crate::mcp::types::MCP_ACTIONS;
-use crate::query::mongosh::ejson::js_entries;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest, RedisRequest};
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, JsonObject};
 
 /// The methods of MongoDB a tool may call: they read.
@@ -136,7 +136,7 @@ pub fn is_reading_mongo_request(request: &MongoRequest) -> bool {
 }
 
 /// A word of a command as `TextDecoder` reads it: invalid sequences replaced, a byte order mark at the start dropped.
-fn decoded(word: &[u8]) -> String {
+fn text_decode(word: &[u8]) -> String {
     let text = String::from_utf8_lossy(word);
     text.strip_prefix('\u{feff}').unwrap_or(&text).to_owned()
 }
@@ -144,7 +144,7 @@ fn decoded(word: &[u8]) -> String {
 /// Whether a command to Redis is one of those the tools read with.
 #[must_use]
 pub fn is_reading_redis_request(request: &RedisRequest) -> bool {
-    let words: Vec<String> = request.command.iter().map(|word| decoded(word.as_slice())).collect();
+    let words: Vec<String> = request.command.iter().map(|word| text_decode(word.as_slice())).collect();
     let name = words.first().map(|word| word.to_uppercase()).unwrap_or_default();
     let sub = words.get(1).map(|word| word.to_uppercase()).unwrap_or_default();
     let Some((_, subcommands)) = REDIS_COMMANDS.iter().find(|(command, _)| *command == name) else {
@@ -209,7 +209,7 @@ pub fn not_sent_sentence(request: &ConnectionRequest) -> String {
             .map_or_else(|| "runCommand".to_owned(), str::to_owned),
         EngineRequest::Mongodb(asked) => asked.method.clone(),
         EngineRequest::Redis(asked) => {
-            let name = asked.command.first().map(|word| decoded(word.as_slice())).unwrap_or_default();
+            let name = asked.command.first().map(|word| text_decode(word.as_slice())).unwrap_or_default();
             if name.is_empty() { "the command".to_uppercase() } else { name.to_uppercase() }
         }
     };

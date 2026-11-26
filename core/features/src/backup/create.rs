@@ -7,8 +7,8 @@
 //! 1,000, and deleting what it wrote when the backup fails or is cancelled. A scheduled task writes the same files with
 //! the same writer, without asking (`task.run`).
 //!
-//! The name the dialog proposes is in local time, which the TypeScript read from its process: here the zone is given
-//! as `task.run` is given it, under `zone` in the answers or in the arguments ([`zone_of`]), UTC when none is.
+//! The name the dialog proposes is in local time, which the TypeScript read from its process: here it is the zone of
+//! the context.
 
 use super::creating::message::{backup_what, notification_action};
 use super::folder_layout::{backup_collections, collection_metadata, unique_path, write};
@@ -18,7 +18,6 @@ use super::types::{
     namespace_of, texts_of,
 };
 use crate::task::file_names::{PatternValues, expand_pattern, safe_file_name};
-use crate::task::local_time::{LocalZone, zone_of};
 use crate::task::run::path_in;
 use crate::task::types::nothing_to_do;
 use crate::transfer::ask::choose_path::{
@@ -38,6 +37,7 @@ use datardo_shared::question::{Choice, Field, PickMany, PickOne, Question};
 use datardo_shared::state::connections::saved_connection;
 use datardo_shared::state::{JsNumber, Record};
 use datardo_shared::target::Target;
+use datardo_shared::zone::LocalZone;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::HashSet;
@@ -425,7 +425,7 @@ fn plan_of(context: &Context, what: &str, choice: &BackupChoice, answers: &Answe
     let Some(connection) = context.target.connection() else {
         return Ok(nothing_to_do(text::plan_title(what), text::CANNOT_UNDO));
     };
-    let (format, path) = match destination(what, context.now, &zone_of(answers), answers) {
+    let (format, path) = match destination(what, context.now, &context.zone, answers) {
         Destination::Closed => return Ok(run(backup_plan(what, Vec::new()))),
         Destination::Asked(outcome) => return Ok(outcome),
         Destination::Chosen(format, path) => (format, path),
@@ -458,7 +458,7 @@ fn plan_of(context: &Context, what: &str, choice: &BackupChoice, answers: &Answe
     // The new folder and its files are written by one writer, so that Cancel and a failure delete the whole folder; the
     // files it writes are those of `backup.folder-layout`.
     let taken: HashSet<String> = taken.into_iter().collect();
-    let name = unique_path(&proposed_name(what, context.now, &zone_of(answers)), &taken, "");
+    let name = unique_path(&proposed_name(what, context.now, &context.zone), &taken, "");
     let root = path_in(&path, &name, context.platform);
     let step = write(&root, "backup.create", to_json(&args));
     Ok(run(backup_plan(

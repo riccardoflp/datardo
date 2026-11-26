@@ -9,8 +9,8 @@ use super::mongo::{MongoPlace, field_of, list_of, mongo_call, number_in};
 use super::program::{ToolResult, ToolSession, problem, reply_at};
 use super::slow_ops::{SlowOp, from_log_line, from_profile_document, is_noise};
 use crate::mcp::types::{failed_reply, is_failed};
-use crate::query::mongosh::ejson::js_to_string;
 use datardo_shared::connection::ConnectionView;
+use datardo_shared::js::string_of;
 use datardo_shared::json::Json;
 use datardo_shared::text_units::js_number_text;
 use serde_json::json;
@@ -67,7 +67,7 @@ pub struct SlowAsked {
 /// `Not authorized to <action>: the user needs the <role> role (…).`, or `Could not <action>: …`.
 #[must_use]
 pub fn refused_sentence(reply: &Json, action: &str, role: &str) -> String {
-    let message = failed_reply(reply).map_or_else(|| js_to_string(reply), |failure| failure.message);
+    let message = failed_reply(reply).map_or_else(|| string_of(Some(reply)), |failure| failure.message);
     if not_authorized(reply) {
         format!("Not authorized to {action}: the user needs the {role} role ({message}).")
     } else {

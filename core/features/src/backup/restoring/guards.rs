@@ -6,12 +6,12 @@
 
 use crate::backup::text::restore_text as text;
 use crate::backup::types::{BackupDatabase, JsonDocument, SYSTEM_DATABASES, is_json_document};
-use crate::js_like::{js_entries, json_text, number_of_text};
 use crate::manage::name_rules::{NameKind, name_error};
 use crate::tree::types::{args_of, failure_of, text_arg};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{js_entries, json_text, string_to_number};
 use datardo_shared::json::{Json, js_number, to_json};
 use datardo_shared::state::Record;
 
@@ -59,7 +59,7 @@ fn number_of(value: Option<&Json>) -> f64 {
             let digits = ["$numberInt", "$numberLong", "$numberDouble", "$numberDecimal"]
                 .iter()
                 .find_map(|name| wrapper.get(*name).filter(|value| !value.is_null()));
-            digits.and_then(Json::as_str).map_or(f64::NAN, number_of_text)
+            digits.and_then(Json::as_str).map_or(f64::NAN, string_to_number)
         }
         _ => f64::NAN,
     }

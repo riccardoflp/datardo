@@ -14,7 +14,7 @@ use crate::aggregate::from_text::pipeline_stages;
 use crate::aggregate::mongosh::helpers::Makers;
 use crate::aggregate::mongosh::parse::value_of;
 use crate::aggregate::types::{Stage, WRITE_STAGE_NAMES, stage_name};
-use crate::query::mongosh::ejson::js_entries;
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::text_units::js_trim;
 

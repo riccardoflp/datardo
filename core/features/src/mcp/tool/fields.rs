@@ -3,8 +3,9 @@
 //! lists them. This is the part of the schema analysis the tool needs; `schema.analyze` (M23) is not built yet, and
 //! once it is, the tool takes its result in place of this.
 
-use crate::javascript::math_round;
-use crate::query::mongosh::ejson::{bson_type, is_subdocument, js_entries};
+use crate::query::mongosh::ejson::{bson_type, is_subdocument};
+use datardo_shared::js::js_entries;
+use datardo_shared::js::math_round;
 use datardo_shared::json::Json;
 use datardo_shared::text_units::js_number_text;
 use std::collections::HashMap;

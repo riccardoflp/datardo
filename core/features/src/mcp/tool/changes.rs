@@ -7,11 +7,11 @@
 
 use super::deployment::{code_of, not_authorized};
 use super::mongo::{date_in, list_of, number_in, record_of, shell_text, text_in};
-use crate::javascript::{math_round, to_fixed};
 use crate::mcp::output_limits::{LONGEST_VALUE, clipped_value};
 use crate::mcp::types::failed_reply;
-use crate::query::mongosh::ejson::{js_entries, js_iso_string, js_to_string};
 use datardo_shared::feature::Failure;
+use datardo_shared::js::{iso_string, js_entries, string_of};
+use datardo_shared::js::{math_round, to_fixed};
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::text_units::js_number_text;
 use serde_json::json;
@@ -67,7 +67,7 @@ pub fn timestamp_seconds(value: Option<&Json>) -> Option<f64> {
 /// # Errors
 /// When `Date` cannot hold the time (`Invalid time value`).
 pub fn iso_text(milliseconds: f64) -> Result<String, Failure> {
-    js_iso_string(milliseconds).ok_or_else(|| Failure::new("Invalid time value"))
+    iso_string(milliseconds).ok_or_else(|| Failure::new("Invalid time value"))
 }
 
 /// The time of an event or of an oplog entry: its wall clock, else its timestamp's seconds; `?` when it has neither.
@@ -155,14 +155,10 @@ fn namespace_of(ns: Option<&Json>) -> String {
     [text_in(record.get("db")), text_in(record.get("coll"))].into_iter().flatten().collect::<Vec<_>>().join(".")
 }
 
-/// `String(value)`, `undefined` for a value missing.
-fn string_of(value: Option<&Json>) -> String {
-    value.map_or_else(|| "undefined".to_owned(), js_to_string)
-}
-
 fn update_description_lines(description: &JsonObject) -> Vec<String> {
     let set = record_of(description.get("updatedFields"));
-    let removed: Vec<String> = list_of(description.get("removedFields")).iter().map(js_to_string).collect();
+    let removed: Vec<String> =
+        list_of(description.get("removedFields")).iter().map(|field| string_of(Some(field))).collect();
     let truncated: Vec<JsonObject> =
         list_of(description.get("truncatedArrays")).iter().map(|each| record_of(Some(each))).collect();
     let mut lines = vec![];
@@ -258,7 +254,7 @@ fn history_lost(folded: &str) -> bool {
 /// The sentence of a change stream that failed, for the model to act on.
 #[must_use]
 pub fn watch_problem(reply: &Json, name: &str, how: WatchHow) -> String {
-    let text = failed_reply(reply).map_or_else(|| js_to_string(reply), |failure| failure.message);
+    let text = failed_reply(reply).map_or_else(|| string_of(Some(reply)), |failure| failure.message);
     let code = code_of(reply);
     let folded = folded_text(&text);
     if code == Some(40573.0) || folded.contains("only supported on replica sets") {

@@ -17,8 +17,9 @@ use super::types::{
     ArchiveCollection, ArchiveItem, BackupCollection, BackupDatabase, DEEPEST_METADATA, JsonDocument, LARGEST_DOCUMENT,
     nesting,
 };
-use crate::tree::types::{compare_names, decoded};
+use crate::tree::types::compare_names;
 use datardo_shared::feature::{Decided, Failure};
+use datardo_shared::js::text_decode;
 use datardo_shared::json::{Bytes, Json};
 use datardo_shared::state::Record;
 use datardo_shared::text_units::{group_thousands, js_number_text};
@@ -278,7 +279,7 @@ fn field_value(bytes: &[u8], type_: u8, at: i64) -> Decided<HeaderField> {
         0x01 => HeaderField::Number(f64::from_le_bytes(bytes_at::<8>(bytes, at)?)),
         0x02 => {
             let end = at + 4 + i64::from(int32_at(bytes, at)?) - 1;
-            HeaderField::Text(decoded(subarray(bytes, at + 4, end)))
+            HeaderField::Text(text_decode(subarray(bytes, at + 4, end)))
         }
         0x08 => HeaderField::Bool(usize::try_from(at).ok().and_then(|at| bytes.get(at)) == Some(&1)),
         0x10 => HeaderField::Number(f64::from(int32_at(bytes, at)?)),
@@ -298,7 +299,7 @@ pub fn header_fields(bytes: &[u8]) -> Decided<HeaderFields> {
     while at < length - 1 {
         let type_ = usize::try_from(at).ok().and_then(|at| bytes.get(at)).copied().unwrap_or(0);
         let name_end = c_string_end(bytes, at + 1);
-        let name = decoded(subarray(bytes, at + 1, name_end));
+        let name = text_decode(subarray(bytes, at + 1, name_end));
         let start = name_end + 1;
         fields.insert(name, field_value(bytes, type_, start)?);
         let size = value_size(bytes, type_, start)?;

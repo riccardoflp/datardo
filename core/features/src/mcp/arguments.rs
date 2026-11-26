@@ -11,12 +11,13 @@ use super::tool::program::{ToolResult, ToolSession, problem, reply_at};
 use super::tool::redis::key_bytes;
 use super::tool::system_collections::{is_system_collection, system_collection_sentence};
 use super::types::{MCP_ACTIONS, ToolArguments};
-use crate::javascript::{is_integer, number_of_text};
-use crate::js_like::json_text;
-use crate::query::mongosh::ejson::{js_date_parse, json_object};
+use crate::query::mongosh::ejson::json_object;
 use crate::query::parse::parsed_value;
 use datardo_shared::connection::{ConnectionStateName, ConnectionView};
 use datardo_shared::engine_request::EngineName;
+use datardo_shared::js::date_parse;
+use datardo_shared::js::json_text;
+use datardo_shared::js::{is_integer, string_to_number};
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::connections::connection_state;
 use datardo_shared::text_units::{is_js_space, js_number_text, js_trim};
@@ -191,7 +192,7 @@ pub fn connection_database(connection: &ConnectionView) -> f64 {
         return 0.0;
     };
     let digits: String = path.chars().take_while(char::is_ascii_digit).collect();
-    if digits.is_empty() { 0.0 } else { number_of_text(&digits) }
+    if digits.is_empty() { 0.0 } else { string_to_number(&digits) }
 }
 
 /// The largest whole number a JavaScript number holds exactly (`Number.MAX_SAFE_INTEGER`).
@@ -259,7 +260,7 @@ pub fn int_arg(args: &ToolArguments, key: &str, [otherwise, lowest, highest]: In
         return Ok(otherwise);
     }
     let number = match value {
-        Some(Json::String(text)) if is_digits(text) => Some(number_of_text(text)),
+        Some(Json::String(text)) if is_digits(text) => Some(string_to_number(text)),
         Some(Json::Number(number)) => number.as_f64(),
         _ => None,
     };
@@ -312,7 +313,7 @@ fn time_ago(text: &str) -> Option<(f64, f64)> {
     let number = characters.as_str().trim_end_matches(is_js_space);
     let (whole, fraction) = number.split_once('.').unwrap_or((number, "0"));
     let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
-    (digits(whole) && digits(fraction)).then(|| (number_of_text(number), unit))
+    (digits(whole) && digits(fraction)).then(|| (string_to_number(number), unit))
 }
 
 /// Whether a text starts `/^\d{4}-\d{2}-\d{2}/u`.
@@ -335,7 +336,7 @@ pub fn time_arg(value: &str, key: &str, now: f64) -> ToolResult<f64> {
     if let Some((number, unit)) = time_ago(trimmed) {
         return Ok(now - number * unit);
     }
-    let at = if starts_with_date(trimmed) { js_date_parse(trimmed) } else { f64::NAN };
+    let at = if starts_with_date(trimmed) { date_parse(trimmed) } else { f64::NAN };
     if at.is_nan() {
         return Err(problem(format!(
             "{key} must be an ISO date (e.g. 2024-05-01T10:00:00Z) or a time ago like \"15m\", \"2h\", \"1d\"."
@@ -495,7 +496,7 @@ mod tests {
         #[test]
         fn reads_a_time_ago_or_an_iso_date_and_refuses_anything_else() {
             assert_eq!(time_arg("15m", "since", NOW).unwrap(), NOW - 15.0 * 60_000.0);
-            assert_eq!(time_arg("2024-05-01T10:00:00Z", "since", NOW).unwrap(), js_date_parse("2024-05-01T10:00:00Z"));
+            assert_eq!(time_arg("2024-05-01T10:00:00Z", "since", NOW).unwrap(), date_parse("2024-05-01T10:00:00Z"));
             assert_eq!(
                 problem_of(time_arg("yesterday", "since", NOW)),
                 "since must be an ISO date (e.g. 2024-05-01T10:00:00Z) or a time ago like \"15m\", \"2h\", \"1d\"."

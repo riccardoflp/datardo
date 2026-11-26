@@ -4,10 +4,11 @@
 
 use crate::mcp::output_limits::MAX_TIME_MS;
 use crate::query::format::{Layout, formatted_value};
-use crate::query::mongosh::ejson::{js_date_parse, js_iso_string, number_of};
+use crate::query::mongosh::ejson::number_of;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::Failure;
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{date_parse, iso_string};
 use datardo_shared::json::{Json, JsonObject};
 
 /// What a request is sent on: the connection, the database, and the collection when the method is a collection's.
@@ -120,7 +121,7 @@ pub fn documents_text(documents: &[Json]) -> String {
 pub fn date_in(value: Option<&Json>) -> Option<f64> {
     let date = field_of(value, "$date");
     if let Some(Json::String(text)) = date {
-        let parsed = js_date_parse(text);
+        let parsed = date_parse(text);
         return if parsed.is_nan() { None } else { Some(parsed) };
     }
     number_in(date)
@@ -131,7 +132,7 @@ pub fn date_in(value: Option<&Json>) -> Option<f64> {
 /// # Errors
 /// When `Date` cannot hold the time (JavaScript's `toISOString` throws `Invalid time value`).
 pub fn utc_text(milliseconds: f64) -> Result<String, Failure> {
-    let iso = js_iso_string(milliseconds).ok_or_else(|| Failure::new("Invalid time value"))?;
+    let iso = iso_string(milliseconds).ok_or_else(|| Failure::new("Invalid time value"))?;
     // `2026-11-17T10:20:30.000Z` → `2026-11-17T10:20:30Z`.
     let cut = iso.len().checked_sub(5).filter(|at| {
         let tail = iso.as_bytes().get(*at..).unwrap_or_default();

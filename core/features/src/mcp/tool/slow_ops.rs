@@ -6,13 +6,12 @@
 
 use super::explain::{IndexKeys, create_index_command, locale_text, suggest_index};
 use super::mongo::{date_in, field_of, list_of, number_in, shell_text, text_in};
-use crate::javascript::math_round;
 use crate::mcp::output_limits::counted;
 use crate::mcp::read_data::HIDDEN_VALUE;
-use crate::query::mongosh::ejson::{
-    BsonType, js_entries, js_iso_string, js_to_string, json_quoted, subdocument, wrapper_type,
-};
+use crate::query::mongosh::ejson::{BsonType, subdocument, wrapper_type};
 use datardo_shared::feature::Failure;
+use datardo_shared::js::math_round;
+use datardo_shared::js::{iso_string, js_entries, json_quoted, string_of};
 use datardo_shared::json::{Json, JsonObject};
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -148,7 +147,7 @@ pub fn query_shape(value: &Json, keep_numbers: bool) -> String {
                 HIDDEN_VALUE.to_owned()
             }
         }
-        Json::Number(_) | Json::Bool(_) if keep_numbers => js_to_string(value),
+        Json::Number(_) | Json::Bool(_) if keep_numbers => string_of(Some(value)),
         _ => HIDDEN_VALUE.to_owned(),
     }
 }
@@ -507,7 +506,7 @@ pub fn group_text(group: &SlowOpGroup, index: usize) -> Result<String, Failure> 
     if group.sort_stage {
         plan.push("in-memory sort".to_owned());
     }
-    let last = js_iso_string(group.last).ok_or_else(|| Failure::new("Invalid time value"))?;
+    let last = iso_string(group.last).ok_or_else(|| Failure::new("Invalid time value"))?;
     let mut lines = vec![
         format!(
             "{index}. {} {}{}",

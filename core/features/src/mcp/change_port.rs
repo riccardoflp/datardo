@@ -11,14 +11,14 @@ use super::read_data::mcp_settings;
 use super::text;
 use super::tool::server_state::server_state_of;
 use super::types::{DEFAULT_PORT, HIGHEST_PORT, LOWEST_PORT};
-use crate::javascript::is_integer;
-use crate::query::mongosh::ejson::js_string_to_number;
 use crate::settings::change::write_step;
 use datardo_shared::feature::{
     After, Answers, Context, Decided, Level, NO_DANGER, NotificationAction, OperationFeature, Outcome, Plan, Step,
     Undo, ask, run,
 };
 use datardo_shared::ids::FeatureId;
+use datardo_shared::js::is_integer;
+use datardo_shared::js::string_to_number;
 use datardo_shared::json::Json;
 use datardo_shared::question::{Field, Question, TextField, TextRule};
 use datardo_shared::state::mcp::McpServerState;
@@ -40,7 +40,7 @@ pub fn port_rule() -> TextRule {
 pub fn port_of(entry: Option<&Json>) -> Option<u32> {
     let value = match entry {
         Some(Json::Number(number)) => number.as_f64().unwrap_or(f64::NAN),
-        Some(Json::String(text)) => js_string_to_number(js_trim(text)),
+        Some(Json::String(text)) => string_to_number(js_trim(text)),
         _ => f64::NAN,
     };
     if is_integer(value) && value >= f64::from(LOWEST_PORT) && value <= f64::from(HIGHEST_PORT) {

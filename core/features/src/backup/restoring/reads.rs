@@ -6,10 +6,11 @@ use super::choose::BackupListing;
 use crate::backup::archive_read::archive_databases;
 use crate::backup::folder_layout::{FolderListing, scan_backup};
 use crate::backup::types::{ArchiveCollection, DEEPEST_METADATA, JsonDocument, nesting, texts_of};
-use crate::tree::types::{args_of, failure_of, is_object, js_string, text_arg};
+use crate::tree::types::{args_of, failure_of, is_object, text_arg};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::string_of;
 use datardo_shared::json::{Json, to_json};
 use datardo_shared::state::Record;
 use serde::{Deserialize, Serialize};
@@ -182,7 +183,7 @@ pub fn existing_parse(replies: &[Reply], args: &Json) -> Decided<Existing> {
             .flatten()
             .filter(|entry| is_object(entry))
             .map(|entry| ExistingCollection {
-                name: js_string(entry.get("name")),
+                name: string_of(entry.get("name")),
                 kind: entry.get("type").and_then(Json::as_str).unwrap_or("collection").to_owned(),
             })
             .collect();
