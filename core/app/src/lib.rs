@@ -40,7 +40,6 @@ pub mod shell;
 pub mod state;
 pub mod stored;
 pub mod stores;
-pub mod tab_rules;
 pub mod table;
 pub mod tabs;
 pub mod task_actions;

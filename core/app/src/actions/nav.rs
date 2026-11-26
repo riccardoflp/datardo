@@ -5,9 +5,9 @@
 use super::{at_once, fields, text};
 use crate::areas::query_pane_width_of;
 use crate::services::Services;
-use crate::tab_rules::target_key;
 use crate::tabs::{Opening, Visiting, activate_tab, open_tab};
 use datardo_features::nav::pin::{with_pin, with_pin_moved, without_pin};
+use datardo_features::tab::same_target::target_key;
 use datardo_runner::Thrown;
 use datardo_runner::ports::{AppAction, StateHolder};
 use datardo_shared::ids::ConnectionId;

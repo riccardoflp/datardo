@@ -7,12 +7,12 @@
 //!
 //! Until `datardo_features` has `palette.recent` (`src/features/palette/recent.ts`, which waits for the tab features
 //! of its round), its list rules are here as they are there: [`read_recent_place`], [`with_place`],
-//! [`without_places`] and [`with_saved_only`], with the key of `tab.same-target` of [`crate::tab_rules`].
+//! [`without_places`] and [`with_saved_only`], with the key of `tab.same-target`.
 
 use crate::services::{Services, spawn};
 use crate::stores::{Flushable, Kept};
-use crate::tab_rules::target_key;
 use crate::tabs::{Opening, open_tab};
+use datardo_features::tab::same_target::target_key;
 use datardo_features::tab::types::{read_tab_shows, tab_when_none_left};
 use datardo_runner::ports::StateHolder;
 use datardo_shared::feature::Platform;

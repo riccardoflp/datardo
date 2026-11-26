@@ -8,19 +8,24 @@
 use crate::areas::tell_how_found;
 use crate::services::Services;
 use crate::stores::{Flushable, Kept, lock};
-use crate::tab_rules::{
-    Session, is_of_connection, place_of, restored_session, session_of, target_key, visit, without_unreachable,
-};
+use datardo_features::nav::back::{visit, without_unreachable};
+use datardo_features::nav::types::nav_connections;
 use datardo_features::settings::read::setting;
 use datardo_features::settings::types::SettingValue;
+use datardo_features::tab::connection_gone::is_of_connection;
+use datardo_features::tab::restore::{Session, restored_session, session_of};
+use datardo_features::tab::same_target::target_key;
+use datardo_features::tab::strip::path_of;
+use datardo_features::tab::types::is_saved;
 use datardo_runner::ports::StateHolder;
 use datardo_shared::ids::{ConnectionId, TabId};
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::connections::ConnectionsEvent;
+use datardo_shared::state::nav::NavPlace;
 use datardo_shared::state::nav::{NavChange, NavEvent, NavHistory};
 use datardo_shared::state::settings::SettingsEvent;
 use datardo_shared::state::tabs::{
-    Draft, Tab, TabMemory, TabSeed, TabShows, TabsEvent, active_tab_of, tab_connection_of,
+    Draft, Tab, TabMemory, TabSeed, TabShows, TabsEvent, active_tab_of, connection_of_shows, tab_connection_of,
 };
 use datardo_shared::state::{AppEvent, AppState};
 use datardo_storage::{StoredFile, Unreadable};
@@ -358,6 +363,21 @@ pub fn open_saved_tabs(services: &Services) {
     }
 }
 
+/// The place of a tab, for **Back** and **Forward** (`placeOf`).
+#[must_use]
+pub fn place_of(state: &AppState, tab: &Tab) -> NavPlace {
+    NavPlace {
+        shows: target_key(&tab.shows, state.app.platform),
+        path: path_of(state, &tab.shows),
+        page: match &tab.shows {
+            TabShows::App { page, .. } => Some(page.clone()),
+            _ => None,
+        },
+        connection: connection_of_shows(&tab.shows).cloned(),
+        section: tab.section.clone(),
+    }
+}
+
 /// Closes the tabs of the connections that are not saved, forgets them, and takes their places out of **Back**.
 fn forget_removed(services: &Services) {
     let state = services.state.get();
@@ -367,7 +387,7 @@ fn forget_removed(services: &Services) {
     let mut gone: Vec<ConnectionId> = Vec::new();
     for tab in &state.tabs.tabs {
         if let Some(connection) = tab_connection_of(tab)
-            && !crate::tab_rules::is_saved(&state, connection)
+            && !is_saved(&state, connection)
             && !gone.contains(connection)
         {
             gone.push(connection.clone());
@@ -380,7 +400,7 @@ fn forget_removed(services: &Services) {
         }
         dispatch_tabs(services, TabsEvent::ConnectionRemoved { connection, at: services.now() });
     }
-    let history = without_unreachable(&state.nav.history, &state);
+    let history = without_unreachable(&state.nav.history, &nav_connections(&state.connections));
     dispatch_nav(services, NavChange { history: Some(history), ..NavChange::default() });
 }
 

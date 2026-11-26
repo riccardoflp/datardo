@@ -7,11 +7,11 @@
 use super::{action, at_once, fields};
 use crate::playground_host::RunArgs;
 use crate::services::Services;
-use crate::tab_rules::new_playground_title;
 use crate::tabs::{Opening, open_tab};
 use datardo_features::playground::target::databases_request;
 use datardo_features::playground::text::{open as open_text, open_file as open_file_text};
 use datardo_features::playground::types::has_unsaved_changes;
+use datardo_features::tab::title::new_playground_title;
 use datardo_playground::PlaygroundProcess;
 use datardo_runner::Thrown;
 use datardo_runner::notify::Notice;
@@ -129,7 +129,11 @@ fn set_target(services: &Services, args: &Json) -> Result<(), Thrown> {
             .collect();
         let taken =
             siblings.iter().any(|shows| matches!(shows, TabShows::Playground { title: other, .. } if *other == title));
-        let title = if file.is_none() && taken { new_playground_title(siblings.iter().copied()) } else { title };
+        let title = if file.is_none() && taken {
+            new_playground_title(&siblings.iter().map(|shows| (*shows).clone()).collect::<Vec<_>>())
+        } else {
+            title
+        };
         services.state.dispatch(AppEvent::Tabs(TabsEvent::ShowsChanged {
             tab: tab.id,
             shows: TabShows::Playground { connection, title, file },
