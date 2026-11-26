@@ -1781,6 +1781,9 @@ Raised while the catalog was written; each names the cards that hold the current
   Windows and Linux, with axe-core injected in the page; macOS is checked by hand before a release. Until the author
   answers, [D24](#d24--tests-against-real-servers-and-the-built-application-driven-through-its-window) holds for the
   Electron application only.
+  On Linux it needs `WebKitWebDriver` of the same version as WebKitGTK (not installed here), `tauri-driver` (`cargo
+  install`) and a WebDriver client for the tests, a new development dependency; the application already runs under
+  Xvfb with no desktop of its own.
 - **Q148** — At the switch ([D77](#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)), the
   passwords kept by the Electron application are in a file encrypted by `safeStorage`, whose key is protected by DPAPI
   on Windows, by the Keychain on macOS and by the secret service on Linux. The Rust application can read that file once
@@ -1790,9 +1793,26 @@ Raised while the catalog was written; each names the cards that hold the current
   every crate, through `unicode-ident`), Zlib, CDLA-Permissive-2.0 (the roots of `webpki-roots`) and MPL-2.0 (a copyleft
   per file, met by shipping those files unchanged with their notice). Should they be allowed? Proposed: yes, all four,
   with the crates that need them listed after the first `cargo deny`.
+  The first `cargo deny check licenses`, on 2026-11-26, found a fifth: BSL-1.0, of `clipboard-win` and `error-code`,
+  which `tauri-plugin-clipboard-manager` brings on Windows. Until the author answers, `deny.toml` allows Unicode-3.0
+  (21 crates: `unicode-ident` and the ICU crates) and Zlib (24 crates: `miniz_oxide`, `bytemuck`, `tinyvec`, the
+  `objc2` crates of macOS), and as exceptions of their crates CDLA-Permissive-2.0 (`webpki-roots`), MPL-2.0
+  (`cssparser`, `cssparser-macros`, `selectors`, `dtoa-short`, `option-ext`) and BSL-1.0, so that the check passes and
+  another crate under one of these three fails it.
 - **Q150** — The runtime of the playground today is TypeScript run by Node: the rewrite of the script (with `acorn`),
   its BSON values (with `bson`), its cursors and what it prints. In QuickJS
   ([D78](#d78--the-playground-runs-in-quickjs-in-a-process-of-its-own)) it can stay JavaScript, bundled into the binary and loaded
   into each run, without `node:vm`, which a fresh context of QuickJS replaces; or it can be written in Rust and given to
   QuickJS as classes. Proposed: it stays JavaScript, so scripts behave as they do today, and only the messages to the
   core are written again.
+- **Q151** — Under Tauri the window has no system frame on Windows and Linux, and Datardo draws Minimize, Maximize and
+  Close itself (`window.frame`); on Windows 11 the snap layouts that the system's Maximize button opens are lost. Keep
+  Datardo's buttons on Windows, or give Windows its system frame back? Built with Datardo's buttons until the author
+  answers.
+- **Q152** — `tauri-plugin-notification` asks from the page whether notifications are allowed, and the page has no
+  permission for it ([D79](#d79--the-crates-of-the-core): the page gets none of the plugins'), so the window's console
+  shows one refused call at start; nothing breaks. Grant the page only `notification:allow-is-permission-granted`, or
+  leave the refusal? Left as it is until the author answers.
+- **Q153** — The update check needs an HTTP client in the core. Proposed: `reqwest` 0.13 without its default features,
+  on rustls with the ring provider the workspace already uses (MIT OR Apache-2.0). **Check for updates** says it is not
+  available until the author answers.

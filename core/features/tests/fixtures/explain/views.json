@@ -1270,9 +1270,7 @@
             "bracket": "{",
             "folded": false,
             "size": "10 fields",
-            "next": [
-              "[]"
-            ]
+            "next": ["[]"]
           },
           {
             "kind": "value",
@@ -1289,9 +1287,7 @@
             "bracket": "{",
             "folded": false,
             "size": "13 fields",
-            "next": [
-              "[\"queryPlanner\"]"
-            ]
+            "next": ["[\"queryPlanner\"]"]
           },
           {
             "kind": "value",
@@ -1308,9 +1304,7 @@
             "bracket": "{",
             "folded": false,
             "size": "1 field",
-            "next": [
-              "[\"queryPlanner\",\"parsedQuery\"]"
-            ]
+            "next": ["[\"queryPlanner\",\"parsedQuery\"]"]
           },
           {
             "kind": "open",
@@ -1320,9 +1314,7 @@
             "bracket": "{",
             "folded": true,
             "size": "1 field",
-            "next": [
-              "[\"queryPlanner\",\"parsedQuery\",\"status\"]"
-            ]
+            "next": ["[\"queryPlanner\",\"parsedQuery\",\"status\"]"]
           },
           {
             "kind": "close",
@@ -1400,9 +1392,7 @@
             "bracket": "{",
             "folded": false,
             "size": "4 fields",
-            "next": [
-              "[\"queryPlanner\",\"winningPlan\"]"
-            ]
+            "next": ["[\"queryPlanner\",\"winningPlan\"]"]
           },
           {
             "kind": "value",
@@ -1426,9 +1416,7 @@
             "bracket": "{",
             "folded": true,
             "size": "1 field",
-            "next": [
-              "[\"queryPlanner\",\"winningPlan\",\"filter\"]"
-            ]
+            "next": ["[\"queryPlanner\",\"winningPlan\",\"filter\"]"]
           },
           {
             "kind": "value",
@@ -1462,9 +1450,7 @@
             "bracket": "{",
             "folded": false,
             "size": "6 fields",
-            "next": [
-              "[\"executionStats\"]"
-            ]
+            "next": ["[\"executionStats\"]"]
           },
           {
             "kind": "value",
@@ -1509,9 +1495,7 @@
             "bracket": "{",
             "folded": false,
             "size": "14 fields",
-            "next": [
-              "[\"executionStats\",\"executionStages\"]"
-            ]
+            "next": ["[\"executionStats\",\"executionStages\"]"]
           },
           {
             "kind": "value",
@@ -1535,9 +1519,7 @@
             "bracket": "{",
             "folded": true,
             "size": "1 field",
-            "next": [
-              "[\"executionStats\",\"executionStages\",\"filter\"]"
-            ]
+            "next": ["[\"executionStats\",\"executionStages\",\"filter\"]"]
           },
           {
             "kind": "value",
@@ -1641,9 +1623,7 @@
             "bracket": "{",
             "folded": false,
             "size": "3 fields",
-            "next": [
-              "[\"command\"]"
-            ]
+            "next": ["[\"command\"]"]
           },
           {
             "kind": "value",
@@ -1660,9 +1640,7 @@
             "bracket": "{",
             "folded": false,
             "size": "1 field",
-            "next": [
-              "[\"command\",\"filter\"]"
-            ]
+            "next": ["[\"command\",\"filter\"]"]
           },
           {
             "kind": "value",
@@ -1696,9 +1674,7 @@
             "bracket": "{",
             "folded": false,
             "size": "4 fields",
-            "next": [
-              "[\"serverInfo\"]"
-            ]
+            "next": ["[\"serverInfo\"]"]
           },
           {
             "kind": "value",
@@ -1741,9 +1717,7 @@
             "bracket": "{",
             "folded": false,
             "size": "10 fields",
-            "next": [
-              "[\"serverParameters\"]"
-            ]
+            "next": ["[\"serverParameters\"]"]
           },
           {
             "kind": "value",
@@ -1835,9 +1809,7 @@
             "bracket": "{",
             "folded": false,
             "size": "2 fields",
-            "next": [
-              "[\"$clusterTime\"]"
-            ]
+            "next": ["[\"$clusterTime\"]"]
           },
           {
             "kind": "value",
@@ -1854,9 +1826,7 @@
             "bracket": "{",
             "folded": false,
             "size": "2 fields",
-            "next": [
-              "[\"$clusterTime\",\"signature\"]"
-            ]
+            "next": ["[\"$clusterTime\",\"signature\"]"]
           },
           {
             "kind": "value",
@@ -1943,9 +1913,7 @@
             },
             "direction": "forward",
             "indexBounds": {
-              "status": [
-                "[\"paid\", \"paid\"]"
-              ]
+              "status": ["[\"paid\", \"paid\"]"]
             }
           }
         },
@@ -2048,9 +2016,7 @@
             },
             "direction": "forward",
             "indexBounds": {
-              "status": [
-                "[\"paid\", \"paid\"]"
-              ]
+              "status": ["[\"paid\", \"paid\"]"]
             },
             "keysExamined": {
               "$numberInt": "120"
@@ -2194,9 +2160,7 @@
               },
               "direction": "forward",
               "indexBounds": {
-                "status": [
-                  "[\"paid\", \"paid\"]"
-                ]
+                "status": ["[\"paid\", \"paid\"]"]
               }
             }
           },
@@ -2299,9 +2263,7 @@
               },
               "direction": "forward",
               "indexBounds": {
-                "status": [
-                  "[\"paid\", \"paid\"]"
-                ]
+                "status": ["[\"paid\", \"paid\"]"]
               },
               "keysExamined": {
                 "$numberInt": "120"
@@ -2416,9 +2378,7 @@
                 {
                   "name": "indexBounds",
                   "value": {
-                    "status": [
-                      "[\"paid\", \"paid\"]"
-                    ]
+                    "status": ["[\"paid\", \"paid\"]"]
                   }
                 },
                 {
@@ -2440,9 +2400,7 @@
           "docsExamined": 120,
           "milliseconds": 0
         },
-        "indexes": [
-          "status_1"
-        ],
+        "indexes": ["status_1"],
         "collscan": false,
         "inMemorySort": false,
         "numbers": {
@@ -2567,9 +2525,7 @@
               },
               "direction": "forward",
               "indexBounds": {
-                "status": [
-                  "[\"paid\", \"paid\"]"
-                ]
+                "status": ["[\"paid\", \"paid\"]"]
               }
             }
           }
@@ -2603,9 +2559,7 @@
               },
               "direction": "forward",
               "indexBounds": {
-                "createdAt": [
-                  "[MaxKey, MinKey]"
-                ]
+                "createdAt": ["[MaxKey, MinKey]"]
               }
             }
           }
@@ -2762,9 +2716,7 @@
               },
               "direction": "forward",
               "indexBounds": {
-                "status": [
-                  "[\"paid\", \"paid\"]"
-                ]
+                "status": ["[\"paid\", \"paid\"]"]
               },
               "keysExamined": {
                 "$numberInt": "120"
@@ -2926,9 +2878,7 @@
                 },
                 "direction": "forward",
                 "indexBounds": {
-                  "status": [
-                    "[\"paid\", \"paid\"]"
-                  ]
+                  "status": ["[\"paid\", \"paid\"]"]
                 }
               }
             }
@@ -2962,9 +2912,7 @@
                 },
                 "direction": "forward",
                 "indexBounds": {
-                  "createdAt": [
-                    "[MaxKey, MinKey]"
-                  ]
+                  "createdAt": ["[MaxKey, MinKey]"]
                 }
               }
             }
@@ -3121,9 +3069,7 @@
                 },
                 "direction": "forward",
                 "indexBounds": {
-                  "status": [
-                    "[\"paid\", \"paid\"]"
-                  ]
+                  "status": ["[\"paid\", \"paid\"]"]
                 },
                 "keysExamined": {
                   "$numberInt": "120"
@@ -3257,9 +3203,7 @@
                     {
                       "name": "indexBounds",
                       "value": {
-                        "status": [
-                          "[\"paid\", \"paid\"]"
-                        ]
+                        "status": ["[\"paid\", \"paid\"]"]
                       }
                     },
                     {
@@ -3285,9 +3229,7 @@
           "returned": 120,
           "milliseconds": 1
         },
-        "indexes": [
-          "status_1"
-        ],
+        "indexes": ["status_1"],
         "collscan": false,
         "inMemorySort": true,
         "numbers": {
@@ -3670,9 +3612,7 @@
               "direction": "forward",
               "isMultiKey": false,
               "indexBounds": {
-                "status": [
-                  "[\"paid\", \"paid\"]"
-                ]
+                "status": ["[\"paid\", \"paid\"]"]
               },
               "keyPattern": {
                 "status": {
@@ -3748,9 +3688,7 @@
                 "direction": "forward",
                 "isMultiKey": false,
                 "indexBounds": {
-                  "status": [
-                    "[\"paid\", \"paid\"]"
-                  ]
+                  "status": ["[\"paid\", \"paid\"]"]
                 },
                 "keyPattern": {
                   "status": {
@@ -3799,9 +3737,7 @@
                     {
                       "name": "indexBounds",
                       "value": {
-                        "status": [
-                          "[\"paid\", \"paid\"]"
-                        ]
+                        "status": ["[\"paid\", \"paid\"]"]
                       }
                     },
                     {
@@ -3824,9 +3760,7 @@
           ],
           "returned": 120
         },
-        "indexes": [
-          "status_1"
-        ],
+        "indexes": ["status_1"],
         "collscan": false,
         "inMemorySort": true,
         "numbers": {
@@ -4595,9 +4529,7 @@
             "bracket": "{",
             "folded": false,
             "size": "2 fields",
-            "next": [
-              "[]"
-            ]
+            "next": ["[]"]
           },
           {
             "kind": "value",

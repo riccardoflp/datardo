@@ -26,7 +26,7 @@ const one = harness([local]);
 out['openPlayground'] = open.plan(contextOf(one.state(), 'tab.open'), {
   args: { shows: { kind: 'playground', connection: 'local', title: '' }, section: 'Run', background: true },
 });
-const asked = { shows: JSON.parse(JSON.stringify(orders)), memory: { query: '{}' }, section: 'Indexes' };
+const asked = { shows: JSON.parse(JSON.stringify(orders)) as unknown, memory: { query: '{}' }, section: 'Indexes' };
 out['openNew'] = open.plan(contextOf(one.state(), 'tab.open'), { args: asked });
 await one.open(orders);
 out['openSame'] = open.plan(contextOf(one.state(), 'tab.open'), { args: asked });

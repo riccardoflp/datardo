@@ -13,8 +13,8 @@ engine can be added later. It does everything Mongoster 0.8.0 does for MongoDB, 
 | [glossary.md](glossary.md) | Each word of the product with one meaning, what it is not, the synonyms to avoid, and its name in the code. |
 | [feature-contract.md](feature-contract.md) | What a feature is in the code (a function that returns a question, a read, a refusal or a plan), the runner, identifiers, places, codes, the template of a card, and the list of areas. |
 | [features/](features/README.md) | The catalog: one file per area, one card per feature, with its function, its plan, its refusals and the acceptance lines that become its tests. The index lists every card with its milestone and status. |
-| [architecture.md](architecture.md) | The context and the containers (C4), the modules and which may use which, how a click becomes an effect, processes, state, values, long work. |
-| [code-rules.md](code-rules.md) | The numbered rules, each with its source and the check that enforces it. |
+| [architecture.md](architecture.md) | The context and the containers (C4), the crates of the Rust core and the folders of the window, which may use which, how a click becomes an effect, processes, state, values, long work. |
+| [code-rules.md](code-rules.md) | The numbered rules, each with its source and the check that enforces it, for the Rust core and the window's TypeScript. |
 | [platform.md](platform.md) | What is asked of Electron and of Windows, macOS and Linux; the minimum versions; networking. |
 | [testing.md](testing.md) | The kinds of tests, the throwaway servers, how an acceptance line becomes a test, what is checked by hand. |
 | [security.md](security.md) | The threat model: what is protected, the threats and their mitigations, secrets, input that is not trusted, what is not defended. |
@@ -22,6 +22,7 @@ engine can be added later. It does everything Mongoster 0.8.0 does for MongoDB, 
 | [quality.md](quality.md) | The qualities that matter most, as scenarios with a number and a test. |
 | [risks.md](risks.md) | What is known to be weak or uncertain, and what is done about it. |
 | [roadmap.md](roadmap.md) | The milestones, each with exactly the cards it builds, in order, and its exit criteria. |
+| [rust-port.md](rust-port.md) | How the core was ported to Rust on the branch `rust`; replaced by the architecture, the code rules, the feature contract and the testing page. |
 | [decisions.md](decisions.md) | The decisions with why and what was rejected, and the open questions. |
 
 At the root of the repository, [AGENTS.md](../AGENTS.md) is for whoever changes the code: the ground rules, the

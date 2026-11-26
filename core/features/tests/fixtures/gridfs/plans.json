@@ -33,9 +33,7 @@
         }
       ],
       "existing": {
-        "names": [
-          "logo.png"
-        ],
+        "names": ["logo.png"],
         "empty": true
       },
       "existing-choice": "replace",
@@ -398,9 +396,7 @@
         }
       ],
       "existing": {
-        "names": [
-          "logo.png"
-        ],
+        "names": ["logo.png"],
         "empty": false
       }
     },

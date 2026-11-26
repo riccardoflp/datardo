@@ -57,10 +57,7 @@
           "$numberInt": "1"
         }
       ],
-      "tags": [
-        "a",
-        "b"
-      ],
+      "tags": ["a", "b"],
       "quantity": {
         "$numberLong": "9"
       }
@@ -81,10 +78,7 @@
   "fields": [
     {
       "path": "_id",
-      "types": [
-        "objectId",
-        "string"
-      ],
+      "types": ["objectId", "string"],
       "ratio": 1,
       "values": [
         {
@@ -113,9 +107,7 @@
     },
     {
       "path": "status",
-      "types": [
-        "string"
-      ],
+      "types": ["string"],
       "ratio": 1,
       "values": [
         {
@@ -130,12 +122,7 @@
     },
     {
       "path": "total",
-      "types": [
-        "double",
-        "int",
-        "null",
-        "decimal"
-      ],
+      "types": ["double", "int", "null", "decimal"],
       "ratio": 1,
       "values": [
         {
@@ -164,18 +151,13 @@
     },
     {
       "path": "items",
-      "types": [
-        "array",
-        "object"
-      ],
+      "types": ["array", "object"],
       "ratio": 0.5,
       "values": []
     },
     {
       "path": "items.sku",
-      "types": [
-        "string"
-      ],
+      "types": ["string"],
       "ratio": 1,
       "values": [
         {
@@ -186,9 +168,7 @@
     },
     {
       "path": "items.n",
-      "types": [
-        "int"
-      ],
+      "types": ["int"],
       "ratio": 1,
       "values": [
         {
@@ -201,9 +181,7 @@
     },
     {
       "path": "at",
-      "types": [
-        "date"
-      ],
+      "types": ["date"],
       "ratio": 0.25,
       "values": [
         {
@@ -218,11 +196,7 @@
     },
     {
       "path": "embedding",
-      "types": [
-        "array",
-        "double",
-        "int"
-      ],
+      "types": ["array", "double", "int"],
       "ratio": 0.5,
       "values": [
         {
@@ -263,10 +237,7 @@
     },
     {
       "path": "tags",
-      "types": [
-        "array",
-        "string"
-      ],
+      "types": ["array", "string"],
       "ratio": 0.25,
       "values": [
         {
@@ -281,9 +252,7 @@
     },
     {
       "path": "quantity",
-      "types": [
-        "long"
-      ],
+      "types": ["long"],
       "ratio": 0.25,
       "values": [
         {
@@ -296,25 +265,19 @@
     },
     {
       "path": "nested",
-      "types": [
-        "object"
-      ],
+      "types": ["object"],
       "ratio": 0.25,
       "values": []
     },
     {
       "path": "nested.a",
-      "types": [
-        "object"
-      ],
+      "types": ["object"],
       "ratio": 1,
       "values": []
     },
     {
       "path": "nested.a.b",
-      "types": [
-        "bool"
-      ],
+      "types": ["bool"],
       "ratio": 1,
       "values": [
         {

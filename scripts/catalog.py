@@ -21,7 +21,9 @@ The checks of the rules a project may pick (the rules to offer of the code rules
             Every code a card lists in **Refuses** as `/reason` is written there as "area.action/reason", and every
             such code there, of an area of the catalog, is a card that lists it.
 --tests     The folders of the tests. Every card has a test whose name holds its identifier (branch.create, or
-            branch_create), and every identifier of an area of the catalog quoted there is a card.
+            branch_create), and every identifier of an area of the catalog quoted there is a card. In a Rust file,
+            whose tests sit beside the code, only a module or a function named after the card counts
+            (`mod branch_create`, `fn branch_create__…`).
 --commands  The files that register the commands (a package.json with the default pattern). Every command there is
             listed in the **Commands** line of a card, and every command a card lists is registered.
 --settings  The file that declares the settings (a package.json, a JSON schema, or any file with --setting-pattern).
@@ -245,10 +247,14 @@ def find_quoted(files: list[Path], pattern: re.Pattern, joiner: str) -> dict[str
 def find_tested(files: list[Path], cards: list[dict], prefixes: set[str]) -> tuple[set[str], dict[str, list[str]]]:
     """The cards that a test names, and the identifiers of the catalog's areas the tests quote that are no card."""
     forms = {}
+    rust_forms = {}
     for card in cards:
         snake = card["id"].replace(".", "_").replace("-", "_")
         forms[card["id"]] = re.compile(r"(?<![\w.-])" + re.escape(card["id"]) + r"(?![\w-])|(?<!\w)"
                                        + re.escape(snake) + r"(?:__|(?!\w))")
+        # A Rust file holds the code beside its tests, so its identifier proves nothing: the test module or the test
+        # function must be named after the card.
+        rust_forms[card["id"]] = re.compile(r"\bmod\s+" + re.escape(snake) + r"\b|\bfn\s+" + re.escape(snake) + "__")
     areas = "|".join(re.escape(prefix) for prefix in sorted(prefixes, key=len, reverse=True))
     snake_areas = "|".join(re.escape(prefix.replace("-", "_")) for prefix in sorted(prefixes, key=len, reverse=True))
     titled = re.compile(r"\b(?:describe|it|test|suite|context)(?:\.\w+)?\s*\(\s*[\"'`]((?:" + areas
@@ -259,11 +265,12 @@ def find_tested(files: list[Path], cards: list[dict], prefixes: set[str]) -> tup
     tested: set[str] = set()
     unknown: dict[str, list[str]] = {}
     for where, line in lines_of(files):
-        for identifier, form in forms.items():
+        rust = where.rsplit(":", 1)[0].endswith(".rs")
+        for identifier, form in (rust_forms if rust else forms).items():
             if identifier not in tested and form.search(line):
                 tested.add(identifier)
         if titled:
-            for match in titled.finditer(line):
+            for match in [] if rust else titled.finditer(line):
                 if match.group(1) not in ids:
                     unknown.setdefault(match.group(1), []).append(where)
             for match in named.finditer(line):

@@ -7,6 +7,8 @@
 
 // A test fails by unwrapping, expecting or panicking.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
+// A test may read its recorded replies from files (clippy.toml forbids it to the crate's own code, R1.5).
+#![cfg_attr(test, allow(clippy::disallowed_methods, clippy::disallowed_types))]
 
 pub mod advisor;
 pub mod aggregate;

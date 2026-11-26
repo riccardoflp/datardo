@@ -616,10 +616,7 @@
             "action": "watch.remember",
             "args": {
               "tab": "t-watch",
-              "hiddenTypes": [
-                "delete",
-                "other"
-              ],
+              "hiddenTypes": ["delete", "other"],
               "search": "paid",
               "filter": "{}",
               "fullDocument": true
@@ -666,9 +663,7 @@
                 "page": "watch",
                 "title": "Watch: orders",
                 "database": "shop",
-                "of": [
-                  "orders"
-                ]
+                "of": ["orders"]
               }
             }
           }
@@ -713,9 +708,7 @@
                 "page": "watch",
                 "title": "Watch: orders",
                 "database": "shop",
-                "of": [
-                  "orders"
-                ]
+                "of": ["orders"]
               }
             }
           }

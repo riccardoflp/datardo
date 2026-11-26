@@ -148,9 +148,7 @@ const calls: Readonly<Record<string, Call>> = {
 };
 
 function outcomeOf(call: Call): Outcome {
-  const context: Context = call.readOnly
-    ? contextWith(call.feature, [dev, production])
-    : contextWith(call.feature);
+  const context: Context = call.readOnly ? contextWith(call.feature, [dev, production]) : contextWith(call.feature);
   const planOf = { 'structure.apply': applyPlan, 'structure.copy-script': copyPlan };
   return call.feature === 'structure.open-in-playground'
     ? playgroundPlan(context, call.answers)

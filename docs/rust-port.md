@@ -1,5 +1,13 @@
 # The port to Rust
 
+*Replaced.* What this page said that still holds is now in the pages that last: the crates and their layers, and
+the rule of the same JSON, in the [architecture](architecture.md#values); the rules of the code and their checks in
+the [code rules](code-rules.md) (`npm run check:rust`); a feature as `datardo_shared::feature` has it in the
+[feature contract](feature-contract.md); the tests of each crate, the servers and the fixtures written from the
+TypeScript in [testing](testing.md). The page stays, as the record of how the port was done, until the TypeScript
+core is deleted; while areas are still ported, its last two sections still say how (`python scripts/port_rounds.py`
+and the line ``//! Ported from `src/features/<path>.ts` ``).
+
 Datardo's core moves from TypeScript on Electron to Rust on Tauri 2
 ([D75](decisions.md#d75--tauri-2-with-a-core-in-rust-the-window-stays-react) to
 [D79](decisions.md#d79--the-crates-of-the-core)). This page is how the port is done, on the branch `rust`
