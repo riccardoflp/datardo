@@ -2,6 +2,7 @@
 //! The runner area: the errors in the product's words, the notifications and the Log, and the one text of a step.
 //! Derivations and views are not listed in [`features`].
 
+pub mod commands;
 pub mod error;
 pub mod log;
 pub mod notify;

@@ -3,6 +3,7 @@
 //! are not listed in [`features`].
 
 pub mod change;
+pub mod commands;
 pub mod page;
 pub mod read;
 pub mod reset;
