@@ -6,8 +6,8 @@
 //!
 //! The readers take `impl Into<Option<&Json>>`: a value, or a field that may be missing (`undefined` in TypeScript).
 
-use datardo_shared::json::{BYTES_TAG, Json, JsonObject, js_number};
 use datardo_shared::js::{date_parse, js_number_text, json_text, string_to_number};
+use datardo_shared::json::{BYTES_TAG, Json, JsonObject, js_number};
 use serde::{Deserialize, Serialize};
 
 /// A JSON object, as a reader of replies sees it.

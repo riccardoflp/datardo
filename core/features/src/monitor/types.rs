@@ -3,10 +3,10 @@
 //! arguments it is started with, the slow operations and their query parts, and the suggested index of a query.
 
 use super::parts::ejson::{JsonRecord, first_present, record_of};
-use datardo_shared::js::{js_number_text, json_text, string_to_number};
 use datardo_shared::connection::{MongoTopology, ServerInfo};
 use datardo_shared::feature::{Answers, Context, Failure, args_of};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{js_number_text, json_text, string_to_number};
 use datardo_shared::json::{Json, JsonObject, serialize_js_number};
 use datardo_shared::state::connections::saved_connection;
 use serde::{Deserialize, Serialize};
@@ -152,13 +152,25 @@ pub struct SlowQuery {
     #[serde(serialize_with = "serialize_js_number")]
     pub millis: f64,
     /// The documents examined.
-    #[serde(default, serialize_with = "datardo_shared::js::serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        serialize_with = "datardo_shared::js::serialize_opt_js_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub docs_examined: Option<f64>,
     /// The keys examined.
-    #[serde(default, serialize_with = "datardo_shared::js::serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        serialize_with = "datardo_shared::js::serialize_opt_js_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub keys_examined: Option<f64>,
     /// The documents returned.
-    #[serde(default, serialize_with = "datardo_shared::js::serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        serialize_with = "datardo_shared::js::serialize_opt_js_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub returned: Option<f64>,
     /// Its plan.
     #[serde(default, skip_serializing_if = "Option::is_none")]

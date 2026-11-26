@@ -7,10 +7,10 @@
 //! reaches in the new time (02:30 is 03:30), as `Date` resolves it; on the day it ends, a time that happens twice is
 //! its first.
 
-use datardo_shared::zone::{DAY_MS, LocalFields, LocalZone};
 use super::text::schedule_text;
-use datardo_shared::state::tasks::{Schedule, Weekday};
 use datardo_shared::js::js_trim;
+use datardo_shared::state::tasks::{Schedule, Weekday};
+use datardo_shared::zone::{DAY_MS, LocalFields, LocalZone};
 
 /// The hours a schedule of every N hours may have.
 pub const HOUR_CHOICES: [u32; 7] = [1, 2, 3, 4, 6, 8, 12];

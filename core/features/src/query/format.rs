@@ -5,8 +5,13 @@
 //! confirmation and what is copied. Every text is read back by `query.parse` as the same value of the same type: a
 //! `Double` with a whole value is `Double(5)`, every `Int64` is `NumberLong(…)`.
 
-use crate::query::mongosh::ejson::{BsonType, JsonObject, bytes_of_base64, date_milliseconds, hex_of_bytes, object_field, text_of_json, wrapper_type};
-use datardo_shared::js::{is_integer, iso_string, js_entries, js_number_text, json_quoted, json_to_number, parse_int_hex, string_to_number, time_clip, utf16_length};
+use crate::query::mongosh::ejson::{
+    BsonType, JsonObject, bytes_of_base64, date_milliseconds, hex_of_bytes, object_field, text_of_json, wrapper_type,
+};
+use datardo_shared::js::{
+    is_integer, iso_string, js_entries, js_number_text, json_quoted, json_to_number, parse_int_hex, string_to_number,
+    time_clip, utf16_length,
+};
 use datardo_shared::json::Json;
 use serde::{Deserialize, Serialize};
 

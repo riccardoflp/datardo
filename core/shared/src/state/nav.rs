@@ -4,9 +4,9 @@
 //! `src/shared/state/nav.ts`.
 
 use super::js::present_json;
-use crate::js::serialize_opt_js_number;
 use super::record::Record;
 use crate::ids::ConnectionId;
+use crate::js::serialize_opt_js_number;
 use crate::json::{Json, serialize_js_number};
 use serde::{Deserialize, Serialize};
 

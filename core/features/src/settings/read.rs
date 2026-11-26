@@ -2,8 +2,8 @@
 //! Feature: settings.read. The value of a setting, always a valid one, from the schema and the values the user changed.
 
 use super::types::{SettingDeclaration, SettingType, SettingValue, SettingsSchema};
-use datardo_shared::js::math_round;
 use datardo_shared::feature::Failure;
+use datardo_shared::js::math_round;
 use datardo_shared::json::Json;
 use datardo_shared::state::Record;
 use datardo_shared::state::settings::SettingsState;

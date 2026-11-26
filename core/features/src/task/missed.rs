@@ -3,11 +3,11 @@
 //! missed, or run once late when the task says so.
 
 use super::due::{Due, add_run, due_run};
-use datardo_shared::js::math_max;
 use super::run::run_plan;
 use super::text::plan_text;
 use super::types::{app_step, argument_task, disk_of, nothing_to_do, state_of, tasks_of};
 use datardo_shared::feature::{Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, Plan, Undo, run};
+use datardo_shared::js::math_max;
 use datardo_shared::json::js_number;
 use datardo_shared::state::tasks::{RunStatus, RunTrigger, TaskRun, TaskState};
 use serde_json::json;
@@ -44,7 +44,8 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
     let Some(task) = argument_task(&context.state, answers) else {
         return Ok(nothing_to_do(plan_text::missed_title(""), plan_text::CANNOT_UNDO_MISSED));
     };
-    let Due::Missed { slot } = due_run(task, state_of(tasks_of(&context.state), &task.id), context.now, &context.zone) else {
+    let Due::Missed { slot } = due_run(task, state_of(tasks_of(&context.state), &task.id), context.now, &context.zone)
+    else {
         return Ok(nothing_to_do(plan_text::missed_title(&task.name), plan_text::CANNOT_UNDO_MISSED));
     };
     if task.run_missed {

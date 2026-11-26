@@ -8,7 +8,10 @@
 //! indentation of its line, which is what the texts of the aggregate cards show. Widths count UTF-16 code units, as
 //! JavaScript's `length` does.
 
-use datardo_shared::js::{LAST_TIME, base64_decode, iso_string, js_number_text, json_quoted, json_text_of, parse_int_hex, string_to_number, utf16_length};
+use datardo_shared::js::{
+    LAST_TIME, base64_decode, iso_string, js_number_text, json_quoted, json_text_of, parse_int_hex, string_to_number,
+    utf16_length,
+};
 use datardo_shared::json::{Json, JsonObject};
 use serde::{Deserialize, Serialize};
 

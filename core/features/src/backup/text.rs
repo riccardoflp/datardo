@@ -1,8 +1,8 @@
 //! Ported from `src/features/backup/text.ts`
 //! The text of the interface of the backup area, word for word as the cards write it (R10.1).
 
-use datardo_shared::text_units::group_thousands;
 use datardo_shared::js::{js_number_text, math_round, to_fixed};
+use datardo_shared::text_units::group_thousands;
 
 use serde::{Deserialize, Serialize};
 

@@ -7,11 +7,11 @@ use datardo_shared::feature::{
     After, Context, Decided, Level, NotificationAction, ReadFeature, ReadRequest, ReadStart, Reply,
 };
 use datardo_shared::ids::FeatureId;
+use datardo_shared::js::{js_number_text, js_trim};
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::product::PRODUCT;
 use datardo_shared::state::record::Record;
 use datardo_shared::target::Target;
-use datardo_shared::js::{js_number_text, js_trim};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 

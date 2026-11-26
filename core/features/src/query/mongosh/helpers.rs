@@ -2,13 +2,16 @@
 //! The helpers of mongosh syntax that make typed values: `ObjectId("…")`, `ISODate("…")`, `NumberLong(5)`, `UUID("…")`
 //! and the others of `query.parse`'s table. Their arguments are read as values and checked; nothing is called.
 
-use crate::query::mongosh::ejson::{JsonObject, binary, bytes_of_base64, bytes_of_hex, date_value, decimal, double, int32, int64, json_object, number_of, object_id, timestamp};
-use datardo_shared::js::{date_parse, is_integer, js_number_text, js_trim, string_to_number};
+use crate::query::mongosh::ejson::{
+    JsonObject, binary, bytes_of_base64, bytes_of_hex, date_value, decimal, double, int32, int64, json_object,
+    number_of, object_id, timestamp,
+};
 use crate::query::mongosh::scanner::{
     Cursor, Scanned, WholeNumber, fail, fail_at, fits_int, is, number_value, peek, read_number_text, skip_space,
     unexpected_here, whole_number,
 };
 use crate::query::text;
+use datardo_shared::js::{date_parse, is_integer, js_number_text, js_trim, string_to_number};
 use datardo_shared::json::Json;
 
 /// An argument of a helper: a number, kept as written, or any other value; and where it starts.

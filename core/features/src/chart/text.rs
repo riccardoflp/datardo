@@ -2,8 +2,8 @@
 //! The text of the interface of the chart area, word for word as its cards write it (R10.1).
 
 use super::types::{ChartType, ChartValue, DateUnit};
-use datardo_shared::text_units::group_thousands;
 use datardo_shared::js::js_number_text;
+use datardo_shared::text_units::group_thousands;
 
 fn count(value: f64, one: &str, many: &str) -> String {
     format!("{} {}", group_thousands(value), if value == 1.0 { one } else { many })

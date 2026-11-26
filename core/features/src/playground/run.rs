@@ -17,7 +17,6 @@
 
 use super::plans::common::{app_step, mongo_connection};
 use super::statements::{Statement, database_of_part, line_of, line_starts, statement_at_caret, statement_on_line};
-use datardo_shared::js::utf16_slice;
 use super::target::{TargetChoice, TargetFeature, chosen_target};
 use super::text::{run as text_run, target as text_target};
 use super::types::{PlaygroundTab, playground_of, run_in_progress, start_args, started_tab};
@@ -26,6 +25,7 @@ use datardo_shared::feature::{
     Answers, Context, Danger, Decided, OperationFeature, Outcome, Plan, ReadFeature, ReadRequest, ReadStart, Reply,
     Step, Undo, need_read, refuse, run,
 };
+use datardo_shared::js::utf16_slice;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::connections::connection_state;
 use datardo_shared::state::playgrounds::{PlaygroundState, RunPart};

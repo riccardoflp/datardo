@@ -4,8 +4,10 @@
 
 use super::string_secrets::{decoded, scheme_length};
 use super::text::redis_text;
-use datardo_shared::js::{decode_uri_component, encode_uri_component, is_integer, is_js_space, js_number_text, js_trim, string_to_number};
 use datardo_shared::connection::{ConnectionForm, FormTls, RedisMode};
+use datardo_shared::js::{
+    decode_uri_component, encode_uri_component, is_integer, is_js_space, js_number_text, js_trim, string_to_number,
+};
 use serde::{Deserialize, Serialize};
 
 /// The fields of a Redis connection, as the form shows them.

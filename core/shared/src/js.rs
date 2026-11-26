@@ -630,7 +630,10 @@ impl Collation {
             let letters: Option<Vec<u32>> = if folded.is_empty() {
                 None
             } else {
-                folded.chars().map(|each| each.is_ascii_alphanumeric().then(|| Self::ascii_place(each)).flatten()).collect()
+                folded
+                    .chars()
+                    .map(|each| each.is_ascii_alphanumeric().then(|| Self::ascii_place(each)).flatten())
+                    .collect()
             };
             let lower = character.to_lowercase().next().unwrap_or(character);
             if let Some(letters) = letters {
@@ -678,8 +681,10 @@ pub fn json_text(value: &Json) -> String {
         Json::Bool(flag) => flag.to_string(),
         Json::Array(items) => format!("[{}]", items.iter().map(json_text).collect::<Vec<_>>().join(",")),
         Json::Object(object) => {
-            let fields: Vec<String> =
-                js_entries(object).into_iter().map(|(key, item)| format!("{}:{}", json_quoted(key), json_text(item))).collect();
+            let fields: Vec<String> = js_entries(object)
+                .into_iter()
+                .map(|(key, item)| format!("{}:{}", json_quoted(key), json_text(item)))
+                .collect();
             format!("{{{}}}", fields.join(","))
         }
     }
@@ -1274,7 +1279,8 @@ mod tests {
         assert_eq!(locale_compare("a", "A"), Ordering::Less);
         assert_eq!(locale_compare("a\u{1}b", "ab"), Ordering::Equal);
         // The order Node.js 24 gives these texts with `localeCompare`.
-        let mut texts = vec!["e", "E", "é", "É", "f", "ea", "éa", "eb", "Éb", "a", "ä", "b", "ω", "Ω", "中", "日", "ñ", "n"];
+        let mut texts =
+            vec!["e", "E", "é", "É", "f", "ea", "éa", "eb", "Éb", "a", "ä", "b", "ω", "Ω", "中", "日", "ñ", "n"];
         texts.sort_by(|one, other| locale_compare(one, other));
         assert_eq!(
             texts,

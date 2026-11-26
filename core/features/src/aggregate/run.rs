@@ -11,7 +11,6 @@
 //! when absent), the page from 1, the page size of the table, and `whole` for **Run**, which runs the whole pipeline.
 //! While the text is shown, the whole pipeline of the text is run.
 
-use datardo_shared::js::{js_number_text, json_to_number};
 use super::build::built_pipeline;
 use super::edit_as_text::stages_of_editor;
 use super::text;
@@ -25,6 +24,7 @@ use datardo_shared::feature::{
     refuse, run,
 };
 use datardo_shared::ids::FeatureId;
+use datardo_shared::js::{js_number_text, json_to_number};
 use datardo_shared::json::{Json, serialize_js_number, to_json};
 use serde::Serialize;
 use serde_json::json;

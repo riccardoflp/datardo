@@ -11,13 +11,13 @@ use super::string_secrets::{StringSecrets, with_secrets};
 use super::text::file_text;
 use super::tls_in_uri::UriTls;
 use super::types::{
-    FileAuth, FileConnection, FileConnections, FileFormat, FileOplog, FileProblem, FileSsh, FileTls,
-    file_problem, object_of, text_of,
+    FileAuth, FileConnection, FileConnections, FileFormat, FileOplog, FileProblem, FileSsh, FileTls, file_problem,
+    object_of, text_of,
 };
-use datardo_shared::js::{js_trim, json_to_number, string_of, utf16_length};
 use datardo_shared::color::{ColorMapKeys, color_map_of};
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::exclusion::{exclusion_fields, exclusions_of};
+use datardo_shared::js::{js_trim, json_to_number, string_of, utf16_length};
 use datardo_shared::json::{Json, JsonObject, js_number};
 use serde_json::json;
 use std::collections::HashSet;

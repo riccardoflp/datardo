@@ -2,10 +2,10 @@
 //! What the Operations of the playground area build their plans from: an app step, a plan that changes nothing on a
 //! deployment, and the MongoDB connections a playground can run on.
 
-use datardo_shared::js::locale_compare;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::feature::{After, AppStep, NO_DANGER, Outcome, Plan, Step, Undo, run};
+use datardo_shared::js::locale_compare;
 use datardo_shared::json::Json;
 use datardo_shared::state::AppState;
 

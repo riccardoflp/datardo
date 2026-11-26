@@ -6,10 +6,10 @@
 //! The stored shapes are mirrored by the storage of tasks, which keeps them apart from the app's state. Ported from
 //! `src/shared/state/tasks.ts`.
 
-use crate::js::serialize_opt_js_number;
 use super::record::Record;
 use crate::engine_request::EngineName;
 use crate::ids::ConnectionId;
+use crate::js::serialize_opt_js_number;
 use crate::json::serialize_js_number;
 use serde::{Deserialize, Serialize};
 use std::fmt;

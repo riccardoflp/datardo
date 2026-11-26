@@ -3,12 +3,12 @@
 //! connections, the databases of the one chosen, and the collections and views of the database chosen, each with what
 //! comes first and what is left out.
 
-use datardo_shared::js::utf16_cmp;
 use crate::compare::text;
 use crate::compare::types::SideRef;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::utf16_cmp;
 use serde::{Deserialize, Serialize};
 
 /// A connection of **Connection**, with *same connection* and *read-only* beside it when they apply.

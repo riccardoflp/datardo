@@ -5,9 +5,9 @@
 //! The core reads no time zone (it is pure): the date is written in the local time zone it is given, the system's,
 //! which the TypeScript's `Date` read from its process.
 
+use super::text::expiry;
 use datardo_shared::js::{civil_from_days, js_number_text};
 use datardo_shared::zone::LocalZone;
-use super::text::expiry;
 use serde::{Deserialize, Serialize};
 
 /// When a key expires, as written: the time left, and the date (empty for a persistent key).

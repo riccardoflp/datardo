@@ -6,8 +6,8 @@
 //! name `text`.
 
 use super::types::SearchMode;
-use datardo_shared::text_units::group_thousands;
 use datardo_shared::js::{is_js_space, js_trim};
+use datardo_shared::text_units::group_thousands;
 use serde::{Deserialize, Serialize};
 
 /// `1 collection`, `14 collections`, `12,400 documents`.

@@ -6,9 +6,9 @@
 //! The patterns of the TypeScript are written as plain tests of the characters; lengths are counted in UTF-16 code
 //! units, as JavaScript counts them, and the draws are made in the same order.
 
-use datardo_shared::js::{date_parse, is_js_space, iso_string, js_number_text, math_round, utf16_length};
 use super::draw::{Draw, ascii, capital, lower_first};
 use super::words::{CITIES, COUNTRIES, COUNTRY_CODES, FIRST_NAMES, LAST_NAMES, STREET_TYPES, STREETS, is_first_name};
+use datardo_shared::js::{date_parse, is_js_space, iso_string, js_number_text, math_round, utf16_length};
 use datardo_shared::json::serialize_js_number;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -400,7 +400,11 @@ impl Strings {
         let times: Vec<f64> = examples
             .iter()
             .map(|example| {
-                if utf16_length(example) == 10 { date_parse(&format!("{example}T00:00:00Z")) } else { date_parse(example) }
+                if utf16_length(example) == 10 {
+                    date_parse(&format!("{example}T00:00:00Z"))
+                } else {
+                    date_parse(example)
+                }
             })
             .filter(|time| !time.is_nan())
             .collect();

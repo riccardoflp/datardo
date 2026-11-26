@@ -4,13 +4,13 @@
 //! read too, since it is JSON, and its relaxed forms are made canonical. Nothing is evaluated (R9.1).
 
 use crate::query::mongosh::ejson::{JsonObject, date_value, double, json_object, number_of, object_field};
-use datardo_shared::js::{date_parse, js_number_text, js_ordered, string_to_number};
 use crate::query::mongosh::helpers::{call_helper, is_helper, uuid_value};
 use crate::query::mongosh::scanner::{
     Cursor, Scanned, fail, fail_at, is, is_word_start, number_value, peek, read_number_text, read_regex, read_string,
     read_word, skip_space, unexpected_here,
 };
 use crate::query::text;
+use datardo_shared::js::{date_parse, js_number_text, js_ordered, string_to_number};
 use datardo_shared::json::{Json, js_number};
 
 /// How deep arrays and objects may nest (Datardo's choice, R14.4).

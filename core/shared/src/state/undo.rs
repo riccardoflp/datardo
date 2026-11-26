@@ -4,8 +4,8 @@
 //! View reads one state; the window keeps those fields for itself and the main process never sets them. Ported from
 //! `src/shared/state/undo.ts`.
 
-use crate::js::serialize_opt_js_number;
 use crate::ids::ConnectionId;
+use crate::js::serialize_opt_js_number;
 use crate::json::{Json, serialize_js_number, to_json};
 use serde::{Deserialize, Serialize};
 use std::fmt;

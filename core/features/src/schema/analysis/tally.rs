@@ -3,10 +3,10 @@
 //! its distinct values, its numbers, its lengths and its elements. Each tally belongs to one analysis and is changed
 //! only by it; nothing here is shared between analyses.
 
-use datardo_shared::js;
 use crate::schema::types::{BsonType, JsonDocument, bson_type_of, is_value_type, number_of_value};
-use datardo_shared::json::Json;
+use datardo_shared::js;
 use datardo_shared::js::js_number_text;
+use datardo_shared::json::Json;
 use std::collections::HashMap;
 
 /// Distinct values counted per type; those first seen after are not counted, and the type has more.

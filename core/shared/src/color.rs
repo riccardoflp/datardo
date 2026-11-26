@@ -3,8 +3,8 @@
 //! a setting is here, where the stored files, the features and the window all reach it
 //! (`connection.color-presets`, `tree.color-of`). Ported from `src/shared/color.ts`.
 
-use crate::json::Json;
 use crate::js::js_trim;
+use crate::json::Json;
 use crate::state::Record;
 use serde::de::{self, Deserializer};
 use serde::{Deserialize, Serialize, Serializer};

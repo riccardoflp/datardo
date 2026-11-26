@@ -3,8 +3,10 @@
 //! `query.format` (M9) writes values in full; both write the same text for the same value. Ported from
 //! `src/shared/mongosh-value.ts`.
 
+use crate::js::{
+    LAST_TIME, base64_decode, iso_string, js_number_text, json_quoted, json_text, parse_int_hex, string_to_number,
+};
 use crate::json::{Json, JsonObject};
-use crate::js::{LAST_TIME, base64_decode, iso_string, js_number_text, json_quoted, json_text, parse_int_hex, string_to_number};
 use crate::text_units::{cut_units, group_thousands};
 
 /// How long a value and a list may be before they are cut, for a text that is shown and not sent.
@@ -165,8 +167,7 @@ fn binary_text(base64: Option<&Json>, sub_type: Option<&Json>) -> Option<String>
         return None;
     };
     if sub_type == "04" {
-        let hex: String =
-            base64_decode(base64).unwrap_or_default().iter().map(|byte| format!("{byte:02x}")).collect();
+        let hex: String = base64_decode(base64).unwrap_or_default().iter().map(|byte| format!("{byte:02x}")).collect();
         if let (Some(first), Some(second), Some(third), Some(fourth), Some(fifth)) =
             (hex.get(..8), hex.get(8..12), hex.get(12..16), hex.get(16..20), hex.get(20..))
             && hex.len() == 32
@@ -174,11 +175,7 @@ fn binary_text(base64: Option<&Json>, sub_type: Option<&Json>) -> Option<String>
             return Some(format!("UUID(\"{first}-{second}-{third}-{fourth}-{fifth}\")"));
         }
     }
-    Some(format!(
-        "Binary.createFromBase64({}, {})",
-        json_quoted(base64),
-        js_number_text(parse_int_hex(sub_type))
-    ))
+    Some(format!("Binary.createFromBase64({}, {})", json_quoted(base64), js_number_text(parse_int_hex(sub_type))))
 }
 
 fn code_text(value: &JsonObject, shortening: Shortening) -> String {

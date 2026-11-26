@@ -5,7 +5,6 @@
 use super::redis_string::redis_from_string;
 use super::string_secrets::uri_parts;
 use super::tls_in_uri::UriTls;
-use datardo_shared::js::locale_compare;
 use datardo_shared::color::{ColorMap, color_of_value};
 use datardo_shared::connection::{
     ConnectionColor, ConnectionForm, ConnectionView, FormOplog, FormSsh, FormTls, RedisMode, SavedConnection,
@@ -15,6 +14,7 @@ use datardo_shared::engine_request::EngineName;
 use datardo_shared::exclusion::{Exclusions, True, exclusion_fields};
 use datardo_shared::feature::{Answers, AppStep, Context, NO_DANGER, Outcome, Plan, Undo, run};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::locale_compare;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::AppState;
 use datardo_shared::state::connections::{ConnectionsState, saved_connection};
@@ -510,8 +510,7 @@ pub fn connection_of_file(file: &FileConnection, given: &Given, before: Option<&
         Some(oplog) => Some(Json::Object(oplog.settings.clone())),
     };
     let database_colors = file.database_colors.clone().or_else(|| before.and_then(|b| b.database_colors.clone()));
-    let collection_colors =
-        file.collection_colors.clone().or_else(|| before.and_then(|b| b.collection_colors.clone()));
+    let collection_colors = file.collection_colors.clone().or_else(|| before.and_then(|b| b.collection_colors.clone()));
     let excluded = before.and_then(|b| b.excluded).or(file.excluded).map(|True| true);
     let exclusions = file.exclusions.clone().or_else(|| before.and_then(|b| b.exclusions.clone()));
     let exclusion = exclusion_fields(excluded, exclusions.as_deref(), file.engine);

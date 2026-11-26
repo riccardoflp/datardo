@@ -3,10 +3,10 @@
 //! linked connection of a connection, and the part of the app's state that remembers the last error of each, which is
 //! in `datardo_shared::state::oplog`.
 
-use datardo_shared::js::{js_trim, json_text_of, string_to_number};
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{js_trim, json_text_of, string_to_number};
 use datardo_shared::json::Json;
 use datardo_shared::state::AppState;
 use datardo_shared::state::connections::saved_connection;

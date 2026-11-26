@@ -3,9 +3,9 @@
 //! (`query.add-condition`, `query.add-sort`, `query.add-projection`).
 
 use crate::query::mongosh::ejson::{JsonObject, subdocument};
-use datardo_shared::js::{js_ordered, js_trim};
 use crate::query::parse::parsed_value;
 use crate::query::text;
+use datardo_shared::js::{js_ordered, js_trim};
 use datardo_shared::json::Json;
 
 /// A text changed, or why it could not be.

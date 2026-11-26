@@ -7,8 +7,8 @@ use super::text;
 use super::types::{OplogState, OplogStateEvent, PublishFailure};
 use datardo_shared::feature::Level;
 use datardo_shared::ids::ConnectionId;
-use datardo_shared::state::AppEvent;
 use datardo_shared::js::is_js_space;
+use datardo_shared::state::AppEvent;
 use serde::{Deserialize, Serialize};
 
 /// The warning is shown at most once every 30 seconds for each MongoDB connection.

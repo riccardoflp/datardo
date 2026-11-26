@@ -3,7 +3,9 @@
 //! its value as canonical Extended JSON. Part of the stand-in for `query.parse` (M9) that the pipeline editor needs
 //! until the two are merged: the table of helpers is the card's.
 
-use datardo_shared::js::{base64_encode, date_parse, js_number_text, js_trim, json_text, parse_int_hex, string_to_number, utf16_length};
+use datardo_shared::js::{
+    base64_encode, date_parse, js_number_text, js_trim, json_text, parse_int_hex, string_to_number, utf16_length,
+};
 use datardo_shared::json::{Json, JsonObject, js_number};
 use serde_json::json;
 use std::fmt;

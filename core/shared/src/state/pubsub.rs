@@ -5,9 +5,9 @@
 //! the bridge as the new rows only, never as the whole list again. The messages are kept nowhere else. Ported from
 //! `src/shared/state/pubsub.ts`.
 
-use crate::js::serialize_opt_js_number;
 use super::record::Record;
 use crate::ids::ConnectionId;
+use crate::js::serialize_opt_js_number;
 use crate::json::{Bytes, serialize_js_number};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::HashMap;

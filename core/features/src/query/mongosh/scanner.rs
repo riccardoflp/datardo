@@ -6,8 +6,8 @@
 //! character beyond the Basic Multilingual Plane is two of them, which is how the window counts its columns.
 
 use crate::query::mongosh::ejson::{double, int32, int64, regex};
-use datardo_shared::js::{is_js_space, radix_to_f64};
 use crate::query::text;
+use datardo_shared::js::{is_js_space, radix_to_f64};
 use datardo_shared::json::Json;
 use std::fmt;
 

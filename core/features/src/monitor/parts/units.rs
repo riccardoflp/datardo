@@ -6,8 +6,8 @@
 //! feature's context), as the TypeScript's `Date` read it from its process.
 
 use datardo_shared::js::{civil_from_days, js_number_text, math_round, to_fixed};
-use datardo_shared::zone::LocalZone;
 use datardo_shared::text_units::group_thousands;
+use datardo_shared::zone::LocalZone;
 
 /// A span of seconds with its two largest units: `45 s`, `3m 20s`, `5h 12m`, `3d 4h`, `1d 0h`. Under a minute it is
 /// whole seconds; a second unit of 0 is kept (`1h 0m`).

@@ -4,11 +4,11 @@
 //! Reads the databases of a MongoDB connection with their sizes on disk, sorted by name. A user who may not list the
 //! databases gets the database named in the connection string, or `test`, with no size, and no error.
 
-use datardo_shared::js::decode_uri_component;
 use super::types::{MongoDatabase, compare_names, failure_of, is_object, number_of, text_arg};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, FailedRequests, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::decode_uri_component;
 use datardo_shared::json::{Json, to_json};
 use datardo_shared::state::connections::saved_connection;
 use datardo_shared::state::{AppState, JsNumber};

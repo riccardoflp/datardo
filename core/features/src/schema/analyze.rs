@@ -12,10 +12,10 @@
 use super::analysis::details::{by_count, type_details};
 use super::analysis::tally::{FieldTally, TypeTally};
 use super::histogram::{HistogramType, bound_value, ranges};
-use datardo_shared::js;
 use super::types::{
     BsonType, Extent, FieldSummary, SchemaSummary, TypeSummary, ValueCount, ValueRange, is_value_type, wrapper_key,
 };
+use datardo_shared::js;
 use datardo_shared::json::Json;
 use serde::{Deserialize, Serialize};
 
@@ -225,8 +225,8 @@ pub fn schema_summary(documents: &[Json], options: AnalyzeOptions) -> SchemaSumm
 mod tests {
     mod schema_analyze {
         use super::super::*;
-        use datardo_shared::json::{JsonObject, to_json};
         use datardo_shared::js::js_number_text;
+        use datardo_shared::json::{JsonObject, to_json};
         use serde_json::json;
 
         fn schema_documents(name: &str) -> Vec<Json> {

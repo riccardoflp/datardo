@@ -9,8 +9,8 @@ use super::string_secrets::{StringSecrets, decoded, option_name, option_value, u
 use super::text::file_text;
 use super::tls_in_uri::{set_options, tls_from_uri};
 use super::types::{FileAuth, FileConnection, FileProblem, FileSsh, file_problem, object_of, text_of};
-use datardo_shared::js::{js_trim, json_to_number};
 use datardo_shared::engine_request::EngineName;
+use datardo_shared::js::{js_trim, json_to_number};
 use datardo_shared::json::{Json, JsonObject};
 
 /// The secrets of an entry: none, those decrypted, or `locked` when they are encrypted and there is no passphrase.

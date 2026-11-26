@@ -8,7 +8,6 @@
 
 use super::scan_namespaces::{self, ScanPage, after_page, cancelled, fresh_scan};
 use super::types::{Loadable, ScanState, Scanning, TreeIsland, arg, text_arg, whole_arg};
-use datardo_shared::js::{js_number_text, string_to_number};
 use super::{list_collections, list_databases, redis_databases};
 use datardo_shared::connection::ConnectionStateName;
 use datardo_shared::engine_request::EngineName;
@@ -16,6 +15,7 @@ use datardo_shared::feature::{
     After, Context, Decided, FailedRequests, NO_DANGER, Plan, ReadFeature, ReadRequest, ReadStart, Reply, Undo, run,
 };
 use datardo_shared::ids::{ConnectionId, FeatureId};
+use datardo_shared::js::{js_number_text, string_to_number};
 use datardo_shared::json::{Json, serialize_js_number, to_json};
 use datardo_shared::state::AppState;
 use datardo_shared::state::connections::{connection_state, saved_connection};

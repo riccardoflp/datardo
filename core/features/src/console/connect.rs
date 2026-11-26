@@ -7,7 +7,6 @@
 //! password and the name `datardo-console`, and selects the console's database. A server without RESP3 gets `AUTH`
 //! and `CLIENT SETNAME` instead, and the console reads replies in RESP2.
 
-use datardo_shared::js::decode_uri_component;
 use super::secret_arguments::MASKED_ARGUMENT;
 use super::text;
 use super::types::{console_connection, console_of};
@@ -15,6 +14,7 @@ use datardo_shared::connection::{ConnectionStateName, ConnectionView};
 use datardo_shared::feature::{
     Answers, AppStep, Context, Decided, NO_DANGER, OnFailure, OperationFeature, Outcome, Plan, Step, Undo, refuse, run,
 };
+use datardo_shared::js::decode_uri_component;
 use datardo_shared::json::Json;
 use datardo_shared::state::connections::{connection_state, saved_connection};
 use serde_json::json;

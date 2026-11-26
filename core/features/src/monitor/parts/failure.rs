@@ -77,9 +77,10 @@ pub fn failure_of(reply: &Json) -> Option<Failure> {
 #[must_use]
 pub fn failure_of_reply(reply: &Reply) -> Option<Failure> {
     match reply {
-        Reply::Failed { message, code } => {
-            Some(Failure { message: message.clone(), code: code.as_ref().filter(|code| code.is_number()).and_then(Json::as_f64) })
-        }
+        Reply::Failed { message, code } => Some(Failure {
+            message: message.clone(),
+            code: code.as_ref().filter(|code| code.is_number()).and_then(Json::as_f64),
+        }),
         other => failure_of(&other.to_json()),
     }
 }

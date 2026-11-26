@@ -5,8 +5,8 @@
 //! `initialize`, `tools/list`, `ping`, a call of an unknown or hidden tool, or a request the HTTP checks refused; the
 //! access token is never written.
 
-use datardo_shared::js::{is_js_space, js_slice, utf16_length};
 use super::types::ToolArguments;
+use datardo_shared::js::{is_js_space, js_slice, utf16_length};
 use datardo_shared::json::Json;
 use serde::{Deserialize, Serialize};
 

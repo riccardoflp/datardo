@@ -132,8 +132,8 @@ fn hex_text(value: f64) -> String {
 mod tests {
     use super::*;
     use crate::query::format::{Layout, formatted_value};
-    use datardo_shared::js::date_parse;
     use crate::query::testing::{canonical_date, every_type, int32_value as int, int64_value as long};
+    use datardo_shared::js::date_parse;
     use serde_json::json;
 
     const NEW_ID: &str = "65f1c0de65f1c0de65f1c0de";

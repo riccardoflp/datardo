@@ -5,9 +5,9 @@
 //! `src/shared/state/consoles.ts`.
 
 use super::js::nullable;
-use crate::js::serialize_opt_js_number;
 use super::record::Record;
 use crate::ids::ConnectionId;
+use crate::js::serialize_opt_js_number;
 use crate::json::{Bytes, serialize_js_number};
 use crate::typed_reply::TypedReply;
 use serde::de::{self, Deserializer};

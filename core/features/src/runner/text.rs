@@ -1,8 +1,8 @@
 //! Ported from `src/features/runner/text.ts`
 //! The text of the interface of the runner area, word for word from its cards (R10.1).
 
-use datardo_shared::text_units::group_thousands;
 use datardo_shared::js::js_number_text;
+use datardo_shared::text_units::group_thousands;
 
 /// *Cancel*
 pub const CANCEL: &str = "Cancel";

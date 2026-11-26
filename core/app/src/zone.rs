@@ -74,7 +74,8 @@ mod tests {
     /// The zone of `tz`, the system's files being `/etc/localtime` in Rome and `/zones/Asia/Kolkata`.
     fn zone(tz: Option<&str>) -> LocalZone {
         zone_of_environment(tz, Path::new("/zones"), |path| {
-            let files = [(PathBuf::from("/etc/localtime"), ROME_RULE), (PathBuf::from("/zones/Asia/Kolkata"), "IST-5:30")];
+            let files =
+                [(PathBuf::from("/etc/localtime"), ROME_RULE), (PathBuf::from("/zones/Asia/Kolkata"), "IST-5:30")];
             files.iter().find(|(name, _)| name == path).map(|(_, rule)| tzif(rule))
         })
     }

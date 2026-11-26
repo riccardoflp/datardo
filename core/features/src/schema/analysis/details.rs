@@ -4,10 +4,10 @@
 //! whether dates are days, the lengths of arrays, and an example of the other types.
 
 use super::tally::{Seen, TypeTally};
-use datardo_shared::js;
 use crate::schema::types::{BsonType, Extent, TypeDetails, ValueCount, is_value_type};
-use datardo_shared::json::{Json, to_json};
+use datardo_shared::js;
 use datardo_shared::js::{js_number_text, js_slice};
+use datardo_shared::json::{Json, to_json};
 
 /// At most this many distinct values are given whole.
 pub const MOST_POOLED: usize = 200;

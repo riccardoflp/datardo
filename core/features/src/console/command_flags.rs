@@ -7,10 +7,10 @@
 //! A server that refuses `COMMAND` does not tell, and `console.classify` uses its built-in list alone.
 
 use super::types::{CommandFlags, console_client, json_field};
-use datardo_shared::js::text_decode;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisReply, redis_command};
 use datardo_shared::feature::{Context, Decided, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::text_decode;
 use datardo_shared::json::{Json, to_json};
 
 /// How long the server has to answer `COMMAND INFO` (Datardo's choice).

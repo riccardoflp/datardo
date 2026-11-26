@@ -6,10 +6,10 @@
 //! the highest of `INFO keyspace` plus one, and at least 16; no error is shown.
 
 use super::types::{RedisDatabase, RedisDatabases, failure_of, is_object, text_arg};
-use datardo_shared::js::{js_trim, string_to_number, text_decode};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisRequest, redis_command};
 use datardo_shared::feature::{Context, Decided, FailedRequests, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{js_trim, string_to_number, text_decode};
 use datardo_shared::json::{Json, json_bytes, to_json};
 use datardo_shared::state::JsNumber;
 use std::collections::HashMap;

@@ -7,8 +7,8 @@
 //! much is drawn.
 
 use super::types::{Protocol, Reply, upper_words};
-use datardo_shared::json::Bytes;
 use datardo_shared::js::{js_number_text, utf16_length};
+use datardo_shared::json::Bytes;
 use serde::{Deserialize, Serialize};
 
 /// The color a line of a reply is drawn in.

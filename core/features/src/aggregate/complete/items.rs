@@ -3,13 +3,13 @@
 //! typed. Ported from Mongoster's `src/shared/complete.ts` (`keyItems`, `valueItems`, `finish`, `matchScore`).
 
 use super::super::mongosh::format::{Layout, formatted_value, key_text};
-use datardo_shared::js::{json_text, utf16_length};
 use super::contexts::{Place, search_stage_options};
 use super::fields::{FieldHint, SearchIndexHint};
 use super::vocabulary::{
     ACCUMULATORS, EXPRESSION_OPERATORS, META_ITEMS, QUERY_OPERATORS, QUERY_TOP, SEARCH_OPERATORS, STAGE_WORDS,
     VARIABLES, Word,
 };
+use datardo_shared::js::{json_text, utf16_length};
 use datardo_shared::json::Json;
 use serde::Serialize;
 

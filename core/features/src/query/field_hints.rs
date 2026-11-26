@@ -5,11 +5,11 @@
 //! and which values come up most, for the suggestions and the builder. Types are kept apart: an `Int32` is not a
 //! `Double`.
 
-use datardo_shared::js::{js_entries, json_text};
 use crate::query::mongosh::ejson::{BsonType, JsonObject, bson_type, json_object, subdocument};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, FailedRequests, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{js_entries, json_text};
 use datardo_shared::json::{Json, serialize_js_number, to_json};
 use datardo_shared::target::Target;
 use serde::{Deserialize, Serialize};

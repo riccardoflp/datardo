@@ -10,8 +10,8 @@ use super::mongosh::parse::value_of;
 use super::text;
 use super::to_text::is_stage_operator;
 use super::types::{FIRST_STAGE_NAMES, Stage, WRITE_STAGE_NAMES, stage_name};
-use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::js::js_trim;
+use datardo_shared::json::{Json, JsonObject};
 
 /// The last stage of a pipeline that writes: `$out` or `$merge`, its place in the editor from 0, and its body.
 #[derive(Clone, PartialEq, Debug)]

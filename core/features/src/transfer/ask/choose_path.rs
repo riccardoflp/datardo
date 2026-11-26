@@ -5,8 +5,8 @@
 //! notification: the file in the system's application for it, or in the system's file manager.
 
 use datardo_shared::feature::{AppStep, Danger, Decided, Plan, ReadRequest, ReadStart, Reply, Undo};
-use datardo_shared::json::{Json, to_json};
 use datardo_shared::js::js_trim;
+use datardo_shared::json::{Json, to_json};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 

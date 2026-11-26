@@ -5,8 +5,8 @@
 //! `rolesArg`, `refText`, `roleLabel`, `roleKey` and `ADMIN_ONLY`.
 
 use super::types::{RoleRef, role_key};
-use datardo_shared::json::Json;
 use datardo_shared::js::js_trim;
+use datardo_shared::json::Json;
 use serde_json::json;
 
 /// The built-in roles a field for a role suggests, in this order (rule 4).

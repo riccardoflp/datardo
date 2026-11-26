@@ -6,10 +6,10 @@
 //! is a request of its own: one that fails leaves its collection without a count, and shows no error.
 
 use super::types::{CollectionKind, DatabaseContents, failure_of, number_of, text_arg, texts_arg};
-use datardo_shared::js::{js_number_text, math_round, to_fixed};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, FailedRequests, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{js_number_text, math_round, to_fixed};
 use datardo_shared::json::{Json, to_json};
 use datardo_shared::state::{JsNumber, Record};
 use datardo_shared::text_units::group_thousands;

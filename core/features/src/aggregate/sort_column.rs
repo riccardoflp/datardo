@@ -19,8 +19,8 @@ use super::types::{
     ErrorMark, PipelineEditor, Stage, editor_of, editor_plan, editor_step, makers_of, place_of, stage_name, start_arg,
     up_to_index, with_stages,
 };
-use datardo_shared::js::string_to_number;
 use datardo_shared::feature::{Answers, Context, Decided, OperationFeature, Outcome, refuse, run};
+use datardo_shared::js::string_to_number;
 use datardo_shared::json::{Json, JsonObject};
 use serde_json::json;
 

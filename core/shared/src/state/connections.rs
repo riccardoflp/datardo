@@ -2,10 +2,10 @@
 //! state, its server, its latency). The cards of the connection area (M6) say what it holds. No secret is ever here:
 //! the state is sent to the window (R14.3). Ported from `src/shared/state/connections.ts`.
 
-use crate::js::serialize_opt_js_number;
 use super::record::Record;
 use crate::connection::{ConnectionStateName, ConnectionView, ServerInfo};
 use crate::ids::ConnectionId;
+use crate::js::serialize_opt_js_number;
 use crate::json::serialize_js_number;
 use serde::{Deserialize, Serialize};
 

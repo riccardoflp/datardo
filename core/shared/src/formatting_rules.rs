@@ -4,8 +4,8 @@
 //! Mongoster's form, so either reads the other's rules (`src/shared/formatting.ts › readFormatRules` in Mongoster).
 //! Ported from `src/shared/formatting-rules.ts`.
 
-use crate::json::{Json, JsonObject, js_number};
 use crate::js::{js_slice, js_trim};
+use crate::json::{Json, JsonObject, js_number};
 use serde::de::{self, Deserializer};
 use serde::{Deserialize, Serialize, Serializer};
 use std::collections::BTreeMap;

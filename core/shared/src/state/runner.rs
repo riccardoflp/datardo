@@ -2,10 +2,10 @@
 //! notifications, the work in progress and the lines of the Log. The cards of the runner area (M3) say what each
 //! holds and shows. Ported from `src/shared/state/runner.ts`.
 
-use crate::js::serialize_opt_js_number;
 use super::record::Record;
 use crate::feature::{Danger, Level, NotificationAction};
 use crate::ids::{ConnectionId, FeatureId, QuestionId, WorkId};
+use crate::js::serialize_opt_js_number;
 use crate::json::{Json, serialize_js_number};
 use crate::question::Question;
 use serde::{Deserialize, Serialize};

@@ -2,7 +2,6 @@
 //! `test/unit/connection/context.ts` it uses): the connections Cache local (allows writes) and Cache production
 //! (read-only), a console's state, the app's state with consoles, and commands from words.
 
-
 use super::types::{CommandArguments, ConsoleSession, ConsoleState, Protocol, Reply};
 use datardo_shared::connection::{ConnectionStateName, ConnectionView, ServerInfo};
 use datardo_shared::engine_request::{ErrorTag, MapTag, RedisReply};

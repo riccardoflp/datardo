@@ -9,9 +9,9 @@ use super::reset::is_offered;
 use super::text;
 use super::types::{SettingDeclaration, SettingType, SettingValue, SettingsSchema};
 use datardo_shared::feature::{After, Answers, Context, Decided, OperationFeature, Outcome, Plan, args_of, run};
+use datardo_shared::js::{is_js_space, js_trim};
 use datardo_shared::json::Json;
 use datardo_shared::state::settings::SettingsState;
-use datardo_shared::js::{is_js_space, js_trim};
 use serde::{Deserialize, Serialize};
 
 /// The groups of the page, in this order (settings.page, "Shows").

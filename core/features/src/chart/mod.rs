@@ -12,8 +12,8 @@ pub mod types;
 #[cfg(test)]
 pub(crate) mod testing {
     use datardo_shared::js;
-    use datardo_shared::json::Json;
     use datardo_shared::js::js_number_text;
+    use datardo_shared::json::Json;
     use serde_json::json;
 
     /// The rows of a recorded chart: `bar-tags`, `histogram-4-bins`, …

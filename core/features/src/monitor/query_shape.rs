@@ -7,8 +7,8 @@
 //! `src/shared/profile.ts › shapeOf`, `shapeOfQuery`. The query parts are Extended JSON, canonical or relaxed.
 
 use super::parts::ejson::{JsonRecord, is_regular_expression, is_typed_value, number_of, record_of};
-use datardo_shared::js::{js_number_text, json_text};
 use super::types::QueryParts;
+use datardo_shared::js::{js_number_text, json_text};
 use datardo_shared::json::Json;
 
 /// The parts and the stages inside which numbers and booleans are the shape (rule 5).

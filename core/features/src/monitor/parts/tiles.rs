@@ -4,9 +4,9 @@
 //! sorts a table.
 
 use super::failure::Failure;
+use datardo_shared::js::{js_number_text, locale_compare};
 use datardo_shared::json::Json;
 use datardo_shared::state::JsNumber;
-use datardo_shared::js::{js_number_text, locale_compare};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 

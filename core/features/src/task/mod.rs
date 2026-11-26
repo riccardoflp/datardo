@@ -18,7 +18,6 @@ pub mod types;
 /// (Redis), a task and the app's state that holds it.
 #[cfg(test)]
 pub(crate) mod testing {
-    use datardo_shared::zone::{Change, Daylight, LocalZone, RuleDay};
     use datardo_shared::connection::{ConnectionView, SavedConnection, SecretsSaved};
     use datardo_shared::engine_request::EngineName;
     use datardo_shared::feature::{Answers, Context, Outcome, Platform, StartedBy};
@@ -28,6 +27,7 @@ pub(crate) mod testing {
         RunProgress, Schedule, ScheduledTask, TaskFormat, TaskKind, TaskState, TasksState, initial_tasks_state, task_id,
     };
     use datardo_shared::state::{AppState, Record, initial_state};
+    use datardo_shared::zone::{Change, Daylight, LocalZone, RuleDay};
     use std::sync::Arc;
 
     /// Europe/Rome: `CET-1CEST,M3.5.0,M10.5.0/3`.

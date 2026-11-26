@@ -308,8 +308,8 @@ pub mod delete_selected {
 /// The texts of `deleteByPattern`.
 pub mod delete_by_pattern {
     use crate::key::text::count;
-    use datardo_shared::text_units::group_thousands;
     use datardo_shared::js::js_number_text;
+    use datardo_shared::text_units::group_thousands;
 
     /// `Delete by pattern in ${database}`
     #[must_use]
@@ -748,8 +748,8 @@ pub mod export {
 /// The texts of `import`.
 pub mod import {
     use crate::key::text::count;
-    use datardo_shared::text_units::group_thousands;
     use datardo_shared::js::js_number_text;
+    use datardo_shared::text_units::group_thousands;
 
     /// `Import ${file}`
     #[must_use]

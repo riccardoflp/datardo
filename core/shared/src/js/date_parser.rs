@@ -3,7 +3,6 @@
 
 use super::is_js_space;
 
-
 /// What a date is made of; the offset from UTC in seconds, `None` for local time.
 pub(super) struct Parts {
     pub year: f64,

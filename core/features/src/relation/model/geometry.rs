@@ -3,9 +3,9 @@
 //! the head of the box when that row is not shown), as a curve that leaves the side facing the other box; a
 //! collection that refers to itself has a loop on its right. The page and the SVG file draw the same curves.
 
-use datardo_shared::js::{js_number_text, math_round};
 use super::rows::{HEAD_HEIGHT, ROW_HEIGHT, shown_fields};
 use crate::relation::types::{LayoutBox, Relation, SampledCollection};
+use datardo_shared::js::{js_number_text, math_round};
 use datardo_shared::json::serialize_js_number;
 use serde::{Deserialize, Serialize};
 

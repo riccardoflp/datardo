@@ -162,7 +162,11 @@ pub struct DocumentWrite {
     #[serde(serialize_with = "serialize_js_number")]
     pub position: f64,
     /// The wall clock time of the entry, in milliseconds since 1970, when the entry has one.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "datardo_shared::js::serialize_opt_js_number")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "datardo_shared::js::serialize_opt_js_number"
+    )]
     pub wall: Option<f64>,
     /// The operation.
     pub op: Op,

@@ -8,10 +8,10 @@
 //! bytes, in memory, for the tree only.
 
 use super::types::{KeyScan, ScanEnd, ScanState, Scanning, failure_of, hex_of, text_arg, whole_arg};
-use datardo_shared::js::{string_of, text_decode};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisRequest, redis_command};
 use datardo_shared::feature::{Context, Decided, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{string_of, text_decode};
 use datardo_shared::json::{Bytes, Json, json_bytes, to_json};
 use serde::{Deserialize, Serialize};
 use serde_json::json;

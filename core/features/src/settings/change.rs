@@ -7,10 +7,10 @@ use super::read::settings_schema;
 use super::text;
 use super::types::{SettingValue, SettingsSchema};
 use super::validate::{setting_from_text, setting_problem};
-use datardo_shared::js::{js_number_text, json_text};
 use datardo_shared::feature::{
     Answers, AppStep, Context, Decided, NO_DANGER, Outcome, Plan, Step, Undo, args_of, refuse, run,
 };
+use datardo_shared::js::{js_number_text, json_text};
 use datardo_shared::json::Json;
 use serde_json::json;
 
