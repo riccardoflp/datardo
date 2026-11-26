@@ -30,7 +30,7 @@
     "window:dev": "vite",
     "window:build": "vite build",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "npm run notices && tauri build --config core/app/tauri.release.conf.json"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

@@ -70,7 +70,9 @@ is in the user's profile, whose permissions already keep the other users out, an
 The installers are Tauri's bundles, written by `npm run tauri:build` with the targets of `core/app/tauri.conf.json`:
 one binary, which carries the window (`out/window`, built by Vite) and starts again with `--playground` for a
 playground's run. There is no Node.js in it to start as something else, and no archive of code beside it to replace,
-so the fuses the Electron application set ([security](security.md#what-can-go-wrong), T23) have no counterpart. What
+so the fuses the Electron application set ([security](security.md#what-can-go-wrong), T23) have no counterpart. Beside
+it goes `notices.txt`, the licenses of every package of the window and every crate built in (R1.2), which `npm run
+tauri:build` writes first (`scripts/notices.mjs`) and adds with `core/app/tauri.release.conf.json`. What
 the page may load and ask is the policy of `tauri.conf.json` (`csp`) and the capability
 `core/app/capabilities/default.json`.
 
