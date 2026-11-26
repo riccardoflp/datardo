@@ -35,6 +35,7 @@ fn areas() -> Vec<Vec<RunnableFeature>> {
         crate::settings::features(),
         crate::structure::features(),
         crate::tab::features(),
+        crate::task::features(),
         crate::transfer::features(),
         crate::tree::features(),
         crate::undo::features(),
