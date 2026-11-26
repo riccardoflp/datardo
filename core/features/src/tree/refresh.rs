@@ -7,7 +7,8 @@
 //! once their list has arrived (`tree.count`), and a scan goes on call after call (`tree.scan-namespaces`).
 
 use super::scan_namespaces::{self, ScanPage, after_page, cancelled, fresh_scan};
-use super::types::{Loadable, ScanState, Scanning, TreeIsland, arg, js_number_of_text, text_arg, whole_arg};
+use super::types::{Loadable, ScanState, Scanning, TreeIsland, arg, text_arg, whole_arg};
+use datardo_shared::js::{js_number_text, string_to_number};
 use super::{list_collections, list_databases, redis_databases};
 use datardo_shared::connection::ConnectionStateName;
 use datardo_shared::engine_request::EngineName;
@@ -19,7 +20,6 @@ use datardo_shared::json::{Json, serialize_js_number, to_json};
 use datardo_shared::state::AppState;
 use datardo_shared::state::connections::{connection_state, saved_connection};
 use datardo_shared::target::Target;
-use datardo_shared::text_units::js_number_text;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -82,7 +82,7 @@ fn expanded_redis(island: &TreeIsland) -> Vec<Json> {
         .expanded
         .iter()
         .filter_map(|id| id.strip_prefix("redis-database:"))
-        .map(js_number_of_text)
+        .map(string_to_number)
         .filter(|number| number.is_finite() && number.fract() == 0.0)
         .map(datardo_shared::json::js_number)
         .collect()

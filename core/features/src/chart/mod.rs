@@ -12,9 +12,9 @@ pub mod types;
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::panic)]
 pub(crate) mod testing {
-    use crate::schema::js;
+    use datardo_shared::js;
     use datardo_shared::json::Json;
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
     use serde_json::json;
 
     /// The rows of a recorded chart: `bar-tags`, `histogram-4-bins`, …

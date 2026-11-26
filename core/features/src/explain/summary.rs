@@ -9,7 +9,7 @@ use super::types::{
     ExplainNumbers, ExplainSummary, JsonDocument, PlannerShards, StageAfterQuery, WinningPlanNode, explain_number,
     json_document,
 };
-use crate::js_like::js_entries;
+use datardo_shared::js::js_entries;
 use datardo_shared::json::Json;
 
 /// How deep the query is looked for: an object nested in more than eight others is not looked at (rule 1).

@@ -6,7 +6,7 @@
 use super::color_presets::nearest_preset;
 use datardo_shared::color::{ConnectionColor, PresetColor, color_of_text};
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 
 /// Compass's codes (`use-connection-color.ts`): Green, Teal, Blue, Iris, Purple, Red, Pink, Orange, Yellow, Gray.
 fn from_compass(code: &str) -> Option<PresetColor> {

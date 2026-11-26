@@ -2,7 +2,8 @@
 //! Feature: task.missed — a run whose time came while Datardo was closed, or the computer was asleep: recorded as
 //! missed, or run once late when the task says so.
 
-use super::due::{Due, add_run, due_run, js_max};
+use super::due::{Due, add_run, due_run};
+use datardo_shared::js::math_max;
 use super::local_time::zone_of;
 use super::run::run_plan;
 use super::text::plan_text;
@@ -15,7 +16,7 @@ use serde_json::json;
 /// The state once the missed run of `slot` is recorded: the time handled, and the run `missed` in the log.
 #[must_use]
 pub fn record_missed(state: &TaskState, slot: f64) -> TaskState {
-    let handled = TaskState { last_slot: Some(js_max(slot, state.last_slot.unwrap_or(slot))), ..state.clone() };
+    let handled = TaskState { last_slot: Some(math_max(slot, state.last_slot.unwrap_or(slot))), ..state.clone() };
     add_run(
         &handled,
         TaskRun {

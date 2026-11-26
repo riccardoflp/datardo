@@ -14,7 +14,7 @@ use super::redis_string::{RedisFields, redis_from_string, redis_string_of_fields
 use super::string_secrets::{SecretsMode, decoded, without_secrets};
 use super::text::{NO_KEYCHAIN_TEXT, form_text, form_view_text as text};
 use super::types::{json_fields, no_file_missing};
-use crate::javascript::locale_compare;
+use datardo_shared::js::{js_trim, locale_compare};
 use datardo_shared::color::{ConnectionColor, PRESET_COLORS};
 use datardo_shared::connection::{ConnectionForm, ConnectionView, FormField, RedisMode, SshAuthentication};
 use datardo_shared::engine_request::EngineName;
@@ -23,7 +23,6 @@ use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::Json;
 use datardo_shared::state::connections::{ConnectionsState, saved_connection};
 use datardo_shared::state::tabs::TabShows;
-use datardo_shared::text_units::js_trim;
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::json;

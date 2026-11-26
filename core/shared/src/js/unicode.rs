@@ -1,4 +1,4 @@
-//! Tables of Unicode, written by `core/features/unicode-tables.mjs` from the JavaScript engine that ran it (Unicode
+//! Tables of Unicode, written by `core/shared/unicode-tables.mjs` from the JavaScript engine that ran it (Unicode
 //! 17.0), so that text is folded exactly as the TypeScript folded it: the combining marks (`\p{M}`), the
 //! decimal digits (`\p{Nd}`), a character without its accents (`normalize('NFD')` without `\p{M}`, in lower case)
 //! and the letters and digits a character gives a file name (`normalize('NFKD')`). Not written by hand.

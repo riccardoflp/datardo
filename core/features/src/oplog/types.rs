@@ -3,14 +3,13 @@
 //! linked connection of a connection, and the part of the app's state that remembers the last error of each, which is
 //! in `datardo_shared::state::oplog`.
 
-use crate::js_like::{json_text_of, number_of_text};
+use datardo_shared::js::{js_trim, json_text_of, string_to_number};
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::Json;
 use datardo_shared::state::AppState;
 use datardo_shared::state::connections::saved_connection;
-use datardo_shared::text_units::js_trim;
 use serde::{Deserialize, Serialize};
 
 pub use datardo_shared::state::oplog::{
@@ -156,7 +155,7 @@ pub fn number_of(value: Option<&Json>) -> Option<f64> {
     let text = ["$numberInt", "$numberLong", "$numberDouble"]
         .iter()
         .find_map(|name| fields.get(*name).filter(|each| !each.is_null()))?;
-    text.as_str().map(number_of_text)
+    text.as_str().map(string_to_number)
 }
 
 /// The text that names a value whatever its type: to compare `_id`s and values with their type.

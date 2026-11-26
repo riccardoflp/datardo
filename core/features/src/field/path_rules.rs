@@ -3,7 +3,7 @@
 //! is acceptable for a rename. A name typed with spaces around it is checked without them.
 
 use super::text::paths;
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 
 /// Feature: field.path-rules — why the dotted `path` cannot be changed by a column action; nothing when it can.
 #[must_use]

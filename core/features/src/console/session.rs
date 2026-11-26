@@ -6,7 +6,8 @@
 //! `console.classify` reads it.
 
 use super::text;
-use super::types::{ConsoleSession, Protocol, Reply, Transaction, argument_text, js_number_of, upper_words};
+use super::types::{ConsoleSession, Protocol, Reply, Transaction, argument_text, upper_words};
+use datardo_shared::js::string_to_number;
 use datardo_shared::json::Bytes;
 use serde::{Deserialize, Serialize};
 
@@ -30,7 +31,7 @@ fn is_queued(reply: &Reply) -> bool {
 
 /// The database a `SELECT` names, as JavaScript's `Number` reads it: a whole number, 0 or more.
 fn database_of(command: &[Bytes]) -> Option<u32> {
-    let number = js_number_of(&argument_text(command.get(1)));
+    let number = string_to_number(&argument_text(command.get(1)));
     if number.is_finite() && number.fract() == 0.0 && number >= 0.0 {
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         Some(number as u32)

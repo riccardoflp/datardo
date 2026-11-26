@@ -4,7 +4,7 @@
 //! View reads one state; the window keeps those fields for itself and the main process never sets them. Ported from
 //! `src/shared/state/undo.ts`.
 
-use super::js::opt_number;
+use crate::js::serialize_opt_js_number;
 use crate::ids::ConnectionId;
 use crate::json::{Json, serialize_js_number, to_json};
 use serde::{Deserialize, Serialize};
@@ -78,7 +78,7 @@ pub struct UndoEntry {
     /// The bytes of its compressed file; 0 once undone.
     pub size: u64,
     /// When it was undone.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub undone: Option<f64>,
     /// The operation this one undid.
     #[serde(default, skip_serializing_if = "Option::is_none")]

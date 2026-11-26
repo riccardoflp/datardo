@@ -3,9 +3,8 @@
 //! seconds.
 
 use super::text::duration;
-use crate::js_like::{is_whole_number_text, number_of_text};
+use datardo_shared::js::{is_js_space, is_whole_number_text, string_to_number};
 use datardo_shared::json::serialize_js_number;
-use datardo_shared::text_units::is_js_space;
 use serde::{Deserialize, Serialize};
 
 /// A duration read: a whole number of seconds, 1 or more; or the error to show under the field.
@@ -80,12 +79,12 @@ fn parts_of(compact: &str) -> Option<Vec<(&str, &str)>> {
 pub fn seconds(typed: &str) -> Duration {
     let compact: String = typed.chars().filter(|character| !is_js_space(*character)).collect::<String>().to_lowercase();
     if is_whole_number_text(&compact, false) {
-        return checked(number_of_text(&compact));
+        return checked(string_to_number(&compact));
     }
     let Some(parts) = parts_of(&compact) else {
         return error();
     };
-    let total = parts.into_iter().map(|(number, unit)| number_of_text(number) * unit_seconds(unit)).sum();
+    let total = parts.into_iter().map(|(number, unit)| string_to_number(number) * unit_seconds(unit)).sum();
     checked(total)
 }
 

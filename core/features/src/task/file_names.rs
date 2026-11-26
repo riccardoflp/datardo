@@ -6,7 +6,7 @@ use super::local_time::LocalZone;
 use super::next_runs::two_digits;
 use super::text::{file_name_text, schedule_text};
 use datardo_shared::state::tasks::{ScheduledTask, TaskFormat, TaskKind};
-use datardo_shared::text_units::{is_js_space, js_trim};
+use datardo_shared::js::{is_js_space, js_trim};
 
 /// The pattern of a new task.
 pub const DEFAULT_PATTERN: &str = "{name}_{date}_{time}";

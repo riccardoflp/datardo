@@ -6,10 +6,9 @@
 //! not known (the oplog keeps the new values of an update, never the old ones) is the object [`unknown_value`]: its
 //! one key holds a NUL character, which a BSON field name cannot hold, so it is never a value of a document.
 
-use crate::javascript::number_of_text;
-use datardo_shared::json::{Json, JsonObject, js_number, serialize_js_number};
-use datardo_shared::text_units::js_number_text;
-use serde::{Deserialize, Serialize, Serializer};
+use datardo_shared::js::{js_number_text, string_to_number};
+use datardo_shared::json::{Json, JsonObject, serialize_js_number};
+use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 
 /// The key of the value that stands for an unknown value.
@@ -72,7 +71,7 @@ pub fn number_of(value: Option<&Json>) -> Option<f64> {
         .into_iter()
         .find_map(|key| object.get(key).filter(|inner| !inner.is_null()));
     let number = match inner {
-        Some(Json::String(text)) => number_of_text(text),
+        Some(Json::String(text)) => string_to_number(text),
         _ => f64::NAN,
     };
     number.is_finite().then_some(number)
@@ -149,12 +148,6 @@ pub enum WriteGroup {
     Batch,
 }
 
-/// Serializes a time that may be missing as [`js_number`] writes it.
-#[allow(clippy::ref_option)]
-fn serialize_js_time<S: Serializer>(time: &Option<f64>, serializer: S) -> Result<S::Ok, S::Error> {
-    time.map(js_number).serialize(serializer)
-}
-
 /// One write to the document, from an oplog entry or from the `applyOps` of one.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -169,7 +162,7 @@ pub struct DocumentWrite {
     #[serde(serialize_with = "serialize_js_number")]
     pub position: f64,
     /// The wall clock time of the entry, in milliseconds since 1970, when the entry has one.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "serialize_js_time")]
+    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "datardo_shared::js::serialize_opt_js_number")]
     pub wall: Option<f64>,
     /// The operation.
     pub op: Op,

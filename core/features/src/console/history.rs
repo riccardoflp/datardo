@@ -7,7 +7,7 @@
 
 use super::parse_line::{ReadLine, command_arguments};
 use super::secret_arguments::holds_secret;
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 use serde::{Deserialize, Serialize};
 
 /// How many commands are kept for each connection by default (`datardo.console.historySize`, Datardo's choice).

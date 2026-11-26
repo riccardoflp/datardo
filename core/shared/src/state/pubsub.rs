@@ -5,7 +5,7 @@
 //! the bridge as the new rows only, never as the whole list again. The messages are kept nowhere else. Ported from
 //! `src/shared/state/pubsub.ts`.
 
-use super::js::opt_number;
+use crate::js::serialize_opt_js_number;
 use super::record::Record;
 use crate::ids::ConnectionId;
 use crate::json::{Bytes, serialize_js_number};
@@ -254,12 +254,12 @@ pub struct PageFields {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_channel: Option<String>,
     /// When the page's connection closed, while it is disconnected.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub disconnected_at: Option<f64>,
     /// How many tries failed since it closed.
     pub tries: u64,
     /// When the next try is.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub retry_at: Option<f64>,
     /// The error of the last try.
     #[serde(default, skip_serializing_if = "Option::is_none")]

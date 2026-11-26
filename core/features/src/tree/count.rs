@@ -5,13 +5,14 @@
 //! (`estimatedDocumentCount`, which scans nothing), and writes counts and sizes in short beside the nodes. Each count
 //! is a request of its own: one that fails leaves its collection without a count, and shows no error.
 
-use super::types::{CollectionKind, DatabaseContents, failure_of, js_round, number_of, text_arg, texts_arg};
+use super::types::{CollectionKind, DatabaseContents, failure_of, number_of, text_arg, texts_arg};
+use datardo_shared::js::{js_number_text, math_round, to_fixed};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, FailedRequests, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::{Json, to_json};
 use datardo_shared::state::{JsNumber, Record};
-use datardo_shared::text_units::{group_thousands, js_number_text};
+use datardo_shared::text_units::group_thousands;
 
 /// How many collections of a database are counted, in the order of the tree (Datardo's choice).
 pub const MOST_COUNTED: usize = 500;
@@ -99,7 +100,7 @@ fn parse_json(replies: &[Reply], args: &Json) -> Decided<Json> {
 /// A whole number with a comma every three digits: `1,204`.
 #[must_use]
 pub fn with_separators(count: f64) -> String {
-    group_thousands(js_round(count))
+    group_thousands(math_round(count))
 }
 
 /// The units of a count in short, and their letters.
@@ -108,12 +109,12 @@ const SHORT_UNITS: [(f64, &str); 3] = [(1e3, "K"), (1e6, "M"), (1e9, "B")];
 /// A figure of a unit: one decimal under 100, none from 100, and no `.0`; with the number it shows.
 fn figure(value: f64) -> (String, f64) {
     if value < 100.0 {
-        let tenths = js_round(value * 10.0) / 10.0;
+        let tenths = math_round(value * 10.0) / 10.0;
         if tenths < 100.0 {
             return (js_number_text(tenths), tenths);
         }
     }
-    let whole = js_round(value);
+    let whole = math_round(value);
     (js_number_text(whole), whole)
 }
 
@@ -139,41 +140,6 @@ pub fn count_text(count: f64) -> String {
 
 const SIZE_UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
 
-/// A number as JavaScript's `toFixed(digits)` writes it: the nearest with that many decimals, a half up; from
-/// `1e21`, as `String` writes it.
-#[must_use]
-pub fn js_to_fixed(value: f64, digits: usize) -> String {
-    if !value.is_finite() || value.abs() >= 1e21 {
-        return js_number_text(value);
-    }
-    // The exact decimals of the value, far enough for a half to show as one.
-    let exact = format!("{:.60}", value.abs());
-    let (whole, fraction) = exact.split_once('.').unwrap_or((exact.as_str(), ""));
-    let mut kept: Vec<u8> = whole.bytes().chain(fraction.bytes().take(digits)).map(|digit| digit - b'0').collect();
-    if fraction.as_bytes().get(digits).is_some_and(|digit| *digit >= b'5') {
-        let mut at = kept.len();
-        loop {
-            if at == 0 {
-                kept.insert(0, 1);
-                break;
-            }
-            at -= 1;
-            if let Some(digit) = kept.get_mut(at) {
-                if *digit == 9 {
-                    *digit = 0;
-                } else {
-                    *digit += 1;
-                    break;
-                }
-            }
-        }
-    }
-    let text: String = kept.iter().map(|digit| char::from(b'0' + digit)).collect();
-    let (whole, fraction) = text.split_at(text.len() - digits);
-    let sign = if value < 0.0 { "-" } else { "" };
-    if digits == 0 { format!("{sign}{whole}") } else { format!("{sign}{whole}.{fraction}") }
-}
-
 /// A size in bytes, by 1,024, with one decimal except for `B` (`512 B`, `1.5 KB`, `1.0 GB`); a size of 0 is not
 /// written.
 #[must_use]
@@ -187,7 +153,7 @@ pub fn size_text(bytes: f64) -> String {
     let index = place as i32;
     let unit = usize::try_from(index).ok().and_then(|at| SIZE_UNITS.get(at)).unwrap_or(&"B");
     let divided = bytes / 1024_f64.powi(index);
-    format!("{} {unit}", js_to_fixed(divided, if index == 0 { 0 } else { 1 }))
+    format!("{} {unit}", to_fixed(divided, if index == 0 { 0 } else { 1 }))
 }
 
 /// The counts of a database's collections once they arrived, beside the counts of the other databases.

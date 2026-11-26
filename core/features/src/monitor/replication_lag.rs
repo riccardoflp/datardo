@@ -5,10 +5,8 @@
 //! (`replSetGetConfig`), and says how far each is behind the primary. Ported from Mongoster's `src/replication.ts ›
 //! replMembers`.
 
-use super::parts::ejson::{
-    JsonRecord, civil_from_days, date_of, first_present, json_text, number_of, record_of, serialize_optional_js_number,
-    text_of,
-};
+use super::parts::ejson::{JsonRecord, date_of, first_present, number_of, record_of, text_of};
+use datardo_shared::js::{civil_from_days, json_text, serialize_opt_js_number};
 use datardo_shared::json::{Json, serialize_js_number};
 use serde::{Deserialize, Serialize};
 
@@ -29,19 +27,19 @@ pub struct ReplicaMember {
     #[serde(rename = "self")]
     pub self_: bool,
     /// How long it has been up, in seconds.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub uptime: Option<f64>,
     /// When it last applied an operation, in milliseconds since 1970.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub last_applied: Option<f64>,
     /// How far it is behind the primary, in seconds (glossary, "replication lag").
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub lag_seconds: Option<f64>,
     /// When its last heartbeat was received, in milliseconds since 1970.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub last_heartbeat: Option<f64>,
     /// The round trip of its heartbeat.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub ping_ms: Option<f64>,
     /// The member it syncs from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -50,13 +48,13 @@ pub struct ReplicaMember {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
     /// Its priority.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub priority: Option<f64>,
     /// Its votes.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub votes: Option<f64>,
     /// The delay on purpose, in seconds.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub delay_seconds: Option<f64>,
     /// `false` when it builds no index; absent otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -175,7 +173,7 @@ pub fn members(status_members: &[Json], config_members: &[Json]) -> Vec<ReplicaM
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::monitor::parts::ejson::js_date_parse;
+    use datardo_shared::js::date_parse;
     use serde_json::json;
 
     fn int(value: i64) -> Json {
@@ -183,7 +181,7 @@ mod tests {
     }
 
     fn date(iso: &str) -> Json {
-        json!({ "$date": { "$numberLong": js_date_parse(iso).map_or_else(String::new, datardo_shared::text_units::js_number_text) } })
+        json!({ "$date": { "$numberLong": datardo_shared::js::js_number_text(date_parse(iso)) } })
     }
 
     fn member(id: i64, state: &str, optime: &str, extra: Json) -> Json {

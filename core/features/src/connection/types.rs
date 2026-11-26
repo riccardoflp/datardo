@@ -5,7 +5,7 @@
 use super::redis_string::redis_from_string;
 use super::string_secrets::uri_parts;
 use super::tls_in_uri::UriTls;
-use crate::javascript::locale_compare;
+use datardo_shared::js::locale_compare;
 use datardo_shared::color::{ColorMap, ColorMapKeys, OwnColor, color_of_value};
 use datardo_shared::connection::{
     ConnectionColor, ConnectionForm, ConnectionView, FormOplog, FormSsh, FormTls, RedisMode, SavedConnection,

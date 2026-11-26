@@ -3,13 +3,13 @@
 //! connections, the databases of the one chosen, and the collections and views of the database chosen, each with what
 //! comes first and what is left out.
 
+use datardo_shared::js::utf16_cmp;
 use crate::compare::text;
 use crate::compare::types::SideRef;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::ids::ConnectionId;
 use serde::{Deserialize, Serialize};
-use std::cmp::Ordering;
 
 /// A connection of **Connection**, with *same connection* and *read-only* beside it when they apply.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -43,16 +43,11 @@ pub struct RightDatabase {
 /// The databases **Database** never lists.
 const HIDDEN_DATABASES: [&str; 2] = ["local", "config"];
 
-/// Two texts compared as JavaScript's `<` compares them: by their UTF-16 code units.
-fn js_order(one: &str, other: &str) -> Ordering {
-    one.encode_utf16().cmp(other.encode_utf16())
-}
-
 fn first_then_by_name<T: Clone>(items: &[T], name_of: impl Fn(&T) -> &str, first: &str) -> Vec<T> {
     let mut sorted = items.to_vec();
     sorted.sort_by(|one, other| {
         let (a, b) = (name_of(one), name_of(other));
-        (b == first).cmp(&(a == first)).then_with(|| js_order(a, b))
+        (b == first).cmp(&(a == first)).then_with(|| utf16_cmp(a, b))
     });
     sorted
 }

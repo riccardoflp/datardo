@@ -2,7 +2,7 @@
 //! state, its server, its latency). The cards of the connection area (M6) say what it holds. No secret is ever here:
 //! the state is sent to the window (R14.3). Ported from `src/shared/state/connections.ts`.
 
-use super::js::opt_number;
+use crate::js::serialize_opt_js_number;
 use super::record::Record;
 use crate::connection::{ConnectionStateName, ConnectionView, ServerInfo};
 use crate::ids::ConnectionId;
@@ -22,7 +22,7 @@ pub struct LiveConnection {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<ServerInfo>,
     /// The round trip of the last ping, for the current connection only (`nav.ping`).
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub latency_ms: Option<f64>,
 }
 

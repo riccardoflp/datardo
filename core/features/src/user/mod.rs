@@ -2,7 +2,6 @@
 
 pub mod list;
 pub mod list_roles;
-pub mod locale;
 pub mod page;
 pub mod privilege_summary;
 pub mod role_reference;

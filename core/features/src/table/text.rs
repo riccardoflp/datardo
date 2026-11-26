@@ -3,7 +3,7 @@
 
 /// The texts of `rows`.
 pub mod rows {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Inspect document*
     pub const INSPECT: &str = "Inspect document";
@@ -352,7 +352,7 @@ pub mod expand {
 
 /// The texts of `columns`.
 pub mod columns {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Columns*
     pub const BUTTON: &str = "Columns";
@@ -461,7 +461,7 @@ pub mod paging {
 
 /// The texts of `selection`.
 pub mod selection {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// `${String(count)} selected`
     #[must_use]
@@ -502,7 +502,7 @@ pub mod selection {
 
 /// The texts of `rowMenu`.
 pub mod row_menu {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Inspect document*
     pub const INSPECT: &str = "Inspect document";
@@ -585,7 +585,7 @@ pub mod column_menu {
 
 /// The texts of `show`.
 pub mod show {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Refresh*
     pub const REFRESH: &str = "Refresh";
@@ -752,7 +752,7 @@ pub mod commands {
 
 /// The names a screen reader says for the menus, the panel and the bars around the table.
 pub mod names {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// `Menu of document ${String(row)}`
     #[must_use]

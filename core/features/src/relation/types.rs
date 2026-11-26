@@ -6,7 +6,6 @@
 
 use datardo_shared::json::{Json, serialize_js_number};
 use serde::{Deserialize, Serialize};
-use std::cmp::Ordering;
 
 /// What a value is compared as when it is looked up: numbers of every BSON type are one type.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -215,25 +214,4 @@ pub struct ReferenceTarget {
     pub label: String,
     /// The number of values looked for.
     pub count: u64,
-}
-
-/// Texts compared by their UTF-16 code units, as JavaScript's `<` compares them, so that an order does not depend on
-/// the system's language (R3.2).
-#[must_use]
-pub fn compare_text(left: &str, right: &str) -> Ordering {
-    left.encode_utf16().cmp(right.encode_utf16())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn compares_texts_by_their_utf16_code_units() {
-        assert_eq!(compare_text("a", "b"), Ordering::Less);
-        assert_eq!(compare_text("b", "B"), Ordering::Greater);
-        assert_eq!(compare_text("same", "same"), Ordering::Equal);
-        // U+FF5E is one code unit above the first of a surrogate pair, though its code point is below.
-        assert_eq!(compare_text("\u{FF5E}", "😀"), Ordering::Greater);
-    }
 }

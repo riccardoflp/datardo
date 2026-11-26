@@ -1,18 +1,9 @@
-//! How the parts of the state cross the bridge as the JSON TypeScript writes: a number as `JSON.stringify` writes it,
-//! a JSON value that may be `null` and is still there, and a field that may be `null` to remove what it sets.
+//! How the parts of the state cross the bridge as the JSON TypeScript writes: a number held in a collection as
+//! `JSON.stringify` writes it, a JSON value that may be `null` and is still there, and a field that may be `null` to
+//! remove what it sets. An optional number is written with `crate::js::serialize_opt_js_number`.
 
 use crate::json::{Json, js_number};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
-/// Serializes an optional JavaScript number as [`js_number`] writes it; for `#[serde(serialize_with = "...")]` with
-/// `skip_serializing_if = "Option::is_none"`.
-#[allow(clippy::ref_option)]
-pub(crate) fn opt_number<S: Serializer>(number: &Option<f64>, serializer: S) -> Result<S::Ok, S::Error> {
-    match number {
-        Some(number) => js_number(*number).serialize(serializer),
-        None => serializer.serialize_none(),
-    }
-}
 
 /// Reads an optional JSON value that is there, `null` included: `{ "result": null }` holds `Some(Json::Null)`, as
 /// TypeScript holds `null`, which is not `undefined`. With `#[serde(default)]`, a field left out is `None`.

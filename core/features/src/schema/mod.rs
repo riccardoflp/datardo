@@ -4,7 +4,6 @@
 pub mod analysis;
 pub mod analyze;
 pub mod histogram;
-pub mod js;
 pub mod share;
 pub mod text;
 pub mod types;

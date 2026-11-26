@@ -5,12 +5,9 @@
 //! confirmation and what is copied. Every text is read back by `query.parse` as the same value of the same type: a
 //! `Double` with a whole value is `Double(5)`, every `Int64` is `NumberLong(…)`.
 
-use crate::query::mongosh::ejson::{
-    BsonType, JsonObject, bytes_of_base64, date_milliseconds, hex_of_bytes, is_integer, js_entries, js_iso_string,
-    js_string_to_number, js_time_clip, js_to_number, json_quoted, object_field, text_of_json, wrapper_type,
-};
+use crate::query::mongosh::ejson::{BsonType, JsonObject, bytes_of_base64, date_milliseconds, hex_of_bytes, object_field, text_of_json, wrapper_type};
+use datardo_shared::js::{is_integer, iso_string, js_entries, js_number_text, json_quoted, json_to_number, parse_int_hex, string_to_number, time_clip, utf16_length};
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
 
 /// How a value is laid out: on one line, as **Filter** writes it, within a width, or every entry on its own line.
@@ -36,11 +33,6 @@ pub const LONGEST_FILTER_LINE: usize = 70;
 
 /// The largest whole number a JavaScript number holds exactly: 9,007,199,254,740,991.
 const SAFE_LIMIT: i128 = 9_007_199_254_740_991;
-
-/// The length of a text as JavaScript counts it, in UTF-16 code units.
-fn js_length(text: &str) -> usize {
-    text.encode_utf16().count()
-}
 
 /// A key without quotes when it is an identifier, otherwise in double quotes.
 #[must_use]
@@ -80,7 +72,7 @@ pub fn escape_slashes(pattern: &str) -> String {
 /// A `Double` as mongosh text: `42.5`, `Double(5)`, `NaN`, `Infinity`, `-Infinity`.
 #[must_use]
 pub fn double_shell_text(written: &str) -> String {
-    let value = js_string_to_number(written);
+    let value = string_to_number(written);
     if value.is_nan() {
         return "NaN".to_owned();
     }
@@ -108,8 +100,8 @@ pub fn long_shell_text(digits: &str) -> String {
 
 fn date_shell_text(value: &JsonObject) -> String {
     let milliseconds = date_milliseconds(&Json::Object(value.clone())).unwrap_or_else(|| "0".to_owned());
-    let time = js_time_clip(js_string_to_number(&milliseconds));
-    match js_iso_string(time) {
+    let time = time_clip(string_to_number(&milliseconds));
+    match iso_string(time) {
         Some(iso) if js_number_text(time) == milliseconds => format!("ISODate(\"{iso}\")"),
         _ => format!("new Date({milliseconds})"),
     }
@@ -122,20 +114,6 @@ fn uuid_text(hex: &str) -> String {
         String::from_utf16_lossy(units.get(from.min(to)..to).unwrap_or_default())
     };
     format!("UUID(\"{}-{}-{}-{}-{}\")", part(0, 8), part(8, 12), part(12, 16), part(16, 20), part(20, units.len()))
-}
-
-/// A number as JavaScript's `parseInt(text, 16)` reads it: spaces and a sign first, an optional `0x`, then as many
-/// hexadecimal digits as there are; `NaN` when there is none.
-fn parse_int_hex(text: &str) -> f64 {
-    let text = text.trim_start_matches(datardo_shared::text_units::is_js_space);
-    let negative = text.starts_with('-');
-    let text = text.strip_prefix(['+', '-']).unwrap_or(text);
-    let text = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")).unwrap_or(text);
-    let digits: String = text.chars().take_while(char::is_ascii_hexdigit).collect();
-    let Some(value) = crate::query::mongosh::ejson::radix_to_f64(&digits, 4) else {
-        return f64::NAN;
-    };
-    if negative { -value } else { value }
 }
 
 fn binary_shell_text(value: &JsonObject) -> String {
@@ -154,7 +132,7 @@ fn binary_shell_text(value: &JsonObject) -> String {
 }
 
 fn plain_part(value: Option<&Json>) -> String {
-    js_number_text(js_to_number(value))
+    js_number_text(json_to_number(value))
 }
 
 fn quoted_field(value: &JsonObject, key: &str) -> String {
@@ -258,7 +236,7 @@ fn entries_text(entries: &[(Option<&str>, &Json)], shape: Shape, layout: Layout,
 fn pretty(value: &Json, level: usize, width: usize) -> String {
     let single = one_line(value);
     let pad = "  ".repeat(level);
-    if pad.len() + js_length(&single) <= width {
+    if pad.len() + utf16_length(&single) <= width {
         return single;
     }
     match value {
@@ -284,7 +262,7 @@ fn filter_text(value: &Json) -> String {
     let Json::Object(object) = value else {
         return single;
     };
-    if js_length(&single) <= LONGEST_FILTER_LINE || wrapper_type(object).is_some() {
+    if utf16_length(&single) <= LONGEST_FILTER_LINE || wrapper_type(object).is_some() {
         return single;
     }
     let lines: Vec<String> =

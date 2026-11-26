@@ -3,7 +3,8 @@
 //! for Back and Forward, the pins of each connection and the latency of the current connection. Ported from
 //! `src/shared/state/nav.ts`.
 
-use super::js::{opt_number, present_json};
+use super::js::present_json;
+use crate::js::serialize_opt_js_number;
 use super::record::Record;
 use crate::ids::ConnectionId;
 use crate::json::{Json, serialize_js_number};
@@ -128,7 +129,7 @@ pub struct Latency {
     /// The connection.
     pub connection: ConnectionId,
     /// The round trip, in milliseconds; none when no answer came.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub milliseconds: Option<f64>,
 }
 
@@ -186,7 +187,7 @@ pub struct NavChange {
     pub inspector_view: Option<InspectorView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub widths: Option<IslandWidths>,
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub query_pane_width: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<String>,

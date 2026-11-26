@@ -3,7 +3,7 @@
 //! list of connection strings keep them in it. These move the TLS settings out of and into a MongoDB connection string.
 
 use super::string_secrets::{UriParts, decoded, join_uri, option_name, option_value, uri_parts};
-use crate::javascript::encode_uri_component;
+use datardo_shared::js::encode_uri_component;
 use datardo_shared::connection::TlsSettings;
 use serde::{Deserialize, Serialize};
 

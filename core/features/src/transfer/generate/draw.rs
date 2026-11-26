@@ -6,7 +6,7 @@
 //! of 32-bit words, and the same order of the draws.
 
 use super::words::{COMMON_WORDS, FIRST_NAMES, LAST_NAMES};
-use datardo_shared::text_units::js_number_text;
+use datardo_shared::js::{js_number_text, to_uint32, utf16_length};
 
 /// The cyrb128 hash of a text, over its UTF-16 code units: four 32-bit words.
 fn cyrb128(text: &str) -> [u32; 4] {
@@ -81,11 +81,6 @@ fn nth(text: &str, index: usize, fallback: char) -> char {
     text.as_bytes().get(index).map_or(fallback, |byte| char::from(*byte))
 }
 
-/// The length of a text as JavaScript counts it, in UTF-16 code units.
-pub(crate) fn js_length(text: &str) -> usize {
-    text.encode_utf16().count()
-}
-
 /// The first letter in capital: the first UTF-16 code unit in upper case, as `charAt(0).toUpperCase()` writes it.
 #[must_use]
 pub fn capital(text: &str) -> String {
@@ -117,15 +112,6 @@ pub fn ascii(text: &str) -> String {
             }
         })
         .collect()
-}
-
-/// A JavaScript number as `ToUint32` makes it: whole, modulo 2³², 0 for what is not finite.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn to_uint32(n: f64) -> u32 {
-    if !n.is_finite() {
-        return 0;
-    }
-    n.trunc().rem_euclid(4_294_967_296.0) as u32
 }
 
 /// `n` as `width` hexadecimal digits (its last `width`; all of them when `width` is 0, as `slice(-0)` keeps them).
@@ -207,7 +193,7 @@ impl Draw {
     /// A number with as many digits as `digits` (1 to 9 for one digit), without leading zeros.
     #[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
     pub fn number_like(&mut self, digits: &str) -> String {
-        let length = js_length(digits).min(9) as i32;
+        let length = utf16_length(digits).min(9) as i32;
         let low = if length == 1 { 1.0 } else { 10f64.powi(length - 1) };
         let drawn = self.below(10f64.powi(length) - low);
         js_number_text(low + drawn)
@@ -225,7 +211,7 @@ impl Draw {
     /// A word close to `length` characters, when there is one.
     #[allow(clippy::cast_precision_loss)]
     pub fn word_near<T: AsRef<str>>(&mut self, vocabulary: &[T], length: f64) -> String {
-        let distance = |word: &str| (js_length(word) as f64 - length).abs();
+        let distance = |word: &str| (utf16_length(word) as f64 - length).abs();
         let mut best = self.word(vocabulary);
         let mut tries = 0;
         while tries < 12 && distance(&best) > 1.0 {

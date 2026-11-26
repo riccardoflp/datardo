@@ -4,7 +4,7 @@
 //!
 //! The text is read by UTF-16 code units, as the window's editor counts the cursor.
 
-use datardo_shared::text_units::is_js_space;
+use datardo_shared::js::is_js_space;
 
 /// What a container is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

@@ -6,7 +6,8 @@
 //! process found on disk (`answers.disk`). The main process records the run in the task's state as the steps run, with
 //! [`started_run`], [`finished_run`] and `after_retention`.
 
-use super::due::{Due, add_run, due_run, js_max};
+use super::due::{Due, add_run, due_run};
+use datardo_shared::js::math_max;
 use super::file_names::{OutputSource, free_name, output_extension, output_name, writes_folder};
 use super::local_time::{LocalZone, zone_of};
 use super::next_runs::{previous_run, time_text};
@@ -228,7 +229,7 @@ pub fn started_run(state: &TaskState, started: RunInProgress) -> TaskState {
     };
     let last_slot = match started.slot {
         None => logged.last_slot,
-        Some(slot) => Some(js_max(slot, logged.last_slot.unwrap_or(slot))),
+        Some(slot) => Some(math_max(slot, logged.last_slot.unwrap_or(slot))),
     };
     TaskState { last_slot, running: Some(started), ..logged }
 }

@@ -9,6 +9,7 @@ pub mod exclusion;
 pub mod feature;
 pub mod formatting_rules;
 pub mod ids;
+pub mod js;
 pub mod json;
 pub mod mongosh_value;
 pub mod product;

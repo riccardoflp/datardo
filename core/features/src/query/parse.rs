@@ -133,14 +133,14 @@ fn hex_text(value: f64) -> String {
 mod tests {
     use super::*;
     use crate::query::format::{Layout, formatted_value};
-    use crate::query::mongosh::ejson::js_date_parse;
+    use datardo_shared::js::date_parse;
     use crate::query::testing::{canonical_date, every_type, int32_value as int, int64_value as long};
     use serde_json::json;
 
     const NEW_ID: &str = "65f1c0de65f1c0de65f1c0de";
 
     fn now() -> f64 {
-        js_date_parse("2026-11-18T09:00:00.000Z")
+        date_parse("2026-11-18T09:00:00.000Z")
     }
 
     fn value(text: &str) -> Json {

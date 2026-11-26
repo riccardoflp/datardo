@@ -39,7 +39,7 @@ pub mod commands {
 
 /// The toolbar of the page.
 pub mod toolbar {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// **Auto**.
     pub const AUTO: &str = "Auto";

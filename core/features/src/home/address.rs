@@ -5,7 +5,7 @@
 //! never reads the secret storage.
 
 use datardo_shared::connection::{ConnectionView, SshSettings};
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 
 /// What the address is made from. `address` is the connection string without secrets, read only for its scheme.
 #[derive(Clone, PartialEq, Debug)]

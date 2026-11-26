@@ -19,7 +19,7 @@ use super::types::{
     ErrorMark, PipelineEditor, Stage, editor_of, editor_plan, editor_step, makers_of, place_of, stage_name, start_arg,
     up_to_index, with_stages,
 };
-use crate::monitor::parts::ejson::js_string_to_number;
+use datardo_shared::js::string_to_number;
 use datardo_shared::feature::{Answers, Context, Decided, OperationFeature, Outcome, refuse, run};
 use datardo_shared::json::{Json, JsonObject};
 use serde_json::json;
@@ -37,7 +37,7 @@ pub fn sort_field(column: &str) -> String {
 fn number_of(value: &Json) -> f64 {
     match value {
         Json::Number(number) => number.as_f64().unwrap_or(f64::NAN),
-        Json::String(text) => js_string_to_number(text),
+        Json::String(text) => string_to_number(text),
         Json::Bool(flag) => f64::from(u8::from(*flag)),
         Json::Null => 0.0,
         _ => f64::NAN,

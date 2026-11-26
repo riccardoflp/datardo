@@ -7,9 +7,8 @@
 //! nor `TYPE` is used. Each call is one read; [`after_page`] says whether another follows. The names are kept as
 //! bytes, in memory, for the tree only.
 
-use super::types::{
-    KeyScan, ScanEnd, ScanState, Scanning, decoded, failure_of, hex_of, js_string, text_arg, whole_arg,
-};
+use super::types::{KeyScan, ScanEnd, ScanState, Scanning, failure_of, hex_of, text_arg, whole_arg};
+use datardo_shared::js::{string_of, text_decode};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisRequest, redis_command};
 use datardo_shared::feature::{Context, Decided, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
@@ -88,8 +87,8 @@ pub fn parse(replies: &[Reply], _args: &Json) -> Decided<ScanPage> {
         .map(|keys| keys.iter().filter_map(json_bytes).map(Bytes).collect())
         .unwrap_or_default();
     let cursor = match cursor.and_then(json_bytes) {
-        Some(bytes) => decoded(&bytes),
-        None => js_string(cursor),
+        Some(bytes) => text_decode(&bytes),
+        None => string_of(cursor),
     };
     Ok(ScanPage { cursor, keys })
 }
@@ -193,7 +192,7 @@ mod tests {
                         Some(EngineRequest::Redis(sent)) => format!(
                             "{} {}",
                             sent.database,
-                            sent.command.iter().map(|word| decoded(word.as_slice())).collect::<Vec<_>>().join(" ")
+                            sent.command.iter().map(|word| text_decode(word.as_slice())).collect::<Vec<_>>().join(" ")
                         ),
                         _ => String::new(),
                     },

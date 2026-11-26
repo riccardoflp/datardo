@@ -31,7 +31,6 @@ pub mod query;
 pub mod registry;
 pub mod connection;
 pub mod history;
-pub mod javascript;
 pub mod relation;
 pub mod runner;
 pub mod saved_query;
@@ -50,5 +49,3 @@ pub mod value;
 pub mod watch;
 pub mod window;
 
-mod js_like;
-mod unicode;

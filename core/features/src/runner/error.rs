@@ -2,9 +2,8 @@
 //! Feature: runner.error. An error Datardo did not decide (the server said no, the network dropped, the disk is full)
 //! in the product's words, with the original text and code under **Details**, and never a secret.
 
-use crate::js_like::json_text;
+use datardo_shared::js::{is_js_space, js_number_text, json_text};
 use datardo_shared::json::Json;
-use datardo_shared::text_units::{is_js_space, js_number_text};
 use serde::{Deserialize, Serialize};
 
 /// What kind of error it is, which decides what is offered with it (**Reconnect** for *not connected*).

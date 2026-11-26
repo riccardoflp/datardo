@@ -1,8 +1,7 @@
 //! Ported from `src/features/query/text.ts`
 //! The text of the interface of the query area, word for word as its cards write it (R10.1).
 
-use crate::query::mongosh::ejson::{json_quoted, json_quoted_units};
-use datardo_shared::text_units::js_number_text;
+use datardo_shared::js::{js_number_text, json_quoted, json_quoted_units};
 
 /// The texts of `query.parse`.
 pub mod parse {

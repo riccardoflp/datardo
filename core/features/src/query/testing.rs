@@ -2,13 +2,12 @@
 //! (`test/unit/query/context.ts`), one value of every BSON type (`test/unit/query/values.ts`), and the answers the
 //! TypeScript gave to many texts and values, recorded in `tests/fixtures/query/mongosh.json`.
 
-use crate::query::mongosh::ejson::js_date_parse;
+use datardo_shared::js::{date_parse, js_number_text};
 use datardo_shared::feature::{Context, Platform, StartedBy};
 use datardo_shared::ids::{ConnectionId, FeatureId};
 use datardo_shared::json::Json;
 use datardo_shared::state::initial_state;
 use datardo_shared::target::Target;
-use datardo_shared::text_units::js_number_text;
 use serde_json::json;
 use std::sync::{Arc, OnceLock};
 
@@ -64,5 +63,5 @@ pub(crate) fn int64_value(digits: &str) -> Json {
 
 /// A date of an ISO text as canonical Extended JSON.
 pub(crate) fn canonical_date(iso: &str) -> Json {
-    json!({ "$date": { "$numberLong": js_number_text(js_date_parse(iso)) } })
+    json!({ "$date": { "$numberLong": js_number_text(date_parse(iso)) } })
 }

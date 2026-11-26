@@ -7,9 +7,8 @@
 
 use super::text::changes_text;
 use super::types::{UpdateChanges, has_operators, number_of, object_of};
-use crate::javascript::json_text;
+use datardo_shared::js::{js_number_text, string_of};
 use datardo_shared::json::JsonObject;
-use datardo_shared::text_units::js_number_text;
 
 /// Whether a key is `u` followed by digits.
 fn is_element_update(key: &str) -> bool {
@@ -25,7 +24,7 @@ fn walk(diff: &JsonObject, prefix: &str, into: &mut UpdateChanges) {
             into.unset.extend(object_of(Some(value)).keys().map(|field| format!("{prefix}{field}")));
         } else if key == "l" {
             let array = prefix.strip_suffix('.').unwrap_or(prefix);
-            let length = number_of(Some(value)).map_or_else(|| json_text(value), js_number_text);
+            let length = number_of(Some(value)).map_or_else(|| string_of(Some(value)), js_number_text);
             into.truncated.push(changes_text::resized_to(array, &length));
         } else if is_element_update(key) {
             into.set.push(format!("{prefix}{}", &key[1..]));

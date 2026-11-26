@@ -2,14 +2,14 @@
 //! What the features of the Monitor page share: the connection a feature is started on and how it is now, the
 //! arguments it is started with, the slow operations and their query parts, and the suggested index of a query.
 
-use super::parts::ejson::{JsonRecord, first_present, js_string_to_number, json_text, record_of};
+use super::parts::ejson::{JsonRecord, first_present, record_of};
+use datardo_shared::js::{js_number_text, json_text, string_to_number};
 use datardo_shared::connection::{MongoTopology, ServerInfo};
 use datardo_shared::feature::{Answers, Context, Failure, args_of};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::{Json, JsonObject, serialize_js_number};
 use datardo_shared::state::connections::saved_connection;
-use datardo_shared::text_units::js_number_text;
-use serde::{Deserialize, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 
 /// The sections of the Monitor page, in the order of the section bar.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -152,13 +152,13 @@ pub struct SlowQuery {
     #[serde(serialize_with = "serialize_js_number")]
     pub millis: f64,
     /// The documents examined.
-    #[serde(default, serialize_with = "optional_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "datardo_shared::js::serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub docs_examined: Option<f64>,
     /// The keys examined.
-    #[serde(default, serialize_with = "optional_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "datardo_shared::js::serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub keys_examined: Option<f64>,
     /// The documents returned.
-    #[serde(default, serialize_with = "optional_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "datardo_shared::js::serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub returned: Option<f64>,
     /// Its plan.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -182,11 +182,6 @@ pub struct SlowQuery {
     pub command: String,
     /// The whole profiler document or log entry, for the inspector island.
     pub record: Json,
-}
-
-#[allow(clippy::ref_option)]
-fn optional_number<S: Serializer>(number: &Option<f64>, serializer: S) -> Result<S::Ok, S::Error> {
-    super::parts::ejson::serialize_optional_js_number(number, serializer)
 }
 
 /// The value of a field of the keys of an index: its direction (`1`, `-1`) or its kind (`"text"`, `"hashed"`).
@@ -247,7 +242,7 @@ pub fn index_key_of(key: &Json) -> IndexKey {
                 first_present(record_of(value), &["$numberInt", "$numberLong", "$numberDouble", "$numberDecimal"]);
             let number = match (value, written) {
                 (Json::Number(number), _) => number.as_f64(),
-                (_, Some(Json::String(written))) => Some(js_string_to_number(written)),
+                (_, Some(Json::String(written))) => Some(string_to_number(written)),
                 _ => None,
             };
             let value = match (number, value) {

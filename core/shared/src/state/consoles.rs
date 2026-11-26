@@ -4,7 +4,8 @@
 //! also kept in `state/<connection id>.json`, the output is not kept anywhere. Ported from
 //! `src/shared/state/consoles.ts`.
 
-use super::js::{nullable, opt_number};
+use super::js::nullable;
+use crate::js::serialize_opt_js_number;
 use super::record::Record;
 use crate::ids::ConnectionId;
 use crate::json::{Bytes, serialize_js_number};
@@ -95,7 +96,7 @@ pub struct OutputEntry {
     #[serde(serialize_with = "serialize_js_number")]
     pub sent_at: f64,
     /// How long the reply took, once it arrived.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub took_ms: Option<f64>,
     /// The reply.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -143,7 +144,7 @@ pub struct ConsoleState {
     /// The history of commands of the connection, the oldest first (`console.history`).
     pub history: Vec<String>,
     /// How long the last reply took.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub last_reply_ms: Option<f64>,
 }
 
@@ -168,7 +169,7 @@ pub struct ConsoleChange {
     pub opened: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history: Option<Vec<String>>,
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub last_reply_ms: Option<f64>,
 }
 

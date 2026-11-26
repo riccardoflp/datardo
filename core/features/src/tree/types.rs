@@ -15,7 +15,7 @@ use datardo_shared::state::nav::Pin;
 use datardo_shared::state::tabs::{TabShows, connection_of_shows};
 use datardo_shared::state::{AppState, JsNumber, Record};
 use datardo_shared::target::Target;
-use datardo_shared::text_units::{js_number_text, js_trim};
+use datardo_shared::js::{locale_compare, string_to_number, utf16_cmp};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
@@ -544,7 +544,7 @@ pub fn number_of(value: &Json) -> Option<f64> {
     }
     let object = object_of(value)?;
     let text = NUMBER_WRAPPERS.iter().find_map(|name| object.get(*name).and_then(Json::as_str))?;
-    let number = js_number_of_text(text);
+    let number = string_to_number(text);
     if number.is_nan() { None } else { Some(number) }
 }
 
@@ -566,43 +566,7 @@ pub fn failure_of(reply: &Json) -> Option<String> {
 /// Names in the order of the tree: by name as English sorts them, then by their code units.
 #[must_use]
 pub fn compare_names(one: &str, other: &str) -> Ordering {
-    locale_compare_en(one, other).then_with(|| one.encode_utf16().cmp(other.encode_utf16()))
-}
-
-/// The characters of ASCII that are not ignorable, in the order of the root collation of Unicode (CLDR) that
-/// `localeCompare(…, 'en')` follows; a letter and its capital share a place, the small one first.
-const ASCII_ORDER: &str = "\t\n\u{b}\u{c}\r _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$0123456789";
-
-/// The place of a character in the order of `localeCompare(…, 'en')`, and whether it is a capital; `None` for a
-/// character it ignores. Exact for ASCII; another character comes after every letter of ASCII, by its code point.
-fn collation_of(character: char) -> Option<(u32, u8)> {
-    let code = u32::from(character);
-    if matches!(code, 0..=8 | 14..=31 | 127) {
-        return None;
-    }
-    if let Some(place) = ASCII_ORDER.chars().position(|each| each == character) {
-        return u32::try_from(place).ok().map(|place| (place, 0));
-    }
-    let base = u32::try_from(ASCII_ORDER.chars().count()).unwrap_or(u32::MAX);
-    if character.is_ascii_lowercase() {
-        return Some((base + code - u32::from('a'), 0));
-    }
-    if character.is_ascii_uppercase() {
-        return Some((base + code - u32::from('A'), 1));
-    }
-    Some((base + 26 + code, 0))
-}
-
-/// Two texts compared as `one.localeCompare(other, 'en')` compares them: by the places of their characters, then by
-/// their case, a small letter first. Exact for ASCII, which the names of the tree almost always are; a character
-/// beyond ASCII is not compared as ICU would (an accented letter does not sort with its letter).
-#[must_use]
-pub fn locale_compare_en(one: &str, other: &str) -> Ordering {
-    let one: Vec<(u32, u8)> = one.chars().filter_map(collation_of).collect();
-    let other: Vec<(u32, u8)> = other.chars().filter_map(collation_of).collect();
-    let places = |weights: &[(u32, u8)]| weights.iter().map(|(place, _)| *place).collect::<Vec<_>>();
-    let cases = |weights: &[(u32, u8)]| weights.iter().map(|(_, case)| *case).collect::<Vec<_>>();
-    places(&one).cmp(&places(&other)).then_with(|| cases(&one).cmp(&cases(&other)))
+    locale_compare(one, other).then_with(|| utf16_cmp(one, other))
 }
 
 /// The fields of the arguments of a read; `None` when they are not an object.
@@ -708,143 +672,10 @@ pub fn node_label(parts: &NodeLabelParts<'_>) -> String {
     [Some(parts.name), parts.count, Some(parts.kind), state].into_iter().flatten().collect::<Vec<_>>().join(", ")
 }
 
-/// A text read as a number as JavaScript's `Number(text)` reads it: trimmed, empty is 0, `Infinity`, `0x1f`, `0o17`,
-/// `0b101`, a decimal literal; anything else is `NaN`.
-#[must_use]
-pub fn js_number_of_text(text: &str) -> f64 {
-    let text = js_trim(text);
-    if text.is_empty() {
-        return 0.0;
-    }
-    let radix = match text.get(..2) {
-        Some("0x" | "0X") => Some(16),
-        Some("0o" | "0O") => Some(8),
-        Some("0b" | "0B") => Some(2),
-        _ => None,
-    };
-    if let Some(radix) = radix {
-        let digits = text.get(2..).unwrap_or_default();
-        if digits.is_empty() || !digits.chars().all(|digit| digit.is_digit(radix)) {
-            return f64::NAN;
-        }
-        return digits
-            .chars()
-            .filter_map(|digit| digit.to_digit(radix))
-            .fold(0.0, |number, digit| number * f64::from(radix) + f64::from(digit));
-    }
-    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
-    let negative = text.starts_with('-');
-    if unsigned == "Infinity" {
-        return if negative { f64::NEG_INFINITY } else { f64::INFINITY };
-    }
-    if !is_decimal_literal(unsigned) {
-        return f64::NAN;
-    }
-    text.parse::<f64>().unwrap_or(f64::NAN)
-}
-
-/// Whether a text is an unsigned decimal literal: `12`, `1.5`, `.5`, `5.`, `1e3`, `2.5E-7`.
-fn is_decimal_literal(text: &str) -> bool {
-    let (mantissa, exponent) = match text.find(['e', 'E']) {
-        Some(at) => (text.get(..at).unwrap_or_default(), text.get(at + 1..)),
-        None => (text, None),
-    };
-    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
-    let digits = |part: &str| part.chars().all(|each| each.is_ascii_digit());
-    let mantissa_ok = digits(whole) && digits(fraction) && !(whole.is_empty() && fraction.is_empty());
-    let exponent_ok = exponent.is_none_or(|exponent| {
-        let unsigned = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
-        !unsigned.is_empty() && digits(unsigned)
-    });
-    mantissa_ok && exponent_ok
-}
-
-/// A number rounded as JavaScript's `Math.round` rounds it: to the nearest whole number, a half up.
-#[must_use]
-pub fn js_round(value: f64) -> f64 {
-    let floor = value.floor();
-    if value - floor >= 0.5 { floor + 1.0 } else { floor }
-}
-
-/// Bytes read as text as `new TextDecoder().decode(bytes)` reads them: UTF-8 without its byte order mark, a byte that
-/// starts no character read as U+FFFD.
-#[must_use]
-pub fn decoded(bytes: &[u8]) -> String {
-    String::from_utf8_lossy(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes)).into_owned()
-}
-
-/// A value written as JavaScript's `String(value)` writes it; `None` is `undefined`, bytes a `Uint8Array`.
-#[must_use]
-pub fn js_string(value: Option<&Json>) -> String {
-    let Some(value) = value else {
-        return "undefined".to_owned();
-    };
-    if let Some(bytes) = json_bytes(value) {
-        return bytes.iter().map(u8::to_string).collect::<Vec<_>>().join(",");
-    }
-    match value {
-        Json::Null => "null".to_owned(),
-        Json::Bool(flag) => flag.to_string(),
-        Json::Number(number) => number.as_f64().map_or_else(|| number.to_string(), js_number_text),
-        Json::String(text) => text.clone(),
-        Json::Array(items) => items
-            .iter()
-            .map(|item| if item.is_null() { String::new() } else { js_string(Some(item)) })
-            .collect::<Vec<_>>()
-            .join(","),
-        Json::Object(_) => "[object Object]".to_owned(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
-
-    #[test]
-    fn reads_numbers_of_text_as_javascript_does() {
-        let cases = [
-            ("", 0.0),
-            ("  12 ", 12.0),
-            ("1.5", 1.5),
-            (".5", 0.5),
-            ("5.", 5.0),
-            ("-2e3", -2000.0),
-            ("0x1f", 31.0),
-            ("0b101", 5.0),
-            ("+Infinity", f64::INFINITY),
-        ];
-        for (text, number) in cases {
-            assert_eq!(js_number_of_text(text), number, "{text:?}");
-        }
-        for text in ["abc", "1,2", "0x", "-0x1", "inf", "NaN", "1e", ".", "1_000"] {
-            assert!(js_number_of_text(text).is_nan(), "{text:?}");
-        }
-    }
-
-    #[test]
-    fn rounds_as_math_round() {
-        assert_eq!(js_round(2.5), 3.0);
-        assert_eq!(js_round(-2.5), -2.0);
-        assert_eq!(js_round(0.499_999_999_999_999_94), 0.0);
-        assert!(js_round(f64::NAN).is_nan());
-    }
-
-    #[test]
-    fn writes_values_as_string_does() {
-        assert_eq!(js_string(None), "undefined");
-        assert_eq!(js_string(Some(&json!(null))), "null");
-        assert_eq!(js_string(Some(&json!(42))), "42");
-        assert_eq!(js_string(Some(&json!([1, null, "a"]))), "1,,a");
-        assert_eq!(js_string(Some(&json!({ "a": 1 }))), "[object Object]");
-        assert_eq!(js_string(Some(&Bytes::from_text("AB").to_json())), "65,66");
-    }
-
-    #[test]
-    fn decodes_bytes_as_text_decoder() {
-        assert_eq!(decoded(b"\xEF\xBB\xBFdb0"), "db0");
-        assert_eq!(decoded(b"a\xFFb"), "a\u{FFFD}b");
-    }
 
     #[test]
     fn gives_the_identifiers_and_labels_of_nodes() {

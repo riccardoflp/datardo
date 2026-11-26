@@ -10,7 +10,7 @@
 //! when it was refused, absent before it was read. Ported from Mongoster's `load`, `toRole` and `resourceText`.
 
 use super::list::{database_of_args, roles_of_reply};
-use super::locale::locale_compare;
+use datardo_shared::js::locale_compare;
 use super::privilege_summary::resource_text;
 use super::types::{
     COMMAND_TIME_LIMIT_MS, JsonRecord, Privilege, Role, command_request, connection_of_args, one, records_of, texts_of,

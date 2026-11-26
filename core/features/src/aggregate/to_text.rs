@@ -11,7 +11,7 @@ use super::mongosh::parse::value_of;
 use super::text;
 use super::types::{Stage, stage_name};
 use datardo_shared::json::{Json, JsonObject};
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 
 /// Whether a name is a stage operator: `$` followed by letters only.
 #[must_use]

@@ -6,8 +6,8 @@
 //! milliseconds, at the time written (`+3_600_000` in Paris in winter), as the TypeScript's `Date` read it from the
 //! system.
 
+use datardo_shared::js::{civil_from_days, js_number_text};
 use super::text::expiry;
-use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
 
 /// When a key expires, as written: the time left, and the date (empty for a persistent key).
@@ -62,20 +62,6 @@ pub fn time_left_text(left: f64) -> String {
 /// Two digits at least: `05`.
 fn two(value: i64) -> String {
     format!("{value:02}")
-}
-
-/// The year, month and day of a count of days since 1970-01-01 (Howard Hinnant's `civil_from_days`).
-fn civil_from_days(days: i64) -> (i64, i64, i64) {
-    let shifted = days + 719_468;
-    let era = shifted.div_euclid(146_097);
-    let day_of_era = shifted.rem_euclid(146_097);
-    let year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let month_index = (5 * day_of_year + 2) / 153;
-    let day = day_of_year - (153 * month_index + 2) / 5 + 1;
-    let month = if month_index < 10 { month_index + 3 } else { month_index - 9 };
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
-    (year, month, day)
 }
 
 /// A date in the time zone of `offset` (milliseconds from UTC), to the second: `2026-11-18 14:05:09`.

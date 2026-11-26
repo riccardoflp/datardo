@@ -5,50 +5,8 @@
 //! The times of the day are written in the computer's time zone, which a pure function is given: `offset_minutes`
 //! east of UTC, as the Pub/Sub page keeps it.
 
-use super::ejson::civil_from_days;
-use datardo_shared::text_units::{group_thousands, js_number_text};
-
-/// A number rounded as JavaScript's `Math.round` rounds it: to the nearest whole number, a half up.
-#[must_use]
-pub fn js_round(value: f64) -> f64 {
-    let floor = value.floor();
-    if value - floor >= 0.5 { floor + 1.0 } else { floor }
-}
-
-/// A number with `digits` decimals as JavaScript's `toFixed` writes it: the exact value rounded half up (`0.25` is
-/// `0.3`, `0.35` is `0.3`), and `String(value)` from 1e21.
-#[must_use]
-pub fn js_to_fixed(value: f64, digits: usize) -> String {
-    if !value.is_finite() || value.abs() >= 1e21 {
-        return js_number_text(value);
-    }
-    let exact = format!("{:.1100}", value.abs());
-    let (whole, fraction) = exact.split_once('.').unwrap_or((exact.as_str(), ""));
-    let mut kept: Vec<u8> = whole.bytes().chain(fraction.bytes().take(digits)).collect();
-    if fraction.as_bytes().get(digits).is_some_and(|next| *next >= b'5') {
-        let mut index = kept.len();
-        loop {
-            if index == 0 {
-                kept.insert(0, b'1');
-                break;
-            }
-            index -= 1;
-            if let Some(digit) = kept.get_mut(index) {
-                if *digit == b'9' {
-                    *digit = b'0';
-                } else {
-                    *digit += 1;
-                    break;
-                }
-            }
-        }
-    }
-    let split = kept.len() - digits;
-    let text = String::from_utf8_lossy(&kept).into_owned();
-    let (whole, fraction) = text.split_at(split);
-    let sign = if value < 0.0 { "-" } else { "" };
-    if digits == 0 { format!("{sign}{whole}") } else { format!("{sign}{whole}.{fraction}") }
-}
+use datardo_shared::js::{civil_from_days, js_number_text, math_round, to_fixed};
+use datardo_shared::text_units::group_thousands;
 
 /// A span of seconds with its two largest units: `45 s`, `3m 20s`, `5h 12m`, `3d 4h`, `1d 0h`. Under a minute it is
 /// whole seconds; a second unit of 0 is kept (`1h 0m`).
@@ -73,10 +31,10 @@ pub fn span_text(seconds: f64) -> String {
 pub fn running_text(microseconds: f64) -> String {
     let milliseconds = microseconds / 1000.0;
     if milliseconds < 1000.0 {
-        return format!("{} ms", js_number_text(js_round(milliseconds)));
+        return format!("{} ms", js_number_text(math_round(milliseconds)));
     }
     let seconds = milliseconds / 1000.0;
-    if seconds < 60.0 { format!("{} s", js_to_fixed(seconds, 1)) } else { span_text(seconds) }
+    if seconds < 60.0 { format!("{} s", to_fixed(seconds, 1)) } else { span_text(seconds) }
 }
 
 const SIZE_UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
@@ -90,7 +48,7 @@ pub fn size_text(bytes: f64) -> String {
         value /= 1024.0;
         unit += 1;
     }
-    let shown = if unit > 0 && value < 10.0 { js_to_fixed(value, 1) } else { group_thousands(js_round(value)) };
+    let shown = if unit > 0 && value < 10.0 { to_fixed(value, 1) } else { group_thousands(math_round(value)) };
     format!("{shown} {}", SIZE_UNITS.get(unit).unwrap_or(&"B"))
 }
 
@@ -100,7 +58,7 @@ pub fn rate_text(rate: f64) -> String {
     if rate == 0.0 {
         return "0".to_owned();
     }
-    if rate < 10.0 { js_to_fixed(rate, 1) } else { group_thousands(js_round(rate)) }
+    if rate < 10.0 { to_fixed(rate, 1) } else { group_thousands(math_round(rate)) }
 }
 
 /// A count with a comma every three digits: `1,204`.
@@ -184,13 +142,13 @@ mod tests {
 
     #[test]
     fn rounds_as_javascript_does() {
-        assert_eq!(js_to_fixed(0.25, 1), "0.3");
-        assert_eq!(js_to_fixed(0.35, 1), "0.3");
-        assert_eq!(js_to_fixed(9.95, 1), "9.9");
-        assert_eq!(js_to_fixed(9.96, 1), "10.0");
-        assert_eq!(js_to_fixed(-1.25, 1), "-1.3");
-        assert!((js_round(2.5) - 3.0).abs() < f64::EPSILON);
-        assert!((js_round(-2.5) + 2.0).abs() < f64::EPSILON);
+        assert_eq!(to_fixed(0.25, 1), "0.3");
+        assert_eq!(to_fixed(0.35, 1), "0.3");
+        assert_eq!(to_fixed(9.95, 1), "9.9");
+        assert_eq!(to_fixed(9.96, 1), "10.0");
+        assert_eq!(to_fixed(-1.25, 1), "-1.3");
+        assert!((math_round(2.5) - 3.0).abs() < f64::EPSILON);
+        assert!((math_round(-2.5) + 2.0).abs() < f64::EPSILON);
     }
 
     #[test]

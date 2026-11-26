@@ -6,7 +6,7 @@
 //! The stored shapes are mirrored by the storage of tasks, which keeps them apart from the app's state. Ported from
 //! `src/shared/state/tasks.ts`.
 
-use super::js::opt_number;
+use crate::js::serialize_opt_js_number;
 use super::record::Record;
 use crate::engine_request::EngineName;
 use crate::ids::ConnectionId;
@@ -216,13 +216,13 @@ pub struct TaskRun {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<String>,
     /// The bytes it wrote.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub size: Option<f64>,
     /// The documents it wrote.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub documents: Option<f64>,
     /// The collections it wrote.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub collections: Option<f64>,
     /// Why it failed or was skipped.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -231,7 +231,7 @@ pub struct TaskRun {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
     /// How many older outputs retention deleted after it.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub deleted: Option<f64>,
 }
 
@@ -259,7 +259,7 @@ pub struct RunInProgress {
     /// How it was started.
     pub trigger: RunTrigger,
     /// The scheduled time it runs for, when the schedule started it.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub slot: Option<f64>,
 }
 
@@ -268,7 +268,7 @@ pub struct RunInProgress {
 #[serde(rename_all = "camelCase")]
 pub struct TaskState {
     /// The last scheduled time handled (run, skipped or missed): it does not run again for it.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub last_slot: Option<f64>,
     /// The run log, newest first, at most 20 (`task.due`).
     pub runs: Vec<TaskRun>,

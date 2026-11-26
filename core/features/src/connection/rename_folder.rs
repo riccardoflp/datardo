@@ -7,7 +7,7 @@ use super::types::{app_step, arguments_of, folders_in_use, nothing_to_do, plan_t
 use datardo_shared::feature::{Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, Step, ask};
 use datardo_shared::json::Json;
 use datardo_shared::question::{Field, Question, TextField, TextRule};
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 use serde_json::json;
 
 /// The folder a feature of the menu of a folder was started on, from its arguments.

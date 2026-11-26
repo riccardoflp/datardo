@@ -6,13 +6,12 @@
 //! The core reads no time zone (it is pure): a time is written in the time zone whose offset from UTC is given, in
 //! milliseconds, at that time, as the TypeScript's `Date` read it from the system.
 
-use crate::js_like::number_of_text;
+use datardo_shared::js::{js_number_text, js_trim, string_to_number};
 use datardo_shared::feature::{
     After, Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, Plan, Undo, run,
 };
 use datardo_shared::json::Json;
 use datardo_shared::state::runner::{LogKind, LogLine};
-use datardo_shared::text_units::{js_number_text, js_trim};
 use serde::{Deserialize, Serialize};
 
 /// The kinds the toolbar filters by.
@@ -159,7 +158,7 @@ pub enum LogPlace {
 pub fn log_place(at: Option<&str>) -> Option<LogPlace> {
     let at = at?;
     if let Some(line) = at.strip_prefix("line:") {
-        let line = number_of_text(line);
+        let line = string_to_number(line);
         return (line.is_finite() && line.fract() == 0.0).then_some(LogPlace::Line { line });
     }
     at.strip_prefix("source:").map(|source| LogPlace::Source { source: source.to_owned() })

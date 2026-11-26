@@ -7,7 +7,7 @@ use datardo_shared::feature::{Answers, Context};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::{Bytes, Json, JsonObject, serialize_js_number};
 use datardo_shared::state::AppState;
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::{parse_int, text_decode};
 use serde::{Deserialize, Serialize};
 
 pub use datardo_shared::state::consoles::{
@@ -181,18 +181,10 @@ pub fn json_field<'a>(value: &'a Json, name: &str) -> Option<&'a Json> {
     value.as_object().and_then(|object| object.get(name))
 }
 
-/// Bytes as text, as JavaScript's `TextDecoder` reads them: what is not UTF-8 becomes U+FFFD, and a byte order mark
-/// at the start is left out.
-#[must_use]
-pub fn decoded(bytes: &[u8]) -> String {
-    let text = String::from_utf8_lossy(bytes);
-    text.strip_prefix('\u{FEFF}').map_or_else(|| text.to_string(), str::to_owned)
-}
-
 /// An argument as text, for comparing names and option words; bytes that are not text become U+FFFD.
 #[must_use]
 pub fn argument_text(argument: Option<&Bytes>) -> String {
-    argument.map_or_else(String::new, |bytes| decoded(bytes.as_slice()))
+    argument.map_or_else(String::new, |bytes| text_decode(bytes.as_slice()))
 }
 
 /// The words of a command in upper case, for the rules that compare names and option words without case.
@@ -207,67 +199,15 @@ pub const CONTAINERS: &[&str] = &[
     "SCRIPT", "SLOWLOG", "XGROUP", "XINFO",
 ];
 
-/// A text as JavaScript's `Number.parseInt(text, 10)` reads it, `None` for `NaN`: the digits at its start, after white
-/// space and a sign.
-#[must_use]
-pub fn js_parse_int(text: &str) -> Option<f64> {
-    let text = text.trim_start_matches(datardo_shared::text_units::is_js_space);
-    let (negative, rest) = match text.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, text.strip_prefix('+').unwrap_or(text)),
-    };
-    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-    if digits.is_empty() {
-        return None;
-    }
-    let value = digits.parse::<f64>().ok()?;
-    Some(if negative { -value } else { value })
-}
-
-/// A text as JavaScript's `Number(text)` reads it: white space at its ends left out, the empty text 0, `0x`, `0o` and
-/// `0b` numbers, `Infinity`, and decimal numbers; `NaN` for anything else.
-#[must_use]
-pub fn js_number_of(text: &str) -> f64 {
-    let text = js_trim(text);
-    if text.is_empty() {
-        return 0.0;
-    }
-    for (prefix, radix) in [("0x", 16), ("0X", 16), ("0o", 8), ("0O", 8), ("0b", 2), ("0B", 2)] {
-        if let Some(digits) = text.strip_prefix(prefix) {
-            if digits.is_empty() || !digits.chars().all(|each| each.is_digit(radix)) {
-                return f64::NAN;
-            }
-            return digits
-                .chars()
-                .filter_map(|each| each.to_digit(radix))
-                .fold(0.0, |sum, digit| sum * f64::from(radix) + f64::from(digit));
-        }
-    }
-    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
-    if unsigned == "Infinity" {
-        return if text.starts_with('-') { f64::NEG_INFINITY } else { f64::INFINITY };
-    }
-    let (mantissa, exponent) = match unsigned.find(['e', 'E']) {
-        Some(at) => (unsigned.get(..at).unwrap_or(""), unsigned.get(at + 1..)),
-        None => (unsigned, None),
-    };
-    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
-    let digits = |part: &str| part.chars().all(|each| each.is_ascii_digit());
-    let mantissa_ok = digits(whole) && digits(fraction) && !(whole.is_empty() && fraction.is_empty());
-    let exponent_ok = exponent.is_none_or(|exponent| {
-        let exponent = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
-        !exponent.is_empty() && digits(exponent)
-    });
-    if !mantissa_ok || !exponent_ok {
-        return f64::NAN;
-    }
-    text.parse::<f64>().unwrap_or(f64::NAN)
-}
-
 /// The version numbers of a version: `7.2.4` gives `[7, 2, 4]`.
 #[must_use]
 pub fn version_numbers(version: &str) -> Vec<f64> {
-    version.split('.').map(|part| js_parse_int(part).filter(|number| *number != 0.0).unwrap_or(0.0)).collect()
+    // `Number.parseInt(part, 10) || 0`.
+    version
+        .split('.')
+        .map(parse_int)
+        .map(|number| if number.is_nan() || number == 0.0 { 0.0 } else { number })
+        .collect()
 }
 
 /// Whether `version` is at least `least`, number by number; an unknown (empty) version is taken as the newest.
@@ -290,6 +230,7 @@ pub fn is_at_least(version: &str, least: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use datardo_shared::js::string_to_number;
 
     mod console_connect {
         use super::*;
@@ -309,12 +250,12 @@ mod tests {
         assert!(!is_at_least("6.2.14", "7.0.0"));
         assert!(is_at_least("", "7.0.0"));
         assert_eq!(version_numbers("7.x.4"), vec![7.0, 0.0, 4.0]);
-        assert_eq!(js_number_of(" 12 "), 12.0);
-        assert_eq!(js_number_of(""), 0.0);
-        assert_eq!(js_number_of("0x10"), 16.0);
-        assert_eq!(js_number_of("1e2"), 100.0);
-        assert!(js_number_of("inf").is_nan());
-        assert!(js_number_of("1.2.3").is_nan());
-        assert_eq!(js_number_of("-Infinity"), f64::NEG_INFINITY);
+        assert_eq!(string_to_number(" 12 "), 12.0);
+        assert_eq!(string_to_number(""), 0.0);
+        assert_eq!(string_to_number("0x10"), 16.0);
+        assert_eq!(string_to_number("1e2"), 100.0);
+        assert!(string_to_number("inf").is_nan());
+        assert!(string_to_number("1.2.3").is_nan());
+        assert_eq!(string_to_number("-Infinity"), f64::NEG_INFINITY);
     }
 }

@@ -6,7 +6,8 @@
 //! subcommands, each with its own flags; on Redis 6.2 a command with subcommands has one set of flags for all of them.
 //! A server that refuses `COMMAND` does not tell, and `console.classify` uses its built-in list alone.
 
-use super::types::{CommandFlags, console_client, decoded, json_field};
+use super::types::{CommandFlags, console_client, json_field};
+use datardo_shared::js::text_decode;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisReply, redis_command};
 use datardo_shared::feature::{Context, Decided, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
@@ -38,7 +39,7 @@ pub fn request(_context: &Context, args: &Json) -> Decided<ReadStart> {
 }
 
 fn text_of(reply: Option<&RedisReply>) -> String {
-    reply.and_then(RedisReply::bytes).map(decoded).unwrap_or_default()
+    reply.and_then(RedisReply::bytes).map(text_decode).unwrap_or_default()
 }
 
 fn list_of(reply: Option<&RedisReply>) -> &[RedisReply] {

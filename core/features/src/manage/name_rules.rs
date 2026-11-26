@@ -5,7 +5,7 @@
 
 use super::text::names;
 use datardo_shared::question::TextRule;
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 use serde::{Deserialize, Serialize};
 
 /// What a name is of.

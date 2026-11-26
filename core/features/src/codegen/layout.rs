@@ -4,7 +4,7 @@
 //! long and none of its items is broken; otherwise each item is on its own line, one level deeper, and the closing
 //! bracket is on its own line.
 
-use crate::js_like::json_text;
+use datardo_shared::js::{json_text, utf16_length};
 use datardo_shared::json::Json;
 
 /// The width of the code, in columns.
@@ -31,15 +31,10 @@ pub fn indentation(indent: &str, level: usize) -> String {
     indent.repeat(level)
 }
 
-/// The length of a text as JavaScript counts it, in UTF-16 code units.
-fn length(text: &str) -> usize {
-    text.encode_utf16().count()
-}
-
 /// Whether a text stays on one line at a level: it is not broken and fits in 80 columns with its indentation.
 #[must_use]
 pub fn fits_on_one_line(text: &str, indent: &str, level: usize) -> bool {
-    !text.contains('\n') && length(&indentation(indent, level)) + length(text) <= CODE_WIDTH
+    !text.contains('\n') && utf16_length(&indentation(indent, level)) + utf16_length(text) <= CODE_WIDTH
 }
 
 /// Feature: codegen.layout — the items, written one level deeper, on one line or one per line.

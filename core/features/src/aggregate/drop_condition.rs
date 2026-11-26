@@ -14,7 +14,8 @@
 
 use super::edit_as_text::{applied_editor, stages_of_editor, with_text_kept};
 use super::mongosh::format::{Layout, formatted_value, is_typed_value};
-use super::mongosh::parse::{js_ordered, value_of};
+use super::mongosh::parse::value_of;
+use datardo_shared::js::{js_ordered, js_trim};
 use super::text;
 use super::types::{
     ErrorMark, PipelineEditor, Stage, editor_of, editor_plan, editor_step, makers_of, place_of, stage_name, start_arg,
@@ -22,7 +23,6 @@ use super::types::{
 };
 use datardo_shared::feature::{Answers, Context, Decided, OperationFeature, Outcome, refuse, run};
 use datardo_shared::json::{Json, JsonObject};
-use datardo_shared::text_units::js_trim;
 
 /// The element of the table a cell or a header is dragged from, onto the pipeline editor.
 pub const DROP_ELEMENT: &str = "aggregate.drop-condition@table";

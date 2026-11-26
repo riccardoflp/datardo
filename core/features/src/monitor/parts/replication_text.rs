@@ -5,7 +5,7 @@
 
 /// The tiles of the section.
 pub mod tiles {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// The label of the replica set's tile.
     pub const REPLICA_SET: &str = "Replica set";

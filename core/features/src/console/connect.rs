@@ -7,6 +7,7 @@
 //! password and the name `datardo-console`, and selects the console's database. A server without RESP3 gets `AUTH`
 //! and `CLIENT SETNAME` instead, and the console reads replies in RESP2.
 
+use datardo_shared::js::decode_uri_component;
 use super::secret_arguments::MASKED_ARGUMENT;
 use super::text;
 use super::types::{console_connection, console_of};
@@ -41,23 +42,6 @@ pub fn saved_database(connection: &ConnectionView) -> u32 {
     };
     let digits: String = path.chars().take_while(char::is_ascii_digit).collect();
     if digits.is_empty() { 0 } else { digits.parse().unwrap_or(u32::MAX) }
-}
-
-/// A text as JavaScript's `decodeURIComponent` reads it: each `%XX` a byte, the bytes UTF-8; none when it cannot.
-fn decode_uri_component(text: &str) -> Option<String> {
-    let mut bytes = Vec::with_capacity(text.len());
-    let mut rest = text.as_bytes();
-    while let Some((&first, tail)) = rest.split_first() {
-        if first == b'%' {
-            let hex = std::str::from_utf8(tail.get(..2)?).ok()?;
-            bytes.push(u8::from_str_radix(hex, 16).ok()?);
-            rest = tail.get(2..)?;
-        } else {
-            bytes.push(first);
-            rest = tail;
-        }
-    }
-    String::from_utf8(bytes).ok()
 }
 
 /// The user of a saved Redis connection, from its address, without its password: `redis://app@cache` gives `app`.

@@ -5,15 +5,13 @@
 //! and which values come up most, for the suggestions and the builder. Types are kept apart: an `Int32` is not a
 //! `Double`.
 
-use crate::query::mongosh::ejson::{
-    BsonType, JsonObject, bson_type, js_entries, json_object, json_quoted, subdocument,
-};
+use datardo_shared::js::{js_entries, json_text};
+use crate::query::mongosh::ejson::{BsonType, JsonObject, bson_type, json_object, subdocument};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, FailedRequests, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::{Json, serialize_js_number, to_json};
 use datardo_shared::target::Target;
-use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::HashMap;
@@ -204,25 +202,6 @@ impl Sample {
                 count(tally, element);
             }
         }
-    }
-}
-
-/// A value as `JSON.stringify` writes it, the keys of an object in JavaScript's order: what tells two values apart.
-fn json_text(value: &Json) -> String {
-    match value {
-        Json::Null => "null".to_owned(),
-        Json::Bool(flag) => flag.to_string(),
-        Json::Number(number) => js_number_text(number.as_f64().unwrap_or(f64::NAN)),
-        Json::String(text) => json_quoted(text),
-        Json::Array(items) => format!("[{}]", items.iter().map(json_text).collect::<Vec<_>>().join(",")),
-        Json::Object(object) => format!(
-            "{{{}}}",
-            js_entries(object)
-                .into_iter()
-                .map(|(key, item)| format!("{}:{}", json_quoted(key), json_text(item)))
-                .collect::<Vec<_>>()
-                .join(",")
-        ),
     }
 }
 

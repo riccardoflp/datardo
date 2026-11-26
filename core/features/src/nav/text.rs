@@ -157,7 +157,7 @@ pub mod states {
 
 /// The texts of `linked`.
 pub mod linked {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// `Receives the writes of ${mongo} for redis-oplog.`
     #[must_use]
@@ -249,7 +249,7 @@ pub mod scope_bar {
 
 /// The texts of `pin`.
 pub mod pin {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// `${connection} already has ${String(limit)} pinned items. Unpin one first.`
     #[must_use]
@@ -308,7 +308,7 @@ pub mod another {
 
 /// The texts of `inspector`.
 pub mod inspector {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Hide inspector*
     pub const HIDE: &str = "Hide inspector";
@@ -340,7 +340,7 @@ pub mod inspector {
 
 /// The texts of `statusLine`.
 pub mod status_line {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *No connection*
     pub const NO_CONNECTION: &str = "No connection";

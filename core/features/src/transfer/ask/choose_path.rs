@@ -6,7 +6,7 @@
 
 use datardo_shared::feature::{AppStep, Danger, Decided, Plan, ReadRequest, ReadStart, Reply, Undo};
 use datardo_shared::json::{Json, to_json};
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 

@@ -4,10 +4,10 @@
 //! whether dates are days, the lengths of arrays, and an example of the other types.
 
 use super::tally::{Seen, TypeTally};
-use crate::schema::js;
+use datardo_shared::js;
 use crate::schema::types::{BsonType, Extent, TypeDetails, ValueCount, is_value_type};
 use datardo_shared::json::{Json, to_json};
-use datardo_shared::text_units::{js_number_text, js_slice};
+use datardo_shared::js::{js_number_text, js_slice};
 
 /// At most this many distinct values are given whole.
 pub const MOST_POOLED: usize = 200;
@@ -30,7 +30,7 @@ pub fn by_count<'a>(values: impl IntoIterator<Item = &'a Seen>) -> Vec<ValueCoun
 }
 
 fn tenths(value: f64) -> f64 {
-    js::round(value * 10.0) / 10.0
+    js::math_round(value * 10.0) / 10.0
 }
 
 fn array_details(tally: &TypeTally) -> TypeDetails {
@@ -65,7 +65,7 @@ fn example_details(example: Option<&Json>) -> TypeDetails {
         };
     }
     match example {
-        Some(example) if js::utf16_length(&js::stringify(example)) <= 4 * EXAMPLE_CHARACTERS => {
+        Some(example) if js::utf16_length(&js::json_text(example)) <= 4 * EXAMPLE_CHARACTERS => {
             TypeDetails { example: Some(example.clone()), ..TypeDetails::default() }
         }
         _ => TypeDetails::default(),
@@ -82,7 +82,7 @@ pub fn type_details(tally: &TypeTally) -> TypeDetails {
         return example_details(tally.example.as_ref());
     }
     let pooled = (!tally.more && tally.values().len() <= MOST_POOLED).then(|| by_count(tally.values()));
-    let values = pooled.filter(|pooled| js::utf16_length(&js::stringify(&to_json(pooled))) <= MOST_POOLED_CHARACTERS);
+    let values = pooled.filter(|pooled| js::utf16_length(&js::json_text(&to_json(pooled))) <= MOST_POOLED_CHARACTERS);
     #[allow(clippy::cast_precision_loss)]
     let characters = tally.characters.map(|characters| Extent {
         smallest: characters.smallest,

@@ -15,7 +15,7 @@ pub struct Failure {
     /// The server's error code, when it has one.
     #[serde(
         default,
-        serialize_with = "super::ejson::serialize_optional_js_number",
+        serialize_with = "datardo_shared::js::serialize_opt_js_number",
         skip_serializing_if = "Option::is_none"
     )]
     pub code: Option<f64>,

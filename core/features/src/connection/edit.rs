@@ -5,7 +5,7 @@ use super::add::{FormOpened, empty_ssh, empty_tls, form_shows, new_form};
 use super::redis_string::redis_from_string;
 use super::text::plan_text;
 use super::types::{connection_by_id, connections_of, nothing_to_do, plan_that_cannot_undo, target_connection};
-use crate::javascript::locale_compare;
+use datardo_shared::js::locale_compare;
 use datardo_shared::connection::{ConnectionForm, ConnectionView, FormOplog, FormSsh, FormTls, RedisMode};
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::feature::{After, Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, ask};

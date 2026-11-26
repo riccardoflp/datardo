@@ -4,10 +4,8 @@
 //! `src/shared/mongosh-value.ts`.
 
 use crate::json::{Json, JsonObject};
-use crate::text_units::{cut_units, group_thousands, is_js_space, js_number_text, js_trim};
-use base64::Engine as _;
-use base64::alphabet;
-use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
+use crate::js::{LAST_TIME, base64_decode, iso_string, js_number_text, json_quoted, json_text, parse_int_hex, string_to_number};
+use crate::text_units::{cut_units, group_thousands};
 
 /// How long a value and a list may be before they are cut, for a text that is shown and not sent.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -150,98 +148,16 @@ fn nested_text(key: &str, inner: &Json, shortening: Shortening) -> Option<String
     }
 }
 
-/// The milliseconds JavaScript's `Date` holds at most, either side of 1970.
-const LAST_TIME: f64 = 8.64e15;
-
 fn date_text(milliseconds: Option<&Json>) -> Option<String> {
     let text = milliseconds?.as_str()?;
-    let time = js_string_to_number(text);
+    let time = string_to_number(text);
     if !time.is_finite() {
         return None;
     }
     if time.abs() > LAST_TIME {
         return Some(format!("new Date({text})"));
     }
-    Some(format!("ISODate({})", json_text(&Json::String(iso_string(time)))))
-}
-
-/// A time as JavaScript's `Date.prototype.toISOString` writes it: `1970-01-01T00:00:00.000Z`, a year beyond 0 to 9999
-/// with its sign and six digits.
-fn iso_string(time: f64) -> String {
-    const DAY: i64 = 86_400_000;
-    #[allow(clippy::cast_possible_truncation)]
-    let whole = time.trunc() as i64;
-    let (days, in_day) = (whole.div_euclid(DAY), whole.rem_euclid(DAY));
-    let (year, month, day) = civil_from_days(days);
-    let year_text = if (0..=9999).contains(&year) {
-        format!("{year:04}")
-    } else {
-        format!("{}{:06}", if year < 0 { '-' } else { '+' }, year.abs())
-    };
-    let (hours, minutes) = (in_day / 3_600_000, in_day / 60_000 % 60);
-    let (seconds, millis) = (in_day / 1000 % 60, in_day % 1000);
-    format!("{year_text}-{month:02}-{day:02}T{hours:02}:{minutes:02}:{seconds:02}.{millis:03}Z")
-}
-
-/// The year, month and day of a count of days since 1970-01-01, in the proleptic Gregorian calendar.
-fn civil_from_days(days: i64) -> (i64, i64, i64) {
-    let shifted = days + 719_468;
-    let era = shifted.div_euclid(146_097);
-    let day_of_era = shifted - era * 146_097;
-    let year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let shifted_month = (5 * day_of_year + 2) / 153;
-    let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
-    let month = if shifted_month < 10 { shifted_month + 3 } else { shifted_month - 9 };
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
-    (year, month, day)
-}
-
-/// A text read as a number as JavaScript's `Number(text)` reads it: trimmed, empty as 0, `0x`, `0o` and `0b` forms,
-/// `Infinity`, and a decimal literal; anything else `NaN`.
-fn js_string_to_number(text: &str) -> f64 {
-    let text = js_trim(text);
-    if text.is_empty() {
-        return 0.0;
-    }
-    for (prefixes, radix) in [(["0x", "0X"], 16), (["0o", "0O"], 8), (["0b", "0B"], 2)] {
-        if let Some(digits) = prefixes.iter().find_map(|prefix| text.strip_prefix(prefix)) {
-            return digits_value(digits, radix).unwrap_or(f64::NAN);
-        }
-    }
-    match text {
-        "Infinity" | "+Infinity" => return f64::INFINITY,
-        "-Infinity" => return f64::NEG_INFINITY,
-        _ => {}
-    }
-    if is_decimal_literal(text) { text.parse::<f64>().unwrap_or(f64::NAN) } else { f64::NAN }
-}
-
-/// The value of digits in a radix, every character a digit, at least one.
-fn digits_value(digits: &str, radix: u32) -> Option<f64> {
-    if digits.is_empty() {
-        return None;
-    }
-    digits
-        .chars()
-        .try_fold(0.0, |value, digit| digit.to_digit(radix).map(|each| value * f64::from(radix) + f64::from(each)))
-}
-
-/// Whether a text is a decimal literal: a sign, digits with a point or a point and digits, an exponent.
-fn is_decimal_literal(text: &str) -> bool {
-    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
-    let (mantissa, exponent) = match unsigned.find(['e', 'E']) {
-        Some(index) => (unsigned.get(..index).unwrap_or(""), unsigned.get(index + 1..)),
-        None => (unsigned, None),
-    };
-    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
-    let all_digits = |part: &str| part.chars().all(|each| each.is_ascii_digit());
-    let mantissa_ok = all_digits(whole) && all_digits(fraction) && !(whole.is_empty() && fraction.is_empty());
-    let exponent_ok = exponent.is_none_or(|digits| {
-        let digits = digits.strip_prefix(['+', '-']).unwrap_or(digits);
-        !digits.is_empty() && all_digits(digits)
-    });
-    mantissa_ok && exponent_ok
+    Some(format!("ISODate({})", json_quoted(&iso_string(time).unwrap_or_default())))
 }
 
 fn binary_text(base64: Option<&Json>, sub_type: Option<&Json>) -> Option<String> {
@@ -250,7 +166,7 @@ fn binary_text(base64: Option<&Json>, sub_type: Option<&Json>) -> Option<String>
     };
     if sub_type == "04" {
         let hex: String =
-            forgiving_base64(base64).unwrap_or_default().iter().map(|byte| format!("{byte:02x}")).collect();
+            base64_decode(base64).unwrap_or_default().iter().map(|byte| format!("{byte:02x}")).collect();
         if let (Some(first), Some(second), Some(third), Some(fourth), Some(fifth)) =
             (hex.get(..8), hex.get(8..12), hex.get(12..16), hex.get(16..20), hex.get(20..))
             && hex.len() == 32
@@ -260,43 +176,9 @@ fn binary_text(base64: Option<&Json>, sub_type: Option<&Json>) -> Option<String>
     }
     Some(format!(
         "Binary.createFromBase64({}, {})",
-        json_text(&Json::String(base64.clone())),
+        json_quoted(base64),
         js_number_text(parse_int_hex(sub_type))
     ))
-}
-
-/// Base64 decoded as the window's `atob` decodes it: white space ignored, the padding optional; `None` where `atob`
-/// throws.
-fn forgiving_base64(text: &str) -> Option<Vec<u8>> {
-    let mut kept: String = text.chars().filter(|each| !matches!(each, '\t' | '\n' | '\u{000C}' | '\r' | ' ')).collect();
-    if kept.len().is_multiple_of(4) {
-        for _ in 0..2 {
-            if kept.ends_with('=') {
-                kept.pop();
-            }
-        }
-    }
-    if kept.len() % 4 == 1 || !kept.chars().all(|each| each.is_ascii_alphanumeric() || each == '+' || each == '/') {
-        return None;
-    }
-    let config = GeneralPurposeConfig::new()
-        .with_decode_padding_mode(DecodePaddingMode::RequireNone)
-        .with_decode_allow_trailing_bits(true);
-    GeneralPurpose::new(&alphabet::STANDARD, config).decode(kept).ok()
-}
-
-/// A text read as JavaScript's `parseInt(text, 16)` reads it: trimmed at its start, a sign, `0x`, then the hexadecimal
-/// digits it starts with; `NaN` when there are none.
-fn parse_int_hex(text: &str) -> f64 {
-    let text = text.trim_start_matches(is_js_space);
-    let (negative, unsigned) = match text.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, text.strip_prefix('+').unwrap_or(text)),
-    };
-    let unsigned = unsigned.strip_prefix("0x").or_else(|| unsigned.strip_prefix("0X")).unwrap_or(unsigned);
-    let digits: String = unsigned.chars().take_while(char::is_ascii_hexdigit).collect();
-    let value = digits_value(&digits, 16).unwrap_or(f64::NAN);
-    if negative { -value } else { value }
 }
 
 fn code_text(value: &JsonObject, shortening: Shortening) -> String {
@@ -312,22 +194,6 @@ fn plain_text(value: Option<&Json>) -> String {
         Some(Json::Number(number)) => js_number_text(number.as_f64().unwrap_or(f64::NAN)),
         Some(other) => json_text(other),
         None => "null".to_owned(),
-    }
-}
-
-/// A value as JavaScript's `JSON.stringify` writes it: no spaces, numbers as JavaScript writes them.
-fn json_text(value: &Json) -> String {
-    match value {
-        Json::Number(number) => js_number_text(number.as_f64().unwrap_or(f64::NAN)),
-        Json::String(_) | Json::Null | Json::Bool(_) => serde_json::to_string(value).unwrap_or_default(),
-        Json::Array(items) => format!("[{}]", items.iter().map(json_text).collect::<Vec<_>>().join(",")),
-        Json::Object(object) => {
-            let fields: Vec<String> = object
-                .iter()
-                .map(|(key, item)| format!("{}:{}", json_text(&Json::String(key.clone())), json_text(item)))
-                .collect();
-            format!("{{{}}}", fields.join(","))
-        }
     }
 }
 

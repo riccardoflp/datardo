@@ -5,10 +5,10 @@
 //! As in JavaScript, the text is read one UTF-16 code unit at a time, and the offsets are counted in code units: a
 //! character beyond the Basic Multilingual Plane is two of them, which is how the window counts its columns.
 
-use crate::query::mongosh::ejson::{double, int32, int64, radix_to_f64, regex};
+use crate::query::mongosh::ejson::{double, int32, int64, regex};
+use datardo_shared::js::{is_js_space, radix_to_f64};
 use crate::query::text;
 use datardo_shared::json::Json;
-use datardo_shared::text_units::is_js_space;
 use std::fmt;
 
 /// Where the reader is, and what a value made from nothing needs: the time and new ids.
@@ -331,7 +331,7 @@ pub fn whole_number(written: &str) -> Option<WholeNumber> {
 pub fn number_value(written: &str) -> Json {
     let Some(whole) = whole_number(written) else {
         let unsigned = written.strip_prefix('+').unwrap_or(written);
-        return Json::Object(double(crate::query::mongosh::ejson::js_string_to_number(unsigned)));
+        return Json::Object(double(datardo_shared::js::string_to_number(unsigned)));
     };
     match whole.exact {
         Some(value) if whole.within(INT32_RANGE.0, INT32_RANGE.1) =>

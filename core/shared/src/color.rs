@@ -4,7 +4,7 @@
 //! (`connection.color-presets`, `tree.color-of`). Ported from `src/shared/color.ts`.
 
 use crate::json::Json;
-use crate::text_units::js_trim;
+use crate::js::js_trim;
 use serde::de::{self, Deserializer};
 use serde::{Deserialize, Serialize, Serializer};
 use std::collections::BTreeMap;

@@ -27,7 +27,7 @@ pub const MORE: &str = "More";
 
 /// The texts of `filter`.
 pub mod filter {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Filter connections*
     pub const PLACEHOLDER: &str = "Filter connections";
@@ -86,7 +86,7 @@ pub mod jump_back_in {
 
 /// The texts of `connections`.
 pub mod connections {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Connections*
     pub const HEADING: &str = "Connections";

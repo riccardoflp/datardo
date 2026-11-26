@@ -2,7 +2,7 @@
 //! What the schema area decides from and gives: the BSON types of values given as canonical Extended JSON, and the
 //! summary of a sample (`schema.analyze`): its fields, their types, their values and ranges, their nested fields.
 
-use super::js;
+use datardo_shared::js;
 use datardo_shared::json::{Json, JsonObject, serialize_js_number};
 use serde::{Deserialize, Serialize};
 

@@ -4,8 +4,8 @@
 //! The percentage shown beside a presence, a type or a value: one decimal below 10, a whole number otherwise, and a
 //! whole number from 99.95 and below 0.05, so that a share is never written `100.0%` or `0.0%`.
 
-use super::js;
-use datardo_shared::text_units::js_number_text;
+use datardo_shared::js;
+use datardo_shared::js::js_number_text;
 
 /// Feature: schema.share — `count` of `of` as a percentage followed by `%`; empty when `of` is 0.
 #[must_use]
@@ -15,13 +15,13 @@ pub fn share(count: f64, of: f64) -> String {
     }
     let percent = (count / of) * 100.0;
     if percent >= 99.95 || percent < 0.05 {
-        return format!("{}%", js_number_text(js::round(percent)));
+        return format!("{}%", js_number_text(js::math_round(percent)));
     }
-    let tenths = js::round(percent * 10.0) / 10.0;
+    let tenths = js::math_round(percent * 10.0) / 10.0;
     if tenths < 10.0 {
         format!("{}%", js::to_fixed(tenths, 1))
     } else {
-        format!("{}%", js_number_text(js::round(percent)))
+        format!("{}%", js_number_text(js::math_round(percent)))
     }
 }
 

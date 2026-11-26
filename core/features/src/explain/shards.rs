@@ -5,7 +5,7 @@
 //! node may have shards; `explain.summary` makes its tree with [`plan_node`].
 
 use super::types::{JsonDocument, NodeDetail, PlannerShards, WinningPlanNode, explain_number, json_document};
-use crate::js_like::json_text;
+use datardo_shared::js::json_text;
 use datardo_shared::json::Json;
 
 /// The details of a node, in this order and only those present (`explain.summary`, rule 4).

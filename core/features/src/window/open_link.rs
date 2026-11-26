@@ -6,7 +6,7 @@ use super::text::window_text;
 use super::types::{app_step, started_with, window_plan};
 use datardo_shared::feature::{Answers, Context, Decided, OperationFeature, Outcome, refuse, run};
 use datardo_shared::json::Json;
-use datardo_shared::text_units::{is_js_space, js_trim};
+use datardo_shared::js::{is_js_space, js_trim};
 use serde_json::json;
 
 /// Whether an address is a web link, the only kind Datardo opens: it starts with `http://` or `https://`. What the

@@ -6,7 +6,8 @@
 //! name `text`.
 
 use super::types::SearchMode;
-use datardo_shared::text_units::{group_thousands, is_js_space, js_trim};
+use datardo_shared::text_units::group_thousands;
+use datardo_shared::js::{is_js_space, js_trim};
 use serde::{Deserialize, Serialize};
 
 /// `1 collection`, `14 collections`, `12,400 documents`.
@@ -176,7 +177,7 @@ pub mod summary {
     /// `2.4 s`: milliseconds as seconds, to a tenth.
     #[must_use]
     pub fn seconds(milliseconds: f64) -> String {
-        format!("{} s", crate::js_like::to_fixed(milliseconds / 1000.0, 1))
+        format!("{} s", datardo_shared::js::to_fixed(milliseconds / 1000.0, 1))
     }
 
     /// * · *

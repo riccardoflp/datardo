@@ -10,7 +10,7 @@ use super::mongosh::parse::value_of;
 use super::text;
 use super::types::Stage;
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 
 /// The width a stage body stays on one line within (Mongoster's 36 columns).
 pub const BODY_WIDTH: usize = 36;

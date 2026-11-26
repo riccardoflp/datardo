@@ -14,7 +14,8 @@ use super::text;
 use super::types::{ConsoleState, OutputEntry, Reply};
 use datardo_shared::json::{Json, JsonObject, js_number};
 use datardo_shared::state::consoles::entries_with;
-use datardo_shared::text_units::{group_thousands, js_number_text, js_slice};
+use datardo_shared::js::{js_number_text, js_slice, math_round, to_fixed};
+use datardo_shared::text_units::group_thousands;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -35,59 +36,17 @@ pub fn entries_after(entries: Vec<OutputEntry>, entry: &OutputEntry) -> Vec<Outp
     entries_with(entries, entry)
 }
 
-/// A number as JavaScript's `toFixed(digits)` writes it: rounded half away from zero on the exact value of the
-/// double, `NaN` and numbers of 1e21 or more as `String` writes them.
-#[must_use]
-pub fn js_to_fixed(value: f64, digits: usize) -> String {
-    if !value.is_finite() || value.abs() >= 1e21 {
-        return js_number_text(value);
-    }
-    // The exact digits of the double, far enough past the last one kept that no rounding of Rust's can reach it.
-    let exact = format!("{:.*}", digits + 30, value.abs());
-    let (whole, fraction) = exact.split_once('.').unwrap_or((exact.as_str(), ""));
-    let (kept, rest) = fraction.split_at(digits.min(fraction.len()));
-    let mut number: Vec<u8> = whole.bytes().chain(kept.bytes()).collect();
-    if rest.as_bytes().first().is_some_and(|first| *first >= b'5') {
-        let mut index = number.len();
-        loop {
-            if index == 0 {
-                number.insert(0, b'1');
-                break;
-            }
-            index -= 1;
-            if let Some(digit) = number.get_mut(index) {
-                if *digit == b'9' {
-                    *digit = b'0';
-                } else {
-                    *digit += 1;
-                    break;
-                }
-            }
-        }
-    }
-    let text = String::from_utf8_lossy(&number).into_owned();
-    let point = text.len() - digits;
-    let (whole, fraction) = text.split_at(point);
-    let sign = if value < 0.0 { "-" } else { "" };
-    if digits == 0 { format!("{sign}{whole}") } else { format!("{sign}{whole}.{fraction}") }
-}
-
 /// How long a reply took: `0.4 ms`, `12 ms`, `1.24 s`, `12.4 s`.
 #[must_use]
 pub fn duration_text(milliseconds: f64) -> String {
     if milliseconds < 1.0 {
-        return format!("{} ms", js_to_fixed(milliseconds, 1));
+        return format!("{} ms", to_fixed(milliseconds, 1));
     }
     if milliseconds < 1000.0 {
-        return format!("{} ms", js_number_text(js_round(milliseconds)));
+        return format!("{} ms", js_number_text(math_round(milliseconds)));
     }
     let seconds = milliseconds / 1000.0;
-    format!("{} s", js_to_fixed(seconds, if seconds < 10.0 { 2 } else { 1 }))
-}
-
-/// `Math.round`: halves go up.
-fn js_round(value: f64) -> f64 {
-    (value + 0.5).floor()
+    format!("{} s", to_fixed(seconds, if seconds < 10.0 { 2 } else { 1 }))
 }
 
 /// The time of day a command was sent, `14:05:09`, in the time zone `offset_minutes` east of UTC.
@@ -115,7 +74,7 @@ pub fn size_text(bytes: f64) -> String {
         size /= 1024.0;
         unit += 1;
     }
-    format!("{} {}", js_to_fixed(size, 1), UNITS.get(unit).unwrap_or(&"GB"))
+    format!("{} {}", to_fixed(size, 1), UNITS.get(unit).unwrap_or(&"GB"))
 }
 
 /// The note of a reply cut at 16 MB: *Cut at 16 MB of 512.0 MB.*
@@ -550,13 +509,13 @@ mod tests {
 
     #[test]
     fn writes_numbers_with_to_fixed_as_javascript_does() {
-        assert_eq!(js_to_fixed(0.25, 1), "0.3");
-        assert_eq!(js_to_fixed(0.05, 1), "0.1");
-        assert_eq!(js_to_fixed(1.005, 2), "1.00");
-        assert_eq!(js_to_fixed(9.995, 2), "9.99");
-        assert_eq!(js_to_fixed(99.96, 1), "100.0");
-        assert_eq!(js_to_fixed(-0.04, 1), "-0.0");
-        assert_eq!(js_to_fixed(0.0, 1), "0.0");
+        assert_eq!(to_fixed(0.25, 1), "0.3");
+        assert_eq!(to_fixed(0.05, 1), "0.1");
+        assert_eq!(to_fixed(1.005, 2), "1.00");
+        assert_eq!(to_fixed(9.995, 2), "9.99");
+        assert_eq!(to_fixed(99.96, 1), "100.0");
+        assert_eq!(to_fixed(-0.04, 1), "-0.0");
+        assert_eq!(to_fixed(0.0, 1), "0.0");
         assert_eq!(duration_text(12.0), "12 ms");
         assert_eq!(duration_text(12_400.0), "12.4 s");
         assert_eq!(size_text(1024.0 * 1024.0 * 512.0), "512.0 MB");

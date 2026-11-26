@@ -2,6 +2,7 @@
 //! Feature: window.placement — decides the size and place of the window at start, also when the display it was on is
 //! gone.
 
+use datardo_shared::js::{math_max, math_min};
 use datardo_shared::json::serialize_js_number;
 use serde::{Deserialize, Serialize};
 
@@ -77,8 +78,8 @@ pub fn placement(saved: Option<&Placement>, displays: &[Rectangle]) -> Placement
         display_holding(&window, displays)
     });
     let display = home.unwrap_or(primary);
-    let width = js_max(MINIMUM_SIZE.width, js_min(wanted.width, display.width));
-    let height = js_max(MINIMUM_SIZE.height, js_min(wanted.height, display.height));
+    let width = math_max(MINIMUM_SIZE.width, math_min(wanted.width, display.width));
+    let height = math_max(MINIMUM_SIZE.height, math_min(wanted.height, display.height));
     let maximized = usable.is_some_and(|usable| usable.maximized);
     if let (Some(usable), Some(_)) = (usable, home) {
         return Placement { left: usable.left, top: usable.top, width, height, maximized };
@@ -93,7 +94,7 @@ pub fn placement(saved: Option<&Placement>, displays: &[Rectangle]) -> Placement
 }
 
 fn at_least_minimum(width: f64, height: f64) -> Size {
-    Size { width: js_max(MINIMUM_SIZE.width, width), height: js_max(MINIMUM_SIZE.height, height) }
+    Size { width: math_max(MINIMUM_SIZE.width, width), height: math_max(MINIMUM_SIZE.height, height) }
 }
 
 /// The display the window is on screen on, holding most of it, or none (rule 3).
@@ -122,17 +123,7 @@ fn is_on_screen(window: &Rectangle, display: &Rectangle) -> bool {
 
 /// How long two segments of one axis share.
 fn overlap(start: f64, length: f64, other_start: f64, other_length: f64) -> f64 {
-    js_max(0.0, js_min(start + length, other_start + other_length) - js_max(start, other_start))
-}
-
-/// `Math.max` of two numbers: `NaN` when either is.
-fn js_max(one: f64, other: f64) -> f64 {
-    if one.is_nan() || other.is_nan() { f64::NAN } else { one.max(other) }
-}
-
-/// `Math.min` of two numbers: `NaN` when either is.
-fn js_min(one: f64, other: f64) -> f64 {
-    if one.is_nan() || other.is_nan() { f64::NAN } else { one.min(other) }
+    math_max(0.0, math_min(start + length, other_start + other_length) - math_max(start, other_start))
 }
 
 #[cfg(test)]

@@ -4,6 +4,7 @@
 //! Reads the databases of a MongoDB connection with their sizes on disk, sorted by name. A user who may not list the
 //! databases gets the database named in the connection string, or `test`, with no size, and no error.
 
+use datardo_shared::js::decode_uri_component;
 use super::types::{MongoDatabase, compare_names, failure_of, is_object, number_of, text_arg};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, FailedRequests, ReadFeature, ReadRequest, ReadStart, Reply};
@@ -19,28 +20,6 @@ pub const LIST_TIME_LIMIT_MS: u64 = 10_000;
 /// Feature: tree.list-databases, as the runner starts it.
 pub const LIST_DATABASES: ReadFeature =
     ReadFeature { id: "tree.list-databases", request: start, parse: parse_json, after: None };
-
-/// A text with its `%XX` escapes read as UTF-8, as JavaScript's `decodeURIComponent` reads it; `None` where it throws
-/// (an escape that is not one, or bytes that are not UTF-8).
-fn decode_uri_component(text: &str) -> Option<String> {
-    let mut bytes = Vec::with_capacity(text.len());
-    let mut rest = text.as_bytes();
-    while let Some((&byte, after)) = rest.split_first() {
-        if byte == b'%' {
-            let digits = after.get(..2)?;
-            let hex = std::str::from_utf8(digits).ok()?;
-            if !hex.bytes().all(|digit| digit.is_ascii_hexdigit()) {
-                return None;
-            }
-            bytes.push(u8::from_str_radix(hex, 16).ok()?);
-            rest = after.get(2..).unwrap_or_default();
-        } else {
-            bytes.push(byte);
-            rest = after;
-        }
-    }
-    String::from_utf8(bytes).ok()
-}
 
 /// The database a connection string names, as the driver reads it: `app` in `mongodb://ada@db1:27017/app?tls=true`.
 #[must_use]

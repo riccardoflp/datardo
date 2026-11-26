@@ -3,7 +3,7 @@
 //! view and its sections, field rules and their legend, moving rules between sections, and the formatting files. It is
 //! part of the area's `text` (`src/features/table/text.ts`), which spreads it.
 
-use datardo_shared::text_units::js_number_text;
+use datardo_shared::js::js_number_text;
 
 /// How many rules, as a list of scopes and a notification say it: *1 rule*, *3 rules*.
 fn rules(count: f64) -> String {
@@ -12,7 +12,7 @@ fn rules(count: f64) -> String {
 
 /// The legend of a field rule (`table.format-field`).
 pub mod legend {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// `${field} has ${String(count)} values on this page: the colors repeat.`
     #[must_use]
@@ -23,7 +23,7 @@ pub mod legend {
 
 /// The texts of `formatting`.
 pub mod formatting {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Formatting rules*
     pub const TITLE: &str = "Formatting rules";
@@ -268,7 +268,7 @@ pub mod formatting {
 
 /// The four sections of the Formatting view (`table.format-scopes`).
 pub mod sections {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *This collection*
     pub const COLLECTION: &str = "This collection";
@@ -665,7 +665,7 @@ pub mod export_file {
 
 /// *Import formatting…** (`table.import-formatting`).
 pub mod import_file {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Import formatting…*
     pub const ENTRY: &str = "Import formatting…";

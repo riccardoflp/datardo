@@ -6,10 +6,10 @@
 //! The patterns of the TypeScript are written as plain tests of the characters; lengths are counted in UTF-16 code
 //! units, as JavaScript counts them, and the draws are made in the same order.
 
-use super::draw::{Draw, ascii, capital, js_length, lower_first};
+use datardo_shared::js::{date_parse, is_js_space, iso_string, js_number_text, math_round, utf16_length};
+use super::draw::{Draw, ascii, capital, lower_first};
 use super::words::{CITIES, COUNTRIES, COUNTRY_CODES, FIRST_NAMES, LAST_NAMES, STREET_TYPES, STREETS, is_first_name};
 use datardo_shared::json::serialize_js_number;
-use datardo_shared::text_units::{is_js_space, js_number_text};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
@@ -113,165 +113,56 @@ fn url_path(url: &str) -> Option<&str> {
     url_parts(url).map(|(_, path)| path)
 }
 
-/// Two ASCII digits from `at`, as a number.
-fn two_digits(bytes: &[u8], at: usize) -> Option<u32> {
-    let first = bytes.get(at).filter(|byte| byte.is_ascii_digit())?;
-    let second = bytes.get(at + 1).filter(|byte| byte.is_ascii_digit())?;
-    Some(u32::from(first - b'0') * 10 + u32::from(second - b'0'))
+/// Whether `count` ASCII digits are from `at`.
+fn digits_at(bytes: &[u8], at: usize, count: usize) -> bool {
+    bytes.get(at..at + count).is_some_and(|part| part.iter().all(u8::is_ascii_digit))
 }
 
-/// A date and time as the pattern of ISO texts reads it: the numbers, and the offset in minutes when one is written.
-struct IsoParts {
-    year: i64,
-    month: u32,
-    day: u32,
-    hour: u32,
-    minute: u32,
-    second: u32,
-    millisecond: u32,
-    /// The zone: its sign (-1 or 1), hours and minutes; `None` for a date and time without one, which JavaScript
-    /// reads in the system's zone.
-    offset: Option<(i64, u32, u32)>,
-}
-
-/// `/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/`, read.
-#[allow(clippy::similar_names)]
-fn iso_parts(text: &str) -> Option<IsoParts> {
+/// `/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/`.
+fn is_iso_text(text: &str) -> bool {
     let bytes = text.as_bytes();
-    let year = two_digits(bytes, 0)? * 100 + two_digits(bytes, 2)?;
-    if bytes.get(4) != Some(&b'-') || bytes.get(7) != Some(&b'-') {
-        return None;
+    let date = digits_at(bytes, 0, 4)
+        && bytes.get(4) == Some(&b'-')
+        && digits_at(bytes, 5, 2)
+        && bytes.get(7) == Some(&b'-')
+        && digits_at(bytes, 8, 2);
+    if !date {
+        return false;
     }
-    let mut parts = IsoParts {
-        year: i64::from(year),
-        month: two_digits(bytes, 5)?,
-        day: two_digits(bytes, 8)?,
-        hour: 0,
-        minute: 0,
-        second: 0,
-        millisecond: 0,
-        offset: Some((1, 0, 0)),
-    };
     if bytes.len() == 10 {
-        return Some(parts);
+        return true;
     }
-    if !matches!(bytes.get(10), Some(b'T' | b' ')) || bytes.get(13) != Some(&b':') {
-        return None;
+    let time = matches!(bytes.get(10), Some(b'T' | b' '))
+        && digits_at(bytes, 11, 2)
+        && bytes.get(13) == Some(&b':')
+        && digits_at(bytes, 14, 2);
+    if !time {
+        return false;
     }
-    parts.hour = two_digits(bytes, 11)?;
-    parts.minute = two_digits(bytes, 14)?;
     let mut at = 16;
     if bytes.get(at) == Some(&b':') {
-        parts.second = two_digits(bytes, at + 1)?;
+        if !digits_at(bytes, at + 1, 2) {
+            return false;
+        }
         at += 3;
         if bytes.get(at) == Some(&b'.') {
             let digits =
                 bytes.get(at + 1..).unwrap_or_default().iter().take_while(|byte| byte.is_ascii_digit()).count();
             if digits == 0 {
-                return None;
+                return false;
             }
-            let first: Vec<u32> = bytes
-                .get(at + 1..at + 1 + digits.min(3))
-                .unwrap_or_default()
-                .iter()
-                .map(|byte| u32::from(byte - b'0'))
-                .collect();
-            parts.millisecond = (0..3).fold(0, |sum, index| sum * 10 + first.get(index).copied().unwrap_or(0));
             at += 1 + digits;
         }
     }
-    parts.offset = match bytes.get(at..).unwrap_or_default() {
-        [] => None,
-        [b'Z'] => Some((1, 0, 0)),
-        [sign @ (b'+' | b'-'), zone @ ..] => {
-            let (hours, minutes) = match zone {
-                [_, _, b':', _, _] => (two_digits(zone, 0)?, two_digits(zone, 3)?),
-                [_, _, _, _] => (two_digits(zone, 0)?, two_digits(zone, 2)?),
-                _ => return None,
-            };
-            Some((if *sign == b'-' { -1 } else { 1 }, hours, minutes))
-        }
-        _ => return None,
-    };
-    Some(parts)
-}
-
-fn is_iso_text(text: &str) -> bool {
-    iso_parts(text).is_some()
-}
-
-/// The days from 1970-01-01 to a date of the proleptic Gregorian calendar; a day past the month's end runs on.
-fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
-    let year = if month <= 2 { year - 1 } else { year };
-    let era = year.div_euclid(400);
-    let of_era = year - era * 400;
-    let month = i64::from(month);
-    let of_year = (153 * (if month > 2 { month - 3 } else { month + 9 }) + 2) / 5 + i64::from(day) - 1;
-    let of_era_days = of_era * 365 + of_era / 4 - of_era / 100 + of_year;
-    era * 146_097 + of_era_days - 719_468
-}
-
-/// The date of a number of days from 1970-01-01.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn civil_from_days(days: i64) -> (i64, u32, u32) {
-    let shifted = days + 719_468;
-    let era = shifted.div_euclid(146_097);
-    let of_era = shifted - era * 146_097;
-    let year_of_era = (of_era - of_era / 1460 + of_era / 36_524 - of_era / 146_096) / 365;
-    let of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let month_index = (5 * of_year + 2) / 153;
-    let day = (of_year - (153 * month_index + 2) / 5 + 1) as u32;
-    let month = if month_index < 10 { month_index + 3 } else { month_index - 9 } as u32;
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
-    (year, month, day)
-}
-
-/// What `Date.parse` gives for the texts of the pattern of ISO texts, `NaN` for any other. A date and time without a
-/// zone is read as UTC: JavaScript reads it in the system's zone, which a pure function does not know.
-#[allow(clippy::cast_precision_loss)]
-fn parse_date(text: &str) -> f64 {
-    let Some(parts) = iso_parts(text) else {
-        return f64::NAN;
-    };
-    let late = parts.hour == 24 && (parts.minute > 0 || parts.second > 0 || parts.millisecond > 0);
-    let (sign, hours, minutes) = parts.offset.unwrap_or((1, 0, 0));
-    if hours > 23
-        || minutes > 59
-        || !(1..=12).contains(&parts.month)
-        || !(1..=31).contains(&parts.day)
-        || parts.hour > 24
-        || late
-        || parts.minute > 59
-        || parts.second > 59
-    {
-        return f64::NAN;
+    match bytes.get(at..).unwrap_or_default() {
+        [] | [b'Z'] => true,
+        [b'+' | b'-', zone @ ..] => match zone {
+            [_, _, b':', _, _] => digits_at(zone, 0, 2) && digits_at(zone, 3, 2),
+            [_, _, _, _] => digits_at(zone, 0, 4),
+            _ => false,
+        },
+        _ => false,
     }
-    let days = days_from_civil(parts.year, parts.month, parts.day);
-    let seconds =
-        i64::from(parts.hour * 3600 + parts.minute * 60 + parts.second) - sign * i64::from(hours * 3600 + minutes * 60);
-    ((days * 86_400 + seconds) * 1000 + i64::from(parts.millisecond)) as f64
-}
-
-/// What `new Date(time).toISOString()` writes: `2024-01-02T10:20:30.123Z`, the year in six digits and a sign beyond
-/// 0 to 9999.
-#[allow(clippy::cast_possible_truncation)]
-fn iso_string(time: f64) -> String {
-    let whole = time.trunc() as i64;
-    let days = whole.div_euclid(86_400_000);
-    let of_day = whole.rem_euclid(86_400_000);
-    let (year, month, day) = civil_from_days(days);
-    let year = if (0..=9999).contains(&year) {
-        format!("{year:04}")
-    } else {
-        format!("{}{:06}", if year < 0 { '-' } else { '+' }, year.abs())
-    };
-    format!(
-        "{year}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{:03}Z",
-        of_day / 3_600_000,
-        of_day / 60_000 % 60,
-        of_day / 1000 % 60,
-        of_day % 1000
-    )
 }
 
 /// `^\+?[\d\s()./-]{7,20}$`, with 7 digits at least and one of `\s().+/-`.
@@ -406,19 +297,13 @@ pub fn lengths_of<T: AsRef<str>>(examples: &[T]) -> Lengths {
     if examples.is_empty() {
         return Lengths { min: 5.0, max: 20.0, avg: 10.0 };
     }
-    let lengths: Vec<f64> = examples.iter().map(|example| js_length(example.as_ref()) as f64).collect();
+    let lengths: Vec<f64> = examples.iter().map(|example| utf16_length(example.as_ref()) as f64).collect();
     let sum: f64 = lengths.iter().sum();
     Lengths {
         min: lengths.iter().copied().fold(f64::INFINITY, f64::min),
         max: lengths.iter().copied().fold(f64::NEG_INFINITY, f64::max),
         avg: sum / lengths.len() as f64,
     }
-}
-
-/// `Math.round`: the nearest whole number, a half rounded up.
-pub(crate) fn js_round(value: f64) -> f64 {
-    let floor = value.floor();
-    if value - floor >= 0.5 { floor + 1.0 } else { floor }
 }
 
 /// The share of the examples a test holds for, as a count to compare with a share of their number.
@@ -449,13 +334,13 @@ impl Strings {
     /// Lengths like the examples' (or the range seen), for words and text.
     #[allow(clippy::cast_precision_loss)]
     pub fn length_plan(&self, examples: &[String], chars: Lengths) -> LengthPlan {
-        let clamp = move |n: f64| chars.min.max(chars.max.min(js_round(n)));
+        let clamp = move |n: f64| chars.min.max(chars.max.min(math_round(n)));
         if examples.len() >= 5 {
-            let mean = examples.iter().map(|example| js_length(example) as f64).sum::<f64>() / length_f64(examples);
+            let mean = examples.iter().map(|example| utf16_length(example) as f64).sum::<f64>() / length_f64(examples);
             let scale = if mean > 0.0 { chars.avg / mean } else { 1.0 };
             let examples = examples.to_vec();
             return Box::new(move |draw: &mut Draw| {
-                let picked = draw.pick(&examples).map_or(0, |example| js_length(example)) as f64;
+                let picked = draw.pick(&examples).map_or(0, |example| utf16_length(example)) as f64;
                 clamp(picked * scale * (0.85 + 0.3 * draw.random()))
             });
         }
@@ -515,7 +400,7 @@ impl Strings {
         let times: Vec<f64> = examples
             .iter()
             .map(|example| {
-                if js_length(example) == 10 { parse_date(&format!("{example}T00:00:00Z")) } else { parse_date(example) }
+                if utf16_length(example) == 10 { date_parse(&format!("{example}T00:00:00Z")) } else { date_parse(example) }
             })
             .filter(|time| !time.is_nan())
             .collect();
@@ -534,9 +419,9 @@ impl Strings {
         let examples = examples.to_vec();
         Box::new(move |draw: &mut Draw| {
             let sample = draw.pick(&examples).cloned().unwrap_or_default();
-            let iso = iso_string(from + draw.random() * (to - from));
+            let iso = iso_string(from + draw.random() * (to - from)).unwrap_or_default();
             let part = |start: usize, end: usize| iso.get(start..end).unwrap_or_default();
-            if js_length(&sample) == 10 {
+            if utf16_length(&sample) == 10 {
                 return part(0, 10).to_owned();
             }
             let time = if has_seconds(&sample) { part(11, 19) } else { part(11, 16) };
@@ -710,8 +595,8 @@ fn shaped_kind(key: &str, examples: &[String], length: LengthPlan) -> Make {
     if key == "id" && no_space {
         return shape_plan(examples, false, true);
     }
-    let first_length = examples.first().map_or(0, |first| js_length(first));
-    let same_length = !examples.is_empty() && examples.iter().all(|example| js_length(example) == first_length);
+    let first_length = examples.first().map_or(0, |first| utf16_length(first));
+    let same_length = !examples.is_empty() && examples.iter().all(|example| utf16_length(example) == first_length);
     let hex_ids =
         examples.iter().all(|example| is_hex_text(example)) && examples.iter().any(|example| has_digit(example));
     if same_length && first_length >= 8 && hex_ids {
@@ -819,7 +704,7 @@ fn shape_plan(examples: &[String], phone: bool, id: bool) -> Make {
     let examples = examples.to_vec();
     Box::new(move |draw: &mut Draw| {
         let sample = draw.pick_text(&examples);
-        draw.mimic(&sample, phone, fixed.get(&js_length(&sample)).map(Vec::as_slice))
+        draw.mimic(&sample, phone, fixed.get(&utf16_length(&sample)).map(Vec::as_slice))
     })
 }
 
@@ -843,7 +728,7 @@ fn token_plan(examples: &[String], length: LengthPlan, words: Vec<String>) -> Ma
             } else {
                 draw.word(&words)
             };
-            total += js_length(&word) as f64;
+            total += utf16_length(&word) as f64;
             drawn.push(word);
             if drawn.len() > 1 {
                 total += separator_length;
@@ -888,7 +773,7 @@ fn text_plan(examples: &[String], length: LengthPlan, words: Vec<String>) -> Mak
         let mut total = 0.0;
         while total < target {
             let word = draw.word(&words);
-            let next = total + if drawn.is_empty() { 0.0 } else { 1.0 } + js_length(&word) as f64;
+            let next = total + if drawn.is_empty() { 0.0 } else { 1.0 } + utf16_length(&word) as f64;
             if !drawn.is_empty() && next - target > target - total {
                 break;
             }
@@ -950,20 +835,5 @@ mod tests {
         assert_eq!(words, texts(&helpers["vocabulary"]));
         let lengths = json!([to_json(&lengths_of::<&str>(&[])), to_json(&lengths_of(&["ab", "abcd", "\u{1F600}"]))]);
         assert_eq!(lengths, helpers["lengthsOf"]);
-    }
-
-    #[test]
-    fn reads_and_writes_dates_as_javascript_does() {
-        assert!((parse_date("2024-02-30T00:00:00Z") - 1_709_251_200_000.0).abs() < 0.5);
-        assert!((parse_date("2024-01-01T24:00:00Z") - 1_704_153_600_000.0).abs() < 0.5);
-        assert!(parse_date("2024-01-01T24:01:00Z").is_nan());
-        assert!(parse_date("2024-13-01").is_nan());
-        assert!((parse_date("2024-01-01T10:20:30.123456Z") - 1_704_104_430_123.0).abs() < 0.5);
-        assert!((parse_date("2024-01-01 10:20+0200") - 1_704_097_200_000.0).abs() < 0.5);
-        assert!(parse_date("2024-01-01T10:20+25:00").is_nan());
-        assert!((parse_date("0000-01-01") + 62_167_219_200_000.0).abs() < 0.5);
-        assert_eq!(iso_string(-62_198_755_200_000.0), "-000001-01-01T00:00:00.000Z");
-        assert_eq!(iso_string(253_402_300_800_000.0), "+010000-01-01T00:00:00.000Z");
-        assert_eq!(iso_string(-1.5), "1969-12-31T23:59:59.999Z");
     }
 }

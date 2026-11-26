@@ -7,7 +7,7 @@
 //! The text is read as JavaScript reads it, in UTF-16 code units: every offset given and returned is one, and the
 //! regular expressions of the TypeScript are matched by hand, as JavaScript matches them.
 
-use datardo_shared::text_units::is_js_space;
+use datardo_shared::js::is_js_space;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 

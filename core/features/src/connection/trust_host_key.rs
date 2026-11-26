@@ -9,7 +9,7 @@ use datardo_shared::feature::{
 };
 use datardo_shared::json::Json;
 use datardo_shared::question::Question;
-use datardo_shared::text_units::js_number_text;
+use datardo_shared::js::js_number_text;
 use serde_json::json;
 
 /// The questions of the host key of an SSH server (connection.trust-host-key).

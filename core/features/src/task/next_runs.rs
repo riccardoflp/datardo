@@ -10,7 +10,7 @@
 use super::local_time::{DAY_MS, LocalFields, LocalZone};
 use super::text::schedule_text;
 use datardo_shared::state::tasks::{Schedule, Weekday};
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 
 /// The hours a schedule of every N hours may have.
 pub const HOUR_CHOICES: [u32; 7] = [1, 2, 3, 4, 6, 8, 12];

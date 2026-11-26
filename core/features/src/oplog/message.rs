@@ -3,9 +3,8 @@
 //! collection's channel, on its namespaces and on the document's dedicated channel.
 
 use super::types::{OplogEvent, OplogSettings};
-use crate::js_like::{is_whole_number_text, json_text, number_of_text};
+use datardo_shared::js::{is_whole_number_text, js_number_text, json_text, string_to_number};
 use datardo_shared::json::{Json, js_number};
-use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -63,7 +62,7 @@ fn typed_id(fields: &serde_json::Map<String, Json>) -> Option<MeteorId> {
     let value = value.as_str()?;
     match key.as_str() {
         "$oid" => is_object_id_text(value, true).then(|| MeteorId::Oid(value.to_ascii_lowercase())),
-        "$numberInt" | "$numberDouble" => finite(number_of_text(value)),
+        "$numberInt" | "$numberDouble" => finite(string_to_number(value)),
         "$numberLong" => {
             if !is_whole_number_text(value, true) {
                 return None;

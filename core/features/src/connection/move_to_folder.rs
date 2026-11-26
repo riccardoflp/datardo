@@ -8,7 +8,7 @@ use datardo_shared::connection::ConnectionView;
 use datardo_shared::feature::{Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, Step, ask};
 use datardo_shared::json::Json;
 use datardo_shared::question::{Choice, Field, PickOne, Question, TextField, TextRule};
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 use serde_json::json;
 
 /// The value of **New folder…** in a list of folders.

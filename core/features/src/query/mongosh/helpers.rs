@@ -2,17 +2,14 @@
 //! The helpers of mongosh syntax that make typed values: `ObjectId("…")`, `ISODate("…")`, `NumberLong(5)`, `UUID("…")`
 //! and the others of `query.parse`'s table. Their arguments are read as values and checked; nothing is called.
 
-use crate::query::mongosh::ejson::{
-    JsonObject, binary, bytes_of_base64, bytes_of_hex, date_value, decimal, double, int32, int64, is_integer,
-    js_date_parse, js_string_to_number, json_object, number_of, object_id, timestamp,
-};
+use crate::query::mongosh::ejson::{JsonObject, binary, bytes_of_base64, bytes_of_hex, date_value, decimal, double, int32, int64, json_object, number_of, object_id, timestamp};
+use datardo_shared::js::{date_parse, is_integer, js_number_text, js_trim, string_to_number};
 use crate::query::mongosh::scanner::{
     Cursor, Scanned, WholeNumber, fail, fail_at, fits_int, is, number_value, peek, read_number_text, skip_space,
     unexpected_here, whole_number,
 };
 use crate::query::text;
 use datardo_shared::json::Json;
-use datardo_shared::text_units::{js_number_text, js_trim};
 
 /// An argument of a helper: a number, kept as written, or any other value; and where it starts.
 enum Argument {
@@ -157,7 +154,7 @@ fn is_date_and_time(written: &str) -> bool {
 /// A date from the text JavaScript's `Date` reads; a date and time without an offset is in UTC, as mongosh reads it.
 #[must_use]
 pub fn date_of_text(written: &str) -> Option<JsonObject> {
-    let time = if is_date_and_time(written) { js_date_parse(&format!("{written}Z")) } else { js_date_parse(written) };
+    let time = if is_date_and_time(written) { date_parse(&format!("{written}Z")) } else { date_parse(written) };
     if time.is_nan() { None } else { Some(date_value(&js_number_text(time))) }
 }
 
@@ -230,7 +227,7 @@ fn is_decimal_text(written: &str) -> bool {
 fn double_helper(call: &Call<'_, '_>) -> Scanned<Json> {
     match numeric_text(Some(only_argument(call)?)) {
         Some(written) if is_decimal_text(written) => {
-            Ok(Json::Object(double(js_string_to_number(written.strip_prefix('+').unwrap_or(written)))))
+            Ok(Json::Object(double(string_to_number(written.strip_prefix('+').unwrap_or(written)))))
         }
         _ => bad_argument(call, 0),
     }
