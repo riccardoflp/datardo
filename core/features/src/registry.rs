@@ -7,7 +7,15 @@ use std::sync::OnceLock;
 
 /// The features of every area, as each area lists them.
 fn areas() -> Vec<Vec<RunnableFeature>> {
-    vec![crate::settings::features(), crate::runner::features()]
+    vec![
+        crate::settings::features(),
+        crate::runner::features(),
+        crate::schema::features(),
+        crate::explain::features(),
+        crate::oplog::features(),
+        crate::tree::features(),
+        crate::window::features(),
+    ]
 }
 
 /// Every runnable feature, by its identifier.
