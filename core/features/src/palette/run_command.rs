@@ -14,8 +14,6 @@ use crate::nav::back::{HistoryDirection, can_go};
 use crate::nav::pin::pin_of_tab;
 use crate::nav::types::{app_plan, app_step, nav_input, start_args};
 use crate::undo::per_connection::{KeepVariant, is_variant_offered};
-use crate::window::size::{SizeVariant, is_size_offered};
-use crate::window::zoom::{ZoomVariant, is_zoom_offered, zoom_in_use};
 use datardo_shared::bridge::Intent;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::EngineName;
@@ -156,42 +154,12 @@ fn is_offered_by_its_area(state: &AppState, id: &str) -> Option<bool> {
     id.starts_with("field.").then(|| crate::field::commands::is_offered(state))
 }
 
-/// Whether a command of the window is offered now: **Zoom in**, **Zoom out** and **Reset zoom** away from their limit,
-/// the sizes of the window that change it; every other.
-///
-/// Until `src/features/window/app-menu.ts` is ported (it is not of this round's piece), its `isWindowCommandOffered` is
-/// written here as it is there; once it is, this calls that module's.
-fn is_window_command_offered(state: &AppState, id: &str) -> bool {
-    let (feature, variant) = id.split_once(':').unwrap_or((id, ""));
-    match feature {
-        "window.zoom" => {
-            let variant = match variant {
-                "in" => ZoomVariant::In,
-                "out" => ZoomVariant::Out,
-                "reset" => ZoomVariant::Reset,
-                _ => return true,
-            };
-            is_zoom_offered(zoom_in_use(&state.settings), variant)
-        }
-        "window.size" => {
-            let variant = match variant {
-                "minimize" => SizeVariant::Minimize,
-                "maximize" => SizeVariant::Maximize,
-                "restore" => SizeVariant::Restore,
-                _ => return true,
-            };
-            is_size_offered(&state.window, variant)
-        }
-        _ => true,
-    }
-}
-
 /// Whether a command of an area that decides it alone is offered now: those of GridFS, and of the window.
 fn is_offered_otherwise(state: &AppState, id: &str) -> bool {
     if id.starts_with("gridfs.") {
         crate::gridfs::commands::is_grid_fs_command_offered(state, id)
     } else {
-        is_window_command_offered(state, id)
+        crate::window::app_menu::is_window_command_offered(state, id)
     }
 }
 
@@ -379,58 +347,6 @@ fn command_asked(answers: &Answers) -> Option<String> {
     start_args(answers).get("command").and_then(Json::as_str).map(str::to_owned)
 }
 
-/// The commands Datardo registers, in the order Go to lists them (`src/features/commands.ts`).
-///
-/// Until `src/features/commands.ts` is ported (it is not of this round's piece), its list is written here as it is
-/// there, without the areas whose commands are not ported yet (`server`); once it is, this calls that module's.
-#[must_use]
-pub fn registered_commands() -> Vec<Command> {
-    [
-        crate::window::commands::commands(),
-        crate::nav::commands::commands(),
-        crate::connection::commands::commands(),
-        crate::runner::commands::commands(),
-        crate::settings::commands::commands(),
-        crate::tab::commands::commands(),
-        super::commands::area_commands(),
-        crate::home::commands::commands(),
-        crate::tree::commands::commands(),
-        crate::undo::commands::commands(),
-        crate::query::commands::commands(),
-        crate::table::commands::commands(),
-        crate::key::commands::commands(),
-        crate::aggregate::commands::area_commands(),
-        crate::playground::commands::commands(),
-        crate::document::commands::commands(),
-        crate::value::commands::commands(),
-        crate::console::commands::commands(),
-        crate::saved_query::commands::commands(),
-        crate::manage::commands::commands(),
-        crate::field::commands::commands(),
-        crate::gridfs::commands::area_commands(),
-        crate::mcp::commands::commands(),
-        crate::transfer::commands::commands(),
-        crate::backup::commands::commands(),
-        crate::history::commands::commands(),
-        crate::watch::commands::commands(),
-        crate::pubsub::commands::commands(),
-        crate::user::commands::area_commands(),
-        crate::index::commands::area_commands(),
-        crate::search::commands::area_commands(),
-        crate::relation::commands::area_commands(),
-        crate::compare::commands::area_commands(),
-        crate::structure::commands::area_commands(),
-        crate::task::commands::commands(),
-        crate::schema::commands::commands(),
-        crate::explain::commands::commands(),
-        crate::chart::commands::commands(),
-        crate::codegen::commands::commands(),
-        crate::monitor::commands::commands(),
-        crate::advisor::commands::commands(),
-    ]
-    .concat()
-}
-
 /// Runs the command `args.command`: one app step that starts its feature, as its key would; nothing when it is not
 /// offered now.
 ///
@@ -442,7 +358,7 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
     let Some((id, intent)) = id.and_then(|id| intent_of(&context.state, &id).map(|intent| (id, intent))) else {
         return Ok(run(app_plan(text::plans::OPEN_RESULT, vec![], vec![])));
     };
-    let registered: Vec<Command> = registered_commands().into_iter().filter(|each| each.id == id).collect();
+    let registered: Vec<Command> = crate::command::commands().into_iter().filter(|each| each.id == id).collect();
     let title = commands(&registered, context.platform, Some(&context.state))
         .into_iter()
         .next()

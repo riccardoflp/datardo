@@ -11,7 +11,8 @@ use super::types::{
     Candidate, CandidateKind, CollectionName, CollectionNameKind, EVERY_SOURCE, OpenTarget, PaletteKnowledge,
     SourceName, source_of_prefix,
 };
-use crate::saved_query::types::{SavedQuery, query_json};
+use crate::saved_query::connection_list::run_args;
+use crate::saved_query::types::SavedQuery;
 use crate::tab::same_target::target_key;
 use crate::tab::strip::icon_of;
 use crate::tab::title::titled_tabs;
@@ -19,11 +20,9 @@ use datardo_shared::connection::{ConnectionStateName, ConnectionView};
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::js::{encode_uri_component, js_trim, utf16_cmp};
-use datardo_shared::json::Json;
 use datardo_shared::state::AppState;
 use datardo_shared::state::connections::connection_state;
 use datardo_shared::state::tabs::{TabShows, connection_of_shows};
-use serde_json::json;
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
@@ -426,21 +425,6 @@ fn saved_query_key(query: &SavedQuery) -> String {
     }
 }
 
-/// What choosing a saved query starts `saved-query.run` with (`saved-query.connection-list › runArgs`).
-///
-/// Until `src/features/saved-query/connection-list.ts` is ported (it is not of this round's piece), it is written here
-/// as it is there; once it is, this calls that module's.
-#[must_use]
-pub fn run_args(connection: &ConnectionId, query: &SavedQuery) -> Json {
-    json!({
-        "connection": connection.as_str(),
-        "database": query.database(),
-        "collection": query.collection(),
-        "query": query_json(query.query()),
-        "name": query.name(),
-    })
-}
-
 /// The saved queries of every saved MongoDB connection, connected or not, by name (`saved-query.connection-list`): the
 /// context is *shop.orders · Folder*, with the connection's name first for another connection than the current one.
 fn saved_query_candidates(input: SourcesInput<'_>, facts: &Facts) -> Vec<Candidate> {
@@ -472,7 +456,7 @@ fn saved_query_candidates(input: SourcesInput<'_>, facts: &Facts) -> Vec<Candida
                         format!("{} / {}", saved.saved.name, item.context)
                     },
                     icon: "bookmark".to_owned(),
-                    opens: OpenTarget::SavedQuery { args: run_args(&saved.saved.id, &item.query) },
+                    opens: OpenTarget::SavedQuery { args: run_args(saved.saved.id.as_str(), &item.query) },
                     same_key: None,
                     key: None,
                     open: false,

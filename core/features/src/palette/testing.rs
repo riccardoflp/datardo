@@ -3,7 +3,7 @@
 //! of Go to kept as its actions keep them, and the list of every command.
 
 use super::recent::{with_place, with_saved_only};
-use super::run_command::{offered_commands, registered_commands as every_command};
+use super::run_command::offered_commands;
 use super::types::{CollectionName, CollectionNameKind, KnownCollections, OfferedCommand, PaletteKnowledge};
 use crate::command::Command;
 use crate::tab::testing::{Harness, saved, set_state};
@@ -32,50 +32,9 @@ pub(crate) fn harness() -> AppState {
     PaletteHarness::new().tabs.state
 }
 
-/// The commands of every area, in the order Go to lists them (`src/features/commands.ts`). The areas whose commands
-/// are not ported yet (`server`, `index`, `codegen`, `advisor`) are left out.
+/// The commands of every area, in the order Go to lists them (`src/features/commands.ts`).
 pub(crate) fn registered_commands() -> Vec<Command> {
-    [
-        crate::window::commands::commands(),
-        crate::nav::commands::commands(),
-        crate::connection::commands::commands(),
-        crate::runner::commands::commands(),
-        crate::settings::commands::commands(),
-        crate::tab::commands::commands(),
-        super::commands::area_commands(),
-        crate::home::commands::commands(),
-        crate::tree::commands::commands(),
-        crate::undo::commands::commands(),
-        crate::query::commands::commands(),
-        crate::table::commands::commands(),
-        crate::key::commands::commands(),
-        crate::aggregate::commands::area_commands(),
-        crate::playground::commands::commands(),
-        crate::document::commands::commands(),
-        crate::value::commands::commands(),
-        crate::console::commands::commands(),
-        crate::saved_query::commands::commands(),
-        crate::manage::commands::commands(),
-        crate::field::commands::commands(),
-        crate::gridfs::commands::area_commands(),
-        crate::mcp::commands::commands(),
-        crate::transfer::commands::commands(),
-        crate::backup::commands::commands(),
-        crate::history::commands::commands(),
-        crate::watch::commands::commands(),
-        crate::pubsub::commands::commands(),
-        crate::user::commands::area_commands(),
-        crate::search::commands::area_commands(),
-        crate::relation::commands::area_commands(),
-        crate::compare::commands::area_commands(),
-        crate::structure::commands::area_commands(),
-        crate::task::commands::commands(),
-        crate::schema::commands::commands(),
-        crate::explain::commands::commands(),
-        crate::chart::commands::commands(),
-        crate::monitor::commands::commands(),
-    ]
-    .concat()
+    crate::command::commands()
 }
 
 /// The tab area's harness, whose steps also keep the recent places, as `palette.remember-place` and the window
@@ -169,7 +128,7 @@ pub(crate) fn knowledge_of(state: &AppState, collections: &[(ConnectionId, Vec<C
                 (id.as_str().to_owned(), KnownCollections { names: names.clone(), more: false, at: 0.0 })
             })
             .collect(),
-        commands: offered_commands(&every_command(), state, state.app.platform)
+        commands: offered_commands(&registered_commands(), state, state.app.platform)
             .into_iter()
             .map(|entry| OfferedCommand { id: entry.id, title: entry.title, key: entry.shown_key })
             .collect(),

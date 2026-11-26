@@ -3,7 +3,7 @@
 //! window knows besides the app's state (the names read by `palette.find-collections`, the commands offered now).
 
 use super::rank::Rankable;
-use crate::saved_query::types::SavedQuery;
+use crate::saved_query::connection_list::ConnectionQueries;
 use datardo_shared::ids::{ConnectionId, TabId};
 use datardo_shared::json::{Json, serialize_js_number};
 use datardo_shared::state::tabs::TabShows;
@@ -215,33 +215,6 @@ pub struct OfferedCommand {
     /// Its key on this platform.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
-}
-
-/// A saved query as Go to lists it (`saved-query.connection-list › ConnectionQueryItem`).
-///
-/// Until `src/features/saved-query/connection-list.ts` is ported (it is not of this round's piece), its shape is
-/// mirrored here, as the TypeScript declares it there; once it is, this becomes a re-export of that module's.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-pub struct ConnectionQueryItem {
-    /// The saved query.
-    pub query: SavedQuery,
-    /// Its name.
-    pub title: String,
-    /// `shop.orders · Me` or `shop.orders · Folder`.
-    pub context: String,
-    /// The query on one line, as in the queries list.
-    pub line: String,
-}
-
-/// The saved queries of a connection (`saved-query.connection-list › ConnectionQueries`), mirrored here as
-/// [`ConnectionQueryItem`] is.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ConnectionQueries {
-    /// The name of the connection.
-    pub connection_name: String,
-    /// Its saved queries.
-    pub items: Vec<ConnectionQueryItem>,
 }
 
 /// What the window knows besides the app's state, for `palette.sources`.
