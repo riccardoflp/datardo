@@ -1,0 +1,1133 @@
+[
+  {
+    "feature": "user.create",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": "shop" } },
+    "outcome": {
+      "kind": "ask",
+      "question": {
+        "title": "New user",
+        "button": "Create user",
+        "about": { "connection": "c-local" },
+        "fields": [
+          {
+            "kind": "text",
+            "key": "name",
+            "label": "Name",
+            "placeholder": "user name",
+            "rules": [{ "kind": "not-empty", "message": "Enter the name of the user." }]
+          },
+          { "kind": "text", "key": "database", "label": "Database", "default": "shop" },
+          {
+            "kind": "text",
+            "key": "password",
+            "label": "Password",
+            "placeholder": "password",
+            "secret": true,
+            "rules": [{ "kind": "not-empty", "message": "Enter a password, or generate one." }]
+          },
+          { "kind": "text", "key": "roles", "label": "Roles", "default": "readWrite@shop" },
+          {
+            "kind": "text",
+            "key": "customData",
+            "label": "Custom data",
+            "placeholder": "{ team: \"billing\" }  (optional)"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.create",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": null } },
+    "outcome": {
+      "kind": "ask",
+      "question": {
+        "title": "New user",
+        "button": "Create user",
+        "about": { "connection": "c-local" },
+        "fields": [
+          {
+            "kind": "text",
+            "key": "name",
+            "label": "Name",
+            "placeholder": "user name",
+            "rules": [{ "kind": "not-empty", "message": "Enter the name of the user." }]
+          },
+          { "kind": "text", "key": "database", "label": "Database", "default": "admin" },
+          {
+            "kind": "text",
+            "key": "password",
+            "label": "Password",
+            "placeholder": "password",
+            "secret": true,
+            "rules": [{ "kind": "not-empty", "message": "Enter a password, or generate one." }]
+          },
+          { "kind": "text", "key": "roles", "label": "Roles", "default": "" },
+          {
+            "kind": "text",
+            "key": "customData",
+            "label": "Custom data",
+            "placeholder": "{ team: \"billing\" }  (optional)"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.create",
+    "readOnly": false,
+    "answers": {
+      "args": {
+        "connection": "c-local",
+        "database": "shop",
+        "retry": {
+          "name": "app",
+          "database": "crm",
+          "roles": [{ "role": "read", "db": "crm" }],
+          "customData": "{ a: 1 }"
+        },
+        "failure": "User \"app@crm\" already exists"
+      }
+    },
+    "outcome": {
+      "kind": "ask",
+      "question": {
+        "title": "New user",
+        "button": "Create user",
+        "about": { "connection": "c-local", "failure": "User \"app@crm\" already exists" },
+        "fields": [
+          {
+            "kind": "text",
+            "key": "name",
+            "label": "Name",
+            "placeholder": "user name",
+            "default": "app",
+            "rules": [{ "kind": "not-empty", "message": "Enter the name of the user." }]
+          },
+          { "kind": "text", "key": "database", "label": "Database", "default": "crm" },
+          {
+            "kind": "text",
+            "key": "password",
+            "label": "Password",
+            "placeholder": "password",
+            "secret": true,
+            "rules": [{ "kind": "not-empty", "message": "Enter a password, or generate one." }]
+          },
+          { "kind": "text", "key": "roles", "label": "Roles", "default": "read@crm" },
+          {
+            "kind": "text",
+            "key": "customData",
+            "label": "Custom data",
+            "placeholder": "{ team: \"billing\" }  (optional)",
+            "default": "{ a: 1 }"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.create",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop" },
+      "name": " app ",
+      "database": "",
+      "password": "Tr0ub4dor&3-not-logged",
+      "roles": "readWrite@shop, clusterMonitor@admin",
+      "customData": "{ team: \"billing\", at: ObjectId() }"
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Create the user app@shop",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [
+                {
+                  "createUser": "app",
+                  "pwd": "Tr0ub4dor&3-not-logged",
+                  "roles": ["readWrite", { "role": "clusterMonitor", "db": "admin" }],
+                  "customData": { "team": "billing", "at": { "$oid": "6afd69100000000000000000" } }
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ createUser: \"app\", pwd: \"***\", roles: [\"readWrite\", { role: \"clusterMonitor\", db: \"admin\" }], customData: { team: \"billing\", at: ObjectId(\"6afd69100000000000000000\") } })"
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a user is not a document Datardo writes. Delete removes it."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Created the user app@shop with readWrite@shop, clusterMonitor@admin.",
+            "actions": [
+              {
+                "label": "Copy password",
+                "feature": "user.create",
+                "target": { "kind": "database", "connection": "c-local", "database": "shop" },
+                "args": { "connection": "c-local", "database": "shop", "copyPassword": "Tr0ub4dor&3-not-logged" }
+              }
+            ]
+          },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.create",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop" },
+      "name": "app",
+      "password": "Tr0ub4dor&3-not-logged",
+      "roles": []
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Create the user app@shop",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [{ "createUser": "app", "pwd": "Tr0ub4dor&3-not-logged", "roles": [] }],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ createUser: \"app\", pwd: \"***\", roles: [] })"
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a user is not a document Datardo writes. Delete removes it."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Created the user app@shop without roles.",
+            "actions": [
+              {
+                "label": "Copy password",
+                "feature": "user.create",
+                "target": { "kind": "database", "connection": "c-local", "database": "shop" },
+                "args": { "connection": "c-local", "database": "shop", "copyPassword": "Tr0ub4dor&3-not-logged" }
+              }
+            ]
+          },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.create",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop" },
+      "name": "app",
+      "password": "Tr0ub4dor&3-not-logged",
+      "customData": "{ team: "
+    },
+    "outcome": { "kind": "refuse", "code": "user.create/custom-data", "message": "Custom data: The text ends early." }
+  },
+  {
+    "feature": "user.create",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop" },
+      "name": "app",
+      "password": "Tr0ub4dor&3-not-logged",
+      "customData": "ISODate()"
+    },
+    "outcome": { "kind": "refuse", "code": "user.create/custom-data", "message": "Custom data must be an object" }
+  },
+  {
+    "feature": "user.create",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": "shop", "copyPassword": "Tr0ub4dor&3-not-logged" } },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Copy password",
+        "steps": [],
+        "danger": { "kind": "none" },
+        "undo": { "cannot": "Copy the new password: it can't be read back from MongoDB" },
+        "publishes": false,
+        "after": [{ "kind": "copy", "text": "Tr0ub4dor&3-not-logged" }]
+      }
+    }
+  },
+  {
+    "feature": "user.create",
+    "readOnly": true,
+    "answers": { "args": { "connection": "c-local", "database": "shop" } },
+    "outcome": {
+      "kind": "refuse",
+      "code": "user.create/read-only",
+      "message": "The connection Production is read-only: users and roles can't be changed."
+    }
+  },
+  {
+    "feature": "user.create-role",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": null } },
+    "outcome": {
+      "kind": "ask",
+      "question": {
+        "title": "New role",
+        "button": "Create role",
+        "about": { "connection": "c-local" },
+        "fields": [
+          {
+            "kind": "text",
+            "key": "name",
+            "label": "Name",
+            "default": "",
+            "placeholder": "role name",
+            "rules": [{ "kind": "not-empty", "message": "Enter the name of the role." }]
+          },
+          { "kind": "text", "key": "database", "label": "Database", "default": "admin" },
+          {
+            "kind": "text",
+            "key": "privileges",
+            "label": "Privileges",
+            "default": "",
+            "placeholder": "[\n  { resource: { db: \"shop\", collection: \"orders\" }, actions: [\"find\", \"insert\", \"update\"] },\n  { resource: { db: \"shop\", collection: \"\" }, actions: [\"find\"] }\n]"
+          },
+          { "kind": "text", "key": "inherits", "label": "Inherits", "default": "" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.create-role",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": null },
+      "name": "reader",
+      "database": " ",
+      "privileges": "[{ resource: { db: \"shop\", collection: \"\" }, actions: [\"find\"] }]",
+      "inherits": [{ "role": "read", "db": "shop" }, { "role": "" }]
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Create the role reader@admin",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "admin",
+              "method": "runCommand",
+              "arguments": [
+                {
+                  "createRole": "reader",
+                  "privileges": [{ "resource": { "db": "shop", "collection": "" }, "actions": ["find"] }],
+                  "roles": [{ "role": "read", "db": "shop" }]
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"admin\").runCommand({ createRole: \"reader\", privileges: [{ resource: { db: \"shop\", collection: \"\" }, actions: [\"find\"] }], roles: [{ role: \"read\", db: \"shop\" }] })"
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a role is not a document Datardo writes. Delete removes it."
+        },
+        "publishes": false,
+        "after": [
+          { "kind": "notify", "level": "success", "text": "Created the role reader@admin." },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.create-role",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": "shop" }, "name": "reader", "privileges": "{ a: 1 }" },
+    "outcome": {
+      "kind": "refuse",
+      "code": "user.create-role/not-a-list",
+      "message": "Privileges must be an array: [{ resource: { db: \"shop\", collection: \"\" }, actions: [\"find\"] }]"
+    }
+  },
+  {
+    "feature": "user.create-role",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": "shop" }, "name": "reader", "privileges": "[" },
+    "outcome": {
+      "kind": "refuse",
+      "code": "user.create-role/privileges",
+      "message": "Privileges: The text ends early."
+    }
+  },
+  {
+    "feature": "user.create-role",
+    "readOnly": true,
+    "answers": { "args": { "connection": "c-local", "database": "shop" } },
+    "outcome": {
+      "kind": "refuse",
+      "code": "user.create-role/read-only",
+      "message": "The connection Production is read-only: users and roles can't be changed."
+    }
+  },
+  {
+    "feature": "user.delete",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": "shop", "user": "app" } },
+    "outcome": {
+      "kind": "read",
+      "need": { "key": "signedIn", "read": "user.signed-in", "args": { "connection": "c-local" } }
+    }
+  },
+  {
+    "feature": "user.delete",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop", "user": "app" },
+      "signedIn": { "users": [{ "user": "app", "db": "shop" }], "roles": [{ "role": "readWrite", "db": "shop" }] }
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Delete the user app@shop",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [{ "dropUser": "app" }],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ dropUser: \"app\" })"
+          }
+        ],
+        "danger": {
+          "kind": "confirm",
+          "text": "Delete the user app@shop?\nThis connection signs in as that user. Applications that use it can no longer sign in. This can't be undone.",
+          "button": "Delete"
+        },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a user is not a document Datardo writes, and its password cannot be read back to create it again as it was."
+        },
+        "publishes": false,
+        "after": [
+          { "kind": "notify", "level": "success", "text": "Deleted the user app@shop." },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.delete",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop", "user": "app" },
+      "signedIn": { "message": "not authorized" }
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Delete the user app@shop",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [{ "dropUser": "app" }],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ dropUser: \"app\" })"
+          }
+        ],
+        "danger": {
+          "kind": "confirm",
+          "text": "Delete the user app@shop?\nApplications that use it can no longer sign in. This can't be undone.",
+          "button": "Delete"
+        },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a user is not a document Datardo writes, and its password cannot be read back to create it again as it was."
+        },
+        "publishes": false,
+        "after": [
+          { "kind": "notify", "level": "success", "text": "Deleted the user app@shop." },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.delete",
+    "readOnly": true,
+    "answers": { "args": { "connection": "c-local", "database": "shop", "user": "app" } },
+    "outcome": {
+      "kind": "refuse",
+      "code": "user.delete/read-only",
+      "message": "The connection Production is read-only: users and roles can't be changed."
+    }
+  },
+  {
+    "feature": "user.delete-role",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": "shop", "role": "reader" } },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Delete the role reader@shop",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [{ "dropRole": "reader" }],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ dropRole: \"reader\" })"
+          }
+        ],
+        "danger": {
+          "kind": "confirm",
+          "text": "Delete the role reader@shop?\nThe users and roles that have it lose its privileges. This can't be undone.",
+          "button": "Delete"
+        },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a role is not a document Datardo writes, and the server forgets who had it."
+        },
+        "publishes": false,
+        "after": [
+          { "kind": "notify", "level": "success", "text": "Deleted the role reader@shop." },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.delete-role",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": "shop", "role": "reader", "builtIn": true } },
+    "outcome": { "kind": "refuse", "code": "user.delete-role/built-in", "message": "Built-in roles can't be changed." }
+  },
+  {
+    "feature": "user.delete-role",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": "shop", "role": "enableSharding" } },
+    "outcome": { "kind": "refuse", "code": "user.delete-role/built-in", "message": "Built-in roles can't be changed." }
+  },
+  {
+    "feature": "user.edit-role",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": "shop", "role": "reader" } },
+    "outcome": {
+      "kind": "read",
+      "need": {
+        "key": "roles",
+        "read": "user.list-roles",
+        "args": { "connection": "c-local", "database": "shop", "builtIn": false, "known": [] }
+      }
+    }
+  },
+  {
+    "feature": "user.edit-role",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop", "role": "reader" },
+      "roles": {
+        "kind": "roles",
+        "roles": [
+          {
+            "role": "reader",
+            "db": "shop",
+            "isBuiltin": false,
+            "privileges": [
+              {
+                "resource": "shop.orders",
+                "actions": ["find"],
+                "document": { "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] }
+              }
+            ],
+            "roles": [{ "role": "read", "db": "shop" }],
+            "document": {
+              "_id": "shop.reader",
+              "role": "reader",
+              "db": "shop",
+              "privileges": [{ "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] }],
+              "roles": [{ "role": "read", "db": "shop" }],
+              "isBuiltin": false,
+              "inheritedRoles": [{ "role": "read", "db": "shop" }],
+              "inheritedPrivileges": [
+                { "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] },
+                {
+                  "resource": { "db": "shop", "collection": "" },
+                  "actions": [
+                    "changeStream",
+                    "collStats",
+                    "dbHash",
+                    "dbStats",
+                    "find",
+                    "killCursors",
+                    "listCollections",
+                    "listIndexes",
+                    "listSearchIndexes",
+                    "planCacheRead",
+                    "performRawDataOperations"
+                  ]
+                },
+                {
+                  "resource": { "db": "shop", "collection": "system.js" },
+                  "actions": [
+                    "changeStream",
+                    "collStats",
+                    "dbHash",
+                    "dbStats",
+                    "find",
+                    "killCursors",
+                    "listCollections",
+                    "listIndexes",
+                    "listSearchIndexes",
+                    "planCacheRead",
+                    "performRawDataOperations"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "outcome": {
+      "kind": "ask",
+      "question": {
+        "title": "Edit reader@shop",
+        "button": "Save role",
+        "about": { "connection": "c-local" },
+        "fields": [
+          {
+            "kind": "text",
+            "key": "name",
+            "label": "Name",
+            "default": "reader",
+            "placeholder": "role name",
+            "rules": [{ "kind": "not-empty", "message": "Enter the name of the role." }]
+          },
+          { "kind": "text", "key": "database", "label": "Database", "default": "shop" },
+          {
+            "kind": "text",
+            "key": "privileges",
+            "label": "Privileges",
+            "default": "[\n  { resource: { db: \"shop\", collection: \"orders\" }, actions: [\"find\"] }\n]",
+            "placeholder": "[\n  { resource: { db: \"shop\", collection: \"orders\" }, actions: [\"find\", \"insert\", \"update\"] },\n  { resource: { db: \"shop\", collection: \"\" }, actions: [\"find\"] }\n]"
+          },
+          { "kind": "text", "key": "inherits", "label": "Inherits", "default": "read@shop" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.edit-role",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop", "role": "reader" },
+      "roles": {
+        "kind": "roles",
+        "roles": [
+          {
+            "role": "reader",
+            "db": "shop",
+            "isBuiltin": false,
+            "privileges": [
+              {
+                "resource": "shop.orders",
+                "actions": ["find"],
+                "document": { "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] }
+              }
+            ],
+            "roles": [{ "role": "read", "db": "shop" }],
+            "document": {
+              "_id": "shop.reader",
+              "role": "reader",
+              "db": "shop",
+              "privileges": [{ "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] }],
+              "roles": [{ "role": "read", "db": "shop" }],
+              "isBuiltin": false,
+              "inheritedRoles": [{ "role": "read", "db": "shop" }],
+              "inheritedPrivileges": [
+                { "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] },
+                {
+                  "resource": { "db": "shop", "collection": "" },
+                  "actions": [
+                    "changeStream",
+                    "collStats",
+                    "dbHash",
+                    "dbStats",
+                    "find",
+                    "killCursors",
+                    "listCollections",
+                    "listIndexes",
+                    "listSearchIndexes",
+                    "planCacheRead",
+                    "performRawDataOperations"
+                  ]
+                },
+                {
+                  "resource": { "db": "shop", "collection": "system.js" },
+                  "actions": [
+                    "changeStream",
+                    "collStats",
+                    "dbHash",
+                    "dbStats",
+                    "find",
+                    "killCursors",
+                    "listCollections",
+                    "listIndexes",
+                    "listSearchIndexes",
+                    "planCacheRead",
+                    "performRawDataOperations"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "privileges": "[]",
+      "inherits": "read, dbAdmin@admin"
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Update the role reader@shop",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [
+                { "updateRole": "reader", "privileges": [], "roles": ["read", { "role": "dbAdmin", "db": "admin" }] }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ updateRole: \"reader\", privileges: [], roles: [\"read\", { role: \"dbAdmin\", db: \"admin\" }] })"
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a role is not a document Datardo writes. The role's Raw, copied before, has the privileges and the roles it had."
+        },
+        "publishes": false,
+        "after": [
+          { "kind": "notify", "level": "success", "text": "Updated the role reader@shop." },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.edit-role",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop", "role": "nobody" },
+      "roles": {
+        "kind": "roles",
+        "roles": [
+          {
+            "role": "reader",
+            "db": "shop",
+            "isBuiltin": false,
+            "privileges": [
+              {
+                "resource": "shop.orders",
+                "actions": ["find"],
+                "document": { "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] }
+              }
+            ],
+            "roles": [{ "role": "read", "db": "shop" }],
+            "document": {
+              "_id": "shop.reader",
+              "role": "reader",
+              "db": "shop",
+              "privileges": [{ "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] }],
+              "roles": [{ "role": "read", "db": "shop" }],
+              "isBuiltin": false,
+              "inheritedRoles": [{ "role": "read", "db": "shop" }],
+              "inheritedPrivileges": [
+                { "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] },
+                {
+                  "resource": { "db": "shop", "collection": "" },
+                  "actions": [
+                    "changeStream",
+                    "collStats",
+                    "dbHash",
+                    "dbStats",
+                    "find",
+                    "killCursors",
+                    "listCollections",
+                    "listIndexes",
+                    "listSearchIndexes",
+                    "planCacheRead",
+                    "performRawDataOperations"
+                  ]
+                },
+                {
+                  "resource": { "db": "shop", "collection": "system.js" },
+                  "actions": [
+                    "changeStream",
+                    "collStats",
+                    "dbHash",
+                    "dbStats",
+                    "find",
+                    "killCursors",
+                    "listCollections",
+                    "listIndexes",
+                    "listSearchIndexes",
+                    "planCacheRead",
+                    "performRawDataOperations"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "outcome": { "kind": "refuse", "code": "user.edit-role/gone", "message": "The role nobody@shop no longer exists." }
+  },
+  {
+    "feature": "user.edit-role",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop", "role": "reader" },
+      "roles": {
+        "kind": "roles",
+        "roles": [
+          {
+            "role": "reader",
+            "db": "shop",
+            "isBuiltin": false,
+            "privileges": [
+              {
+                "resource": "shop.orders",
+                "actions": ["find"],
+                "document": { "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] }
+              }
+            ],
+            "roles": [{ "role": "read", "db": "shop" }],
+            "document": {
+              "_id": "shop.reader",
+              "role": "reader",
+              "db": "shop",
+              "privileges": [{ "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] }],
+              "roles": [{ "role": "read", "db": "shop" }],
+              "isBuiltin": false,
+              "inheritedRoles": [{ "role": "read", "db": "shop" }],
+              "inheritedPrivileges": [
+                { "resource": { "db": "shop", "collection": "orders" }, "actions": ["find"] },
+                {
+                  "resource": { "db": "shop", "collection": "" },
+                  "actions": [
+                    "changeStream",
+                    "collStats",
+                    "dbHash",
+                    "dbStats",
+                    "find",
+                    "killCursors",
+                    "listCollections",
+                    "listIndexes",
+                    "listSearchIndexes",
+                    "planCacheRead",
+                    "performRawDataOperations"
+                  ]
+                },
+                {
+                  "resource": { "db": "shop", "collection": "system.js" },
+                  "actions": [
+                    "changeStream",
+                    "collStats",
+                    "dbHash",
+                    "dbStats",
+                    "find",
+                    "killCursors",
+                    "listCollections",
+                    "listIndexes",
+                    "listSearchIndexes",
+                    "planCacheRead",
+                    "performRawDataOperations"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "privileges": "["
+    },
+    "outcome": { "kind": "refuse", "code": "user.edit-role/privileges", "message": "Privileges: The text ends early." }
+  },
+  {
+    "feature": "user.grant-role",
+    "readOnly": false,
+    "answers": {
+      "args": {
+        "connection": "c-local",
+        "database": "shop",
+        "user": "app",
+        "role": "read",
+        "roleDatabase": "reporting"
+      }
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Grant read@reporting to app@shop",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [{ "grantRolesToUser": "app", "roles": [{ "role": "read", "db": "reporting" }] }],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ grantRolesToUser: \"app\", roles: [{ role: \"read\", db: \"reporting\" }] })"
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a user is not a document Datardo writes. Revoking the role reverses it."
+        },
+        "publishes": false,
+        "after": [
+          { "kind": "notify", "level": "success", "text": "Granted read@reporting to app@shop." },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.grant-role",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop", "user": "app", "role": "clusterMonitor@admin" }
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Grant clusterMonitor@admin to app@shop",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [{ "grantRolesToUser": "app", "roles": [{ "role": "clusterMonitor", "db": "admin" }] }],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ grantRolesToUser: \"app\", roles: [{ role: \"clusterMonitor\", db: \"admin\" }] })"
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a user is not a document Datardo writes. Revoking the role reverses it."
+        },
+        "publishes": false,
+        "after": [
+          { "kind": "notify", "level": "success", "text": "Granted clusterMonitor@admin to app@shop." },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.grant-role",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop", "user": "app", "role": { "role": "read", "db": "" } }
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Grant read@shop to app@shop",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [{ "grantRolesToUser": "app", "roles": ["read"] }],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ grantRolesToUser: \"app\", roles: [\"read\"] })"
+          }
+        ],
+        "danger": { "kind": "none" },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a user is not a document Datardo writes. Revoking the role reverses it."
+        },
+        "publishes": false,
+        "after": [
+          { "kind": "notify", "level": "success", "text": "Granted read@shop to app@shop." },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.grant-role",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": "shop", "user": "app", "role": " " } },
+    "outcome": { "kind": "refuse", "code": "user.grant-role/no-role", "message": "Choose a role to grant." }
+  },
+  {
+    "feature": "user.revoke-role",
+    "readOnly": false,
+    "answers": { "args": { "connection": "c-local", "database": "shop", "user": "app", "role": "read@reporting" } },
+    "outcome": {
+      "kind": "read",
+      "need": { "key": "signedIn", "read": "user.signed-in", "args": { "connection": "c-local" } }
+    }
+  },
+  {
+    "feature": "user.revoke-role",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop", "user": "app", "role": { "role": "read", "db": "shop" } },
+      "signedIn": { "users": [], "roles": [] }
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Revoke read@shop from app@shop",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [{ "revokeRolesFromUser": "app", "roles": ["read"] }],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ revokeRolesFromUser: \"app\", roles: [\"read\"] })"
+          }
+        ],
+        "danger": {
+          "kind": "confirm",
+          "text": "Revoke read@shop from app@shop?\nThe user loses the privileges of the role.",
+          "button": "Revoke"
+        },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a user is not a document Datardo writes. Granting the role again reverses it."
+        },
+        "publishes": false,
+        "after": [
+          { "kind": "notify", "level": "success", "text": "Revoked read@shop from app@shop." },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.revoke-role",
+    "readOnly": false,
+    "answers": {
+      "args": { "connection": "c-local", "database": "shop", "user": "app", "role": "readWrite" },
+      "signedIn": { "users": [{ "user": "app", "db": "shop" }], "roles": [{ "role": "readWrite", "db": "shop" }] }
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Revoke readWrite@shop from app@shop",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [{ "revokeRolesFromUser": "app", "roles": ["readWrite"] }],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ revokeRolesFromUser: \"app\", roles: [\"readWrite\"] })"
+          }
+        ],
+        "danger": {
+          "kind": "confirm",
+          "text": "Revoke readWrite@shop from app@shop?\nThis connection signs in as that user: it may lose access.",
+          "button": "Revoke"
+        },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: a user is not a document Datardo writes. Granting the role again reverses it."
+        },
+        "publishes": false,
+        "after": [
+          { "kind": "notify", "level": "success", "text": "Revoked readWrite@shop from app@shop." },
+          { "kind": "refresh", "connection": "c-local" }
+        ]
+      }
+    }
+  },
+  {
+    "feature": "user.revoke-role",
+    "readOnly": true,
+    "answers": { "args": { "connection": "c-local", "database": "shop", "user": "app", "role": "read" } },
+    "outcome": {
+      "kind": "refuse",
+      "code": "user.revoke-role/read-only",
+      "message": "The connection Production is read-only: users and roles can't be changed."
+    }
+  }
+]
