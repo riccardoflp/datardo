@@ -2,6 +2,7 @@
 //! `src/features/gridfs`.
 
 pub mod content_type;
+pub mod filter;
 pub mod hex_dump;
 pub mod size_text;
 pub mod text;

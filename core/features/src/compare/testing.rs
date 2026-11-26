@@ -1,0 +1,57 @@
+//! What the tests of the compare area start the features from (`test/unit/compare/context.ts`): `shop.orders` of
+//! Local on the left and of Production on the right, values as canonical Extended JSON, and the replies recorded from
+//! MongoDB 8.2.
+
+#![allow(clippy::panic, reason = "what a test does not expect fails it")]
+
+use crate::connection::testing::{context_of, mongo_connection, state_of};
+use datardo_shared::connection::ConnectionView;
+use datardo_shared::feature::Context;
+use datardo_shared::json::Json;
+use datardo_shared::target::Target;
+use serde_json::json;
+
+/// Local, a MongoDB connection that writes and keeps its undo history.
+pub(crate) fn local() -> ConnectionView {
+    mongo_connection(&json!({}))
+}
+
+/// Production, a MongoDB connection that writes.
+pub(crate) fn production() -> ConnectionView {
+    mongo_connection(&json!({ "id": "c-prod", "name": "Production" }))
+}
+
+/// The left side: `shop.orders` of Local.
+pub(crate) fn left_side() -> Json {
+    json!({ "connection": "c-local", "database": "shop", "collection": "orders", "view": false })
+}
+
+/// The right side: `shop.orders` of Production.
+pub(crate) fn right_side() -> Json {
+    json!({ "connection": "c-prod", "database": "shop", "collection": "orders", "view": false })
+}
+
+/// A context of a feature with Local and Production saved, on `shop.orders` of Local, at 2026-11-18 09:00 UTC.
+pub(crate) fn context_with(feature: &str) -> Context {
+    let target = Target::Collection {
+        connection: "c-local".into(),
+        database: "shop".to_owned(),
+        collection: "orders".to_owned(),
+    };
+    let mut context = context_of(feature, state_of(&[local(), production()]), target);
+    context.now = 1_794_992_400_000.0;
+    context
+}
+
+/// A reply of MongoDB 8.2 recorded by `test/integration/compare/record-replies.test.ts`.
+pub(crate) fn recorded(name: &str) -> Json {
+    let text = match name {
+        "details" => include_str!("../../../../test/fixtures/replies/mongodb-8.2-compare-details.json"),
+        "find-left" => include_str!("../../../../test/fixtures/replies/mongodb-8.2-compare-find-left.json"),
+        "find-right" => include_str!("../../../../test/fixtures/replies/mongodb-8.2-compare-find-right.json"),
+        "findOne" => include_str!("../../../../test/fixtures/replies/mongodb-8.2-compare-findOne.json"),
+        "findOne-missing" => include_str!("../../../../test/fixtures/replies/mongodb-8.2-compare-findOne-missing.json"),
+        other => panic!("no recorded reply {other}"),
+    };
+    serde_json::from_str(text).unwrap_or_else(|error| panic!("{name}: {error}"))
+}
