@@ -15,6 +15,7 @@ use super::text;
 use super::types::{PartRead, SERVER_SECTIONS, ServerSection, clock_text, text_arg};
 use super::unavailable::is_read_by_auto_refresh;
 use crate::nav::types::app_plan;
+use crate::palette::sources::connection_page_shows;
 use crate::tab::open::{OpenRequest, plan_of};
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::{ConnectionRequest, EngineName, EngineRequest};
@@ -525,17 +526,6 @@ fn client_id_request_of(_context: &Context, args: &Json) -> Decided<ReadStart> {
 
 fn parse_client_id_of(replies: &[Reply], _args: &Json) -> Decided<Json> {
     Ok(parse_client_id(replies.first()).map_or(Json::Null, Json::String))
-}
-
-// TEMPORARY until `palette/sources.rs` lands: its `connectionPageShows` for the Server page.
-fn connection_page_shows(connection: &ConnectionId, page: &str) -> datardo_shared::state::tabs::TabShows {
-    datardo_shared::state::tabs::TabShows::Page {
-        connection: connection.clone(),
-        title: text::PAGE.to_owned(),
-        page: page.to_owned(),
-        database: None,
-        of: None,
-    }
 }
 
 /// `server.show:client-id`: `CLIENT ID` on the connection's ordinary client, once when the page opens.

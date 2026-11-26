@@ -14,6 +14,7 @@ use super::parts::failure::{Failure, RefusalKind, refusal_kind_of};
 use super::text;
 use super::types::{MONITOR_SECTIONS, MonitorSection};
 use crate::nav::types::app_plan;
+use crate::palette::sources::connection_page_shows;
 use crate::tab::open::{OpenRequest, plan_of};
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::feature::{Answers, Context, Decided, OperationFeature, Outcome, ReadNeed, run};
@@ -443,17 +444,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
             draft: None,
         },
     ))
-}
-
-// TEMPORARY until `palette/sources.rs` lands: its `connectionPageShows` for the Monitor page.
-fn connection_page_shows(connection: &ConnectionId, page: &str) -> datardo_shared::state::tabs::TabShows {
-    datardo_shared::state::tabs::TabShows::Page {
-        connection: connection.clone(),
-        title: text::PAGE.to_owned(),
-        page: page.to_owned(),
-        database: None,
-        of: None,
-    }
 }
 
 /// The feature, as the runner starts it.
