@@ -9,7 +9,7 @@ use super::copy::plain::{copied_extended_json, plain_value};
 use super::copy::yaml::yaml_of;
 use super::types::{ColumnNode, Document};
 use crate::query::format::{Layout, formatted_value};
-use datardo_shared::js::{js_entries, json_quoted, json_text};
+use datardo_shared::js::{json_quoted, json_text, json_text_indented};
 use datardo_shared::json::{Json, to_json};
 use serde::{Deserialize, Serialize};
 
@@ -75,27 +75,6 @@ pub const SEVERAL_DOCUMENTS_FORMATS: [CopyFormat; 7] = [
     CopyFormat::Csv,
 ];
 
-/// A value as `JSON.stringify(value, null, 2)` writes it, at a depth of indentation.
-fn indented(value: &Json, depth: usize) -> String {
-    let inside = "  ".repeat(depth + 1);
-    let closing = "  ".repeat(depth);
-    match value {
-        Json::Array(items) if !items.is_empty() => {
-            let written: Vec<String> =
-                items.iter().map(|item| format!("{inside}{}", indented(item, depth + 1))).collect();
-            format!("[\n{}\n{closing}]", written.join(",\n"))
-        }
-        Json::Object(fields) if !fields.is_empty() => {
-            let written: Vec<String> = js_entries(fields)
-                .into_iter()
-                .map(|(key, item)| format!("{inside}{}: {}", json_quoted(key), indented(item, depth + 1)))
-                .collect();
-            format!("{{\n{}\n{closing}}}", written.join(",\n"))
-        }
-        _ => json_text(value),
-    }
-}
-
 fn insert_text(collection: &str, documents: &[Document]) -> String {
     let name = json_quoted(collection);
     match documents {
@@ -126,12 +105,12 @@ pub fn copy_text(documents: &[Document], format: CopyFormat, collection: &str, c
     };
     match format {
         CopyFormat::Mongosh => formatted_value(&value, Layout::Indented, None),
-        CopyFormat::ExtendedJson => indented(&copied_extended_json(&value), 0),
+        CopyFormat::ExtendedJson => json_text_indented(&copied_extended_json(&value)),
         CopyFormat::JsonLines => documents
             .iter()
             .map(|document| format!("{}\n", json_text(&copied_extended_json(&Json::Object(document.clone())))))
             .collect(),
-        CopyFormat::Json => indented(&to_json(&plain_value(&value, false)), 0),
+        CopyFormat::Json => json_text_indented(&to_json(&plain_value(&value, false))),
         CopyFormat::Yaml => {
             if documents.is_empty() {
                 "[]\n".to_owned()

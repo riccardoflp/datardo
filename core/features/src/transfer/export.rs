@@ -24,8 +24,8 @@ use datardo_shared::feature::{
 };
 use datardo_shared::ids::{ConnectionId, FeatureId};
 use datardo_shared::js::{
-    date_parts, is_js_space, iso_string, js_entries, js_number_text, js_trim, json_quoted, json_text, json_to_number,
-    serialize_opt_js_number,
+    date_parts, is_js_space, iso_string, js_entries, js_number_text, js_trim, json_text, json_text_indented,
+    json_to_number, serialize_opt_js_number,
 };
 use datardo_shared::json::{Json, JsonObject, js_number, to_json};
 use datardo_shared::question::{Choice, Field, PickOne, Question};
@@ -501,29 +501,6 @@ fn relaxed_wrapper(wrapper: &JsonObject, whole: &Json) -> Json {
     }
 }
 
-/// A value as `JSON.stringify(value, null, 2)` writes it, at a depth of indentation.
-fn indented(value: &Json, depth: usize) -> String {
-    let inside = "  ".repeat(depth + 1);
-    let closing = "  ".repeat(depth);
-    match value {
-        Json::Array(items) if items.is_empty() => "[]".to_owned(),
-        Json::Array(items) => {
-            let written: Vec<String> =
-                items.iter().map(|item| format!("{inside}{}", indented(item, depth + 1))).collect();
-            format!("[\n{}\n{closing}]", written.join(",\n"))
-        }
-        Json::Object(fields) if fields.is_empty() => "{}".to_owned(),
-        Json::Object(fields) => {
-            let written: Vec<String> = js_entries(fields)
-                .into_iter()
-                .map(|(key, item)| format!("{inside}{}: {}", json_quoted(key), indented(item, depth + 1)))
-                .collect();
-            format!("{{\n{}\n{closing}}}", written.join(",\n"))
-        }
-        _ => json_text(value),
-    }
-}
-
 /// The text of the documents of a JSON or JSON Lines export, the first being document `index` of the file (from 0):
 /// for JSON Lines, each document's canonical Extended JSON on a line of its own; for JSON, each document relaxed,
 /// indented by two spaces inside the array, the first of the file opening it with `[`. Any format but `jsonl` is
@@ -537,7 +514,7 @@ pub fn export_pieces(format: ExportFormat, documents: &[Json], index: usize) -> 
         .iter()
         .enumerate()
         .map(|(at, document)| {
-            let body = indented(&relaxed(document), 0).replace('\n', "\n  ");
+            let body = json_text_indented(&relaxed(document)).replace('\n', "\n  ");
             format!("{}{body}", if index + at == 0 { "[\n  " } else { ",\n  " })
         })
         .collect()

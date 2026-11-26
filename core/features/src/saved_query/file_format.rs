@@ -6,7 +6,7 @@
 //! string, no identifier, no time.
 
 use super::types::{QueryFile, QueryText};
-use datardo_shared::js::{js_entries, js_number_text, js_trim, json_quoted};
+use datardo_shared::js::{js_trim, json_text_indented};
 use datardo_shared::json::{Json, JsonObject};
 
 /// A text of one line as a string, of several lines as an array of lines, whatever line breaks it had.
@@ -51,35 +51,6 @@ fn query_fields(query: &QueryText) -> JsonObject {
     fields
 }
 
-/// A value as `JSON.stringify(value, null, 2)` writes it, at a depth of indentation.
-fn indented(value: &Json, depth: usize) -> String {
-    let inside = "  ".repeat(depth + 1);
-    let closing = "  ".repeat(depth);
-    match value {
-        Json::Null => "null".to_owned(),
-        Json::Bool(flag) => flag.to_string(),
-        Json::Number(number) => {
-            let number = number.as_f64().unwrap_or(f64::NAN);
-            if number.is_finite() { js_number_text(number) } else { "null".to_owned() }
-        }
-        Json::String(text) => json_quoted(text),
-        Json::Array(items) if items.is_empty() => "[]".to_owned(),
-        Json::Array(items) => {
-            let written: Vec<String> =
-                items.iter().map(|item| format!("{inside}{}", indented(item, depth + 1))).collect();
-            format!("[\n{}\n{closing}]", written.join(",\n"))
-        }
-        Json::Object(fields) if fields.is_empty() => "{}".to_owned(),
-        Json::Object(fields) => {
-            let written: Vec<String> = js_entries(fields)
-                .into_iter()
-                .map(|(key, item)| format!("{inside}{}: {}", json_quoted(key), indented(item, depth + 1)))
-                .collect();
-            format!("{{\n{}\n{closing}}}", written.join(",\n"))
-        }
-    }
-}
-
 /// Feature: saved-query.file-format — the text of the file of a saved query, ending with one line break.
 #[must_use]
 pub fn query_file_text(query: &QueryFile) -> String {
@@ -98,7 +69,7 @@ pub fn query_file_text(query: &QueryFile) -> String {
     for (field, value) in query_fields(&query.query) {
         file.insert(field, value);
     }
-    format!("{}\n", indented(&Json::Object(file), 0))
+    format!("{}\n", json_text_indented(&Json::Object(file)))
 }
 
 #[cfg(test)]

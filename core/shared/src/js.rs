@@ -690,6 +690,33 @@ pub fn json_text(value: &Json) -> String {
     }
 }
 
+/// A value as `JSON.stringify(value, null, 2)` writes it: two spaces a level, `[]` and `{}` for an empty array and
+/// object, the keys of an object in the order of [`js_entries`].
+#[must_use]
+pub fn json_text_indented(value: &Json) -> String {
+    indented_at(value, 0)
+}
+
+fn indented_at(value: &Json, depth: usize) -> String {
+    let inside = "  ".repeat(depth + 1);
+    let closing = "  ".repeat(depth);
+    match value {
+        Json::Array(items) if !items.is_empty() => {
+            let written: Vec<String> =
+                items.iter().map(|item| format!("{inside}{}", indented_at(item, depth + 1))).collect();
+            format!("[\n{}\n{closing}]", written.join(",\n"))
+        }
+        Json::Object(fields) if !fields.is_empty() => {
+            let written: Vec<String> = js_entries(fields)
+                .into_iter()
+                .map(|(key, item)| format!("{inside}{}: {}", json_quoted(key), indented_at(item, depth + 1)))
+                .collect();
+            format!("{{\n{}\n{closing}}}", written.join(",\n"))
+        }
+        _ => json_text(value),
+    }
+}
+
 /// `JSON.stringify(value)` of a value that may be `undefined`, which gives no text: `undefined` here, a text no JSON
 /// is, so that it is told apart from every value as the TypeScript's keys told it apart.
 #[must_use]
@@ -1142,6 +1169,16 @@ pub fn slug_of_character(character: char) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn indents_json_as_json_stringify_with_two_spaces_does() {
+        let value = json!({"b": [1, {"c": []}], "2": {}, "a": "x\n", "1": 2.5});
+        assert_eq!(
+            json_text_indented(&value),
+            "{\n  \"1\": 2.5,\n  \"2\": {},\n  \"b\": [\n    1,\n    {\n      \"c\": []\n    }\n  ],\n  \"a\": \"x\\n\"\n}"
+        );
+        assert_eq!(json_text_indented(&json!(3.0)), "3");
+    }
 
     #[test]
     fn writes_numbers_as_javascript_does() {
