@@ -3,10 +3,11 @@
 //! notification. `view` says which lines show for the filters of the toolbar; [`OPEN`] is what **Show log** and
 //! **Show in log** start.
 //!
-//! The core reads no time zone (it is pure): a time is written in the time zone whose offset from UTC is given, in
-//! milliseconds, at that time, as the TypeScript's `Date` read it from the system.
+//! The core reads no time zone (it is pure): a time is written in the local time zone it is given, the system's,
+//! which the TypeScript's `Date` read from its process.
 
 use datardo_shared::js::{js_number_text, js_trim, string_to_number};
+use datardo_shared::zone::LocalZone;
 use datardo_shared::feature::{
     After, Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, Plan, Undo, run,
 };
@@ -110,23 +111,23 @@ pub fn view(state: &LogState) -> LogView {
     }
 }
 
-/// The time of a line to the millisecond, in the time zone of `offset` (milliseconds from UTC): `14:03:27.512`.
+/// The time of a line to the millisecond, in the local time zone: `14:03:27.512`.
 #[must_use]
 #[allow(clippy::cast_possible_truncation)]
-pub fn time_text(time: f64, offset: f64) -> String {
-    let of_day = ((time + offset).floor() as i64).rem_euclid(86_400_000);
+pub fn time_text(time: f64, zone: &LocalZone) -> String {
+    let of_day = (zone.local_ms(time).floor() as i64).rem_euclid(86_400_000);
     let seconds = of_day / 1000;
     format!("{:02}:{:02}:{:02}.{:03}", seconds / 3600, seconds / 60 % 60, seconds % 60, of_day % 1000)
 }
 
 /// Lines as text, for **Copy** and **Export…**: the time, the connection, the source and the text, by tabs.
 #[must_use]
-pub fn lines_text(lines: &[LogLine], offset: f64) -> String {
+pub fn lines_text(lines: &[LogLine], zone: &LocalZone) -> String {
     lines
         .iter()
         .map(|line| {
             [
-                time_text(line.time, offset),
+                time_text(line.time, zone),
                 line.connection.clone().unwrap_or_default(),
                 line.source.clone(),
                 line.text.clone(),
@@ -189,6 +190,7 @@ fn open_plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const OPEN: OperationFeature = OperationFeature { id: "runner.log", plan: open_plan };
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use datardo_shared::feature::{Platform, StartedBy, first_answers};
@@ -243,12 +245,14 @@ mod tests {
         #[test]
         fn has_the_time_to_the_millisecond_the_connection_the_source_and_the_text_of_each_line() {
             // 2026-01-02 14:03:27.512 in Rome (UTC+1 in winter).
-            let offset = 3_600_000.0;
+            let rome = LocalZone::parse("CET-1CEST,M3.5.0,M10.5.0/3").unwrap();
             let time = 1_767_359_007_512.0;
-            assert_eq!(time_text(time, offset), "14:03:27.512");
+            assert_eq!(time_text(time, &rome), "14:03:27.512");
+            // 2026-07-02, in summer time (UTC+2).
+            assert_eq!(time_text(time + 181.0 * 86_400_000.0, &rome), "15:03:27.512");
             let mut first = line(1, "document.delete", LogKind::Step, Some("Local"), None);
             first.time = time;
-            assert_eq!(lines_text(&[first], offset), "14:03:27.512\tLocal\tdocument.delete\t[document.delete] step 1");
+            assert_eq!(lines_text(&[first], &rome), "14:03:27.512\tLocal\tdocument.delete\t[document.delete] step 1");
         }
 
         #[test]
@@ -261,6 +265,7 @@ mod tests {
                 place: None,
                 target: Target::App,
                 state: Arc::new(initial_state()),
+                zone: LocalZone::UTC,
             };
             let after = |args: Json| match (OPEN.plan)(&context, &first_answers(args)) {
                 Ok(Outcome::Run { plan }) => plan.after,

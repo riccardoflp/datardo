@@ -96,6 +96,7 @@ mod tests {
             place: None,
             target: Target::App,
             state: Arc::new(initial_state()),
+            zone: datardo_shared::zone::LocalZone::UTC,
         };
         match plan(&context, &first_answers(json!({ "path": path }))) {
             Ok(Outcome::Run { plan }) => serde_json::to_value(&plan.after).unwrap_or_default(),

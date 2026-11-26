@@ -10,6 +10,7 @@ use crate::json::{Json, JsonObject};
 use crate::question::Question;
 use crate::state::AppState;
 use crate::target::Target;
+use crate::zone::LocalZone;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::sync::Arc;
@@ -51,6 +52,8 @@ pub struct Context {
     pub target: Target,
     /// The app's state when the feature was started, settings included.
     pub state: Arc<AppState>,
+    /// The local time zone of the system, which the TypeScript core's `Date` read from its process.
+    pub zone: LocalZone,
 }
 
 /// The answers to the questions and the results of the reads a feature asked for, by their keys. The arguments the

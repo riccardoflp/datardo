@@ -7,6 +7,7 @@
 
 mod bridge;
 mod core;
+mod zone;
 
 use crate::bridge::Bridge;
 use crate::core::{Events, StubCore};

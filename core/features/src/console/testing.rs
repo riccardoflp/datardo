@@ -140,6 +140,7 @@ pub(crate) fn console_context(feature: &str, state: AppState, connection: &Conne
         place: None,
         target: Target::Connection { connection: connection.saved.id.clone() },
         state: Arc::new(state),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 

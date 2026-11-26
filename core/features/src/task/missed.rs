@@ -4,7 +4,6 @@
 
 use super::due::{Due, add_run, due_run};
 use datardo_shared::js::math_max;
-use super::local_time::zone_of;
 use super::run::run_plan;
 use super::text::plan_text;
 use super::types::{app_step, argument_task, disk_of, nothing_to_do, state_of, tasks_of};
@@ -37,7 +36,7 @@ pub fn record_missed(state: &TaskState, slot: f64) -> TaskState {
 
 /// Feature: task.missed — `args.task` is the task. When its run is still missed: `record the missed run of "<name>"`,
 /// or, with **Run a missed run when Datardo starts**, the plan of `task.run` logged as `missed, run late`. Nothing is
-/// notified for a run recorded as missed. `answers.zone` (or `args.zone`) is the local time zone ([`zone_of`]).
+/// notified for a run recorded as missed. The local time zone is `context.zone`.
 ///
 /// # Errors
 /// None: every case is a plan or a refusal.
@@ -45,12 +44,11 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
     let Some(task) = argument_task(&context.state, answers) else {
         return Ok(nothing_to_do(plan_text::missed_title(""), plan_text::CANNOT_UNDO_MISSED));
     };
-    let zone = zone_of(answers);
-    let Due::Missed { slot } = due_run(task, state_of(tasks_of(&context.state), &task.id), context.now, &zone) else {
+    let Due::Missed { slot } = due_run(task, state_of(tasks_of(&context.state), &task.id), context.now, &context.zone) else {
         return Ok(nothing_to_do(plan_text::missed_title(&task.name), plan_text::CANNOT_UNDO_MISSED));
     };
     if task.run_missed {
-        return Ok(run_plan(context, task, RunTrigger::Missed, &disk_of(answers), &zone));
+        return Ok(run_plan(context, task, RunTrigger::Missed, &disk_of(answers), &context.zone));
     }
     Ok(run(Plan {
         title: plan_text::missed_title(&task.name),

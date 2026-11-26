@@ -2,10 +2,11 @@
 //! How the Monitor page writes times, durations, sizes and rates: `850 ms`, `12.4 s`, `3m 20s`, `2h 5m`, `3d 4h`;
 //! `1.5 MB`, `12 MB`, `840 B`; `3.1`, `41`. The units of time are Mongoster's (`src/webview/monitor.ts › fmtDuration`).
 //!
-//! The times of the day are written in the computer's time zone, which a pure function is given: `offset_minutes`
-//! east of UTC, as the Pub/Sub page keeps it.
+//! The times of the day are written in the computer's time zone, which a pure function is given (the `zone` of the
+//! feature's context), as the TypeScript's `Date` read it from its process.
 
 use datardo_shared::js::{civil_from_days, js_number_text, math_round, to_fixed};
+use datardo_shared::zone::LocalZone;
 use datardo_shared::text_units::group_thousands;
 
 /// A span of seconds with its two largest units: `45 s`, `3m 20s`, `5h 12m`, `3d 4h`, `1d 0h`. Under a minute it is
@@ -74,41 +75,41 @@ pub fn counted(count: f64, one: &str, many: &str) -> String {
 }
 
 /// The parts of an instant on the computer's clock: year, month (1 to 12), day, hours, minutes, seconds.
-fn local_parts(milliseconds: f64, offset_minutes: f64) -> (i64, i64, i64, i64, i64, i64) {
+fn local_parts(milliseconds: f64, zone: &LocalZone) -> (i64, i64, i64, i64, i64, i64) {
     const DAY: i64 = 86_400_000;
     #[allow(clippy::cast_possible_truncation)]
-    let shifted = (milliseconds + offset_minutes * 60_000.0).floor() as i64;
+    let shifted = zone.local_ms(milliseconds).floor() as i64;
     let (days, in_day) = (shifted.div_euclid(DAY), shifted.rem_euclid(DAY));
     let (year, month, day) = civil_from_days(days);
     (year, month, day, in_day / 3_600_000, in_day / 60_000 % 60, in_day / 1000 % 60)
 }
 
-/// The time of the day of an instant, in the time zone `offset_minutes` east of UTC: `14:02:11`.
+/// The time of the day of an instant, in the local time zone: `14:02:11`.
 #[must_use]
-pub fn clock_text(milliseconds: f64, offset_minutes: f64) -> String {
-    let (_, _, _, hours, minutes, seconds) = local_parts(milliseconds, offset_minutes);
+pub fn clock_text(milliseconds: f64, zone: &LocalZone) -> String {
+    let (_, _, _, hours, minutes, seconds) = local_parts(milliseconds, zone);
     format!("{hours:02}:{minutes:02}:{seconds:02}")
 }
 
-/// The date and time of an instant, in the time zone `offset_minutes` east of UTC: `17/11/2026, 14:02:11`.
+/// The date and time of an instant, in the local time zone: `17/11/2026, 14:02:11`.
 #[must_use]
-pub fn date_time_text(milliseconds: f64, offset_minutes: f64) -> String {
-    let (year, month, day, ..) = local_parts(milliseconds, offset_minutes);
-    format!("{day:02}/{month:02}/{year}, {}", clock_text(milliseconds, offset_minutes))
+pub fn date_time_text(milliseconds: f64, zone: &LocalZone) -> String {
+    let (year, month, day, ..) = local_parts(milliseconds, zone);
+    format!("{day:02}/{month:02}/{year}, {}", clock_text(milliseconds, zone))
 }
 
 /// The date and time of an instant as the oplog window writes its start: `2026-11-12 08:14:02`.
 #[must_use]
-pub fn iso_day_time_text(milliseconds: f64, offset_minutes: f64) -> String {
-    let (year, month, day, ..) = local_parts(milliseconds, offset_minutes);
-    format!("{year}-{month:02}-{day:02} {}", clock_text(milliseconds, offset_minutes))
+pub fn iso_day_time_text(milliseconds: f64, zone: &LocalZone) -> String {
+    let (year, month, day, ..) = local_parts(milliseconds, zone);
+    format!("{year}-{month:02}-{day:02} {}", clock_text(milliseconds, zone))
 }
 
-/// Whether two instants are on the same day, in the time zone `offset_minutes` east of UTC.
+/// Whether two instants are on the same day, in the local time zone.
 #[must_use]
-pub fn is_same_day(one: f64, other: f64, offset_minutes: f64) -> bool {
-    let (first_year, first_month, first_day, ..) = local_parts(one, offset_minutes);
-    let (second_year, second_month, second_day, ..) = local_parts(other, offset_minutes);
+pub fn is_same_day(one: f64, other: f64, zone: &LocalZone) -> bool {
+    let (first_year, first_month, first_day, ..) = local_parts(one, zone);
+    let (second_year, second_month, second_day, ..) = local_parts(other, zone);
     (first_year, first_month, first_day) == (second_year, second_month, second_day)
 }
 
@@ -119,6 +120,7 @@ pub fn holds_without_case(haystack: &str, needle: &str) -> bool {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -164,9 +166,10 @@ mod tests {
     #[test]
     fn writes_times_in_the_given_time_zone() {
         let now = 1_794_924_000_000.0;
-        assert_eq!(clock_text(now, 60.0), "15:00:00");
-        assert_eq!(date_time_text(now, 0.0), "17/11/2026, 14:00:00");
-        assert_eq!(iso_day_time_text(now, -900.0), "2026-11-16 23:00:00");
-        assert!(!is_same_day(now, now + 36_000_000.0, 0.0));
+        let zone = |rule: &str| LocalZone::parse(rule).unwrap();
+        assert_eq!(clock_text(now, &zone("CET-1CEST,M3.5.0,M10.5.0/3")), "15:00:00");
+        assert_eq!(date_time_text(now, &LocalZone::UTC), "17/11/2026, 14:00:00");
+        assert_eq!(iso_day_time_text(now, &zone("<-15>15")), "2026-11-16 23:00:00");
+        assert!(!is_same_day(now, now + 36_000_000.0, &LocalZone::UTC));
     }
 }

@@ -6,7 +6,6 @@ pub mod delete;
 pub mod due;
 pub mod enable;
 pub mod file_names;
-pub mod local_time;
 pub mod missed;
 pub mod next_runs;
 pub mod retention;
@@ -20,7 +19,7 @@ pub mod types;
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod testing {
-    use super::local_time::{Change, Daylight, LocalZone, RuleDay};
+    use datardo_shared::zone::{Change, Daylight, LocalZone, RuleDay};
     use datardo_shared::connection::{ConnectionView, SavedConnection, SecretsSaved};
     use datardo_shared::engine_request::EngineName;
     use datardo_shared::feature::{Answers, Context, Outcome, Platform, StartedBy};
@@ -32,10 +31,7 @@ pub(crate) mod testing {
     use datardo_shared::state::{AppState, Record, initial_state};
     use std::sync::Arc;
 
-    /// Europe/Rome as a POSIX TZ rule, as a plan is given it.
-    pub(crate) const ROME_RULE: &str = "CET-1CEST,M3.5.0,M10.5.0/3";
-
-    /// Europe/Rome: [`ROME_RULE`].
+    /// Europe/Rome: `CET-1CEST,M3.5.0,M10.5.0/3`.
     pub(crate) const ROME: LocalZone = LocalZone {
         standard: 3600,
         daylight: Some(Daylight {
@@ -153,7 +149,7 @@ pub(crate) mod testing {
         state
     }
 
-    /// A context of the feature at `now`.
+    /// A context of the feature at `now`, in Europe/Rome.
     pub(crate) fn context_of(feature: &str, state: AppState, now: f64) -> Context {
         Context {
             feature: FeatureId::from(feature),
@@ -163,14 +159,13 @@ pub(crate) mod testing {
             place: None,
             target: datardo_shared::target::Target::App,
             state: Arc::new(state),
+            zone: ROME,
         }
     }
 
-    /// The answers of a plan, given the time zone of Europe/Rome as `zone`.
+    /// The answers of a plan.
     pub(crate) fn answers(value: Json) -> Answers {
-        let mut answers = value.as_object().cloned().unwrap();
-        answers.entry("zone").or_insert_with(|| Json::from(ROME_RULE));
-        answers
+        value.as_object().cloned().unwrap()
     }
 
     /// The steps of a plan as JSON, or none when the outcome is not a plan.

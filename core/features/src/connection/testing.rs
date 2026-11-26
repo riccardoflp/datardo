@@ -157,6 +157,7 @@ pub(crate) fn context_of(feature: &str, state: AppState, target: Target) -> Cont
         place: None,
         target,
         state: Arc::new(state),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 

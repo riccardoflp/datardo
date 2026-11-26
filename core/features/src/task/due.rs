@@ -3,7 +3,7 @@
 //! running; the next run of a task; the run log.
 
 use datardo_shared::js::math_max;
-use super::local_time::LocalZone;
+use datardo_shared::zone::LocalZone;
 use super::next_runs::{next_run, previous_run};
 use super::types::state_of;
 use datardo_shared::json::serialize_js_number;

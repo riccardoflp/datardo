@@ -107,6 +107,7 @@ mod tests {
                 place: None,
                 target: Target::App,
                 state: Arc::new(initial_state()),
+                zone: datardo_shared::zone::LocalZone::UTC,
             }
         }
 

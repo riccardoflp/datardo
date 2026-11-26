@@ -9,7 +9,7 @@
 use super::due::{Due, add_run, due_run};
 use datardo_shared::js::math_max;
 use super::file_names::{OutputSource, free_name, output_extension, output_name, writes_folder};
-use super::local_time::{LocalZone, zone_of};
+use datardo_shared::zone::LocalZone;
 use super::next_runs::{previous_run, time_text};
 use super::retention::{retention_choice, retention_steps};
 use super::text::plan_text;
@@ -183,7 +183,7 @@ pub fn run_plan(
 
 /// Feature: task.run — `args` is `{ task, trigger }`: the task, and `schedule` (the scheduler's check), `missed` (a run
 /// missed, run late) or `manual` (**Run now**, the default). `answers.disk` is what the main process found on disk;
-/// `answers.zone` (or `args.zone`) the local time zone ([`zone_of`]).
+/// `context.zone` the local time zone.
 /// The plan: `start the run of "<name>"`, `write <folder>\<name>`, `record the run of "<name>"`, then retention.
 ///
 /// # Errors
@@ -197,7 +197,7 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
         Some("missed") => RunTrigger::Missed,
         _ => RunTrigger::Manual,
     };
-    Ok(run_plan(context, task, trigger, &disk_of(answers), &zone_of(answers)))
+    Ok(run_plan(context, task, trigger, &disk_of(answers), &context.zone))
 }
 
 /// Feature: task.run.

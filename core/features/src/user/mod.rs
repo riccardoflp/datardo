@@ -61,6 +61,7 @@ pub(crate) mod testing {
             place: None,
             target: Target::Database { connection: ConnectionId::from(local_id()), database: "shop".to_owned() },
             state: Arc::new(state),
+            zone: datardo_shared::zone::LocalZone::UTC,
         }
     }
 

@@ -33,6 +33,7 @@ pub(crate) fn context_of(feature: &str) -> Context {
         place: None,
         target: orders(),
         state: Arc::new(initial_state()),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 

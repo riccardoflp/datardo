@@ -55,6 +55,10 @@ A feature is an `OperationFeature` or a `ReadFeature` of `datardo_shared::featur
 - `plan(&Context, &Answers) -> Decided<Outcome>`;
 - `request(&Context, &Json) -> Decided<ReadStart>`, `parse(&[Reply], &Json) -> Decided<Json>`, `after`.
 
+What the TypeScript's `Date` read from its process, the local time zone, is `context.zone` (a
+`datardo_shared::zone::LocalZone`, which the application reads from the system); a pure helper that writes a local
+time takes a `&LocalZone`, never an offset.
+
 What threw in TypeScript returns `Err(Failure)`. A refusal stays an `Outcome::Refuse`, its code written whole:
 `refuse("document.delete/read-only", …)`. Each area's module exports `pub fn features() -> Vec<RunnableFeature>`, and
 `registry.rs` lists the areas. A Derivation is a plain public function. The texts of the interface are copied word for

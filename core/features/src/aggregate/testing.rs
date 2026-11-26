@@ -55,6 +55,7 @@ pub(crate) fn context_on_collection(feature: &str, read_only: bool, collection: 
             collection: collection.to_owned(),
         },
         state: Arc::new(state_with(vec![saved])),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 

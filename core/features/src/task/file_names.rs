@@ -2,7 +2,7 @@
 //! Feature: task.file-names — the name of the file or folder each run writes, from the task's file name pattern, and
 //! which patterns are accepted.
 
-use super::local_time::LocalZone;
+use datardo_shared::zone::LocalZone;
 use super::next_runs::two_digits;
 use super::text::{file_name_text, schedule_text};
 use datardo_shared::state::tasks::{ScheduledTask, TaskFormat, TaskKind};

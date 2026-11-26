@@ -119,6 +119,7 @@ pub(crate) mod testing {
             place: None,
             target: Target::App,
             state: Arc::new(state),
+            zone: datardo_shared::zone::LocalZone::UTC,
         }
     }
 
