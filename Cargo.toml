@@ -16,7 +16,7 @@ publish = false
 datardo-shared = { path = "core/shared" }
 datardo-features = { path = "core/features" }
 serde = { version = "1", features = ["derive", "rc"] }
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 base64 = "0.22"
 # D75: the application and its build.
 tauri = "2"
