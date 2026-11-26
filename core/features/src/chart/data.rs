@@ -114,7 +114,8 @@ pub fn typed_key(value: Option<&Json>) -> Option<&str> {
     let Some(Json::Object(object)) = value else {
         return None;
     };
-    let first = object.keys().next()?;
+    // `Object.keys` puts the keys that are array indexes first, as JavaScript holds them.
+    let first = js::js_keys(object).into_iter().next()?;
     (TYPED_KEYS.contains(&first.as_str()) && (object.len() == 1 || first == "$code")).then_some(first.as_str())
 }
 
@@ -735,6 +736,18 @@ mod tests {
                     "$lte": date_value(js::date_parse("2024-01-09T00:00:00Z")),
                 })
             );
+        }
+    }
+
+    mod typed_key_order {
+        use super::super::*;
+
+        #[test]
+        fn a_key_that_is_an_array_index_comes_first_as_object_keys_gives_it() {
+            let value = json!({ "$code": "f()", "1": "x" });
+            assert_eq!(typed_key(Some(&value)), None);
+            let value = json!({ "$code": "f()", "$scope": {} });
+            assert_eq!(typed_key(Some(&value)), Some("$code"));
         }
     }
 }
