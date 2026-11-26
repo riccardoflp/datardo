@@ -149,11 +149,119 @@ impl Recovery {
     }
 }
 
+/// The recovery's host in the application: the window of Tauri, the core's Log and quit, the system's message box
+/// (`tauri-plugin-dialog`).
+///
+/// Tauri 2 tells only of the web view's process gone, and only on macOS (`on_web_content_process_terminate`, with no
+/// reason, taken as `crashed`); it tells nothing of a web view that does not answer, nor of its process gone on Windows
+/// and Linux, where nothing reaches the recovery.
+pub struct TauriRecoverHost {
+    /// The core.
+    pub core: Arc<crate::real_core::RealCore>,
+    /// The window and the system around it.
+    pub shell: Arc<crate::tauri_shell::TauriShell>,
+    /// The application.
+    pub app: tauri::AppHandle,
+}
+
+impl TauriRecoverHost {
+    fn window(&self) -> Option<tauri::WebviewWindow> {
+        use tauri::Manager;
+        self.app.get_webview_window(crate::tauri_shell::WINDOW)
+    }
+}
+
+/// The index of the button a message box of two buttons answered: the first for its OK, the last for its Cancel.
+fn button_index(answer: &tauri_plugin_dialog::MessageDialogResult, titles: &[String]) -> Option<usize> {
+    use tauri_plugin_dialog::MessageDialogResult;
+    match answer {
+        MessageDialogResult::Ok | MessageDialogResult::Yes => Some(0),
+        MessageDialogResult::Cancel | MessageDialogResult::No => titles.len().checked_sub(1),
+        MessageDialogResult::Custom(title) => titles.iter().position(|each| each == title),
+    }
+}
+
+impl RecoverHost for TauriRecoverHost {
+    fn is_shown(&self) -> bool {
+        use crate::shell::Shell;
+        !self.shell.is_hidden()
+    }
+
+    fn is_quitting(&self) -> bool {
+        self.core.services().is_quitting()
+    }
+
+    fn log(&self, text: &str) {
+        self.core.services().log("window.recover", datardo_shared::state::runner::LogKind::Info, text);
+    }
+
+    /// The page is loaded again, as Electron's `webContents.reload()`: the tabs come back from the state either way.
+    fn reload(&self, _with_tabs: bool) {
+        if let Some(window) = self.window() {
+            let _ = window.reload();
+        }
+    }
+
+    fn quit_at_once(&self) {
+        let services = Arc::clone(self.core.services());
+        tauri::async_runtime::spawn(async move { crate::actions::window::end(&services).await });
+    }
+
+    /// Tauri cannot create the window again when it is next shown: its page is loaded again now, hidden.
+    fn forget(&self) {
+        self.reload(true);
+    }
+
+    fn now(&self) -> f64 {
+        self.core.services().now()
+    }
+
+    fn ask(&self, shown: RecoverView, cancel: CancellationToken) -> PortFuture<'static, Option<usize>> {
+        use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+        let titles: Vec<String> = shown.buttons.iter().map(|button| button.title.clone()).collect();
+        let text = match &shown.detail {
+            Some(detail) => format!("{}\n\n{detail}", shown.message),
+            None => shown.message.clone(),
+        };
+        let buttons = match titles.as_slice() {
+            [only] => MessageDialogButtons::OkCustom(only.clone()),
+            [first, .., last] => MessageDialogButtons::OkCancelCustom(first.clone(), last.clone()),
+            [] => MessageDialogButtons::Ok,
+        };
+        let mut dialog =
+            self.app.dialog().message(text).title("Datardo").kind(MessageDialogKind::Warning).buttons(buttons);
+        if let Some(window) = self.window() {
+            dialog = dialog.parent(&window);
+        }
+        let (sender, answered) = tokio::sync::oneshot::channel();
+        dialog.show_with_result(move |answer| {
+            let _ = sender.send(button_index(&answer, &titles));
+        });
+        // The system's box cannot be closed from here: once cancelled, its answer is not waited for.
+        Box::pin(async move {
+            tokio::select! {
+                () = cancel.cancelled() => None,
+                answer = answered => answer.ok().flatten(),
+            }
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
 
     use super::*;
+
+    #[test]
+    fn reads_the_button_chosen_in_the_system_s_box() {
+        use tauri_plugin_dialog::MessageDialogResult;
+        let titles = vec!["Wait".to_owned(), "Reload".to_owned()];
+        assert_eq!(button_index(&MessageDialogResult::Ok, &titles), Some(0));
+        assert_eq!(button_index(&MessageDialogResult::Cancel, &titles), Some(1));
+        assert_eq!(button_index(&MessageDialogResult::Custom("Reload".to_owned()), &titles), Some(1));
+        assert_eq!(button_index(&MessageDialogResult::Custom("Other".to_owned()), &titles), None);
+    }
 
     #[derive(Default)]
     struct Host {
