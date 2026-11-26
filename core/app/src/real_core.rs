@@ -205,6 +205,7 @@ impl RealCore {
         crate::areas::load_window_file(&services);
         crate::tasks::start(&services);
         crate::gridfs::start(&services);
+        crate::mcp::start(&services);
         let ticking = Arc::downgrade(&services);
         tokio::spawn(async move {
             let mut every = tokio::time::interval(TICK);

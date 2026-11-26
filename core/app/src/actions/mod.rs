@@ -18,6 +18,7 @@ pub mod history;
 pub mod home;
 pub mod key;
 pub mod manage;
+pub mod mcp;
 pub mod monitor;
 pub mod nav;
 pub mod palette;
@@ -87,6 +88,7 @@ const AREAS: &[AreaActions] = &[
     monitor::actions,
     user::actions,
     tree::actions,
+    mcp::actions,
 ];
 
 /// An action from an asynchronous function of its arguments, its cancel and its progress.
