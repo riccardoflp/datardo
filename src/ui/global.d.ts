@@ -2,7 +2,7 @@ import type { Bridge } from '../shared/bridge';
 
 declare global {
   interface Window {
-    /** The bridge to the main process (src/preload), or to the Rust core on Tauri (src/ui/bridge/tauri.ts). */
+    /** The bridge to the Rust core: over Tauri (src/ui/bridge/tauri.ts), or the test bridge's (src/ui/bridge/http.ts). */
     readonly datardo: Bridge;
   }
 }
