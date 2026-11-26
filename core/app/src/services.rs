@@ -29,6 +29,15 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
+/// Runs a future on the core's runtime (tokio) without waiting for it: what a session does by itself (a timer, a
+/// stream asking again). Nothing runs when there is no runtime, as on a test's own thread.
+pub fn spawn<F>(future: F) -> Option<tokio::task::JoinHandle<()>>
+where
+    F: std::future::Future<Output = ()> + Send + 'static,
+{
+    tokio::runtime::Handle::try_current().ok().map(|runtime| runtime.spawn(future))
+}
+
 /// The pieces of the core an area's actions may use.
 pub struct Services {
     /// The app's state.
@@ -81,6 +90,12 @@ pub struct Services {
     /// The folder of this run's copies of `gridfs.open`, once made (`src/main/gridfs.ts`).
     pub gridfs_copies: Mutex<Option<PathBuf>>,
     quit_hooks: Mutex<Vec<QuitHook>>,
+    /// What the core keeps of each console beside the app's state (`src/main/consoles.ts`).
+    pub consoles: crate::consoles::Consoles,
+    /// What the core keeps of each Pub/Sub page beside the app's state (`src/main/pubsub.ts`).
+    pub pubsub: crate::pubsub::PubSubLives,
+    /// The change streams of the Watch changes pages (`src/main/watch-streams.ts`).
+    pub watch: crate::watch_streams::WatchStreams,
     runner: OnceLock<Weak<Runner>>,
     quitting: AtomicBool,
 }
@@ -165,6 +180,9 @@ impl Services {
                 last_folders: Mutex::new(std::collections::HashMap::new()),
                 gridfs_copies: Mutex::new(None),
                 quit_hooks: Mutex::new(Vec::new()),
+                consoles: crate::consoles::Consoles::default(),
+                pubsub: crate::pubsub::PubSubLives::default(),
+                watch: crate::watch_streams::WatchStreams::default(),
                 state: parts.state,
                 data_folder: parts.data_folder,
                 platform: parts.platform,

@@ -99,6 +99,7 @@ fn connections_file(services: &Services, args: &Json) -> Result<String, Thrown> 
 fn content(services: &Services, writer: &str, args: &Json) -> Option<Result<String, Thrown>> {
     match writer {
         "connection.write-file" => Some(connections_file(services, args)),
+        "pubsub.messages" => Some(crate::pubsub_commands::messages_file(services, args)),
         // The text was made when the plan was: the script, the change events, the picture, the rules.
         "playground.text" | "watch.export" | "relation.svg" | "table.formatting-file" => {
             Some(Ok(text_of(args, "text")))
