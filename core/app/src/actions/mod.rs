@@ -8,11 +8,15 @@
 
 pub mod connection;
 pub mod connection_organize;
+pub mod gridfs;
+pub mod key;
 pub mod nav;
 pub mod playground;
 pub mod runner;
 pub mod settings;
 pub mod tab;
+pub mod task;
+pub mod transfer;
 pub mod window;
 
 use crate::services::Services;
@@ -36,6 +40,11 @@ const AREAS: &[AreaActions] = &[
     connection_organize::actions,
     tab::actions,
     playground::actions,
+    task::actions,
+    transfer::actions,
+    transfer::backup_actions,
+    key::actions,
+    gridfs::actions,
 ];
 
 /// An action from an asynchronous function of its arguments, its cancel and its progress.

@@ -138,7 +138,7 @@ impl RealCore {
             connections: Arc::new(ConnectionsPort(Arc::downgrade(&services))),
             clock: Arc::new(SystemClock),
             oplog: None,
-            ends_with_own_message: None,
+            ends_with_own_message: Some(crate::transfer_steps::own_message_port()),
         });
         services.set_runner(&runner);
         crate::areas::load_settings(&services);
@@ -150,6 +150,8 @@ impl RealCore {
         crate::tabs::load(&services);
         crate::areas::load_formatting(&services);
         crate::areas::load_window_file(&services);
+        crate::tasks::start(&services);
+        crate::gridfs::start(&services);
         let weak = Arc::downgrade(&services);
         state.listen(Arc::new(move |event, _| {
             if let (AppEvent::Tabs(TabsEvent::ConnectionRemoved { connection, .. }), Some(services)) =
@@ -191,6 +193,10 @@ impl Core for RealCore {
     }
 
     fn start(&self, intent: Intent) -> CoreFuture<'_, IntentResult> {
+        // **Run now** of the page runs as the scheduler's runs do (`task_runs.rs`).
+        if let Some(run) = crate::tasks::task_run_of(&self.services, &intent) {
+            return run;
+        }
         Box::pin(async move { self.runner.start(intent, StartOptions::default()).await })
     }
 

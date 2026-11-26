@@ -47,6 +47,7 @@ async fn work_ended(services: &Services, wait: Duration) {
 pub async fn end(services: &Arc<Services>) {
     services.set_quitting();
     services.playgrounds.stop(services).await;
+    services.run_quit_hooks();
     services.stores.flush();
     // A server that does not answer does not keep Datardo running.
     let _ = tokio::time::timeout(Duration::from_secs(5), services.engines.disconnect_all()).await;
