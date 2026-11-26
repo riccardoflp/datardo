@@ -875,6 +875,24 @@ keep, but a new crate under MPL-2.0 or BSL-1.0 would pass unseen); writing the c
 BSL-1.0 (one license fewer, for a permissive one). The cost: the exceptions are kept by hand as the crates change.
 *Decided by the author on 2026-11-26 (Q149).*
 
+## D82 — The window's tests drive the real core through a test bridge, with Playwright
+
+The specs of `test/ui` stay Playwright's, as [D24](#d24--tests-against-real-servers-and-the-built-application-driven-through-its-window)
+has them: roles, names, `data-feature`, and axe-core on every page. Since Playwright drives no web view of Tauri, a
+test starts the real core without a window (the Datardo binary built with the Cargo feature `test-bridge`, which the
+installers never have, and started with `--test-bridge`), and the page, built by Vite, runs in Playwright's WebKit,
+the engine of the web views of Linux and macOS, and in its Chromium, that of Windows. The page reaches the core
+through the same messages as through Tauri, carried by HTTP requests and a stream of server-sent events on
+`127.0.0.1`, written on tokio as the MCP server is, with no new crate. What a test did in Electron's main process
+(the answers of the file dialogs, the clipboard, the folders and links opened, the window's size and zoom) goes to a
+shell of the test in the core, which the test reads and sets through the same bridge. `@playwright/test` and
+`axe-core` come back as dev dependencies. Rejected: driving the Tauri application through `tauri-driver` and
+WebKitWebDriver with a WebDriver client (the real web view and its IPC, but the 68 specs written again, a new client,
+and no macOS, since nothing drives WKWebView); both at once (left for later, as a few smoke tests of the real
+application). The cost: the web view itself, Tauri's IPC and the frame of the window are not what the tests drive;
+they are checked by hand before a release.
+*Decided by the author on 2026-11-26 (Q147).*
+
 ## Open questions
 
 - **Q1** — *Answered on 2026-11-18 by [D7](#d7--home-is-the-first-page)*: the last active tab when tabs are restored,
@@ -1810,14 +1828,8 @@ Raised while the catalog was written; each names the cards that hold the current
   from the state the core sends: less traffic on the bridge, but a part of the product in TypeScript. Should they?
   Proposed: no. *Answered on 2026-11-25 by [D76](#d76--every-feature-is-a-rust-function-the-window-draws)*: the
   author's choice kept the Views, the texts and the types in the window, which calls them while it draws.
-- **Q147** — Playwright cannot drive Tauri's web views. `tauri-driver` (WebDriver) drives WebView2 on Windows and
-  WebKitGTK on Linux, and nothing drives WKWebView on macOS. Proposed: the tests of the window run through WebDriver on
-  Windows and Linux, with axe-core injected in the page; macOS is checked by hand before a release. Until the author
-  answers, [D24](#d24--tests-against-real-servers-and-the-built-application-driven-through-its-window) holds for the
-  Electron application only.
-  On Linux it needs `WebKitWebDriver` of the same version as WebKitGTK (not installed here), `tauri-driver` (`cargo
-  install`) and a WebDriver client for the tests, a new development dependency; the application already runs under
-  Xvfb with no desktop of its own.
+- **Q147** — *Answered on 2026-11-26 by [D82](#d82--the-windows-tests-drive-the-real-core-through-a-test-bridge-with-playwright)*:
+  Playwright drives the page in its WebKit and Chromium, and the real core through a test bridge.
 - **Q148** — At the switch ([D77](#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)), the
   passwords kept by the Electron application are in a file encrypted by `safeStorage`, whose key is protected by DPAPI
   on Windows, by the Keychain on macOS and by the secret service on Linux. The Rust application can read that file once
