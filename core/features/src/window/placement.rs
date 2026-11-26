@@ -127,7 +127,6 @@ fn overlap(start: f64, length: f64, other_start: f64, other_length: f64) -> f64 
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_placement {
         use super::super::*;

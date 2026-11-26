@@ -179,7 +179,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const DROP_CONDITION: OperationFeature = OperationFeature { id: "aggregate.drop-condition", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_drop_condition {
         use super::super::*;

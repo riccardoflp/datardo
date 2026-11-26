@@ -2,7 +2,6 @@
 //! `stages.ts`): the collection `shop.orders` on Local (or on the read-only Production), the arguments the window sends
 //! with the pipeline as it is, and stages written briefly.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use super::mongosh::helpers::Makers;
 use super::mongosh::parse::value_of;

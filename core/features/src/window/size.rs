@@ -74,7 +74,6 @@ pub fn plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const SIZE: OperationFeature = OperationFeature { id: "window.size", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_size {
         use super::super::*;

@@ -383,7 +383,6 @@ pub fn roles_text(roles: &[RoleRef]) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use datardo_shared::json::to_json;

@@ -40,7 +40,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const CANCEL: OperationFeature = OperationFeature { id: "task.cancel", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::due::next_task_run;

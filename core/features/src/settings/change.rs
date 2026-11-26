@@ -133,7 +133,6 @@ pub(super) mod tests {
     }
 
     /// The plan of a run.
-    #[allow(clippy::panic, reason = "a test fails on another outcome")]
     pub(in crate::settings) fn plan_of(outcome: Outcome) -> Plan {
         match outcome {
             Outcome::Run { plan } => *plan,

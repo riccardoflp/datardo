@@ -222,7 +222,6 @@ pub fn schema_summary(documents: &[Json], options: AnalyzeOptions) -> SchemaSumm
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod schema_analyze {
         use super::super::*;

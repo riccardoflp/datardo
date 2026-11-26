@@ -11,7 +11,6 @@ pub mod types;
 pub mod write;
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod testing {
     //! What the tests of the user area start the features from (`test/unit/user/context.ts`): the database `shop` of
     //! Local, the replies of MongoDB 8.2 recorded in `test/fixtures/replies`, and readers of what a feature returns.

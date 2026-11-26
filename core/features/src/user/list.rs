@@ -97,7 +97,6 @@ pub fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
 pub const LIST: ReadFeature = ReadFeature { id: "user.list", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_list {
         use super::super::*;

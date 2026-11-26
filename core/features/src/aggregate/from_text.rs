@@ -50,7 +50,6 @@ pub fn pipeline_stages(pipeline: &str, makers: &mut Makers<'_>) -> Result<Vec<St
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_from_text {
         use super::super::*;

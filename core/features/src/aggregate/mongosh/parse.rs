@@ -645,7 +645,6 @@ pub fn value_of(text: &str, makers: &mut Makers<'_>) -> ParsedValue {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 

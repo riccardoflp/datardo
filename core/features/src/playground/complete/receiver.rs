@@ -707,7 +707,6 @@ pub fn literal_at(text: &str, offset: usize) -> Option<String> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use datardo_shared::json::{Json, to_json};

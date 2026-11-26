@@ -38,7 +38,6 @@ pub(crate) fn context_of(feature: &str) -> Context {
 }
 
 /// What the TypeScript gave, recorded by running it.
-#[allow(clippy::panic)]
 pub(crate) fn recorded() -> &'static Json {
     static RECORDED: OnceLock<Json> = OnceLock::new();
     RECORDED.get_or_init(|| {

@@ -192,7 +192,6 @@ pub const DATABASES_READ: ReadFeature =
     ReadFeature { id: "user.show:databases", request: databases_request, parse: databases_parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::user::testing::{context_on, local_id, sent};

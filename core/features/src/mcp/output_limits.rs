@@ -150,7 +150,6 @@ pub fn counted(count: f64, word: &str, plural: Option<&str>) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 

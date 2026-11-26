@@ -32,7 +32,6 @@ pub fn plan(context: &Context, _answers: &Answers) -> Decided<Outcome> {
 pub const FULL_SCREEN: OperationFeature = OperationFeature { id: "window.full-screen", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_full_screen {
         use super::super::*;

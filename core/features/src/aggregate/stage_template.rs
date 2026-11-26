@@ -61,7 +61,6 @@ pub fn body_after_rename(stage_name: &str, body: &str, name: &str) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_stage_template {
         use super::super::*;

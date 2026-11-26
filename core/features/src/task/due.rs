@@ -122,7 +122,6 @@ pub fn due_tasks(tasks: &TasksState, now: f64, zone: &LocalZone) -> Vec<DueTask>
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::enable::with_enabled;

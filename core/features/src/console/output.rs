@@ -358,7 +358,6 @@ pub fn view(input: &OutputInput) -> OutputView {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::console::copy_reply::{CopyVariant, copied_text};

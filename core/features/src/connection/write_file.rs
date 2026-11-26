@@ -455,7 +455,6 @@ mod connection_write_file {
     }
 
     #[track_caller]
-    #[allow(clippy::panic, reason = "a file that cannot be written fails the test")]
     fn written(
         connections: &[FileConnection],
         format: ExportFormat,

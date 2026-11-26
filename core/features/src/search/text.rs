@@ -644,7 +644,6 @@ mod tests {
             .then(|| format!("Invalid regular expression: /{source}/{flags}: Unterminated character class"))
     }
 
-    #[allow(clippy::panic, reason = "a test fails on a refusal")]
     fn looking(typed: &str, mode: SearchMode, match_case: bool) -> (JsRegExp, JsRegExp, Option<String>) {
         match wanted(typed, mode, match_case, &check) {
             Wanted::Wanted { pattern, any_case, whole, .. } => (pattern, any_case, whole),

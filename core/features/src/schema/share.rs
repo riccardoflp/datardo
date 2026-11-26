@@ -26,7 +26,6 @@ pub fn share(count: f64, of: f64) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod schema_share {
         use super::super::share;

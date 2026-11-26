@@ -99,7 +99,6 @@ pub fn built_pipeline(stages: &[Stage], up_to: i64, makers: &mut Makers<'_>) -> 
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_build {
         use super::super::*;

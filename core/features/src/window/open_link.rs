@@ -58,7 +58,6 @@ pub fn plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const OPEN_LINK: OperationFeature = OperationFeature { id: "window.open-link", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_open_link {
         use super::super::*;

@@ -383,7 +383,6 @@ pub fn helper_value(name: &str, args: &[Json], makers: &mut Makers<'_>) -> Resul
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 

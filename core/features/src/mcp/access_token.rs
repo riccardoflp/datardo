@@ -87,7 +87,6 @@ pub fn same_token(given: &str, token: &str) -> bool {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod mcp_access_token {
         use super::super::*;

@@ -108,7 +108,6 @@ pub fn expiry_cell_text(expires_at: Option<f64>, now: f64) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 

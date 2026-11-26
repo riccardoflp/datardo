@@ -219,7 +219,6 @@ pub fn plan(context: &Context, _answers: &Answers) -> Decided<Outcome> {
 pub const SHOW: OperationFeature = OperationFeature { id: "console.show", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::console::testing::{

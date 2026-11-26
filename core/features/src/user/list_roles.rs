@@ -199,7 +199,6 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
 pub const LIST_ROLES: ReadFeature = ReadFeature { id: "user.list-roles", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::user::testing::{context_on, local_id, recorded, sent};

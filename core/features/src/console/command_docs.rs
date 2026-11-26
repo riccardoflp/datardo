@@ -311,7 +311,6 @@ pub fn command_doc<'a>(commands: &'a [CommandDoc], name: &str, subcommand: Optio
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::console::testing::{cache_local, console_context, console_state, recorded_reply};

@@ -60,7 +60,6 @@ pub fn pipeline_summary(stages: &[Stage]) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_to_text {
         use super::super::*;

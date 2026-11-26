@@ -2,7 +2,6 @@
 //! `test/unit/connection/context.ts` it uses): the connections Cache local (allows writes) and Cache production
 //! (read-only), a console's state, the app's state with consoles, and commands from words.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use super::types::{CommandArguments, ConsoleSession, ConsoleState, Protocol, Reply};
 use datardo_shared::connection::{ConnectionStateName, ConnectionView, ServerInfo};

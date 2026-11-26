@@ -120,7 +120,6 @@ pub fn holds_without_case(haystack: &str, needle: &str) -> bool {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 

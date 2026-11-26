@@ -165,7 +165,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const RETENTION: OperationFeature = OperationFeature { id: "task.retention", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::run::{RunEnd, finished_run, plan as run_plan, started_run};

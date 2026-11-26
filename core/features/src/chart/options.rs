@@ -148,7 +148,6 @@ pub fn with_type(input: &ChartInput, type_: ChartType) -> ChartInput {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod chart_options {
         use super::super::*;

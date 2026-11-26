@@ -481,7 +481,6 @@ pub fn chart_line(data: &ChartData, milliseconds: f64) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod chart_data {
         use super::super::*;

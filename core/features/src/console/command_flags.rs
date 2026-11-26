@@ -105,7 +105,6 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
 pub const COMMAND_FLAGS: ReadFeature = ReadFeature { id: "console.command-flags", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::console::testing::{cache_local, console_context, console_state, recorded_reply};

@@ -18,7 +18,6 @@ pub mod tray;
 pub mod types;
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod testing {
     //! What the unit tests of the window area share (`test/unit/window/context.ts`): a context made from a state, and
     //! the texts of a plan's steps.

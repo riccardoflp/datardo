@@ -223,7 +223,6 @@ pub fn fields_of_documents(documents: &[Json]) -> Vec<FieldHint> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use datardo_shared::json::to_json;

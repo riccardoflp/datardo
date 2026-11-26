@@ -390,7 +390,6 @@ fn answer(level: Level, text: String) -> After {
 pub const CHECK_UPDATE: ReadFeature = ReadFeature { id: "window.check-update", request, parse, after: Some(after) };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_check_update {
         use super::super::*;

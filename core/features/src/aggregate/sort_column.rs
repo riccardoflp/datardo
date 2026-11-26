@@ -163,7 +163,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const SORT_COLUMN: OperationFeature = OperationFeature { id: "aggregate.sort-column", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_sort_column {
         use super::super::*;

@@ -129,7 +129,6 @@ fn hex_text(value: f64) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::panic)]
 mod tests {
     use super::*;
     use crate::query::format::{Layout, formatted_value};

@@ -152,7 +152,6 @@ pub fn state_line(event: &McpLogEvent, last_state_line: Option<&str>) -> Option<
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 

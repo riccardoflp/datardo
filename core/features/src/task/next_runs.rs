@@ -242,7 +242,6 @@ pub fn time_text(at: f64, zone: &LocalZone) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::testing::{ROME, at, local};

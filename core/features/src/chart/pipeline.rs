@@ -121,7 +121,6 @@ pub fn chart_stages(options: &ChartOptions) -> Vec<JsonDocument> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod chart_pipeline {
         use super::super::*;

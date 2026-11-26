@@ -295,7 +295,6 @@ pub fn batch_body(answers: &[Option<RpcResponse>], was_array: bool) -> Option<Js
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod tests {
     use super::*;
     use crate::mcp::types::{InputSchema, ObjectType, PropertySchema, PropertyType, ToolGroup};

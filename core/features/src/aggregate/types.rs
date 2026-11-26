@@ -384,7 +384,6 @@ pub fn stage_arg(answers: &Answers, editor: &PipelineEditor) -> Option<i64> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_show_keeps_the_pipeline_of_a_tab {
         use super::super::*;

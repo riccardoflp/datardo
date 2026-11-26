@@ -305,7 +305,6 @@ pub fn pipeline_of(call: &PlaygroundCall) -> Option<Vec<Json>> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use datardo_shared::engine_request::EngineRequest;

@@ -69,7 +69,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const MISSED: OperationFeature = OperationFeature { id: "task.missed", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::due::{DueFeature, DueTask, due_tasks};

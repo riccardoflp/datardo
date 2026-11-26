@@ -157,7 +157,6 @@ pub fn plan(context: &Context, _answers: &Answers) -> Decided<Outcome> {
 pub const CONNECT: OperationFeature = OperationFeature { id: "console.connect", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::console::testing::{cache_local, console_context, console_on, console_state, plan_of, redis_connection};

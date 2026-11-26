@@ -36,7 +36,6 @@ pub fn plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const REMEMBER: OperationFeature = OperationFeature { id: "window.remember", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_remember {
         use super::super::*;

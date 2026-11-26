@@ -225,7 +225,6 @@ pub fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
 pub const RUN: ReadFeature = ReadFeature { id: "aggregate.run", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_run {
         use super::super::*;

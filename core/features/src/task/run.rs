@@ -341,7 +341,6 @@ pub fn refused_run_status(code: &str) -> Option<RunStatus> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::due::{due_tasks, next_task_run};

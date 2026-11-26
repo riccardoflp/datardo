@@ -52,7 +52,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const ENABLE: OperationFeature = OperationFeature { id: "task.enable", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::due::{Due, due_run, due_tasks};

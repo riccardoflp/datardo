@@ -264,7 +264,6 @@ pub fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
 pub const FIELD_HINTS: ReadFeature = ReadFeature { id: "query.field-hints", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::panic)]
 mod tests {
     use super::*;
     use crate::query::testing::context_of;

@@ -210,7 +210,6 @@ pub fn free_name(name: &str, extension: &str, is_taken: impl Fn(&str) -> bool) -
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::testing::{ROME, at, task};

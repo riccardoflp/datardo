@@ -17,7 +17,6 @@ pub mod types;
 /// worked examples are in it), times written as local dates, the saved connections Local (MongoDB) and Cache local
 /// (Redis), a task and the app's state that holds it.
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod testing {
     use datardo_shared::zone::{Change, Daylight, LocalZone, RuleDay};
     use datardo_shared::connection::{ConnectionView, SavedConnection, SecretsSaved};

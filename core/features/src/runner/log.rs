@@ -190,7 +190,6 @@ fn open_plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const OPEN: OperationFeature = OperationFeature { id: "runner.log", plan: open_plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use datardo_shared::feature::{Platform, StartedBy, first_answers};

@@ -99,7 +99,6 @@ pub fn is_built_in_role(role: &RoleRef) -> bool {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_role_reference {
         use super::super::*;

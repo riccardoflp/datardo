@@ -50,7 +50,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const SHOW_STAGE: OperationFeature = OperationFeature { id: "aggregate.show-stage", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_show_stage {
         use super::super::*;

@@ -10,7 +10,6 @@ pub mod types;
 /// What the tests of the chart area read (`test/unit/chart/replies.ts`): the replies of `chart.draw` recorded from
 /// MongoDB 8.2 (`test/fixtures/replies/`, R11.3), as the engine gives them back.
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 pub(crate) mod testing {
     use datardo_shared::js;
     use datardo_shared::json::Json;

@@ -284,7 +284,6 @@ pub fn formatted_value(value: &Json, layout: Layout, width: Option<usize>) -> St
 }
 
 #[cfg(test)]
-#[allow(clippy::panic)]
 mod tests {
     use super::*;
     use crate::query::parse::parsed_value;
