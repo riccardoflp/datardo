@@ -15,6 +15,7 @@ use crate::connection::testing::{app_context, mongo_connection, redis_connection
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest, RedisRequest};
 use datardo_shared::feature::{Context, Failure, Outcome, Plan};
+use datardo_shared::ids::Place;
 use datardo_shared::json::{Json, bytes_json};
 use datardo_shared::state::AppState;
 use datardo_shared::state::mcp::{McpServerState, McpState};
@@ -77,6 +78,11 @@ pub(crate) fn mcp_state_with_settings(settings: Json) -> AppState {
 /// A context of a feature of this area, started by the user, at [`NOW`].
 pub(crate) fn mcp_context(feature: &str, state: AppState) -> Context {
     app_context(feature, state)
+}
+
+/// [`mcp_context`] for a control at a place: `mcp_context_at("mcp.setup", state, Place::TopBar)`.
+pub(crate) fn mcp_context_at(feature: &str, state: AppState, place: Place) -> Context {
+    Context { place: Some(place), ..app_context(feature, state) }
 }
 
 /// The plan of an outcome that runs.
