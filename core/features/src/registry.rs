@@ -10,6 +10,7 @@ fn areas() -> Vec<Vec<RunnableFeature>> {
     vec![
         crate::aggregate::features(),
         crate::chart::features(),
+        crate::codegen::features(),
         crate::console::features(),
         crate::document::features(),
         crate::explain::features(),
@@ -24,6 +25,7 @@ fn areas() -> Vec<Vec<RunnableFeature>> {
         crate::schema::features(),
         crate::settings::features(),
         crate::tab::features(),
+        crate::transfer::features(),
         crate::tree::features(),
         crate::undo::features(),
         crate::value::features(),
