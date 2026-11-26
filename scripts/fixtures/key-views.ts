@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { view as inspectView } from '../../src/features/key/inspect';
 import { startingScan, view } from '../../src/features/key/show';
 import { pattern } from '../../src/features/key/pattern';
+import type { ConnectionId } from '../../src/shared/ids';
 
 const name = (text: string): Uint8Array => new TextEncoder().encode(text);
 const hex = (text: string): string => Array.from(name(text), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -17,7 +18,7 @@ const rows = ['b', 'a', 'gone:1', 'c'].map((each, index) => ({
 }));
 const scan = { rows, cursor: '7', total: 40, calls: 3, run: { calls: 1, found: 4 }, ended: 'stopped' as const };
 const state = {
-  connection: { id: 'c-cache', name: 'Cache local', readOnly: false, connected: true },
+  connection: { id: 'c-cache' as ConnectionId, name: 'Cache local', readOnly: false, connected: true },
   database: 2,
   field: 'ord',
   last: { typed: 'ord', pattern: pattern({ kind: 'typed', text: 'ord' }), type: 'hash' as const },
@@ -32,13 +33,13 @@ const state = {
   selection: { keys: new Set([hex('a'), hex('gone:1')]) },
   now: 1_763_400_000_000,
 };
+const { scan: _scan, ...unscanned } = state;
 const readOnly = {
-  ...state,
+  ...unscanned,
   connection: { ...state.connection, readOnly: true },
   last: startingScan(undefined),
   sort: undefined,
   sizesRefused: true,
-  scan: undefined,
   previous: { scan: { ...scan, rows: [] }, last: startingScan(undefined) },
 };
 const inspect = inspectView({

@@ -7,6 +7,11 @@ are left out of these checks. Everything else catalog.py checks applies to every
 carries an element or a code that no card lists is a problem, unless the **Differs** line of a card changed after it
 was built names it as what the code still does.
 
+The sources are the window's and the TypeScript core's (`src`) and the Rust core's (`core`); the tests are `test` and
+the Rust crates, whose tests sit beside their code, so that in a Rust file only a module or a function named after
+the card counts as its test (`mod document_delete`, catalog.py). The commands are registered by
+`command('…')` in TypeScript and `command("…", …)` in Rust. Either core is enough for a card, while both exist.
+
 Usage: python scripts/check_catalog.py docs
 """
 
@@ -76,9 +81,17 @@ def names_to_leave_out(docs: Path) -> list[str]:
 
 
 def command_files(root: Path) -> list[Path]:
-    """src/features/commands.ts, and the commands.ts of each area, which it gathers."""
+    """src/features/commands.ts and the commands.ts of each area, which it gathers, and the commands module of each
+    area of the Rust core (core/features/src/<area>/commands.rs)."""
     features = root / "src" / "features"
-    return [features / "commands.ts", *sorted(features.glob("*/commands.ts"))]
+    typescript = [features / "commands.ts", *sorted(features.glob("*/commands.ts"))]
+    rust = sorted((root / "core" / "features" / "src").glob("*/commands.rs"))
+    return [path for path in typescript if path.exists()] + rust
+
+
+def existing(*folders: Path) -> str:
+    """The folders given that exist, comma separated."""
+    return ",".join(str(folder) for folder in folders if folder.exists())
 
 
 def main() -> int:
@@ -88,10 +101,10 @@ def main() -> int:
     sys.argv = [
         "catalog.py",
         str(docs),
-        "--sources", str(root / "src"),
-        "--tests", str(root / "test"),
+        "--sources", existing(root / "src", root / "core"),
+        "--tests", existing(root / "test", root / "core"),
         "--commands", ",".join(str(path) for path in command_files(root)),
-        "--command-pattern", r"command\('([^']+)'",
+        "--command-pattern", r"\bcommand\(['\"]([^'\"]+)['\"]",
         "--settings", str(root / "resources" / "settings.schema.json"),
         "--ignore", ",".join(left_out),
     ]

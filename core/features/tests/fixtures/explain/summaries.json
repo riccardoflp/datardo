@@ -143,9 +143,7 @@
                   "direction": "forward",
                   "isMultiKey": false,
                   "indexBounds": {
-                    "status": [
-                      "[\"paid\", \"paid\"]"
-                    ]
+                    "status": ["[\"paid\", \"paid\"]"]
                   },
                   "keyPattern": {
                     "status": {
@@ -194,9 +192,7 @@
                       {
                         "name": "indexBounds",
                         "value": {
-                          "status": [
-                            "[\"paid\", \"paid\"]"
-                          ]
+                          "status": ["[\"paid\", \"paid\"]"]
                         }
                       },
                       {
@@ -219,9 +215,7 @@
             ],
             "returned": 120
           },
-          "indexes": [
-            "status_1"
-          ],
+          "indexes": ["status_1"],
           "collscan": false,
           "inMemorySort": true,
           "numbers": {
@@ -284,9 +278,7 @@
               }
             ]
           },
-          "indexes": [
-            "x_1"
-          ],
+          "indexes": ["x_1"],
           "collscan": false,
           "inMemorySort": false,
           "numbers": {
@@ -364,9 +356,7 @@
             ],
             "children": []
           },
-          "indexes": [
-            "status_1"
-          ],
+          "indexes": ["status_1"],
           "collscan": false,
           "inMemorySort": false,
           "numbers": {
@@ -456,10 +446,7 @@
               }
             ]
           },
-          "indexes": [
-            "a_1",
-            "c_1"
-          ],
+          "indexes": ["a_1", "c_1"],
           "collscan": false,
           "inMemorySort": true,
           "numbers": {},
@@ -579,9 +566,7 @@
               }
             ]
           },
-          "indexes": [
-            "a_1"
-          ],
+          "indexes": ["a_1"],
           "collscan": false,
           "inMemorySort": false,
           "numbers": {},
@@ -1048,9 +1033,7 @@
                   },
                   "direction": "forward",
                   "indexBounds": {
-                    "status": [
-                      "[\"paid\", \"paid\"]"
-                    ]
+                    "status": ["[\"paid\", \"paid\"]"]
                   }
                 }
               }
@@ -1084,9 +1067,7 @@
                   },
                   "direction": "forward",
                   "indexBounds": {
-                    "createdAt": [
-                      "[MaxKey, MinKey]"
-                    ]
+                    "createdAt": ["[MaxKey, MinKey]"]
                   }
                 }
               }
@@ -1243,9 +1224,7 @@
                   },
                   "direction": "forward",
                   "indexBounds": {
-                    "status": [
-                      "[\"paid\", \"paid\"]"
-                    ]
+                    "status": ["[\"paid\", \"paid\"]"]
                   },
                   "keysExamined": {
                     "$numberInt": "120"
@@ -1379,9 +1358,7 @@
                       {
                         "name": "indexBounds",
                         "value": {
-                          "status": [
-                            "[\"paid\", \"paid\"]"
-                          ]
+                          "status": ["[\"paid\", \"paid\"]"]
                         }
                       },
                       {
@@ -1407,9 +1384,7 @@
             "returned": 120,
             "milliseconds": 1
           },
-          "indexes": [
-            "status_1"
-          ],
+          "indexes": ["status_1"],
           "collscan": false,
           "inMemorySort": true,
           "numbers": {
@@ -1500,9 +1475,7 @@
                         },
                         "direction": "forward",
                         "indexBounds": {
-                          "a": [
-                            "[1, 1]"
-                          ]
+                          "a": ["[1, 1]"]
                         }
                       },
                       {
@@ -1525,9 +1498,7 @@
                         },
                         "direction": "forward",
                         "indexBounds": {
-                          "c": [
-                            "[2, 2]"
-                          ]
+                          "c": ["[2, 2]"]
                         }
                       }
                     ]
@@ -1753,9 +1724,7 @@
                         },
                         "direction": "forward",
                         "indexBounds": {
-                          "a": [
-                            "[1, 1]"
-                          ]
+                          "a": ["[1, 1]"]
                         },
                         "keysExamined": {
                           "$numberInt": "6"
@@ -1817,9 +1786,7 @@
                         },
                         "direction": "forward",
                         "indexBounds": {
-                          "c": [
-                            "[2, 2]"
-                          ]
+                          "c": ["[2, 2]"]
                         },
                         "keysExamined": {
                           "$numberInt": "10"
@@ -1975,9 +1942,7 @@
                               {
                                 "name": "indexBounds",
                                 "value": {
-                                  "a": [
-                                    "[1, 1]"
-                                  ]
+                                  "a": ["[1, 1]"]
                                 }
                               },
                               {
@@ -2012,9 +1977,7 @@
                               {
                                 "name": "indexBounds",
                                 "value": {
-                                  "c": [
-                                    "[2, 2]"
-                                  ]
+                                  "c": ["[2, 2]"]
                                 }
                               },
                               {
@@ -2048,10 +2011,7 @@
             "returned": 16,
             "milliseconds": 0
           },
-          "indexes": [
-            "a_1",
-            "c_1"
-          ],
+          "indexes": ["a_1", "c_1"],
           "collscan": false,
           "inMemorySort": true,
           "numbers": {
@@ -2224,9 +2184,7 @@
             "keysExamined": 1,
             "docsExamined": 1
           },
-          "indexes": [
-            "_id_"
-          ],
+          "indexes": ["_id_"],
           "collscan": false,
           "inMemorySort": false,
           "numbers": {
@@ -2303,9 +2261,7 @@
                           },
                           "direction": "forward",
                           "indexBounds": {
-                            "status": [
-                              "[\"paid\", \"paid\"]"
-                            ]
+                            "status": ["[\"paid\", \"paid\"]"]
                           }
                         }
                       }
@@ -2515,9 +2471,7 @@
                             "indexSeeks": {
                               "$numberInt": "1"
                             },
-                            "indexesUsed": [
-                              "status_1"
-                            ],
+                            "indexesUsed": ["status_1"],
                             "innerOpens": {
                               "$numberInt": "120"
                             },
@@ -2674,9 +2628,7 @@
                                 "indexKeyPatternSlot": {
                                   "$numberInt": "5"
                                 },
-                                "scanFieldNames": [
-                                  "customer"
-                                ],
+                                "scanFieldNames": ["customer"],
                                 "scanFieldSlots": [
                                   {
                                     "$numberInt": "8"
@@ -2849,9 +2801,7 @@
                       {
                         "name": "indexBounds",
                         "value": {
-                          "status": [
-                            "[\"paid\", \"paid\"]"
-                          ]
+                          "status": ["[\"paid\", \"paid\"]"]
                         }
                       },
                       {
@@ -2869,9 +2819,7 @@
               }
             ]
           },
-          "indexes": [
-            "status_1"
-          ],
+          "indexes": ["status_1"],
           "collscan": false,
           "inMemorySort": false,
           "numbers": {
@@ -3386,9 +3334,7 @@
             ],
             "returned": 5
           },
-          "indexes": [
-            "a_1"
-          ],
+          "indexes": ["a_1"],
           "collscan": true,
           "inMemorySort": false,
           "numbers": {

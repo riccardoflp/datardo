@@ -4,485 +4,166 @@
     {
       "seed": "42",
       "numbers": [
-        0.8786876145750284,
-        0.40245301905088127,
-        0.39786360948346555,
-        0.5280246422626078,
-        0.5700749065726995,
-        0.701021776534617,
-        0.5697881544474512,
-        0.3058356619440019,
-        0.040826447773724794,
-        0.4997115528676659,
-        0.8080806417856365,
-        0.9726934027858078
+        0.8786876145750284, 0.40245301905088127, 0.39786360948346555, 0.5280246422626078, 0.5700749065726995,
+        0.701021776534617, 0.5697881544474512, 0.3058356619440019, 0.040826447773724794, 0.4997115528676659,
+        0.8080806417856365, 0.9726934027858078
       ]
     },
     {
       "seed": "abc",
       "numbers": [
-        0.8435336351394653,
-        0.8750259440857917,
-        0.47709502116777003,
-        0.4864165992476046,
-        0.32351488270796835,
-        0.02408516057766974,
-        0.2635712146293372,
-        0.5462398978415877,
-        0.7513974010944366,
-        0.37404195801354945,
-        0.6308783614076674,
-        0.32328184810467064
+        0.8435336351394653, 0.8750259440857917, 0.47709502116777003, 0.4864165992476046, 0.32351488270796835,
+        0.02408516057766974, 0.2635712146293372, 0.5462398978415877, 0.7513974010944366, 0.37404195801354945,
+        0.6308783614076674, 0.32328184810467064
       ]
     },
     {
       "seed": "",
       "numbers": [
-        0.11529152351431549,
-        0.11355750914663076,
-        0.523753639543429,
-        0.9361718473955989,
-        0.17640693136490881,
-        0.7753522074781358,
-        0.9826677574310452,
-        0.2749704895541072,
-        0.6165407032240182,
-        0.13728858111426234,
-        0.3047074545174837,
-        0.961444218410179
+        0.11529152351431549, 0.11355750914663076, 0.523753639543429, 0.9361718473955989, 0.17640693136490881,
+        0.7753522074781358, 0.9826677574310452, 0.2749704895541072, 0.6165407032240182, 0.13728858111426234,
+        0.3047074545174837, 0.961444218410179
       ]
     },
     {
       "seed": "Ünïcødé😀",
       "numbers": [
-        0.6635994296520948,
-        0.46101458673365414,
-        0.024061852833256125,
-        0.6910975421778858,
-        0.8043572255410254,
-        0.5406941492110491,
-        0.2912073745392263,
-        0.4500714032910764,
-        0.4190223708283156,
-        0.7360588477458805,
-        0.2150799841620028,
-        0.371276423567906
+        0.6635994296520948, 0.46101458673365414, 0.024061852833256125, 0.6910975421778858, 0.8043572255410254,
+        0.5406941492110491, 0.2912073745392263, 0.4500714032910764, 0.4190223708283156, 0.7360588477458805,
+        0.2150799841620028, 0.371276423567906
       ]
     },
     {
       "seed": "0",
       "numbers": [
-        0.6223415364511311,
-        0.8566735382191837,
-        0.7781283182557672,
-        0.18845806294120848,
-        0.7010919118765742,
-        0.721117083914578,
-        0.6834588155616075,
-        0.9739248803816736,
-        0.7393031874671578,
-        0.9302555634640157,
-        0.9566734917461872,
-        0.547255273675546
+        0.6223415364511311, 0.8566735382191837, 0.7781283182557672, 0.18845806294120848, 0.7010919118765742,
+        0.721117083914578, 0.6834588155616075, 0.9739248803816736, 0.7393031874671578, 0.9302555634640157,
+        0.9566734917461872, 0.547255273675546
       ]
     },
     {
       "seed": "123456789",
       "numbers": [
-        0.8993249465711415,
-        0.11258065840229392,
-        0.9286333648487926,
-        0.5508119044825435,
-        0.31609450560063124,
-        0.28744467766955495,
-        0.9961537925992161,
-        0.4063787879422307,
-        0.8952371124178171,
-        0.3722783965058625,
-        0.26138008176349103,
-        0.23532307613641024
+        0.8993249465711415, 0.11258065840229392, 0.9286333648487926, 0.5508119044825435, 0.31609450560063124,
+        0.28744467766955495, 0.9961537925992161, 0.4063787879422307, 0.8952371124178171, 0.3722783965058625,
+        0.26138008176349103, 0.23532307613641024
       ]
     },
     {
       "seed": "seed\nsalt",
       "numbers": [
-        0.09125224896706641,
-        0.9520655570086092,
-        0.5805739555507898,
-        0.1501994961872697,
-        0.5096026291139424,
-        0.034501884365454316,
-        0.6467637727037072,
-        0.8546426682732999,
-        0.4779382236301899,
-        0.7953555728308856,
-        0.9238761791493744,
-        0.08214233070611954
+        0.09125224896706641, 0.9520655570086092, 0.5805739555507898, 0.1501994961872697, 0.5096026291139424,
+        0.034501884365454316, 0.6467637727037072, 0.8546426682732999, 0.4779382236301899, 0.7953555728308856,
+        0.9238761791493744, 0.08214233070611954
       ]
     }
   ],
   "draws": [
     {
       "seed": "42",
-      "below": [
-        878,
-        402,
-        397,
-        528,
-        570
-      ],
+      "below": [878, 402, 397, 528, 570],
       "digits": "753048",
       "hexChars": "f949826d63",
       "uuid": "7292d2c7-b7ea-4c03-991d-9b4f05bcbba1",
-      "numberLike": [
-        "4",
-        "949",
-        "592115370"
-      ],
-      "word": [
-        "coffee",
-        "delta"
-      ],
+      "numberLike": ["4", "949", "592115370"],
+      "word": ["coffee", "delta"],
       "wordNear": "national",
-      "slug": [
-        "rapid-eye-experience",
-        "plan_whole"
-      ],
-      "username": [
-        "csuzuki08",
-        "mferrari73",
-        "jthompson77"
-      ],
-      "mimic": [
-        "BA-21xn",
-        "+39 368 8202858",
-        "bffaDEDF81",
-        "t😀C1é",
-        "ORD-7069"
-      ],
-      "weighted": [
-        "a",
-        "b",
-        "b",
-        "c",
-        "c"
-      ]
+      "slug": ["rapid-eye-experience", "plan_whole"],
+      "username": ["csuzuki08", "mferrari73", "jthompson77"],
+      "mimic": ["BA-21xn", "+39 368 8202858", "bffaDEDF81", "t😀C1é", "ORD-7069"],
+      "weighted": ["a", "b", "b", "c", "c"]
     },
     {
       "seed": "abc",
-      "below": [
-        843,
-        875,
-        477,
-        486,
-        323
-      ],
+      "below": [843, 875, 477, 486, 323],
       "digits": "025736",
       "hexChars": "5102b4fa2f",
       "uuid": "df5ac682-d5bd-4d51-9868-c70f782b7c7f",
-      "numberLike": [
-        "3",
-        "635",
-        "978829474"
-      ],
-      "word": [
-        "reason",
-        "theta"
-      ],
+      "numberLike": ["3", "635", "978829474"],
+      "word": ["reason", "theta"],
       "wordNear": "interest",
-      "slug": [
-        "action-clear-education",
-        "head_rapid"
-      ],
-      "username": [
-        "sandra.garcia",
-        "mwalker66",
-        "ana154"
-      ],
-      "mimic": [
-        "RQ-52es",
-        "+39 322 2954652",
-        "cdacDABA77",
-        "l😀G2é",
-        "ORD-9522"
-      ],
-      "weighted": [
-        "c",
-        "b",
-        "b",
-        "c",
-        "b"
-      ]
+      "slug": ["action-clear-education", "head_rapid"],
+      "username": ["sandra.garcia", "mwalker66", "ana154"],
+      "mimic": ["RQ-52es", "+39 322 2954652", "cdacDABA77", "l😀G2é", "ORD-9522"],
+      "weighted": ["c", "b", "b", "c", "b"]
     },
     {
       "seed": "",
-      "below": [
-        115,
-        113,
-        523,
-        936,
-        176
-      ],
+      "below": [115, 113, 523, 936, 176],
       "digits": "792613",
       "hexChars": "f25f9c0ffa",
       "uuid": "740e1bb8-1af3-4369-b602-14a71585b758",
-      "numberLike": [
-        "1",
-        "744",
-        "294430141"
-      ],
-      "word": [
-        "similar",
-        "eta"
-      ],
+      "numberLike": ["1", "744", "294430141"],
+      "word": ["similar", "eta"],
       "wordNear": "morning",
-      "slug": [
-        "view-ready-action",
-        "case_product"
-      ],
-      "username": [
-        "paul362",
-        "lars.anderson",
-        "amanda345"
-      ],
-      "mimic": [
-        "XC-54iq",
-        "+39 129 4947547",
-        "ebcfABDE62",
-        "p😀H9é",
-        "ORD-8672"
-      ],
-      "weighted": [
-        "b",
-        "a",
-        "a",
-        "b",
-        "c"
-      ]
+      "slug": ["view-ready-action", "case_product"],
+      "username": ["paul362", "lars.anderson", "amanda345"],
+      "mimic": ["XC-54iq", "+39 129 4947547", "ebcfABDE62", "p😀H9é", "ORD-8672"],
+      "weighted": ["b", "a", "a", "b", "c"]
     },
     {
       "seed": "Ünïcødé😀",
-      "below": [
-        663,
-        461,
-        24,
-        691,
-        804
-      ],
+      "below": [663, 461, 24, 691, 804],
       "digits": "524472",
       "hexChars": "5e57512f3f",
       "uuid": "8c9c3e52-c784-4fad-a001-4d6ed88f81a4",
-      "numberLike": [
-        "1",
-        "943",
-        "301359077"
-      ],
-      "word": [
-        "river",
-        "alpha"
-      ],
+      "numberLike": ["1", "943", "301359077"],
+      "word": ["river", "alpha"],
       "wordNear": "special",
-      "slug": [
-        "room-result-figure",
-        "way_best"
-      ],
-      "username": [
-        "daniel552",
-        "thomas.nguyen",
-        "thomas538"
-      ],
-      "mimic": [
-        "MD-44pr",
-        "+39 790 1964026",
-        "cecaBDAE60",
-        "b😀H6é",
-        "ORD-8323"
-      ],
-      "weighted": [
-        "b",
-        "c",
-        "a",
-        "a",
-        "b"
-      ]
+      "slug": ["room-result-figure", "way_best"],
+      "username": ["daniel552", "thomas.nguyen", "thomas538"],
+      "mimic": ["MD-44pr", "+39 790 1964026", "cecaBDAE60", "b😀H6é", "ORD-8323"],
+      "weighted": ["b", "c", "a", "a", "b"]
     },
     {
       "seed": "0",
-      "below": [
-        622,
-        856,
-        778,
-        188,
-        701
-      ],
+      "below": [622, 856, 778, 188, 701],
       "digits": "769799",
       "hexChars": "88bd56be74",
       "uuid": "7a2ffbff-8446-4e42-928c-422ae828bbb1",
-      "numberLike": [
-        "3",
-        "411",
-        "714740976"
-      ],
-      "word": [
-        "member",
-        "gamma"
-      ],
+      "numberLike": ["3", "411", "714740976"],
+      "word": ["member", "gamma"],
       "wordNear": "society",
-      "slug": [
-        "product-room-news",
-        "end_number"
-      ],
-      "username": [
-        "sarah331",
-        "elena806",
-        "jhall21"
-      ],
-      "mimic": [
-        "LN-26xa",
-        "+39 591 5647623",
-        "ecbcEDEF04",
-        "m😀F5é",
-        "ORD-7157"
-      ],
-      "weighted": [
-        "c",
-        "a",
-        "a",
-        "a",
-        "b"
-      ]
+      "slug": ["product-room-news", "end_number"],
+      "username": ["sarah331", "elena806", "jhall21"],
+      "mimic": ["LN-26xa", "+39 591 5647623", "ecbcEDEF04", "m😀F5é", "ORD-7157"],
+      "weighted": ["c", "a", "a", "a", "b"]
     },
     {
       "seed": "123456789",
-      "below": [
-        899,
-        112,
-        928,
-        550,
-        316
-      ],
+      "below": [899, 112, 928, 550, 316],
       "digits": "294832",
       "hexChars": "3ef553707a",
       "uuid": "225c904c-f950-4619-ae6a-8e0d2a1539c2",
-      "numberLike": [
-        "2",
-        "948",
-        "906448881"
-      ],
-      "word": [
-        "open",
-        "zeta"
-      ],
+      "numberLike": ["2", "948", "906448881"],
+      "word": ["open", "zeta"],
       "wordNear": "interest",
-      "slug": [
-        "show-street-name",
-        "price_type"
-      ],
-      "username": [
-        "mwang70",
-        "joshua826",
-        "john816"
-      ],
-      "mimic": [
-        "HS-21fg",
-        "+39 808 2403627",
-        "adbcDADE81",
-        "g😀S4é",
-        "ORD-2772"
-      ],
-      "weighted": [
-        "c",
-        "c",
-        "c",
-        "c",
-        "a"
-      ]
+      "slug": ["show-street-name", "price_type"],
+      "username": ["mwang70", "joshua826", "john816"],
+      "mimic": ["HS-21fg", "+39 808 2403627", "adbcDADE81", "g😀S4é", "ORD-2772"],
+      "weighted": ["c", "c", "c", "c", "a"]
     },
     {
       "seed": "seed\nsalt",
-      "below": [
-        91,
-        952,
-        580,
-        150,
-        509
-      ],
+      "below": [91, 952, 580, 150, 509],
       "digits": "068479",
       "hexChars": "1eb28ec1f9",
       "uuid": "1267f35a-78b4-4d51-bad8-eab28c88d4b9",
-      "numberLike": [
-        "7",
-        "399",
-        "779272838"
-      ],
-      "word": [
-        "project",
-        "eta"
-      ],
+      "numberLike": ["7", "399", "779272838"],
+      "word": ["project", "eta"],
       "wordNear": "decision",
-      "slug": [
-        "leader-classic-thing",
-        "blue_main"
-      ],
-      "username": [
-        "betty.hall",
-        "charles.hernandez",
-        "paul.young"
-      ],
-      "mimic": [
-        "FV-06gl",
-        "+39 821 6694699",
-        "deecCFFA44",
-        "x😀H1é",
-        "ORD-8314"
-      ],
-      "weighted": [
-        "b",
-        "a",
-        "c",
-        "b",
-        "c"
-      ]
+      "slug": ["leader-classic-thing", "blue_main"],
+      "username": ["betty.hall", "charles.hernandez", "paul.young"],
+      "mimic": ["FV-06gl", "+39 821 6694699", "deecCFFA44", "x😀H1é", "ORD-8314"],
+      "weighted": ["b", "a", "c", "b", "c"]
     }
   ],
   "helpers": {
-    "capital": [
-      "Hello",
-      "SSa",
-      "",
-      "Éclair",
-      "😀x"
-    ],
-    "ascii": [
-      "oseuller",
-      "francois.o_k",
-      "r",
-      "aeiouncsz"
-    ],
-    "hex": [
-      "00ff",
-      "ffffffff",
-      "03",
-      "11",
-      "240",
-      "a"
-    ],
-    "nameKey": [
-      "firstname",
-      "email",
-      "addressline2",
-      "sername"
-    ],
-    "vocabulary": [
-      "hello",
-      "world",
-      "again",
-      "ça",
-      "va",
-      "quoted",
-      "paren",
-      "yy"
-    ],
+    "capital": ["Hello", "SSa", "", "Éclair", "😀x"],
+    "ascii": ["oseuller", "francois.o_k", "r", "aeiouncsz"],
+    "hex": ["00ff", "ffffffff", "03", "11", "240", "a"],
+    "nameKey": ["firstname", "email", "addressline2", "sername"],
+    "vocabulary": ["hello", "world", "again", "ça", "va", "quoted", "paren", "yy"],
     "lengthsOf": [
       {
         "min": 5,
@@ -515,10 +196,7 @@
     {
       "seed": "42",
       "name": "ref",
-      "examples": [
-        "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
-        "9b2c1a10-0000-4000-8000-000000000001"
-      ],
+      "examples": ["3f2504e0-4f89-41d3-9a0c-0305e82c3301", "9b2c1a10-0000-4000-8000-000000000001"],
       "values": [
         "e6689b94-07cf-4498-a6d6-37292d2c7b7e",
         "3c03b91d-9b4f-45bc-9ba1-77f84b06df05",
@@ -533,10 +211,7 @@
     {
       "seed": "42",
       "name": "ref",
-      "examples": [
-        "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
-        "9B2C1A10-0000-4000-8000-000000000001"
-      ],
+      "examples": ["3F2504E0-4F89-41D3-9A0C-0305E82C3301", "9B2C1A10-0000-4000-8000-000000000001"],
       "values": [
         "E6689B94-07CF-4498-A6D6-37292D2C7B7E",
         "3C03B91D-9B4F-45BC-9BA1-77F84B06DF05",
@@ -566,11 +241,7 @@
     {
       "seed": "42",
       "name": "contact",
-      "examples": [
-        "ada@shop.io",
-        "bob@Example.COM",
-        "x@y.org"
-      ],
+      "examples": ["ada@shop.io", "bob@Example.COM", "x@y.org"],
       "values": [
         "mlewis@example.com",
         "melissa30@example.com",
@@ -620,11 +291,7 @@
     {
       "seed": "42",
       "name": "at",
-      "examples": [
-        "2024-01-02",
-        "2024-03-04",
-        "2023-12-31"
-      ],
+      "examples": ["2024-01-02", "2024-03-04", "2023-12-31"],
       "values": [
         "2024-01-25",
         "2024-02-02",
@@ -639,11 +306,7 @@
     {
       "seed": "42",
       "name": "at",
-      "examples": [
-        "2024-01-02T10:20:30Z",
-        "2024-02-02T11:00:00.123Z",
-        "2024-01-05T08:09:10.5+01:00"
-      ],
+      "examples": ["2024-01-02T10:20:30Z", "2024-02-02T11:00:00.123Z", "2024-01-05T08:09:10.5+01:00"],
       "values": [
         "2024-01-14T22:01:54.0+01:00",
         "2024-01-18T19:32:22.685Z",
@@ -658,11 +321,7 @@
     {
       "seed": "42",
       "name": "at",
-      "examples": [
-        "2024-01-02 10:20Z",
-        "2024-01-02 10:20+0200",
-        "2024-01-02T10:20:30.123456-05:00"
-      ],
+      "examples": ["2024-01-02 10:20Z", "2024-01-02 10:20+0200", "2024-01-02T10:20:30.123456-05:00"],
       "values": [
         "2023-11-27T22:59:00.407000-05:00",
         "2024-01-12 16:51+0200",
@@ -677,10 +336,7 @@
     {
       "seed": "42",
       "name": "at",
-      "examples": [
-        "2024-01-02T10:20:30",
-        "2024-01-02T10:20"
-      ],
+      "examples": ["2024-01-02T10:20:30", "2024-01-02T10:20"],
       "values": [
         "2023-11-27T22:09",
         "2024-01-12T15:09:39",
@@ -710,11 +366,7 @@
     {
       "seed": "42",
       "name": "tel",
-      "examples": [
-        "+39 333 1234567",
-        "+1 (555) 123-4567",
-        "06/1234567"
-      ],
+      "examples": ["+39 333 1234567", "+1 (555) 123-4567", "06/1234567"],
       "values": [
         "43/5575304",
         "96/2651484",
@@ -729,71 +381,26 @@
     {
       "seed": "42",
       "name": "code",
-      "examples": [
-        "ORD-0001",
-        "ORD-0002",
-        "ORD-1234",
-        "ORD-99999"
-      ],
-      "values": [
-        "KKN-57530",
-        "ORD-8962",
-        "ORD-5148",
-        "ORD-2416",
-        "ORD-8174",
-        "ORD-4962",
-        "BGS-61857",
-        "ORD-9036"
-      ]
+      "examples": ["ORD-0001", "ORD-0002", "ORD-1234", "ORD-99999"],
+      "values": ["KKN-57530", "ORD-8962", "ORD-5148", "ORD-2416", "ORD-8174", "ORD-4962", "BGS-61857", "ORD-9036"]
     },
     {
       "seed": "42",
       "name": "id",
-      "examples": [
-        "u123",
-        "u456",
-        "x789"
-      ],
-      "values": [
-        "k355",
-        "o304",
-        "z626",
-        "e484",
-        "l161",
-        "e747",
-        "x627",
-        "g761"
-      ]
+      "examples": ["u123", "u456", "x789"],
+      "values": ["k355", "o304", "z626", "e484", "l161", "e747", "x627", "g761"]
     },
     {
       "seed": "42",
       "name": "first_name",
       "examples": [],
-      "values": [
-        "Mei",
-        "Mark",
-        "Mark",
-        "Kevin",
-        "Melissa",
-        "Emma",
-        "Melissa",
-        "Daniel"
-      ]
+      "values": ["Mei", "Mark", "Mark", "Kevin", "Melissa", "Emma", "Melissa", "Daniel"]
     },
     {
       "seed": "42",
       "name": "lastName",
       "examples": [],
-      "values": [
-        "Suzuki",
-        "Lewis",
-        "Lewis",
-        "Hill",
-        "Adams",
-        "Rossi",
-        "Adams",
-        "Thompson"
-      ]
+      "values": ["Suzuki", "Lewis", "Lewis", "Hill", "Adams", "Rossi", "Adams", "Thompson"]
     },
     {
       "seed": "42",
@@ -843,12 +450,7 @@
     {
       "seed": "42",
       "name": "who",
-      "examples": [
-        "James Smith",
-        "Mary Jones",
-        "Zed Unknown",
-        "Anne-Marie O'Neil Jr."
-      ],
+      "examples": ["James Smith", "Mary Jones", "Zed Unknown", "Anne-Marie O'Neil Jr."],
       "values": [
         "Mei Lewis",
         "Mark Hill",
@@ -878,43 +480,19 @@
     {
       "seed": "42",
       "name": "country",
-      "examples": [
-        "IT",
-        "FR"
-      ],
-      "values": [
-        "ZA",
-        "NO",
-        "SE",
-        "PL",
-        "MX",
-        "KR",
-        "MX",
-        "CH"
-      ]
+      "examples": ["IT", "FR"],
+      "values": ["ZA", "NO", "SE", "PL", "MX", "KR", "MX", "CH"]
     },
     {
       "seed": "42",
       "name": "country",
       "examples": [],
-      "values": [
-        "South Africa",
-        "Norway",
-        "Sweden",
-        "Poland",
-        "Mexico",
-        "South Korea",
-        "Mexico",
-        "Switzerland"
-      ]
+      "values": ["South Africa", "Norway", "Sweden", "Poland", "Mexico", "South Korea", "Mexico", "Switzerland"]
     },
     {
       "seed": "42",
       "name": "street",
-      "examples": [
-        "12 Main Street",
-        "7 Oak Lane"
-      ],
+      "examples": ["12 Main Street", "7 Oak Lane"],
       "values": [
         "4 Oak Lane",
         "57 Main Street",
@@ -944,11 +522,7 @@
     {
       "seed": "42",
       "name": "hash",
-      "examples": [
-        "deadbeef01",
-        "cafebabe22",
-        "0123456789"
-      ],
+      "examples": ["deadbeef01", "cafebabe22", "0123456789"],
       "values": [
         "e6689b9407",
         "cf949826d6",
@@ -963,10 +537,7 @@
     {
       "seed": "42",
       "name": "hash",
-      "examples": [
-        "DEADBEEF01",
-        "CAFEBABE22"
-      ],
+      "examples": ["DEADBEEF01", "CAFEBABE22"],
       "values": [
         "E6689B9407",
         "CF949826D6",
@@ -981,34 +552,13 @@
     {
       "seed": "42",
       "name": "sku",
-      "examples": [
-        "ab1",
-        "cd2",
-        "xyz",
-        "k9"
-      ],
-      "values": [
-        "k3",
-        "oso",
-        "ac8",
-        "p2",
-        "nek",
-        "l2",
-        "bd1",
-        "e7"
-      ]
+      "examples": ["ab1", "cd2", "xyz", "k9"],
+      "values": ["k3", "oso", "ac8", "p2", "nek", "l2", "bd1", "e7"]
     },
     {
       "seed": "42",
       "name": "slug",
-      "examples": [
-        "red-lamp",
-        "blue-chair-big",
-        "green-table",
-        "tiny-mug",
-        "old-sofa",
-        "new-desk"
-      ],
+      "examples": ["red-lamp", "blue-chair-big", "green-table", "tiny-mug", "old-sofa", "new-desk"],
       "values": [
         "table-old",
         "chair-chair",
@@ -1023,68 +573,25 @@
     {
       "seed": "42",
       "name": "tag",
-      "examples": [
-        "fooBar",
-        "bazQux",
-        "helloWorld"
-      ],
-      "values": [
-        "development",
-        "ground",
-        "whole",
-        "modern",
-        "green",
-        "source",
-        "private",
-        "national"
-      ]
+      "examples": ["fooBar", "bazQux", "helloWorld"],
+      "values": ["development", "ground", "whole", "modern", "green", "source", "private", "national"]
     },
     {
       "seed": "42",
       "name": "tag",
-      "examples": [
-        "FOO",
-        "BAR_BAZ",
-        "QUX"
-      ],
-      "values": [
-        "GROUND",
-        "STAR",
-        "HAND",
-        "QUIET",
-        "RESULT",
-        "RATE",
-        "VOICE",
-        "VIEW"
-      ]
+      "examples": ["FOO", "BAR_BAZ", "QUX"],
+      "values": ["GROUND", "STAR", "HAND", "QUIET", "RESULT", "RATE", "VOICE", "VIEW"]
     },
     {
       "seed": "42",
       "name": "tag",
-      "examples": [
-        "Alpha",
-        "Beta",
-        "Gamma"
-      ],
-      "values": [
-        "Role",
-        "Ground",
-        "Source",
-        "Reason",
-        "Quiet",
-        "Data",
-        "Phone",
-        "Friend"
-      ]
+      "examples": ["Alpha", "Beta", "Gamma"],
+      "values": ["Role", "Ground", "Source", "Reason", "Quiet", "Data", "Phone", "Friend"]
     },
     {
       "seed": "42",
       "name": "note",
-      "examples": [
-        "The quick brown fox.",
-        "Jumps over the lazy dog!",
-        "A simple test of words?"
-      ],
+      "examples": ["The quick brown fox.", "Jumps over the lazy dog!", "A simple test of words?"],
       "values": [
         "Jumps lazy lazy the test.",
         "Fox lazy jumps over over.",
@@ -1099,13 +606,7 @@
     {
       "seed": "42",
       "name": "title",
-      "examples": [
-        "Big Red Lamp",
-        "Small Blue Chair",
-        "Huge Green Table",
-        "Tiny Mug",
-        "Old Sofa"
-      ],
+      "examples": ["Big Red Lamp", "Small Blue Chair", "Huge Green Table", "Tiny Mug", "Old Sofa"],
       "values": [
         "Huge Tiny",
         "Huge Sofa Small",
@@ -1135,20 +636,8 @@
     {
       "seed": "42",
       "name": "misc",
-      "examples": [
-        "é",
-        "ü"
-      ],
-      "values": [
-        "role",
-        "rate",
-        "kind",
-        "way",
-        "eye",
-        "plan",
-        "game",
-        "day"
-      ]
+      "examples": ["é", "ü"],
+      "values": ["role", "rate", "kind", "way", "eye", "plan", "game", "day"]
     },
     {
       "seed": "abc",
@@ -1168,10 +657,7 @@
     {
       "seed": "abc",
       "name": "ref",
-      "examples": [
-        "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
-        "9b2c1a10-0000-4000-8000-000000000001"
-      ],
+      "examples": ["3f2504e0-4f89-41d3-9a0c-0305e82c3301", "9b2c1a10-0000-4000-8000-000000000001"],
       "values": [
         "de775048-c5a5-402b-bfa2-fdf5ac682d5b",
         "cd513868-c70f-482b-9c7f-449f844db69d",
@@ -1186,10 +672,7 @@
     {
       "seed": "abc",
       "name": "ref",
-      "examples": [
-        "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
-        "9B2C1A10-0000-4000-8000-000000000001"
-      ],
+      "examples": ["3F2504E0-4F89-41D3-9A0C-0305E82C3301", "9B2C1A10-0000-4000-8000-000000000001"],
       "values": [
         "DE775048-C5A5-402B-BFA2-FDF5AC682D5B",
         "CD513868-C70F-482B-9C7F-449F844DB69D",
@@ -1219,11 +702,7 @@
     {
       "seed": "abc",
       "name": "contact",
-      "examples": [
-        "ada@shop.io",
-        "bob@Example.COM",
-        "x@y.org"
-      ],
+      "examples": ["ada@shop.io", "bob@Example.COM", "x@y.org"],
       "values": [
         "ysuzuki@example.com",
         "njohnson@example.com",
@@ -1273,11 +752,7 @@
     {
       "seed": "abc",
       "name": "at",
-      "examples": [
-        "2024-01-02",
-        "2024-03-04",
-        "2023-12-31"
-      ],
+      "examples": ["2024-01-02", "2024-03-04", "2023-12-31"],
       "values": [
         "2024-02-25",
         "2024-01-31",
@@ -1292,11 +767,7 @@
     {
       "seed": "abc",
       "name": "at",
-      "examples": [
-        "2024-01-02T10:20:30Z",
-        "2024-02-02T11:00:00.123Z",
-        "2024-01-05T08:09:10.5+01:00"
-      ],
+      "examples": ["2024-01-02T10:20:30Z", "2024-02-02T11:00:00.123Z", "2024-01-05T08:09:10.5+01:00"],
       "values": [
         "2024-01-29T13:56:13.4+01:00",
         "2024-01-17T12:33:21.086Z",
@@ -1311,11 +782,7 @@
     {
       "seed": "abc",
       "name": "at",
-      "examples": [
-        "2024-01-02 10:20Z",
-        "2024-01-02 10:20+0200",
-        "2024-01-02T10:20:30.123456-05:00"
-      ],
+      "examples": ["2024-01-02 10:20Z", "2024-01-02 10:20+0200", "2024-01-02T10:20:30.123456-05:00"],
       "values": [
         "2024-05-18T02:41:32.943000-05:00",
         "2023-12-28 13:04+0200",
@@ -1330,10 +797,7 @@
     {
       "seed": "abc",
       "name": "at",
-      "examples": [
-        "2024-01-02T10:20:30",
-        "2024-01-02T10:20"
-      ],
+      "examples": ["2024-01-02T10:20:30", "2024-01-02T10:20"],
       "values": [
         "2024-05-17T22:34",
         "2023-12-28T11:40:22",
@@ -1363,11 +827,7 @@
     {
       "seed": "abc",
       "name": "tel",
-      "examples": [
-        "+39 333 1234567",
-        "+1 (555) 123-4567",
-        "06/1234567"
-      ],
+      "examples": ["+39 333 1234567", "+1 (555) 123-4567", "06/1234567"],
       "values": [
         "84/4302573",
         "+1 (300) 172-9619",
@@ -1382,71 +842,26 @@
     {
       "seed": "abc",
       "name": "code",
-      "examples": [
-        "ORD-0001",
-        "ORD-0002",
-        "ORD-1234",
-        "ORD-99999"
-      ],
-      "values": [
-        "WMM-30257",
-        "ORD-6300",
-        "ORD-7296",
-        "ORD-9893",
-        "ORD-8351",
-        "ITV-78312",
-        "ORD-3574",
-        "ORD-9451"
-      ]
+      "examples": ["ORD-0001", "ORD-0002", "ORD-1234", "ORD-99999"],
+      "values": ["WMM-30257", "ORD-6300", "ORD-7296", "ORD-9893", "ORD-8351", "ITV-78312", "ORD-3574", "ORD-9451"]
     },
     {
       "seed": "abc",
       "name": "id",
-      "examples": [
-        "u123",
-        "u456",
-        "x789"
-      ],
-      "values": [
-        "w443",
-        "g573",
-        "i001",
-        "h961",
-        "w936",
-        "k518",
-        "t878",
-        "c253"
-      ]
+      "examples": ["u123", "u456", "x789"],
+      "values": ["w443", "g573", "i001", "h961", "w936", "k518", "t878", "c253"]
     },
     {
       "seed": "abc",
       "name": "first_name",
       "examples": [],
-      "values": [
-        "Yuki",
-        "Mei",
-        "Andrew",
-        "Michelle",
-        "Nancy",
-        "Mary",
-        "Charles",
-        "Amanda"
-      ]
+      "values": ["Yuki", "Mei", "Andrew", "Michelle", "Nancy", "Mary", "Charles", "Amanda"]
     },
     {
       "seed": "abc",
       "name": "lastName",
       "examples": [],
-      "values": [
-        "Dubois",
-        "Suzuki",
-        "Wright",
-        "Scott",
-        "White",
-        "Johnson",
-        "Jackson",
-        "Flores"
-      ]
+      "values": ["Dubois", "Suzuki", "Wright", "Scott", "White", "Johnson", "Jackson", "Flores"]
     },
     {
       "seed": "abc",
@@ -1496,12 +911,7 @@
     {
       "seed": "abc",
       "name": "who",
-      "examples": [
-        "James Smith",
-        "Mary Jones",
-        "Zed Unknown",
-        "Anne-Marie O'Neil Jr."
-      ],
+      "examples": ["James Smith", "Mary Jones", "Zed Unknown", "Anne-Marie O'Neil Jr."],
       "values": [
         "Yuki Suzuki",
         "Andrew Scott",
@@ -1517,34 +927,13 @@
       "seed": "abc",
       "name": "city",
       "examples": [],
-      "values": [
-        "Dubai",
-        "Bangkok",
-        "Prague",
-        "Prague",
-        "Seattle",
-        "New York",
-        "Chicago",
-        "Oslo"
-      ]
+      "values": ["Dubai", "Bangkok", "Prague", "Prague", "Seattle", "New York", "Chicago", "Oslo"]
     },
     {
       "seed": "abc",
       "name": "country",
-      "examples": [
-        "IT",
-        "FR"
-      ],
-      "values": [
-        "NZ",
-        "ZA",
-        "IE",
-        "IE",
-        "CH",
-        "US",
-        "NL",
-        "CA"
-      ]
+      "examples": ["IT", "FR"],
+      "values": ["NZ", "ZA", "IE", "IE", "CH", "US", "NL", "CA"]
     },
     {
       "seed": "abc",
@@ -1564,10 +953,7 @@
     {
       "seed": "abc",
       "name": "street",
-      "examples": [
-        "12 Main Street",
-        "7 Oak Lane"
-      ],
+      "examples": ["12 Main Street", "7 Oak Lane"],
       "values": [
         "8 Oak Lane",
         "53 Main Street",
@@ -1597,11 +983,7 @@
     {
       "seed": "abc",
       "name": "hash",
-      "examples": [
-        "deadbeef01",
-        "cafebabe22",
-        "0123456789"
-      ],
+      "examples": ["deadbeef01", "cafebabe22", "0123456789"],
       "values": [
         "de775048c5",
         "a5102b4fa2",
@@ -1616,10 +998,7 @@
     {
       "seed": "abc",
       "name": "hash",
-      "examples": [
-        "DEADBEEF01",
-        "CAFEBABE22"
-      ],
+      "examples": ["DEADBEEF01", "CAFEBABE22"],
       "values": [
         "DE775048C5",
         "A5102B4FA2",
@@ -1634,34 +1013,13 @@
     {
       "seed": "abc",
       "name": "sku",
-      "examples": [
-        "ab1",
-        "cd2",
-        "xyz",
-        "k9"
-      ],
-      "values": [
-        "w4",
-        "ba2",
-        "tjq",
-        "aa1",
-        "hzr",
-        "ff9",
-        "de3",
-        "dvi"
-      ]
+      "examples": ["ab1", "cd2", "xyz", "k9"],
+      "values": ["w4", "ba2", "tjq", "aa1", "hzr", "ff9", "de3", "dvi"]
     },
     {
       "seed": "abc",
       "name": "slug",
-      "examples": [
-        "red-lamp",
-        "blue-chair-big",
-        "green-table",
-        "tiny-mug",
-        "old-sofa",
-        "new-desk"
-      ],
+      "examples": ["red-lamp", "blue-chair-big", "green-table", "tiny-mug", "old-sofa", "new-desk"],
       "values": [
         "experience",
         "table-tiny",
@@ -1676,68 +1034,25 @@
     {
       "seed": "abc",
       "name": "tag",
-      "examples": [
-        "fooBar",
-        "bazQux",
-        "helloWorld"
-      ],
-      "values": [
-        "building",
-        "office",
-        "effect",
-        "service",
-        "experience",
-        "control",
-        "business",
-        "control"
-      ]
+      "examples": ["fooBar", "bazQux", "helloWorld"],
+      "values": ["building", "office", "effect", "service", "experience", "control", "business", "control"]
     },
     {
       "seed": "abc",
       "name": "tag",
-      "examples": [
-        "FOO",
-        "BAR_BAZ",
-        "QUX"
-      ],
-      "values": [
-        "CLEAR",
-        "MODEL",
-        "DAY",
-        "STONE",
-        "LAND",
-        "WORK",
-        "HUGE",
-        "PAPER"
-      ]
+      "examples": ["FOO", "BAR_BAZ", "QUX"],
+      "values": ["CLEAR", "MODEL", "DAY", "STONE", "LAND", "WORK", "HUGE", "PAPER"]
     },
     {
       "seed": "abc",
       "name": "tag",
-      "examples": [
-        "Alpha",
-        "Beta",
-        "Gamma"
-      ],
-      "values": [
-        "Clear",
-        "Model",
-        "Office",
-        "Stone",
-        "Land",
-        "Work",
-        "Month",
-        "Result"
-      ]
+      "examples": ["Alpha", "Beta", "Gamma"],
+      "values": ["Clear", "Model", "Office", "Stone", "Land", "Work", "Month", "Result"]
     },
     {
       "seed": "abc",
       "name": "note",
-      "examples": [
-        "The quick brown fox.",
-        "Jumps over the lazy dog!",
-        "A simple test of words?"
-      ],
+      "examples": ["The quick brown fox.", "Jumps over the lazy dog!", "A simple test of words?"],
       "values": [
         "Over fox fox test dog.",
         "Simple words brown.",
@@ -1752,13 +1067,7 @@
     {
       "seed": "abc",
       "name": "title",
-      "examples": [
-        "Big Red Lamp",
-        "Small Blue Chair",
-        "Huge Green Table",
-        "Tiny Mug",
-        "Old Sofa"
-      ],
+      "examples": ["Big Red Lamp", "Small Blue Chair", "Huge Green Table", "Tiny Mug", "Old Sofa"],
       "values": [
         "Huge Big",
         "Blue Big",
@@ -1788,20 +1097,8 @@
     {
       "seed": "abc",
       "name": "misc",
-      "examples": [
-        "é",
-        "ü"
-      ],
-      "values": [
-        "air",
-        "huge",
-        "blue",
-        "hand",
-        "best",
-        "head",
-        "end",
-        "end"
-      ]
+      "examples": ["é", "ü"],
+      "values": ["air", "huge", "blue", "hand", "best", "head", "end", "end"]
     },
     {
       "seed": "",
@@ -1821,10 +1118,7 @@
     {
       "seed": "",
       "name": "ref",
-      "examples": [
-        "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
-        "9b2c1a10-0000-4000-8000-000000000001"
-      ],
+      "examples": ["3f2504e0-4f89-41d3-9a0c-0305e82c3301", "9b2c1a10-0000-4000-8000-000000000001"],
       "values": [
         "118e2cf4-924f-45f9-80ff-a740e1bb81af",
         "d3692602-14a7-4585-8758-c0b3de9ac4d0",
@@ -1839,10 +1133,7 @@
     {
       "seed": "",
       "name": "ref",
-      "examples": [
-        "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
-        "9B2C1A10-0000-4000-8000-000000000001"
-      ],
+      "examples": ["3F2504E0-4F89-41D3-9A0C-0305E82C3301", "9B2C1A10-0000-4000-8000-000000000001"],
       "values": [
         "118E2CF4-924F-45F9-80FF-A740E1BB81AF",
         "D3692602-14A7-4585-8758-C0B3DE9AC4D0",
@@ -1872,11 +1163,7 @@
     {
       "seed": "",
       "name": "contact",
-      "examples": [
-        "ada@shop.io",
-        "bob@Example.COM",
-        "x@y.org"
-      ],
+      "examples": ["ada@shop.io", "bob@Example.COM", "x@y.org"],
       "values": [
         "william91@y.org",
         "lars13@y.org",
@@ -1926,11 +1213,7 @@
     {
       "seed": "",
       "name": "at",
-      "examples": [
-        "2024-01-02",
-        "2024-03-04",
-        "2023-12-31"
-      ],
+      "examples": ["2024-01-02", "2024-03-04", "2023-12-31"],
       "values": [
         "2024-01-07",
         "2024-02-28",
@@ -1945,11 +1228,7 @@
     {
       "seed": "",
       "name": "at",
-      "examples": [
-        "2024-01-02T10:20:30Z",
-        "2024-02-02T11:00:00.123Z",
-        "2024-01-05T08:09:10.5+01:00"
-      ],
+      "examples": ["2024-01-02T10:20:30Z", "2024-02-02T11:00:00.123Z", "2024-01-05T08:09:10.5+01:00"],
       "values": [
         "2024-01-05T22:54:11Z",
         "2024-01-31T11:28:11.518Z",
@@ -1964,11 +1243,7 @@
     {
       "seed": "",
       "name": "at",
-      "examples": [
-        "2024-01-02 10:20Z",
-        "2024-01-02 10:20+0200",
-        "2024-01-02T10:20:30.123456-05:00"
-      ],
+      "examples": ["2024-01-02 10:20Z", "2024-01-02 10:20+0200", "2024-01-02T10:20:30.123456-05:00"],
       "values": [
         "2023-08-14 17:10Z",
         "2024-06-09 09:17+0200",
@@ -1983,10 +1258,7 @@
     {
       "seed": "",
       "name": "at",
-      "examples": [
-        "2024-01-02T10:20:30",
-        "2024-01-02T10:20"
-      ],
+      "examples": ["2024-01-02T10:20:30", "2024-01-02T10:20"],
       "values": [
         "2023-08-14T18:22:21",
         "2024-06-09T04:44",
@@ -2016,11 +1288,7 @@
     {
       "seed": "",
       "name": "tel",
-      "examples": [
-        "+39 333 1234567",
-        "+1 (555) 123-4567",
-        "06/1234567"
-      ],
+      "examples": ["+39 333 1234567", "+1 (555) 123-4567", "06/1234567"],
       "values": [
         "+39 159 1792613",
         "13/9570996",
@@ -2035,71 +1303,26 @@
     {
       "seed": "",
       "name": "code",
-      "examples": [
-        "ORD-0001",
-        "ORD-0002",
-        "ORD-1234",
-        "ORD-99999"
-      ],
-      "values": [
-        "ORD-1591",
-        "ZHQ-13913",
-        "OUA-99642",
-        "ORD-9067",
-        "ORD-1691",
-        "FJO-13011",
-        "ORD-6403",
-        "ORD-3643"
-      ]
+      "examples": ["ORD-0001", "ORD-0002", "ORD-1234", "ORD-99999"],
+      "values": ["ORD-1591", "ZHQ-13913", "OUA-99642", "ORD-9067", "ORD-1691", "FJO-13011", "ORD-6403", "ORD-3643"]
     },
     {
       "seed": "",
       "name": "id",
-      "examples": [
-        "u123",
-        "u456",
-        "x789"
-      ],
-      "values": [
-        "c591",
-        "z261",
-        "y139",
-        "u099",
-        "m209",
-        "r751",
-        "z182",
-        "o130"
-      ]
+      "examples": ["u123", "u456", "x789"],
+      "values": ["c591", "z261", "y139", "u099", "m209", "r751", "z182", "o130"]
     },
     {
       "seed": "",
       "name": "first_name",
       "examples": [],
-      "values": [
-        "William",
-        "William",
-        "Rachel",
-        "Fatima",
-        "Richard",
-        "Liam",
-        "Lars",
-        "Karen"
-      ]
+      "values": ["William", "William", "Rachel", "Fatima", "Richard", "Liam", "Lars", "Karen"]
     },
     {
       "seed": "",
       "name": "lastName",
       "examples": [],
-      "values": [
-        "Rodriguez",
-        "Rodriguez",
-        "Nguyen",
-        "Wang",
-        "Gonzalez",
-        "Romano",
-        "Larsen",
-        "Martin"
-      ]
+      "values": ["Rodriguez", "Rodriguez", "Nguyen", "Wang", "Gonzalez", "Romano", "Larsen", "Martin"]
     },
     {
       "seed": "",
@@ -2149,12 +1372,7 @@
     {
       "seed": "",
       "name": "who",
-      "examples": [
-        "James Smith",
-        "Mary Jones",
-        "Zed Unknown",
-        "Anne-Marie O'Neil Jr."
-      ],
+      "examples": ["James Smith", "Mary Jones", "Zed Unknown", "Anne-Marie O'Neil Jr."],
       "values": [
         "William Rodriguez",
         "Rachel Wang",
@@ -2170,57 +1388,24 @@
       "seed": "",
       "name": "city",
       "examples": [],
-      "values": [
-        "Berlin",
-        "Berlin",
-        "Stockholm",
-        "Turin",
-        "Milan",
-        "Buenos Aires",
-        "Florence",
-        "Los Angeles"
-      ]
+      "values": ["Berlin", "Berlin", "Stockholm", "Turin", "Milan", "Buenos Aires", "Florence", "Los Angeles"]
     },
     {
       "seed": "",
       "name": "country",
-      "examples": [
-        "IT",
-        "FR"
-      ],
-      "values": [
-        "DE",
-        "DE",
-        "PL",
-        "TR",
-        "ES",
-        "IN",
-        "SG",
-        "BE"
-      ]
+      "examples": ["IT", "FR"],
+      "values": ["DE", "DE", "PL", "TR", "ES", "IN", "SG", "BE"]
     },
     {
       "seed": "",
       "name": "country",
       "examples": [],
-      "values": [
-        "Germany",
-        "Germany",
-        "Poland",
-        "Turkey",
-        "Spain",
-        "India",
-        "Singapore",
-        "Belgium"
-      ]
+      "values": ["Germany", "Germany", "Poland", "Turkey", "Spain", "India", "Singapore", "Belgium"]
     },
     {
       "seed": "",
       "name": "street",
-      "examples": [
-        "12 Main Street",
-        "7 Oak Lane"
-      ],
+      "examples": ["12 Main Street", "7 Oak Lane"],
       "values": [
         "20 Main Street",
         "9 Oak Lane",
@@ -2250,11 +1435,7 @@
     {
       "seed": "",
       "name": "hash",
-      "examples": [
-        "deadbeef01",
-        "cafebabe22",
-        "0123456789"
-      ],
+      "examples": ["deadbeef01", "cafebabe22", "0123456789"],
       "values": [
         "118e2cf492",
         "4f25f9c0ff",
@@ -2269,10 +1450,7 @@
     {
       "seed": "",
       "name": "hash",
-      "examples": [
-        "DEADBEEF01",
-        "CAFEBABE22"
-      ],
+      "examples": ["DEADBEEF01", "CAFEBABE22"],
       "values": [
         "118E2CF492",
         "4F25F9C0FF",
@@ -2287,34 +1465,13 @@
     {
       "seed": "",
       "name": "sku",
-      "examples": [
-        "ab1",
-        "cd2",
-        "xyz",
-        "k9"
-      ],
-      "values": [
-        "ad9",
-        "ef2",
-        "dhy",
-        "bf5",
-        "a9",
-        "r4",
-        "af0",
-        "snd"
-      ]
+      "examples": ["ab1", "cd2", "xyz", "k9"],
+      "values": ["ad9", "ef2", "dhy", "bf5", "a9", "r4", "af0", "snd"]
     },
     {
       "seed": "",
       "name": "slug",
-      "examples": [
-        "red-lamp",
-        "blue-chair-big",
-        "green-table",
-        "tiny-mug",
-        "old-sofa",
-        "new-desk"
-      ],
+      "examples": ["red-lamp", "blue-chair-big", "green-table", "tiny-mug", "old-sofa", "new-desk"],
       "values": [
         "activity",
         "smart-mug",
@@ -2329,68 +1486,25 @@
     {
       "seed": "",
       "name": "tag",
-      "examples": [
-        "fooBar",
-        "bazQux",
-        "helloWorld"
-      ],
-      "values": [
-        "water",
-        "yellow",
-        "activity",
-        "building",
-        "natural",
-        "source",
-        "support",
-        "controlNumber"
-      ]
+      "examples": ["fooBar", "bazQux", "helloWorld"],
+      "values": ["water", "yellow", "activity", "building", "natural", "source", "support", "controlNumber"]
     },
     {
       "seed": "",
       "name": "tag",
-      "examples": [
-        "FOO",
-        "BAR_BAZ",
-        "QUX"
-      ],
-      "values": [
-        "BOOK",
-        "SMART",
-        "YEAR",
-        "SMART",
-        "RESULT",
-        "CASE",
-        "SOURCE",
-        "MONEY"
-      ]
+      "examples": ["FOO", "BAR_BAZ", "QUX"],
+      "values": ["BOOK", "SMART", "YEAR", "SMART", "RESULT", "CASE", "SOURCE", "MONEY"]
     },
     {
       "seed": "",
       "name": "tag",
-      "examples": [
-        "Alpha",
-        "Beta",
-        "Gamma"
-      ],
-      "values": [
-        "Water",
-        "Final",
-        "Solid",
-        "Book",
-        "Moment",
-        "Orange",
-        "Huge",
-        "Step"
-      ]
+      "examples": ["Alpha", "Beta", "Gamma"],
+      "values": ["Water", "Final", "Solid", "Book", "Moment", "Orange", "Huge", "Step"]
     },
     {
       "seed": "",
       "name": "note",
-      "examples": [
-        "The quick brown fox.",
-        "Jumps over the lazy dog!",
-        "A simple test of words?"
-      ],
+      "examples": ["The quick brown fox.", "Jumps over the lazy dog!", "A simple test of words?"],
       "values": [
         "Lazy house words dog.",
         "Words fox activity the.",
@@ -2405,13 +1519,7 @@
     {
       "seed": "",
       "name": "title",
-      "examples": [
-        "Big Red Lamp",
-        "Small Blue Chair",
-        "Huge Green Table",
-        "Tiny Mug",
-        "Old Sofa"
-      ],
+      "examples": ["Big Red Lamp", "Small Blue Chair", "Huge Green Table", "Tiny Mug", "Old Sofa"],
       "values": [
         "Sofa Mug",
         "Sofa Blue",
@@ -2441,20 +1549,8 @@
     {
       "seed": "",
       "name": "misc",
-      "examples": [
-        "é",
-        "ü"
-      ],
-      "values": [
-        "room",
-        "year",
-        "job",
-        "air",
-        "part",
-        "game",
-        "view",
-        "plan"
-      ]
+      "examples": ["é", "ü"],
+      "values": ["room", "year", "job", "air", "part", "game", "view", "plan"]
     }
   ]
 }

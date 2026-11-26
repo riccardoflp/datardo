@@ -37,12 +37,7 @@
           "action": "tree.exclude-from-searches",
           "args": {
             "connection": "c-local",
-            "keys": [
-              "crm",
-              "shop.active",
-              "shop.orders",
-              "media.fs.files"
-            ],
+            "keys": ["crm", "shop.active", "shop.orders", "media.fs.files"],
             "excluded": true
           },
           "text": "exclude from searches on Local: the database crm, the database crm, the view shop.active, the collection shop.orders, the GridFS bucket media.fs"
@@ -68,10 +63,7 @@
           "action": "tree.exclude-from-searches",
           "args": {
             "connection": "c-local",
-            "keys": [
-              "archive",
-              "shop.logs"
-            ],
+            "keys": ["archive", "shop.logs"],
             "excluded": false
           },
           "text": "include in searches on Local: the database archive, the collection shop.logs"

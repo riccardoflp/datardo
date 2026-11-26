@@ -2,6 +2,7 @@
 // an export writes:
 // node scripts/run-ts.mjs "$PWD" scripts/fixtures/transfer-csv.ts core/features/tests/fixtures/transfer
 // npx prettier --write core/features/tests/fixtures/transfer/{csv,import-files,export}.json
+/* eslint-disable max-lines -- a script run once, which lists every case of the area beside the call that gives it */
 /**
  * What `transfer.csv-write`, `transfer.csv-read`, `transfer.import-files` and `transfer.export` give for tricky values:
  * every wrapper of Extended JSON, dates beyond the range of a `Date`, cells with quotes, commas, line breaks, white
@@ -260,7 +261,7 @@ const cellReads = rawCells.map(([raw, key]) => ({
   raw,
   key,
   value: JSON.stringify(cellValue(raw, key)),
-  canonical: attempt(() => canonical(cellValue(raw, key) as Json)),
+  canonical: attempt(() => canonical(cellValue(raw, key))),
 }));
 
 const documentRows: readonly (readonly (readonly string[])[])[] = [
@@ -561,8 +562,9 @@ const stages = [
 ].map((pipeline) => ({ pipeline, stage: writingStage(pipeline) ?? null }));
 
 mkdirSync(out, { recursive: true });
-const write = (name: string, value: unknown): void =>
+const write = (name: string, value: unknown): void => {
   writeFileSync(`${out}/${name}`, `${JSON.stringify(value, null, 2)}\n`);
+};
 write('csv.json', { cells, csvTexts, csvWriteTables, parsed, cellReads, documentReads });
 write('import-files.json', { imports, jsonParses });
 write('export.json', { pieces, requests, messages, stages });

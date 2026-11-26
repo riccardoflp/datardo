@@ -57,7 +57,7 @@ pub fn tile(label: &str, value: &str, line: &str, tone: Option<Tone>) -> Tile {
 pub struct SectionControl {
     /// Its text.
     pub label: String,
-    /// Its identifier, `monitor.step-down@replication`.
+    /// Its identifier, `monitor.step-down@toolbar`.
     pub element: String,
     /// The Operation it starts.
     pub feature: String,

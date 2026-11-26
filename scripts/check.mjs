@@ -1,5 +1,6 @@
 // npm run check: every check of code-rules.md that a command can run, in the order of its table, and the project's
-// own checks (scripts/own-checks.mjs). Stops at the first check that fails and says which.
+// own checks (scripts/own-checks.mjs), then those of the Rust core (scripts/check-rust.mjs). Stops at the first check
+// that fails and says which.
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { ownProblems } from './own-checks.mjs';
@@ -38,4 +39,5 @@ run('licenses', 'node scripts/licenses.mjs');
 ownChecks();
 run('catalog', `${python} -B scripts/check_catalog.py docs`);
 run('unit tests', 'npx vitest run --project unit');
+run('the Rust core', 'node scripts/check-rust.mjs');
 process.stdout.write('\nEvery check passed.\n');

@@ -1,0 +1,50 @@
+# The licenses of the crates the core links (R1.2), checked by `cargo deny check licenses`, which `npm run check`
+# runs (scripts/check-rust.mjs). The allowed list is D22's. Unicode-3.0, Zlib, CDLA-Permissive-2.0 and MPL-2.0 are
+# those of Q149, and BSL-1.0 is the one the first `cargo deny` found beside them: all five are allowed here until the
+# author answers Q149. If the answer is no, a license leaves this file and the crates that bring it are replaced.
+
+[graph]
+all-features = false
+no-default-features = false
+
+[licenses]
+confidence-threshold = 0.9
+# D22 names licenses no crate uses today (BlueOak-1.0.0): the list stays D22's.
+unused-allowed-license = "allow"
+allow = [
+    # D22.
+    "MIT",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Apache-2.0",
+    "0BSD",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "Unlicense",
+    # Q149, pending the author's answer: `unicode-ident` and the ICU crates.
+    "Unicode-3.0",
+    # Q149, pending: `miniz_oxide`, `bytemuck`, `tinyvec`, the `objc2` crates of macOS.
+    "Zlib",
+]
+exceptions = [
+    # D22's Apache-2.0 with the LLVM exception, which only adds a permission; a tool of the build (`system-deps`),
+    # not linked into Datardo.
+    { allow = ["Apache-2.0 WITH LLVM-exception"], crate = "target-lexicon" },
+    # Q149, pending: the roots of `webpki-roots`.
+    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-roots" },
+    # Q149, pending: a copyleft per file, met by shipping those files unchanged with their notice. Brought by the
+    # HTML parser of Tauri's build (`cssparser`, `selectors`) and by `dirs-sys`.
+    { allow = ["MPL-2.0"], crate = "cssparser" },
+    { allow = ["MPL-2.0"], crate = "cssparser-macros" },
+    { allow = ["MPL-2.0"], crate = "dtoa-short" },
+    { allow = ["MPL-2.0"], crate = "selectors" },
+    { allow = ["MPL-2.0"], crate = "option-ext" },
+    # Q149, pending: the clipboard on Windows (`tauri-plugin-clipboard-manager` through `arboard`).
+    { allow = ["BSL-1.0"], crate = "clipboard-win" },
+    { allow = ["BSL-1.0"], crate = "error-code" },
+]
+
+[licenses.private]
+# Datardo's own crates are not published (`publish = false`).
+ignore = true

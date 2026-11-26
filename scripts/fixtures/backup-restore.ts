@@ -195,9 +195,9 @@ function stateOf(call: Call) {
   return call.state === 'quiet' ? stateWith([quiet]) : stateWith();
 }
 
-const step = (database: string, collection: string, read: number, inserted: number, more = {}) => ({
-  database,
-  collection,
+const step = (namespace: string, read: number, inserted: number, more = {}) => ({
+  database: namespace.split('.')[0] ?? '',
+  collection: namespace.split('.').slice(1).join('.'),
   read,
   inserted,
   duplicates: 0,
@@ -209,7 +209,7 @@ const step = (database: string, collection: string, read: number, inserted: numb
 const totals: Readonly<Record<string, FedTotals>> = {
   done: {
     milliseconds: 1234,
-    steps: [step('shop', 'orders', 3, 3), step('shop', 'carts', 0, 0), step('crm', 'leads', 2, 2)],
+    steps: [step('shop.orders', 3, 3), step('shop.carts', 0, 0), step('crm.leads', 2, 2)],
     indexes: { created: 2, failed: [] },
     ended: 'done',
     recorded: 2,
@@ -217,7 +217,7 @@ const totals: Readonly<Record<string, FedTotals>> = {
   warned: {
     milliseconds: 500,
     steps: [
-      step('shop', 'orders', 1500, 1200, {
+      step('shop.orders', 1500, 1200, {
         duplicates: 200,
         failed: 100,
         firstError: 'E11000 duplicate key',
@@ -230,14 +230,14 @@ const totals: Readonly<Record<string, FedTotals>> = {
   },
   cancelled: {
     milliseconds: 900,
-    steps: [step('shop', 'orders', 10, 10), step('shop', 'carts', 0, 0)],
+    steps: [step('shop.orders', 10, 10), step('shop.carts', 0, 0)],
     indexes: { created: 0, failed: [] },
     ended: 'cancelled',
     recorded: 0,
   },
   failed: {
     milliseconds: 900,
-    steps: [step('shop', 'orders', 10, 10)],
+    steps: [step('shop.orders', 10, 10)],
     indexes: { created: 0, failed: [] },
     ended: 'failed',
     error: 'connection lost',
@@ -245,7 +245,7 @@ const totals: Readonly<Record<string, FedTotals>> = {
   },
   'failed-at-once': {
     milliseconds: 10,
-    steps: [step('shop', 'orders', 0, 0)],
+    steps: [step('shop.orders', 0, 0)],
     indexes: { created: 0, failed: [] },
     ended: 'failed',
     recorded: 0,

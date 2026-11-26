@@ -3,7 +3,13 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkDependencies, checkFeatureModules, checkTodos } from '../../../scripts/own-checks.mjs';
+import { crateLayerProblems } from '../../../scripts/crate-layers.mjs';
+import {
+  checkDependencies,
+  checkFeatureModules,
+  checkRustFeatureModules,
+  checkTodos,
+} from '../../../scripts/own-checks.mjs';
 
 const root = join(import.meta.dirname, '..', '..', '..');
 const folders: string[] = [];
@@ -49,11 +55,67 @@ describe('the checks of the workshop', () => {
     ]);
   });
 
+  it('fail on a Rust module of a card that does not say its identifier', async () => {
+    const folder = await repository({
+      'docs/features/README.md': index,
+      'core/features/src/window/zoom.rs': '//! Feature: window.zoom-in, which is another card.\n',
+      'core/features/src/window/theme.rs': '//! Feature: window.theme. The theme.\n',
+      'core/features/src/window/text.rs': '//! The texts of the area.\n',
+    });
+    expect(checkRustFeatureModules(folder)).toEqual([
+      `R2.1: ${join('core', 'features', 'src', 'window', 'zoom.rs')} does not say "Feature: window.zoom" in a doc comment.`,
+    ]);
+  });
+
   it('fail on a TODO that names no open question', async () => {
     const folder = await repository({
       'src/main/a.ts': '// TODO Q19: one tab per collection\n// TODO later\n',
     });
     expect(checkTodos(folder)).toEqual([`R8.2: ${join('src', 'main', 'a.ts')}:2: a TODO names an open question (Qn).`]);
+  });
+
+  it('fail on a TODO of the Rust core that names no open question', async () => {
+    const folder = await repository({ 'core/app/src/a.rs': '// TODO later\n// TODO Q151: the frame\n' });
+    expect(checkTodos(folder)).toEqual([
+      `R8.2: ${join('core', 'app', 'src', 'a.rs')}:1: a TODO names an open question (Qn).`,
+    ]);
+  });
+
+  it('fail on a crate of the core that uses what its layer may not', async () => {
+    const folder = await repository({
+      'core/features/Cargo.toml': '[package]\nname = "datardo-features"\n',
+      'core/shared/Cargo.toml': '[package]\nname = "datardo-shared"\n\n[lints]\nworkspace = true\n',
+    });
+    const member = (name: string, manifest: string, dependencies: string[]) => ({
+      id: `${name} 0.1.0`,
+      name,
+      manifest_path: join(folder, manifest),
+      dependencies: dependencies.map((dependency) => ({ name: dependency, kind: null })),
+    });
+    const crate = (name: string) => ({ id: `${name} 1.0.0`, name, manifest_path: '', dependencies: [] });
+    const metadata = {
+      workspace_members: ['datardo-features 0.1.0', 'datardo-shared 0.1.0'],
+      packages: [
+        member('datardo-features', 'core/features/Cargo.toml', ['datardo-shared', 'datardo-engines', 'mongodb']),
+        member('datardo-shared', 'core/shared/Cargo.toml', ['serde', 'left-pad']),
+        crate('serde'),
+        crate('left-pad'),
+        crate('tokio'),
+      ],
+      resolve: {
+        nodes: [
+          { id: 'datardo-shared 0.1.0', deps: [{ pkg: 'serde 1.0.0', dep_kinds: [{ kind: null }] }] },
+          { id: 'serde 1.0.0', deps: [{ pkg: 'tokio 1.0.0', dep_kinds: [{ kind: null }] }] },
+        ],
+      },
+    };
+    expect(crateLayerProblems(metadata)).toEqual([
+      'R1.3: datardo-features may not use datardo-engines.',
+      'R1.4: datardo-features uses mongodb, which only datardo-engines may use.',
+      "R12.1: datardo-features does not take the workspace's lints ([lints] workspace = true).",
+      'R1.1: datardo-shared uses left-pad, which D79 does not list.',
+      'R1.5: datardo-shared is pure, and links tokio.',
+    ]);
   });
 
   it('fail on an import from src/features to src/engines', async () => {
