@@ -1,3 +1,4 @@
+//! Ported from `src/features/playground/index.ts`
 //! The playground (`playground.*`): scripts of mongosh run against a connection, their results and their autocomplete.
 //!
 //! The core parses no JavaScript (D78, Q150): the rewriting of a script (`playground.rewrite`) and the finding of its
@@ -8,11 +9,13 @@ pub mod autocomplete;
 pub mod commands;
 pub mod complete;
 pub mod open;
+pub mod open_file;
 pub mod plans;
 pub mod results;
 pub mod rewrite;
 pub mod run;
 pub mod runtime;
+pub mod save;
 pub mod sessions;
 pub mod show;
 pub mod statements;
@@ -21,6 +24,34 @@ pub mod target;
 pub mod text;
 pub mod types;
 pub mod writes;
+
+use datardo_shared::feature::RunnableFeature;
+
+/// The features of this area the runner can start. Derivations and views are not listed: the process of a run and the
+/// main process call `playground.rewrite`, `playground.runtime`, `playground.sessions` and `playground.writes`
+/// directly.
+#[must_use]
+pub fn features() -> Vec<RunnableFeature> {
+    vec![
+        RunnableFeature::Operation(open::OPEN),
+        RunnableFeature::Operation(open_file::OPEN_FILE),
+        RunnableFeature::Operation(save::SAVE),
+        RunnableFeature::Operation(target::TARGET),
+        RunnableFeature::Operation(run::RUN),
+        RunnableFeature::Operation(stop::STOP),
+        RunnableFeature::Read(open_file::FILE_READ),
+        RunnableFeature::Read(open_file::TEXT_READ),
+        RunnableFeature::Read(open_file::REMEMBERED_READ),
+        RunnableFeature::Read(save::FILE_READ),
+        RunnableFeature::Read(save::WRITABLE_READ),
+        RunnableFeature::Read(target::DATABASES_READ),
+        RunnableFeature::Read(run::CONNECT_READ),
+        RunnableFeature::Read(show::EDIT_READ),
+        RunnableFeature::Read(results::LAYOUT_READ),
+        RunnableFeature::Read(autocomplete::COLLECTIONS_READ),
+        RunnableFeature::Read(autocomplete::SAMPLE_READ),
+    ]
+}
 
 /// What the tests of the playground operations start from, as `test/unit/playground/context.ts`: Local (connected)
 /// and the read-only Production, a playground tab **Playground 1** on Local and `shop` with its state, and the reading
@@ -108,6 +139,15 @@ pub(crate) mod testing {
             unsaved: None,
             draft: None,
         }
+    }
+
+    /// A playground tab on a connection, with its file.
+    pub(crate) fn playground_file_tab_of(id: &str, title: &str, connection: &ConnectionView, file: &str) -> Tab {
+        let mut tab = playground_tab_of(id, title, connection);
+        if let TabShows::Playground { file: kept, .. } = &mut tab.shows {
+            *kept = Some(file.to_owned());
+        }
+        tab
     }
 
     /// A playground's state, on `shop`, with this text.

@@ -1,20 +1,31 @@
 //! What the tools of the MCP server share.
 
+pub mod advice;
+pub mod advice_reply;
 pub mod changes;
 pub mod collection_options;
 pub mod deployment;
 pub mod explain;
 pub mod fields;
 pub mod mongo;
+pub mod operations;
 pub mod oplog_status;
 pub mod program;
 pub mod query;
 pub mod read_only;
 pub mod redis;
+pub mod replica;
 pub mod schemas;
 pub mod server_state;
+pub mod server_status;
+pub mod sharding;
+pub mod sharding_reply;
 pub mod slow_ops;
 pub mod slow_read;
 pub mod system_collections;
+pub mod tabs;
+pub mod undo_replies;
+pub mod undo_writes;
+pub mod units;
 pub mod value_parts;
 pub mod watch;
