@@ -9,8 +9,10 @@ use std::sync::OnceLock;
 fn areas() -> Vec<Vec<RunnableFeature>> {
     vec![
         crate::aggregate::features(),
+        crate::backup::features(),
         crate::chart::features(),
         crate::codegen::features(),
+        crate::connection::features(),
         crate::console::features(),
         crate::document::features(),
         crate::explain::features(),
@@ -24,6 +26,7 @@ fn areas() -> Vec<Vec<RunnableFeature>> {
         crate::runner::features(),
         crate::schema::features(),
         crate::settings::features(),
+        crate::structure::features(),
         crate::tab::features(),
         crate::transfer::features(),
         crate::tree::features(),

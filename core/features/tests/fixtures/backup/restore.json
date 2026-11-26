@@ -1,0 +1,4815 @@
+{
+  "calls": {
+    "read-only": {
+      "target": {
+        "kind": "database",
+        "connection": "c-prod",
+        "database": "shop"
+      },
+      "answers": {},
+      "state": "default",
+      "outcome": {
+        "kind": "refuse",
+        "code": "backup.restore/read-only",
+        "message": "The connection Production is read-only: nothing can be restored into it."
+      }
+    },
+    "ask-kind": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {},
+      "state": "default",
+      "outcome": {
+        "kind": "ask",
+        "question": {
+          "title": "Restore into Local › shop: backup",
+          "button": "Choose",
+          "fields": [
+            {
+              "kind": "pick-one",
+              "key": "kind",
+              "label": "Restore into Local › shop: backup",
+              "choices": [
+                {
+                  "value": "archive",
+                  "label": "Archive",
+                  "description": "a single .agz or .archive file (mongodump --archive)"
+                },
+                {
+                  "value": "folder",
+                  "label": "Folder",
+                  "description": "a folder backup (mongodump --out), or the folder of one database"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "ask-archive": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive"
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "read",
+        "need": {
+          "key": "path",
+          "read": "backup.restore:path",
+          "args": {
+            "mode": "open",
+            "title": "Restore into Local › shop: archive",
+            "button": "Restore",
+            "filters": [
+              {
+                "name": "mongodump archive",
+                "extensions": ["agz", "archive", "gz"]
+              },
+              {
+                "name": "All files",
+                "extensions": ["*"]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "ask-folder": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "folder"
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "read",
+        "need": {
+          "key": "path",
+          "read": "backup.restore:path",
+          "args": {
+            "mode": "folder",
+            "title": "Restore into Local › shop: backup folder",
+            "button": "Restore"
+          }
+        }
+      }
+    },
+    "dialog-closed": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": null
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop: backup",
+          "steps": [],
+          "danger": {
+            "kind": "none"
+          },
+          "undo": {
+            "cannot": "Existing collections are dropped first: this can't be undone."
+          },
+          "publishes": false,
+          "after": []
+        }
+      }
+    },
+    "read-archive": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz"
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "read",
+        "need": {
+          "key": "listing",
+          "read": "backup.restore:archive",
+          "args": {
+            "path": "D:\\b\\shop.agz"
+          }
+        }
+      }
+    },
+    "read-folder": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "folder",
+        "path": "D:\\dump"
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "read",
+        "need": {
+          "key": "listing",
+          "read": "backup.restore:folder",
+          "args": {
+            "path": "D:\\dump"
+          }
+        }
+      }
+    },
+    "unreadable": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "error": "unexpected end of file"
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "refuse",
+        "code": "backup.restore/unreadable",
+        "message": "Can't read shop.agz: unexpected end of file"
+      }
+    },
+    "empty": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": []
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "refuse",
+        "code": "backup.restore/empty",
+        "message": "shop.agz has no collections to restore."
+      }
+    },
+    "no-backup": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "folder",
+        "path": "D:\\photos",
+        "listing": {
+          "databases": []
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "refuse",
+        "code": "backup.restore/no-backup",
+        "message": "No backup found in D:\\photos: expected <collection>.bson and <collection>.metadata.json files (mongodump), or a folder of them per database."
+      }
+    },
+    "ask-collections": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "events",
+                  "meta": {
+                    "type": "timeseries"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "capped": true,
+                      "size": {
+                        "$numberInt": "4096"
+                      },
+                      "validator": {
+                        "qty": {
+                          "$gt": {
+                            "$numberInt": "0"
+                          }
+                        }
+                      }
+                    },
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "-1"
+                          }
+                        },
+                        "name": "at_-1",
+                        "ns": "shop.orders"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "recent",
+                  "meta": {
+                    "options": {
+                      "viewOn": "orders",
+                      "pipeline": []
+                    },
+                    "indexes": [],
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "ask",
+        "question": {
+          "title": "Restore into Local › shop: collections of shop",
+          "button": "Choose",
+          "fields": [
+            {
+              "kind": "pick-many",
+              "key": "collections-of-shop",
+              "label": "Restore into Local › shop: collections of shop",
+              "choices": [
+                {
+                  "value": "events",
+                  "label": "events",
+                  "description": "0 B"
+                },
+                {
+                  "value": "orders",
+                  "label": "orders",
+                  "description": "0 B"
+                },
+                {
+                  "value": "recent",
+                  "label": "recent",
+                  "description": "0 B"
+                }
+              ],
+              "default": ["events", "orders", "recent"]
+            }
+          ]
+        }
+      }
+    },
+    "read-existing": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "events",
+                  "meta": {
+                    "type": "timeseries"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "capped": true,
+                      "size": {
+                        "$numberInt": "4096"
+                      },
+                      "validator": {
+                        "qty": {
+                          "$gt": {
+                            "$numberInt": "0"
+                          }
+                        }
+                      }
+                    },
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "-1"
+                          }
+                        },
+                        "name": "at_-1",
+                        "ns": "shop.orders"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "recent",
+                  "meta": {
+                    "options": {
+                      "viewOn": "orders",
+                      "pipeline": []
+                    },
+                    "indexes": [],
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "collections-of-shop": ["orders", "recent"]
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "read",
+        "need": {
+          "key": "existing",
+          "read": "backup.restore:existing",
+          "args": {
+            "connection": "c-local",
+            "databases": ["shop"]
+          }
+        }
+      }
+    },
+    "ask-mode": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "events",
+                  "meta": {
+                    "type": "timeseries"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "capped": true,
+                      "size": {
+                        "$numberInt": "4096"
+                      },
+                      "validator": {
+                        "qty": {
+                          "$gt": {
+                            "$numberInt": "0"
+                          }
+                        }
+                      }
+                    },
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "-1"
+                          }
+                        },
+                        "name": "at_-1",
+                        "ns": "shop.orders"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "recent",
+                  "meta": {
+                    "options": {
+                      "viewOn": "orders",
+                      "pipeline": []
+                    },
+                    "indexes": [],
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "collections-of-shop": ["orders", "recent"],
+        "existing": {
+          "shop": [
+            {
+              "name": "orders",
+              "kind": "collection"
+            }
+          ]
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "ask",
+        "question": {
+          "title": "Restore into Local › shop: existing collections",
+          "button": "Choose",
+          "fields": [
+            {
+              "kind": "pick-one",
+              "key": "mode",
+              "label": "Restore into Local › shop: existing collections",
+              "choices": [
+                {
+                  "value": "add",
+                  "label": "Add documents",
+                  "description": "documents whose _id already exists are kept and skipped"
+                },
+                {
+                  "value": "drop",
+                  "label": "Drop and restore",
+                  "description": "each collection is dropped first, like mongorestore --drop"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "drop": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "events",
+                  "meta": {
+                    "type": "timeseries"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "capped": true,
+                      "size": {
+                        "$numberInt": "4096"
+                      },
+                      "validator": {
+                        "qty": {
+                          "$gt": {
+                            "$numberInt": "0"
+                          }
+                        }
+                      }
+                    },
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "-1"
+                          }
+                        },
+                        "name": "at_-1",
+                        "ns": "shop.orders"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "recent",
+                  "meta": {
+                    "options": {
+                      "viewOn": "orders",
+                      "pipeline": []
+                    },
+                    "indexes": [],
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "collections-of-shop": ["orders"],
+        "existing": {
+          "shop": [
+            {
+              "name": "orders",
+              "kind": "collection"
+            }
+          ]
+        },
+        "mode": "drop"
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "drop",
+                "arguments": []
+              },
+              "writes": true,
+              "text": "db.orders.drop()"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": [
+                  "orders",
+                  {
+                    "capped": true,
+                    "size": {
+                      "$numberInt": "4096"
+                    },
+                    "validator": {
+                      "qty": {
+                        "$gt": {
+                          "$numberInt": "0"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.createCollection(\"orders\", { capped: true, size: 4096, validator: { qty: { $gt: 0 } } })"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.insertMany([<documents of orders>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\shop.agz",
+                "database": "shop",
+                "collection": "orders"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local › shop"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "at": {
+                          "$numberInt": "-1"
+                        }
+                      },
+                      "name": "at_-1"
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { at: -1 }, name: \"at_-1\" }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "destructive",
+            "text": "Restore 1 collection into Local › shop?\nFrom D:\\b\\shop.agz.\nExisting collections with the same names are dropped first, with their documents and indexes: this can't be undone.",
+            "button": "Restore",
+            "name": "shop"
+          },
+          "undo": {
+            "cannot": "Existing collections are dropped first: this can't be undone."
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            }
+          ]
+        }
+      }
+    },
+    "add": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "events",
+                  "meta": {
+                    "type": "timeseries"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "capped": true,
+                      "size": {
+                        "$numberInt": "4096"
+                      },
+                      "validator": {
+                        "qty": {
+                          "$gt": {
+                            "$numberInt": "0"
+                          }
+                        }
+                      }
+                    },
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "-1"
+                          }
+                        },
+                        "name": "at_-1",
+                        "ns": "shop.orders"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "recent",
+                  "meta": {
+                    "options": {
+                      "viewOn": "orders",
+                      "pipeline": []
+                    },
+                    "indexes": [],
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "collections-of-shop": ["orders"],
+        "existing": {
+          "shop": []
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": [
+                  "orders",
+                  {
+                    "capped": true,
+                    "size": {
+                      "$numberInt": "4096"
+                    },
+                    "validator": {
+                      "qty": {
+                        "$gt": {
+                          "$numberInt": "0"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.createCollection(\"orders\", { capped: true, size: 4096, validator: { qty: { $gt: 0 } } })"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.insertMany([<documents of orders>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\shop.agz",
+                "database": "shop",
+                "collection": "orders"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local › shop"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "at": {
+                          "$numberInt": "-1"
+                        }
+                      },
+                      "name": "at_-1"
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { at: -1 }, name: \"at_-1\" }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "confirm",
+            "text": "Restore 1 collection into Local › shop?\nFrom D:\\b\\shop.agz.\nDocuments are added; those whose _id already exists are skipped.\nIt can be undone from the Undo history, for collections of up to 10,000 documents.",
+            "button": "Restore"
+          },
+          "undo": {
+            "keeps": {
+              "kind": "per-collection",
+              "operations": [
+                {
+                  "kind": "inserted",
+                  "connection": "c-local",
+                  "database": "shop",
+                  "collection": "orders",
+                  "title": "Restore orders from shop.agz"
+                }
+              ]
+            }
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            }
+          ]
+        }
+      }
+    },
+    "add-two": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "events",
+                  "meta": {
+                    "type": "timeseries"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "capped": true,
+                      "size": {
+                        "$numberInt": "4096"
+                      },
+                      "validator": {
+                        "qty": {
+                          "$gt": {
+                            "$numberInt": "0"
+                          }
+                        }
+                      }
+                    },
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "-1"
+                          }
+                        },
+                        "name": "at_-1",
+                        "ns": "shop.orders"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "recent",
+                  "meta": {
+                    "options": {
+                      "viewOn": "orders",
+                      "pipeline": []
+                    },
+                    "indexes": [],
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "collections-of-shop": ["orders", "recent"],
+        "existing": {
+          "shop": []
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": [
+                  "orders",
+                  {
+                    "capped": true,
+                    "size": {
+                      "$numberInt": "4096"
+                    },
+                    "validator": {
+                      "qty": {
+                        "$gt": {
+                          "$numberInt": "0"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.createCollection(\"orders\", { capped: true, size: 4096, validator: { qty: { $gt: 0 } } })"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": [
+                  "recent",
+                  {
+                    "viewOn": "orders",
+                    "pipeline": []
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.createCollection(\"recent\", { viewOn: \"orders\", pipeline: [] })"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.insertMany([<documents of orders>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\shop.agz",
+                "database": "shop",
+                "collection": "orders"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local › shop"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "at": {
+                          "$numberInt": "-1"
+                        }
+                      },
+                      "name": "at_-1"
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { at: -1 }, name: \"at_-1\" }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "confirm",
+            "text": "Restore 2 collections into Local › shop?\nFrom D:\\b\\shop.agz.\nDocuments are added; those whose _id already exists are skipped.\nIt can be undone from the Undo history, for collections of up to 10,000 documents.",
+            "button": "Restore"
+          },
+          "undo": {
+            "keeps": {
+              "kind": "per-collection",
+              "operations": [
+                {
+                  "kind": "inserted",
+                  "connection": "c-local",
+                  "database": "shop",
+                  "collection": "orders",
+                  "title": "Restore orders from shop.agz"
+                }
+              ]
+            }
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            }
+          ]
+        }
+      }
+    },
+    "quiet": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "events",
+                  "meta": {
+                    "type": "timeseries"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "capped": true,
+                      "size": {
+                        "$numberInt": "4096"
+                      },
+                      "validator": {
+                        "qty": {
+                          "$gt": {
+                            "$numberInt": "0"
+                          }
+                        }
+                      }
+                    },
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "-1"
+                          }
+                        },
+                        "name": "at_-1",
+                        "ns": "shop.orders"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "recent",
+                  "meta": {
+                    "options": {
+                      "viewOn": "orders",
+                      "pipeline": []
+                    },
+                    "indexes": [],
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "collections-of-shop": ["orders"],
+        "existing": {
+          "shop": []
+        }
+      },
+      "state": "quiet",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": [
+                  "orders",
+                  {
+                    "capped": true,
+                    "size": {
+                      "$numberInt": "4096"
+                    },
+                    "validator": {
+                      "qty": {
+                        "$gt": {
+                          "$numberInt": "0"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.createCollection(\"orders\", { capped: true, size: 4096, validator: { qty: { $gt: 0 } } })"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.insertMany([<documents of orders>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\shop.agz",
+                "database": "shop",
+                "collection": "orders"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local › shop"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "at": {
+                          "$numberInt": "-1"
+                        }
+                      },
+                      "name": "at_-1"
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { at: -1 }, name: \"at_-1\" }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "confirm",
+            "text": "Restore 1 collection into Local › shop?\nFrom D:\\b\\shop.agz.\nDocuments are added; those whose _id already exists are skipped.\nIt can be undone from the Undo history, for collections of up to 10,000 documents.",
+            "button": "Restore"
+          },
+          "undo": {
+            "cannot": "The undo history is off for this connection: this can't be undone."
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            }
+          ]
+        }
+      }
+    },
+    "left-out": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "events",
+                  "meta": {
+                    "type": "timeseries"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "capped": true,
+                      "size": {
+                        "$numberInt": "4096"
+                      },
+                      "validator": {
+                        "qty": {
+                          "$gt": {
+                            "$numberInt": "0"
+                          }
+                        }
+                      }
+                    },
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "-1"
+                          }
+                        },
+                        "name": "at_-1",
+                        "ns": "shop.orders"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "recent",
+                  "meta": {
+                    "options": {
+                      "viewOn": "orders",
+                      "pipeline": []
+                    },
+                    "indexes": [],
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "collections-of-shop": ["events", "orders", "recent"],
+        "existing": {
+          "shop": [
+            {
+              "name": "recent",
+              "kind": "view"
+            }
+          ]
+        },
+        "mode": "add"
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": [
+                  "orders",
+                  {
+                    "capped": true,
+                    "size": {
+                      "$numberInt": "4096"
+                    },
+                    "validator": {
+                      "qty": {
+                        "$gt": {
+                          "$numberInt": "0"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.createCollection(\"orders\", { capped: true, size: 4096, validator: { qty: { $gt: 0 } } })"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.insertMany([<documents of orders>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\shop.agz",
+                "database": "shop",
+                "collection": "orders"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local › shop"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "at": {
+                          "$numberInt": "-1"
+                        }
+                      },
+                      "name": "at_-1"
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { at: -1 }, name: \"at_-1\" }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "confirm",
+            "text": "Restore 1 collection into Local › shop?\nFrom D:\\b\\shop.agz.\nDocuments are added; those whose _id already exists are skipped.\nIt can be undone from the Undo history, for collections of up to 10,000 documents.",
+            "button": "Restore"
+          },
+          "undo": {
+            "keeps": {
+              "kind": "per-collection",
+              "operations": [
+                {
+                  "kind": "inserted",
+                  "connection": "c-local",
+                  "database": "shop",
+                  "collection": "orders",
+                  "title": "Restore orders from shop.agz"
+                }
+              ]
+            }
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            },
+            {
+              "kind": "notify",
+              "level": "warning",
+              "text": "Not restored: shop.events (a time series collection (use mongorestore)), shop.recent (a view that already exists)"
+            }
+          ]
+        }
+      }
+    },
+    "bson-read": {
+      "target": {
+        "kind": "collection",
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders"
+      },
+      "answers": {
+        "path": "D:\\dump\\shop\\orders.bson.gz",
+        "existing": {
+          "shop": []
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "read",
+        "need": {
+          "key": "metadata",
+          "read": "backup.restore:metadata",
+          "args": {
+            "paths": ["D:\\dump\\shop\\orders.metadata.json.gz"]
+          }
+        }
+      }
+    },
+    "bson": {
+      "target": {
+        "kind": "collection",
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders"
+      },
+      "answers": {
+        "path": "D:\\dump\\shop\\orders.bson.gz",
+        "existing": {
+          "shop": []
+        },
+        "metadata": {
+          "D:\\dump\\shop\\orders.metadata.json.gz": {
+            "options": {
+              "capped": true,
+              "size": {
+                "$numberInt": "4096"
+              },
+              "validator": {
+                "qty": {
+                  "$gt": {
+                    "$numberInt": "0"
+                  }
+                }
+              }
+            },
+            "indexes": [
+              {
+                "v": {
+                  "$numberInt": "2"
+                },
+                "key": {
+                  "_id": {
+                    "$numberInt": "1"
+                  }
+                },
+                "name": "_id_"
+              },
+              {
+                "v": {
+                  "$numberInt": "2"
+                },
+                "key": {
+                  "at": {
+                    "$numberInt": "-1"
+                  }
+                },
+                "name": "at_-1",
+                "ns": "shop.orders"
+              }
+            ],
+            "collectionName": "orders",
+            "type": "collection"
+          }
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop.orders",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": [
+                  "orders",
+                  {
+                    "capped": true,
+                    "size": {
+                      "$numberInt": "4096"
+                    },
+                    "validator": {
+                      "qty": {
+                        "$gt": {
+                          "$numberInt": "0"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.createCollection(\"orders\", { capped: true, size: 4096, validator: { qty: { $gt: 0 } } })"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.insertMany([<documents of orders>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "bson",
+                "path": "D:\\dump\\shop\\orders.bson.gz"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local › shop.orders"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "at": {
+                          "$numberInt": "-1"
+                        }
+                      },
+                      "name": "at_-1"
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { at: -1 }, name: \"at_-1\" }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "confirm",
+            "text": "Restore 1 collection into Local › shop?\nFrom D:\\dump\\shop\\orders.bson.gz.\nDocuments are added; those whose _id already exists are skipped.\nIt can be undone from the Undo history, for collections of up to 10,000 documents.",
+            "button": "Restore"
+          },
+          "undo": {
+            "keeps": {
+              "kind": "per-collection",
+              "operations": [
+                {
+                  "kind": "inserted",
+                  "connection": "c-local",
+                  "database": "shop",
+                  "collection": "orders",
+                  "title": "Restore orders.bson.gz"
+                }
+              ]
+            }
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            }
+          ]
+        }
+      }
+    },
+    "archive-collection": {
+      "target": {
+        "kind": "collection",
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders"
+      },
+      "answers": {
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "carts",
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "ask",
+        "question": {
+          "title": "Restore into Local › shop.orders: collection of the archive",
+          "button": "Choose",
+          "fields": [
+            {
+              "kind": "pick-one",
+              "key": "archive-collection",
+              "label": "Restore into Local › shop.orders: collection of the archive",
+              "choices": [
+                {
+                  "value": "shop.orders",
+                  "label": "shop.orders"
+                },
+                {
+                  "value": "shop.carts",
+                  "label": "shop.carts"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "ask-databases": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "crm",
+              "collections": [
+                {
+                  "name": "leads",
+                  "size": 0
+                }
+              ]
+            },
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "events",
+                  "meta": {
+                    "type": "timeseries"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "capped": true,
+                      "size": {
+                        "$numberInt": "4096"
+                      },
+                      "validator": {
+                        "qty": {
+                          "$gt": {
+                            "$numberInt": "0"
+                          }
+                        }
+                      }
+                    },
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "-1"
+                          }
+                        },
+                        "name": "at_-1",
+                        "ns": "shop.orders"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "recent",
+                  "meta": {
+                    "options": {
+                      "viewOn": "orders",
+                      "pipeline": []
+                    },
+                    "indexes": [],
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "ask",
+        "question": {
+          "title": "Restore into Local: databases",
+          "button": "Choose",
+          "fields": [
+            {
+              "kind": "pick-many",
+              "key": "databases",
+              "label": "Restore into Local: databases",
+              "choices": [
+                {
+                  "value": "crm",
+                  "label": "crm",
+                  "description": "1 collection"
+                },
+                {
+                  "value": "shop",
+                  "label": "shop",
+                  "description": "3 collections"
+                }
+              ],
+              "default": ["crm", "shop"]
+            }
+          ]
+        }
+      }
+    },
+    "ask-name": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "crm",
+              "collections": [
+                {
+                  "name": "leads",
+                  "size": 0
+                }
+              ]
+            },
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "events",
+                  "meta": {
+                    "type": "timeseries"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "capped": true,
+                      "size": {
+                        "$numberInt": "4096"
+                      },
+                      "validator": {
+                        "qty": {
+                          "$gt": {
+                            "$numberInt": "0"
+                          }
+                        }
+                      }
+                    },
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "-1"
+                          }
+                        },
+                        "name": "at_-1",
+                        "ns": "shop.orders"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "recent",
+                  "meta": {
+                    "options": {
+                      "viewOn": "orders",
+                      "pipeline": []
+                    },
+                    "indexes": [],
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "databases": ["crm"]
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "ask",
+        "question": {
+          "title": "Restore into Local: database",
+          "text": "Database on Local to restore crm into",
+          "button": "Choose",
+          "fields": [
+            {
+              "kind": "text",
+              "key": "database-name",
+              "label": "Restore into Local: database",
+              "default": "crm",
+              "rules": [
+                {
+                  "kind": "not-empty",
+                  "message": "Enter a database name"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "named-copy": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "crm",
+              "collections": [
+                {
+                  "name": "leads",
+                  "size": 0
+                }
+              ]
+            },
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "events",
+                  "meta": {
+                    "type": "timeseries"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "capped": true,
+                      "size": {
+                        "$numberInt": "4096"
+                      },
+                      "validator": {
+                        "qty": {
+                          "$gt": {
+                            "$numberInt": "0"
+                          }
+                        }
+                      }
+                    },
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "-1"
+                          }
+                        },
+                        "name": "at_-1",
+                        "ns": "shop.orders"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                },
+                {
+                  "name": "recent",
+                  "meta": {
+                    "options": {
+                      "viewOn": "orders",
+                      "pipeline": []
+                    },
+                    "indexes": [],
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "databases": ["crm"],
+        "database-name": "crm_copy"
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "read",
+        "need": {
+          "key": "existing",
+          "read": "backup.restore:existing",
+          "args": {
+            "connection": "c-local",
+            "databases": ["crm_copy"]
+          }
+        }
+      }
+    },
+    "admin-asked": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\dump.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "admin",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            },
+            {
+              "name": "logs",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            },
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "ask",
+        "question": {
+          "title": "Restore into Local: databases",
+          "text": "Not offered: admin (a system database)",
+          "button": "Choose",
+          "fields": [
+            {
+              "kind": "pick-many",
+              "key": "databases",
+              "label": "Restore into Local: databases",
+              "choices": [
+                {
+                  "value": "logs",
+                  "label": "logs",
+                  "description": "1 collection"
+                },
+                {
+                  "value": "shop",
+                  "label": "shop",
+                  "description": "1 collection"
+                }
+              ],
+              "default": ["logs", "shop"]
+            }
+          ]
+        }
+      }
+    },
+    "admin-planned": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\dump.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "admin",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            },
+            {
+              "name": "logs",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            },
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "databases": ["logs", "shop"],
+        "existing": {
+          "logs": [],
+          "shop": []
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "logs",
+                "method": "createCollection",
+                "arguments": ["things", {}]
+              },
+              "writes": true,
+              "text": "db.getSiblingDB(\"logs\").createCollection(\"things\", {})"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": ["things", {}]
+              },
+              "writes": true,
+              "text": "db.getSiblingDB(\"shop\").createCollection(\"things\", {})"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "logs",
+                "collection": "things",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.getSiblingDB(\"logs\").things.insertMany([<documents of things>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\dump.agz",
+                "database": "logs",
+                "collection": "things"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "things",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.getSiblingDB(\"shop\").things.insertMany([<documents of things>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\dump.agz",
+                "database": "shop",
+                "collection": "things"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "confirm",
+            "text": "Restore 2 collections into Local › logs, shop?\nFrom D:\\b\\dump.agz.\nDocuments are added; those whose _id already exists are skipped.\nNot restored: admin (a system database).\nIt can be undone from the Undo history, for collections of up to 10,000 documents.",
+            "button": "Restore"
+          },
+          "undo": {
+            "keeps": {
+              "kind": "per-collection",
+              "operations": [
+                {
+                  "kind": "inserted",
+                  "connection": "c-local",
+                  "database": "logs",
+                  "collection": "things",
+                  "title": "Restore things from dump.agz"
+                },
+                {
+                  "kind": "inserted",
+                  "connection": "c-local",
+                  "database": "shop",
+                  "collection": "things",
+                  "title": "Restore things from dump.agz"
+                }
+              ]
+            }
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            },
+            {
+              "kind": "notify",
+              "level": "warning",
+              "text": "Not restored: admin (a system database)"
+            }
+          ]
+        }
+      }
+    },
+    "admin-shop-asked": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\dump.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "admin",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            },
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "ask",
+        "question": {
+          "title": "Restore into Local: database",
+          "text": "Database on Local to restore shop into",
+          "button": "Choose",
+          "fields": [
+            {
+              "kind": "text",
+              "key": "database-name",
+              "label": "Restore into Local: database",
+              "default": "shop",
+              "rules": [
+                {
+                  "kind": "not-empty",
+                  "message": "Enter a database name"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "admin-shop-planned": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\dump.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "admin",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            },
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "database-name": "shop",
+        "existing": {
+          "shop": []
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": ["things", {}]
+              },
+              "writes": true,
+              "text": "db.getSiblingDB(\"shop\").createCollection(\"things\", {})"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "things",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.getSiblingDB(\"shop\").things.insertMany([<documents of things>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\dump.agz",
+                "database": "shop",
+                "collection": "things"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "confirm",
+            "text": "Restore 1 collection into Local › shop?\nFrom D:\\b\\dump.agz.\nDocuments are added; those whose _id already exists are skipped.\nNot restored: admin (a system database).\nIt can be undone from the Undo history, for collections of up to 10,000 documents.",
+            "button": "Restore"
+          },
+          "undo": {
+            "keeps": {
+              "kind": "per-collection",
+              "operations": [
+                {
+                  "kind": "inserted",
+                  "connection": "c-local",
+                  "database": "shop",
+                  "collection": "things",
+                  "title": "Restore things from dump.agz"
+                }
+              ]
+            }
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            },
+            {
+              "kind": "notify",
+              "level": "warning",
+              "text": "Not restored: admin (a system database)"
+            }
+          ]
+        }
+      }
+    },
+    "system-only": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\dump.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "Config",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            },
+            {
+              "name": "local",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "refuse",
+        "code": "backup.restore/system-databases",
+        "message": "Nothing of dump.agz is restored under the names it gives: Config (a system database), local (a system database). To restore one of them, use Restore from backup… on the database to restore it into."
+      }
+    },
+    "admin-only-asked": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\dump.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "admin",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "ask",
+        "question": {
+          "title": "Restore into Local: database",
+          "text": "Database on Local to restore admin into (its own name isn't proposed: a system database)",
+          "button": "Choose",
+          "fields": [
+            {
+              "kind": "text",
+              "key": "database-name",
+              "label": "Restore into Local: database",
+              "default": "",
+              "rules": [
+                {
+                  "kind": "not-empty",
+                  "message": "Enter a database name"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "admin-only-blank": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\dump.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "admin",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "database-name": "  "
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "ask",
+        "question": {
+          "title": "Restore into Local: database",
+          "text": "Database on Local to restore admin into (its own name isn't proposed: a system database)",
+          "button": "Choose",
+          "fields": [
+            {
+              "kind": "text",
+              "key": "database-name",
+              "label": "Restore into Local: database",
+              "default": "",
+              "rules": [
+                {
+                  "kind": "not-empty",
+                  "message": "Enter a database name"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "admin-only-named": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\dump.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "admin",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "database-name": "restored"
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "read",
+        "need": {
+          "key": "existing",
+          "read": "backup.restore:existing",
+          "args": {
+            "connection": "c-local",
+            "databases": ["restored"]
+          }
+        }
+      }
+    },
+    "scratch": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "scratch"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\dump.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "admin",
+              "collections": [
+                {
+                  "name": "things",
+                  "meta": {
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "existing": {
+          "scratch": []
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › scratch",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "scratch",
+                "method": "createCollection",
+                "arguments": ["things", {}]
+              },
+              "writes": true,
+              "text": "db.createCollection(\"things\", {})"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "scratch",
+                "collection": "things",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.things.insertMany([<documents of things>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\dump.agz",
+                "database": "admin",
+                "collection": "things"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local › scratch"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "confirm",
+            "text": "Restore 1 collection into Local › scratch?\nFrom D:\\b\\dump.agz.\nDocuments are added; those whose _id already exists are skipped.\nIt can be undone from the Undo history, for collections of up to 10,000 documents.",
+            "button": "Restore"
+          },
+          "undo": {
+            "keeps": {
+              "kind": "per-collection",
+              "operations": [
+                {
+                  "kind": "inserted",
+                  "connection": "c-local",
+                  "database": "scratch",
+                  "collection": "things",
+                  "title": "Restore things from dump.agz"
+                }
+              ]
+            }
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            }
+          ]
+        }
+      }
+    },
+    "ttl-read": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "orders",
+                  "meta": {
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "at_ttl",
+                        "expireAfterSeconds": {
+                          "$numberInt": "60"
+                        }
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "sku": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "sku_1"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "existing": {
+          "shop": [
+            {
+              "name": "orders",
+              "kind": "collection"
+            }
+          ]
+        },
+        "mode": "add"
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "read",
+        "need": {
+          "key": "own-indexes",
+          "read": "backup.restore:indexes",
+          "args": {
+            "connection": "c-local",
+            "namespaces": [
+              {
+                "database": "shop",
+                "collection": "orders"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "ttl-kept-off": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "orders",
+                  "meta": {
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "at_ttl",
+                        "expireAfterSeconds": {
+                          "$numberInt": "60"
+                        }
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "sku": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "sku_1"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "existing": {
+          "shop": [
+            {
+              "name": "orders",
+              "kind": "collection"
+            }
+          ]
+        },
+        "mode": "add",
+        "own-indexes": {
+          "shop.orders": []
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.insertMany([<documents of orders>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\shop.agz",
+                "database": "shop",
+                "collection": "orders"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local › shop"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "sku": {
+                          "$numberInt": "1"
+                        }
+                      },
+                      "name": "sku_1"
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { sku: 1 }, name: \"sku_1\" }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "confirm",
+            "text": "Restore 1 collection into Local › shop?\nFrom D:\\b\\shop.agz.\nDocuments are added; those whose _id already exists are skipped.\nIt can be undone from the Undo history, for collections of up to 10,000 documents.",
+            "button": "Restore"
+          },
+          "undo": {
+            "keeps": {
+              "kind": "per-collection",
+              "operations": [
+                {
+                  "kind": "inserted",
+                  "connection": "c-local",
+                  "database": "shop",
+                  "collection": "orders",
+                  "title": "Restore orders from shop.agz"
+                }
+              ]
+            }
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            },
+            {
+              "kind": "notify",
+              "level": "warning",
+              "text": "Index not created — orders.at_ttl: a TTL index (expireAfterSeconds) would make the server delete documents that were already in the collection; create it from the Indexes section if it's wanted"
+            }
+          ]
+        }
+      }
+    },
+    "ttl-created": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "orders",
+                  "meta": {
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "at_ttl",
+                        "expireAfterSeconds": {
+                          "$numberInt": "60"
+                        }
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "sku": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "sku_1"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "existing": {
+          "shop": []
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": ["orders", {}]
+              },
+              "writes": true,
+              "text": "db.createCollection(\"orders\", {})"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.insertMany([<documents of orders>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\shop.agz",
+                "database": "shop",
+                "collection": "orders"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local › shop"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "at": {
+                          "$numberInt": "1"
+                        }
+                      },
+                      "name": "at_ttl",
+                      "expireAfterSeconds": {
+                        "$numberInt": "60"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { at: 1 }, name: \"at_ttl\", expireAfterSeconds: 60 }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "sku": {
+                          "$numberInt": "1"
+                        }
+                      },
+                      "name": "sku_1"
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { sku: 1 }, name: \"sku_1\" }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "confirm",
+            "text": "Restore 1 collection into Local › shop?\nFrom D:\\b\\shop.agz.\nDocuments are added; those whose _id already exists are skipped.\nIt can be undone from the Undo history, for collections of up to 10,000 documents.",
+            "button": "Restore"
+          },
+          "undo": {
+            "keeps": {
+              "kind": "per-collection",
+              "operations": [
+                {
+                  "kind": "inserted",
+                  "connection": "c-local",
+                  "database": "shop",
+                  "collection": "orders",
+                  "title": "Restore orders from shop.agz"
+                }
+              ]
+            }
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            }
+          ]
+        }
+      }
+    },
+    "ttl-dropped": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "orders",
+                  "meta": {
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "at_ttl",
+                        "expireAfterSeconds": {
+                          "$numberInt": "60"
+                        }
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "sku": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "sku_1"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "existing": {
+          "shop": [
+            {
+              "name": "orders",
+              "kind": "collection"
+            }
+          ]
+        },
+        "mode": "drop"
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "drop",
+                "arguments": []
+              },
+              "writes": true,
+              "text": "db.orders.drop()"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": ["orders", {}]
+              },
+              "writes": true,
+              "text": "db.createCollection(\"orders\", {})"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.insertMany([<documents of orders>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\shop.agz",
+                "database": "shop",
+                "collection": "orders"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local › shop"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "at": {
+                          "$numberInt": "1"
+                        }
+                      },
+                      "name": "at_ttl",
+                      "expireAfterSeconds": {
+                        "$numberInt": "60"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { at: 1 }, name: \"at_ttl\", expireAfterSeconds: 60 }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "sku": {
+                          "$numberInt": "1"
+                        }
+                      },
+                      "name": "sku_1"
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { sku: 1 }, name: \"sku_1\" }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "destructive",
+            "text": "Restore 1 collection into Local › shop?\nFrom D:\\b\\shop.agz.\nExisting collections with the same names are dropped first, with their documents and indexes: this can't be undone.",
+            "button": "Restore",
+            "name": "shop"
+          },
+          "undo": {
+            "cannot": "Existing collections are dropped first: this can't be undone."
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            }
+          ]
+        }
+      }
+    },
+    "ttl-same": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "orders",
+                  "meta": {
+                    "indexes": [
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "_id": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "_id_"
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "at": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "at_ttl",
+                        "expireAfterSeconds": {
+                          "$numberInt": "60"
+                        }
+                      },
+                      {
+                        "v": {
+                          "$numberInt": "2"
+                        },
+                        "key": {
+                          "sku": {
+                            "$numberInt": "1"
+                          }
+                        },
+                        "name": "sku_1"
+                      }
+                    ],
+                    "collectionName": "orders",
+                    "type": "collection"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "existing": {
+          "shop": [
+            {
+              "name": "orders",
+              "kind": "collection"
+            }
+          ]
+        },
+        "mode": "add",
+        "own-indexes": {
+          "shop.orders": [
+            {
+              "key": {
+                "at": 1
+              },
+              "name": "expires",
+              "expireAfterSeconds": 60
+            }
+          ]
+        }
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "insertMany",
+                "arguments": [
+                  [],
+                  {
+                    "ordered": false,
+                    "bypassDocumentValidation": true
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.insertMany([<documents of orders>], { ordered: false, bypassDocumentValidation: true })",
+              "feed": {
+                "kind": "archive",
+                "path": "D:\\b\\shop.agz",
+                "database": "shop",
+                "collection": "orders"
+              },
+              "batches": {
+                "documents": 1000,
+                "bytes": 8388608
+              },
+              "work": {
+                "title": "Restoring into Local › shop"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "at": {
+                          "$numberInt": "1"
+                        }
+                      },
+                      "name": "at_ttl",
+                      "expireAfterSeconds": {
+                        "$numberInt": "60"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { at: 1 }, name: \"at_ttl\", expireAfterSeconds: 60 }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "createIndexes",
+                "arguments": [
+                  [
+                    {
+                      "key": {
+                        "sku": {
+                          "$numberInt": "1"
+                        }
+                      },
+                      "name": "sku_1"
+                    }
+                  ]
+                ]
+              },
+              "writes": true,
+              "text": "db.orders.createIndexes([{ key: { sku: 1 }, name: \"sku_1\" }])",
+              "onFailure": {
+                "kind": "go-on"
+              }
+            }
+          ],
+          "danger": {
+            "kind": "confirm",
+            "text": "Restore 1 collection into Local › shop?\nFrom D:\\b\\shop.agz.\nDocuments are added; those whose _id already exists are skipped.\nIt can be undone from the Undo history, for collections of up to 10,000 documents.",
+            "button": "Restore"
+          },
+          "undo": {
+            "keeps": {
+              "kind": "per-collection",
+              "operations": [
+                {
+                  "kind": "inserted",
+                  "connection": "c-local",
+                  "database": "shop",
+                  "collection": "orders",
+                  "title": "Restore orders from shop.agz"
+                }
+              ]
+            }
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            }
+          ]
+        }
+      }
+    },
+    "view-replaces": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "answers": {
+        "kind": "archive",
+        "path": "D:\\b\\shop.agz",
+        "listing": {
+          "databases": [
+            {
+              "name": "shop",
+              "collections": [
+                {
+                  "name": "orders",
+                  "meta": {
+                    "options": {
+                      "viewOn": "raw",
+                      "pipeline": []
+                    },
+                    "type": "view"
+                  },
+                  "size": 0
+                }
+              ]
+            }
+          ]
+        },
+        "existing": {
+          "shop": [
+            {
+              "name": "orders",
+              "kind": "collection"
+            }
+          ]
+        },
+        "mode": "drop"
+      },
+      "state": "default",
+      "outcome": {
+        "kind": "run",
+        "plan": {
+          "title": "Restore into Local › shop",
+          "steps": [
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "collection": "orders",
+                "method": "drop",
+                "arguments": []
+              },
+              "writes": true,
+              "text": "db.orders.drop()"
+            },
+            {
+              "kind": "engine",
+              "connection": "c-local",
+              "request": {
+                "engine": "mongodb",
+                "database": "shop",
+                "method": "createCollection",
+                "arguments": [
+                  "orders",
+                  {
+                    "viewOn": "raw",
+                    "pipeline": []
+                  }
+                ]
+              },
+              "writes": true,
+              "text": "db.createCollection(\"orders\", { viewOn: \"raw\", pipeline: [] })"
+            }
+          ],
+          "danger": {
+            "kind": "destructive",
+            "text": "Restore 1 collection into Local › shop?\nFrom D:\\b\\shop.agz.\nExisting collections with the same names are dropped first, with their documents and indexes: this can't be undone.\nThe backup has a view in place of this collection, which is dropped with its documents: shop.orders.",
+            "button": "Restore",
+            "name": "shop"
+          },
+          "undo": {
+            "cannot": "Existing collections are dropped first: this can't be undone."
+          },
+          "publishes": false,
+          "after": [
+            {
+              "kind": "refresh",
+              "connection": "c-local"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "summaries": {
+    "done@shop": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "totals": {
+        "milliseconds": 1234,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 3,
+            "inserted": 3,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "shop",
+            "collection": "carts",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "crm",
+            "collection": "leads",
+            "read": 2,
+            "inserted": 2,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 2,
+          "failed": []
+        },
+        "ended": "done",
+        "recorded": 2
+      },
+      "after": [
+        {
+          "kind": "notify",
+          "level": "success",
+          "text": "Restored 5 documents and 2 indexes in 3 collections into Local › shop, crm in 1.2 s. Undo from the Undo history, one operation per collection."
+        }
+      ]
+    },
+    "done@orders": {
+      "target": {
+        "kind": "collection",
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders"
+      },
+      "totals": {
+        "milliseconds": 1234,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 3,
+            "inserted": 3,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "shop",
+            "collection": "carts",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "crm",
+            "collection": "leads",
+            "read": 2,
+            "inserted": 2,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 2,
+          "failed": []
+        },
+        "ended": "done",
+        "recorded": 2
+      },
+      "after": [
+        {
+          "kind": "notify",
+          "level": "success",
+          "text": "Restored 5 documents and 2 indexes in 3 collections into Local › shop, crm in 1.2 s. Undo from the Undo history, one operation per collection."
+        }
+      ]
+    },
+    "done@onLocal": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "totals": {
+        "milliseconds": 1234,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 3,
+            "inserted": 3,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "shop",
+            "collection": "carts",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "crm",
+            "collection": "leads",
+            "read": 2,
+            "inserted": 2,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 2,
+          "failed": []
+        },
+        "ended": "done",
+        "recorded": 2
+      },
+      "after": [
+        {
+          "kind": "notify",
+          "level": "success",
+          "text": "Restored 5 documents and 2 indexes in 3 collections into Local › shop, crm in 1.2 s. Undo from the Undo history, one operation per collection."
+        }
+      ]
+    },
+    "done@app": {
+      "target": {
+        "kind": "app"
+      },
+      "totals": {
+        "milliseconds": 1234,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 3,
+            "inserted": 3,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "shop",
+            "collection": "carts",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "crm",
+            "collection": "leads",
+            "read": 2,
+            "inserted": 2,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 2,
+          "failed": []
+        },
+        "ended": "done",
+        "recorded": 2
+      },
+      "after": [
+        {
+          "kind": "notify",
+          "level": "success",
+          "text": "Restored 5 documents and 2 indexes in 3 collections into  › shop, crm in 1.2 s. Undo from the Undo history, one operation per collection."
+        }
+      ]
+    },
+    "warned@shop": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "totals": {
+        "milliseconds": 500,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 1500,
+            "inserted": 1200,
+            "duplicates": 200,
+            "failed": 100,
+            "firstError": "E11000 duplicate key",
+            "firstOtherError": "Document failed validation"
+          }
+        ],
+        "indexes": {
+          "created": 1,
+          "failed": [
+            {
+              "index": "at_-1",
+              "on": "orders",
+              "error": "bad index"
+            }
+          ]
+        },
+        "ended": "done",
+        "recorded": 1
+      },
+      "after": [
+        {
+          "kind": "notify",
+          "level": "warning",
+          "text": "Restored 1,200 documents and 1 index in 1 collection into Local › shop in 0.5 s. 200 skipped (their _id already existed). 100 failed: Document failed validation. Index not created — orders.at_-1: bad index."
+        }
+      ]
+    },
+    "warned@orders": {
+      "target": {
+        "kind": "collection",
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders"
+      },
+      "totals": {
+        "milliseconds": 500,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 1500,
+            "inserted": 1200,
+            "duplicates": 200,
+            "failed": 100,
+            "firstError": "E11000 duplicate key",
+            "firstOtherError": "Document failed validation"
+          }
+        ],
+        "indexes": {
+          "created": 1,
+          "failed": [
+            {
+              "index": "at_-1",
+              "on": "orders",
+              "error": "bad index"
+            }
+          ]
+        },
+        "ended": "done",
+        "recorded": 1
+      },
+      "after": [
+        {
+          "kind": "notify",
+          "level": "warning",
+          "text": "Restored 1,200 documents and 1 index in 1 collection into Local › shop in 0.5 s. 200 skipped (their _id already existed). 100 failed: Document failed validation. Index not created — orders.at_-1: bad index."
+        }
+      ]
+    },
+    "warned@onLocal": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "totals": {
+        "milliseconds": 500,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 1500,
+            "inserted": 1200,
+            "duplicates": 200,
+            "failed": 100,
+            "firstError": "E11000 duplicate key",
+            "firstOtherError": "Document failed validation"
+          }
+        ],
+        "indexes": {
+          "created": 1,
+          "failed": [
+            {
+              "index": "at_-1",
+              "on": "orders",
+              "error": "bad index"
+            }
+          ]
+        },
+        "ended": "done",
+        "recorded": 1
+      },
+      "after": [
+        {
+          "kind": "notify",
+          "level": "warning",
+          "text": "Restored 1,200 documents and 1 index in 1 collection into Local › shop in 0.5 s. 200 skipped (their _id already existed). 100 failed: Document failed validation. Index not created — orders.at_-1: bad index."
+        }
+      ]
+    },
+    "warned@app": {
+      "target": {
+        "kind": "app"
+      },
+      "totals": {
+        "milliseconds": 500,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 1500,
+            "inserted": 1200,
+            "duplicates": 200,
+            "failed": 100,
+            "firstError": "E11000 duplicate key",
+            "firstOtherError": "Document failed validation"
+          }
+        ],
+        "indexes": {
+          "created": 1,
+          "failed": [
+            {
+              "index": "at_-1",
+              "on": "orders",
+              "error": "bad index"
+            }
+          ]
+        },
+        "ended": "done",
+        "recorded": 1
+      },
+      "after": [
+        {
+          "kind": "notify",
+          "level": "warning",
+          "text": "Restored 1,200 documents and 1 index in 1 collection into  › shop in 0.5 s. 200 skipped (their _id already existed). 100 failed: Document failed validation. Index not created — orders.at_-1: bad index."
+        }
+      ]
+    },
+    "cancelled@shop": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "totals": {
+        "milliseconds": 900,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 10,
+            "inserted": 10,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "shop",
+            "collection": "carts",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "cancelled",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "refresh",
+          "connection": "c-local"
+        },
+        {
+          "kind": "notify",
+          "level": "info",
+          "text": "Restore into Local › shop cancelled after 10 documents and 0 indexes in 1 collection; those stay."
+        }
+      ]
+    },
+    "cancelled@orders": {
+      "target": {
+        "kind": "collection",
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders"
+      },
+      "totals": {
+        "milliseconds": 900,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 10,
+            "inserted": 10,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "shop",
+            "collection": "carts",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "cancelled",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "refresh",
+          "connection": "c-local"
+        },
+        {
+          "kind": "notify",
+          "level": "info",
+          "text": "Restore into Local › shop.orders cancelled after 10 documents and 0 indexes in 1 collection; those stay."
+        }
+      ]
+    },
+    "cancelled@onLocal": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "totals": {
+        "milliseconds": 900,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 10,
+            "inserted": 10,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "shop",
+            "collection": "carts",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "cancelled",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "refresh",
+          "connection": "c-local"
+        },
+        {
+          "kind": "notify",
+          "level": "info",
+          "text": "Restore into Local cancelled after 10 documents and 0 indexes in 1 collection; those stay."
+        }
+      ]
+    },
+    "cancelled@app": {
+      "target": {
+        "kind": "app"
+      },
+      "totals": {
+        "milliseconds": 900,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 10,
+            "inserted": 10,
+            "duplicates": 0,
+            "failed": 0
+          },
+          {
+            "database": "shop",
+            "collection": "carts",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "cancelled",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "notify",
+          "level": "info",
+          "text": "Restore into  cancelled after 10 documents and 0 indexes in 1 collection; those stay."
+        }
+      ]
+    },
+    "failed@shop": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "totals": {
+        "milliseconds": 900,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 10,
+            "inserted": 10,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "failed",
+        "error": "connection lost",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "refresh",
+          "connection": "c-local"
+        },
+        {
+          "kind": "notify",
+          "level": "error",
+          "text": "Restore into Local › shop failed: connection lost Restored before the error: 10 documents and 0 indexes in 1 collection."
+        }
+      ]
+    },
+    "failed@orders": {
+      "target": {
+        "kind": "collection",
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders"
+      },
+      "totals": {
+        "milliseconds": 900,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 10,
+            "inserted": 10,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "failed",
+        "error": "connection lost",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "refresh",
+          "connection": "c-local"
+        },
+        {
+          "kind": "notify",
+          "level": "error",
+          "text": "Restore into Local › shop.orders failed: connection lost Restored before the error: 10 documents and 0 indexes in 1 collection."
+        }
+      ]
+    },
+    "failed@onLocal": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "totals": {
+        "milliseconds": 900,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 10,
+            "inserted": 10,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "failed",
+        "error": "connection lost",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "refresh",
+          "connection": "c-local"
+        },
+        {
+          "kind": "notify",
+          "level": "error",
+          "text": "Restore into Local failed: connection lost Restored before the error: 10 documents and 0 indexes in 1 collection."
+        }
+      ]
+    },
+    "failed@app": {
+      "target": {
+        "kind": "app"
+      },
+      "totals": {
+        "milliseconds": 900,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 10,
+            "inserted": 10,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "failed",
+        "error": "connection lost",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "notify",
+          "level": "error",
+          "text": "Restore into  failed: connection lost Restored before the error: 10 documents and 0 indexes in 1 collection."
+        }
+      ]
+    },
+    "failed-at-once@shop": {
+      "target": {
+        "kind": "database",
+        "connection": "c-local",
+        "database": "shop"
+      },
+      "totals": {
+        "milliseconds": 10,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "failed",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "refresh",
+          "connection": "c-local"
+        },
+        {
+          "kind": "notify",
+          "level": "error",
+          "text": "Restore into Local › shop failed: "
+        }
+      ]
+    },
+    "failed-at-once@orders": {
+      "target": {
+        "kind": "collection",
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders"
+      },
+      "totals": {
+        "milliseconds": 10,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "failed",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "refresh",
+          "connection": "c-local"
+        },
+        {
+          "kind": "notify",
+          "level": "error",
+          "text": "Restore into Local › shop.orders failed: "
+        }
+      ]
+    },
+    "failed-at-once@onLocal": {
+      "target": {
+        "kind": "connection",
+        "connection": "c-local"
+      },
+      "totals": {
+        "milliseconds": 10,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "failed",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "refresh",
+          "connection": "c-local"
+        },
+        {
+          "kind": "notify",
+          "level": "error",
+          "text": "Restore into Local failed: "
+        }
+      ]
+    },
+    "failed-at-once@app": {
+      "target": {
+        "kind": "app"
+      },
+      "totals": {
+        "milliseconds": 10,
+        "steps": [
+          {
+            "database": "shop",
+            "collection": "orders",
+            "read": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "failed": 0
+          }
+        ],
+        "indexes": {
+          "created": 0,
+          "failed": []
+        },
+        "ended": "failed",
+        "recorded": 0
+      },
+      "after": [
+        {
+          "kind": "notify",
+          "level": "error",
+          "text": "Restore into  failed: "
+        }
+      ]
+    }
+  }
+}

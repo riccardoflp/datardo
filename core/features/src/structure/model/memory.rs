@@ -154,6 +154,7 @@ pub fn keep_plan(context: &Context, keep: &Json) -> Outcome {
 mod tests {
     use super::*;
     use crate::structure::testing::{context_with, dev_shop, plan_of};
+    use datardo_shared::feature::first_answers;
     use datardo_shared::ids::{ConnectionId, TabId};
     use datardo_shared::state::tabs::Tab;
     use std::sync::Arc;
@@ -234,12 +235,12 @@ mod tests {
             );
         }
 
-        // `structure.show` is not ported yet: its plan with `{ keep }` is `keep_plan`.
         #[test]
         fn changes_the_title_of_the_tab_to_structure_shop_shop_staging_and_keeps_its_choices_with_it() {
             let context = with_tab(context_with("structure.show", None));
             let choices = choices_of(&kept());
-            let outcome = keep_plan(&context, &json!({ "tab": "tab-3", "choices": choices }));
+            let answers = first_answers(json!({ "keep": { "tab": "tab-3", "choices": choices } }));
+            let outcome = crate::structure::show::plan(&context, &answers).unwrap();
             let planned = plan_of(&outcome);
             assert_eq!(
                 to_json(&planned.steps),
