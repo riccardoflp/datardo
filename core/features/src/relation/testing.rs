@@ -4,10 +4,15 @@
 use super::fields::fields;
 use super::types::{ReferenceGraph, Relation, RelationKind, SampledCollection, SampledField};
 use crate::query::mongosh::ejson::bytes_of_hex;
-use datardo_shared::js::base64_encode;
-use datardo_shared::json::Json;
+use datardo_shared::feature::{Context, Outcome, Plan, Platform, StartedBy};
+use datardo_shared::ids::{ConnectionId, FeatureId};
+use datardo_shared::js::{base64_encode, json_text};
+use datardo_shared::json::{Json, to_json};
+use datardo_shared::question::Question;
+use datardo_shared::state::initial_state;
+use datardo_shared::target::Target;
 use serde_json::json;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 /// An `ObjectId` whose 24 digits end with `end`.
 pub(crate) fn oid(end: &str) -> Json {
@@ -144,6 +149,70 @@ pub(crate) fn shop_references() -> Vec<Relation> {
 /// The ObjectId of the worked examples, `65f1c0a2b3d4e5f6a7b8c9aa`.
 pub(crate) fn ada() -> Json {
     json!({ "$oid": "65f1c0a2b3d4e5f6a7b8c9aa" })
+}
+
+/// A context of the feature on Local, on a target: the database `shop` unless given. The TypeScript's state with the
+/// connection Local is not needed: no feature of the area that the tests start reads the connections.
+pub(crate) fn context_on(feature: &str, target: Option<Target>) -> Context {
+    Context {
+        feature: FeatureId::from(feature),
+        now: 1_763_400_000_000.0,
+        platform: Platform::Windows,
+        started_by: StartedBy::User,
+        place: None,
+        target: target.unwrap_or_else(|| Target::Database {
+            connection: ConnectionId::from("c-local"),
+            database: "shop".to_owned(),
+        }),
+        state: Arc::new(initial_state()),
+        zone: datardo_shared::zone::LocalZone::UTC,
+    }
+}
+
+/// The plan of an outcome, which must be one.
+pub(crate) fn plan_of(outcome: Outcome) -> Plan {
+    match outcome {
+        Outcome::Run { plan } => *plan,
+        other => panic!("Expected a plan, got {}", json_text(&to_json(&other))),
+    }
+}
+
+/// The question of an outcome, which must be one.
+pub(crate) fn question_of(outcome: Outcome) -> Question {
+    match outcome {
+        Outcome::Ask { question } => question,
+        other => panic!("Expected a question, got {}", json_text(&to_json(&other))),
+    }
+}
+
+/// A reply of MongoDB 8.2 recorded by `test/integration/relation/record-replies.test.ts`.
+pub(crate) fn recorded(name: &str) -> Json {
+    let text = match name {
+        "collections" => include_str!("../../../../test/fixtures/replies/mongodb-8.2-relation-collections.json"),
+        "count" => include_str!("../../../../test/fixtures/replies/mongodb-8.2-relation-count.json"),
+        "indexes" => include_str!("../../../../test/fixtures/replies/mongodb-8.2-relation-indexes.json"),
+        "lookup-customers-email" => {
+            include_str!("../../../../test/fixtures/replies/mongodb-8.2-relation-lookup-customers-email.json")
+        }
+        "lookup-customers-_id" => {
+            include_str!("../../../../test/fixtures/replies/mongodb-8.2-relation-lookup-customers-_id.json")
+        }
+        "lookup-orders-_id" => {
+            include_str!("../../../../test/fixtures/replies/mongodb-8.2-relation-lookup-orders-_id.json")
+        }
+        "lookup-products-_id" => {
+            include_str!("../../../../test/fixtures/replies/mongodb-8.2-relation-lookup-products-_id.json")
+        }
+        "sample-customers" => {
+            include_str!("../../../../test/fixtures/replies/mongodb-8.2-relation-sample-customers.json")
+        }
+        "sample-orders" => include_str!("../../../../test/fixtures/replies/mongodb-8.2-relation-sample-orders.json"),
+        "sample-products" => {
+            include_str!("../../../../test/fixtures/replies/mongodb-8.2-relation-sample-products.json")
+        }
+        _ => panic!("no recorded reply {name}"),
+    };
+    serde_json::from_str(text).unwrap_or_else(|error| panic!("{name}: {error}"))
 }
 
 /// What the TypeScript gave of the fields, the reads, the drawings and the SVG files of many cases, recorded by
