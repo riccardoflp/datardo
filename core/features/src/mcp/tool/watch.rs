@@ -292,7 +292,7 @@ mod tests {
         use super::super::*;
         use crate::mcp::testing::{
             Driven, Replies, StateOptions, answer_of, date, drive, failed, failure_of, hello, mcp_state, name_of,
-            ported_step, timestamp,
+            timestamp, tool_step,
         };
         use datardo_shared::engine_request::MongoRequest;
 
@@ -349,7 +349,7 @@ mod tests {
         }
 
         fn run(args: Json, replies: &Replies<'_>) -> Driven {
-            drive(ported_step, "watch_changes", args, replies, mcp_state(StateOptions::default()))
+            drive(tool_step, "watch_changes", args, replies, mcp_state(StateOptions::default()))
         }
 
         fn sent_watch(driven: &Driven) -> MongoRequest {

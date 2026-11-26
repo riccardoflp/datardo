@@ -488,7 +488,7 @@ mod tests {
         use super::super::*;
         use crate::mcp::testing::{
             AppAsked, Driven, Replies, StateOptions, answer_of, drive, failed, failure_of, hello, mcp_state, name_of,
-            ported_step,
+            tool_step,
         };
         use crate::mcp::tool::sharding_reply::sharding_reply;
         use crate::monitor::parts::failure::PartRead;
@@ -536,7 +536,7 @@ mod tests {
         }
 
         fn run(tool: &str, replies: &Replies<'_>) -> Driven {
-            drive(ported_step, tool, json!({ "connection": "Local" }), replies, mcp_state(StateOptions::default()))
+            drive(tool_step, tool, json!({ "connection": "Local" }), replies, mcp_state(StateOptions::default()))
         }
 
         #[test]
@@ -639,7 +639,7 @@ mod tests {
                 });
                 let replies =
                     Replies { app: Some(Box::new(move |_, _| Some(answer.clone()))), ..server("mongos", |_| None) };
-                drive(ported_step, "sharding_status", json!({ "connection": "Local" }), &replies, state)
+                drive(tool_step, "sharding_status", json!({ "connection": "Local" }), &replies, state)
             };
             let off = answer_of(&sharding(false, reply.clone()));
             assert!(!off.contains("ada@example.com"));
@@ -717,7 +717,7 @@ mod tests {
                 })
             });
             let driven = drive(
-                ported_step,
+                tool_step,
                 "database_stats",
                 json!({ "connection": "Local", "limit": 2 }),
                 &replies,
@@ -737,7 +737,7 @@ mod tests {
         #[test]
         fn refuses_a_database_that_does_not_exist() {
             let driven = drive(
-                ported_step,
+                tool_step,
                 "database_stats",
                 json!({ "connection": "Local", "database": "nope" }),
                 &Replies::mongo(|_| Some(json!({ "databases": [{ "name": "shop" }], "ok": 1 }))),

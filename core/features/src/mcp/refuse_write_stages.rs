@@ -212,7 +212,7 @@ mod tests {
         use super::super::*;
         use crate::aggregate::mongosh::helpers::no_makers;
         use crate::mcp::data_tools;
-        use crate::mcp::testing::{Replies, StateOptions, drive, failed, failure_of, mcp_state};
+        use crate::mcp::testing::{Replies, StateOptions, drive, failed, failure_of, mcp_state, tool_step};
         use serde_json::json;
 
         fn refusal(stage: &str) -> String {
@@ -238,6 +238,53 @@ mod tests {
         #[test]
         fn refuses_out() {
             assert_eq!(read("[ { $match: {} }, { $out: \"copy\" } ]"), Err(refusal("$out")));
+        }
+
+        fn orders(pipeline: &str) -> Json {
+            json!({ "connection": "Local", "database": "shop", "collection": "orders", "pipeline": pipeline })
+        }
+
+        /// The tools that take a pipeline.
+        const PIPELINE_TOOLS: [&str; 4] = ["aggregate", "explain_query", "open_aggregation", "open_explain"];
+
+        fn refused_everywhere(pipeline: &str, sentence: &str) {
+            for tool in PIPELINE_TOOLS {
+                for read_data in [true, false] {
+                    let settings = Some(json!({ "datardo.mcp.readData": read_data }));
+                    let state = mcp_state(StateOptions { settings, ..StateOptions::default() });
+                    let replies = Replies::mongo(|_| Some(json!([{ "name": "orders" }])));
+                    let driven = drive(tool_step, tool, orders(pipeline), &replies, state);
+                    assert_eq!(failure_of(&driven), sentence, "{tool} {pipeline}");
+                    assert!(driven.sent.is_empty(), "{tool}");
+                    assert!(driven.apps.is_empty(), "{tool}");
+                }
+            }
+        }
+
+        #[test]
+        fn refuses_merge_and_no_tab_opens() {
+            let driven = drive(
+                tool_step,
+                "open_aggregation",
+                orders("[ { $merge: { into: \"x\" } } ]"),
+                &Replies::default(),
+                mcp_state(StateOptions::default()),
+            );
+            assert_eq!(failure_of(&driven), refusal("$merge"));
+            assert!(!driven.apps.iter().any(|each| each.action == "mcp.open-tab"));
+            assert!(driven.sent.is_empty());
+        }
+
+        #[test]
+        fn each_refused_worked_example_sends_nothing_and_opens_no_tab_from_every_tool_that_takes_a_pipeline() {
+            refused_everywhere("[ { $match: {} }, { $out: \"copy\" } ]", &refusal("$out"));
+            refused_everywhere("[ { $facet: { a: [ { $out: \"copy\" } ] } } ]", &refusal("$out"));
+            refused_everywhere("[ { $currentOp: { allUsers: true } } ]", &not_plain("$currentOp"));
+            refused_everywhere(
+                "[ { $lookup: { from: \"system.users\", localField: \"a\", foreignField: \"user\", as: \"u\" } } ]",
+                &reads("system.users"),
+            );
+            refused_everywhere("[ { $unionWith: \"system.profile\" } ]", &reads("system.profile"));
         }
 
         #[test]

@@ -1,10 +1,19 @@
+//! Ported from `src/features/task/index.ts`
 //! The scheduled tasks area (task.md): backups and exports that run at their times while Datardo is open, their runs,
 //! their outputs and retention. Ported from `src/features/task`, a module a file.
+//!
+//! [`features`] lists the Operations of the area, as the runner starts them, with the opening of its page and the
+//! reads of the form (its default folder, **Browse…**). Derivations and views are not listed; the tasks and their
+//! states are in the app's state, and what is on disk is given by the main process (`args.disk`).
+
+use datardo_shared::feature::RunnableFeature;
 
 pub mod cancel;
 pub mod commands;
 pub mod delete;
 pub mod due;
+pub mod edit;
+pub mod editing;
 pub mod enable;
 pub mod file_names;
 pub mod missed;
@@ -16,6 +25,23 @@ pub mod show;
 pub mod text;
 pub mod tray;
 pub mod types;
+
+/// The features of this area the runner can start.
+#[must_use]
+pub fn features() -> Vec<RunnableFeature> {
+    vec![
+        RunnableFeature::Operation(edit::EDIT),
+        RunnableFeature::Operation(run::RUN),
+        RunnableFeature::Operation(missed::MISSED),
+        RunnableFeature::Operation(cancel::CANCEL),
+        RunnableFeature::Operation(retention::RETENTION),
+        RunnableFeature::Operation(delete::DELETE),
+        RunnableFeature::Operation(enable::ENABLE),
+        RunnableFeature::Operation(show::OPEN),
+        RunnableFeature::Read(editing::form_request::DEFAULT_FOLDER_READ),
+        RunnableFeature::Read(editing::form_request::FOLDER_DIALOG),
+    ]
+}
 
 /// What the unit tests of the area start from (`test/unit/task/harness.ts`): the time zone Europe/Rome (the cards'
 /// worked examples are in it), times written as local dates, the saved connections Local (MongoDB) and Cache local

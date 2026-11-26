@@ -3,6 +3,7 @@
 //! newer version. [`features`] lists the Operations and the Reads as the runner starts them; Derivations and views are
 //! not listed.
 
+pub mod app_menu;
 pub mod check_update;
 pub mod close;
 pub mod commands;
