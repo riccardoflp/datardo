@@ -252,5 +252,510 @@
         ]
       }
     }
+  },
+  {
+    "name": "pause",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Pause the list",
+        "steps": [
+          {
+            "kind": "app",
+            "text": "hold the new change events out of the list",
+            "action": "watch.pause",
+            "args": {
+              "tab": "t-watch",
+              "paused": true
+            }
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": []
+      }
+    }
+  },
+  {
+    "name": "pause resume",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Resume the list",
+        "steps": [
+          {
+            "kind": "app",
+            "text": "add the held change events to the list",
+            "action": "watch.pause",
+            "args": {
+              "tab": "t-watch",
+              "paused": false
+            }
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": []
+      }
+    }
+  },
+  {
+    "name": "pause stopped",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Pause the list",
+        "steps": [],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": []
+      }
+    }
+  },
+  {
+    "name": "stop close",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Stop the change stream",
+        "steps": [
+          {
+            "kind": "app",
+            "text": "close the change stream",
+            "action": "watch.close-stream",
+            "args": {
+              "tab": "t-watch"
+            }
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": []
+      }
+    }
+  },
+  {
+    "name": "stop start",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Start the change stream",
+        "steps": [],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "start",
+            "feature": "watch.stream",
+            "target": {
+              "kind": "tab",
+              "tab": "t-watch"
+            },
+            "args": {
+              "tab": "t-watch",
+              "connection": "c-local",
+              "database": "shop",
+              "collection": "orders",
+              "filter": "{ a: 1 }",
+              "fullDocument": false,
+              "nextNumber": 9
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "resume after",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Start from the last change",
+        "steps": [],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "start",
+            "feature": "watch.stream",
+            "target": {
+              "kind": "tab",
+              "tab": "t-watch"
+            },
+            "args": {
+              "tab": "t-watch",
+              "connection": "c-local",
+              "database": "shop",
+              "collection": "orders",
+              "filter": "{ a: 1 }",
+              "fullDocument": false,
+              "nextNumber": 9,
+              "resumeAfter": {
+                "_data": "r"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "resume invalidated",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Start from the last change",
+        "steps": [],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "start",
+            "feature": "watch.stream",
+            "target": {
+              "kind": "tab",
+              "tab": "t-watch"
+            },
+            "args": {
+              "tab": "t-watch",
+              "connection": "c-local",
+              "database": "shop",
+              "collection": "orders",
+              "filter": "",
+              "fullDocument": true,
+              "nextNumber": 4,
+              "startAfter": {
+                "_data": "inv"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "resume none",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Start from the last change",
+        "steps": [],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": []
+      }
+    }
+  },
+  {
+    "name": "clear",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Clear the list",
+        "steps": [
+          {
+            "kind": "app",
+            "text": "remove the change events from the list",
+            "action": "watch.clear",
+            "args": {
+              "tab": "t-watch"
+            }
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": []
+      }
+    }
+  },
+  {
+    "name": "enable pre-images",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Record pre-images of shop.orders?",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [
+                {
+                  "collMod": "orders",
+                  "changeStreamPreAndPostImages": {
+                    "enabled": true
+                  }
+                }
+              ]
+            },
+            "writes": true,
+            "text": "db.getSiblingDB(\"shop\").runCommand({ collMod: \"orders\", changeStreamPreAndPostImages: { enabled: true } })"
+          }
+        ],
+        "danger": {
+          "kind": "confirm",
+          "text": "Enables changeStreamPreAndPostImages on the collection (collMod): from now on, the document before each update, replace and delete is stored, so it can be shown here. It uses storage, and is a change to the collection options.",
+          "button": "Enable"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: it changes the options of the collection, not its documents. The same command with enabled: false turns it off again."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "refresh",
+            "connection": "c-local"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "enable pre-images collection",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Record pre-images of shop.orders?",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "method": "runCommand",
+              "arguments": [
+                {
+                  "collMod": "orders",
+                  "changeStreamPreAndPostImages": {
+                    "enabled": true
+                  }
+                }
+              ]
+            },
+            "writes": true,
+            "text": "db.runCommand({ collMod: \"orders\", changeStreamPreAndPostImages: { enabled: true } })"
+          }
+        ],
+        "danger": {
+          "kind": "confirm",
+          "text": "Enables changeStreamPreAndPostImages on the collection (collMod): from now on, the document before each update, replace and delete is stored, so it can be shown here. It uses storage, and is a change to the collection options.",
+          "button": "Enable"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: it changes the options of the collection, not its documents. The same command with enabled: false turns it off again."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "refresh",
+            "connection": "c-local"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "remember",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Change what the list of change events shows",
+        "steps": [
+          {
+            "kind": "app",
+            "text": "remember the toggles, the search and the filter of the page",
+            "action": "watch.remember",
+            "args": {
+              "tab": "t-watch",
+              "hiddenTypes": [
+                "delete",
+                "other"
+              ],
+              "search": "paid",
+              "filter": "{}",
+              "fullDocument": true
+            }
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": []
+      }
+    }
+  },
+  {
+    "name": "show orders",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Watch changes",
+        "steps": [],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "start",
+            "feature": "tab.open",
+            "target": {
+              "kind": "connection",
+              "connection": "c-local"
+            },
+            "args": {
+              "shows": {
+                "kind": "page",
+                "connection": "c-local",
+                "page": "watch",
+                "title": "Watch: orders",
+                "database": "shop",
+                "of": [
+                  "orders"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "show not connected",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Watch changes",
+        "steps": [],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "start",
+            "feature": "connection.connect",
+            "target": {
+              "kind": "connection",
+              "connection": "c-local"
+            }
+          },
+          {
+            "kind": "start",
+            "feature": "tab.open",
+            "target": {
+              "kind": "connection",
+              "connection": "c-local"
+            },
+            "args": {
+              "shows": {
+                "kind": "page",
+                "connection": "c-local",
+                "page": "watch",
+                "title": "Watch: orders",
+                "database": "shop",
+                "of": [
+                  "orders"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "show deployment",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Watch changes",
+        "steps": [],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "start",
+            "feature": "tab.open",
+            "target": {
+              "kind": "connection",
+              "connection": "c-local"
+            },
+            "args": {
+              "shows": {
+                "kind": "page",
+                "connection": "c-local",
+                "page": "watch",
+                "title": "Watch: Local"
+              }
+            }
+          }
+        ]
+      }
+    }
   }
 ]

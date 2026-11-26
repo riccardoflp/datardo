@@ -1,0 +1,2320 @@
+[
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "find",
+      "filter": {
+        "kind": "empty"
+      },
+      "projection": {
+        "kind": "empty"
+      },
+      "sort": {
+        "kind": "empty"
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "find",
+        "filter": {}
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "find"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "find",
+      "filter": {
+        "kind": "value",
+        "value": {
+          "status": "paid",
+          "customer": {
+            "$oid": "65f1c0de9a1b2c3d4e5f6a7b"
+          },
+          "createdAt": {
+            "$gte": {
+              "$date": {
+                "$numberLong": "1704067200000"
+              }
+            }
+          }
+        }
+      },
+      "projection": {
+        "kind": "value",
+        "value": {
+          "total": {
+            "$numberInt": "1"
+          }
+        }
+      },
+      "sort": {
+        "kind": "value",
+        "value": {}
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "find",
+        "filter": {
+          "status": "paid",
+          "customer": {
+            "$oid": "65f1c0de9a1b2c3d4e5f6a7b"
+          },
+          "createdAt": {
+            "$gte": {
+              "$date": {
+                "$numberLong": "1704067200000"
+              }
+            }
+          }
+        },
+        "projection": {
+          "total": {
+            "$numberInt": "1"
+          }
+        }
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "find"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "find",
+      "filter": {
+        "kind": "value",
+        "value": {}
+      },
+      "projection": {
+        "kind": "value",
+        "value": {}
+      },
+      "sort": {
+        "kind": "value",
+        "value": {
+          "a": {
+            "$numberInt": "1"
+          }
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "find",
+        "filter": {},
+        "sort": {
+          "a": {
+            "$numberInt": "1"
+          }
+        }
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "find"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "find",
+      "filter": {
+        "kind": "value",
+        "value": {
+          "$oid": "65f1c0de9a1b2c3d4e5f6a7b"
+        }
+      },
+      "projection": {
+        "kind": "empty"
+      },
+      "sort": {
+        "kind": "empty"
+      }
+    },
+    "result": {
+      "kind": "invalid",
+      "message": "Invalid query: Filter must be an object"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "find",
+      "filter": {
+        "kind": "value",
+        "value": null
+      },
+      "projection": {
+        "kind": "empty"
+      },
+      "sort": {
+        "kind": "empty"
+      }
+    },
+    "result": {
+      "kind": "invalid",
+      "message": "Invalid query: Filter must be an object"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "find",
+      "filter": {
+        "kind": "empty"
+      },
+      "projection": {
+        "kind": "invalid",
+        "message": "bad"
+      },
+      "sort": {
+        "kind": "value",
+        "value": "x"
+      }
+    },
+    "result": {
+      "kind": "invalid",
+      "message": "Invalid query: bad"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "find",
+      "filter": {
+        "kind": "value",
+        "value": [
+          {
+            "$numberInt": "1"
+          }
+        ]
+      },
+      "projection": {
+        "kind": "invalid",
+        "message": "bad"
+      },
+      "sort": {
+        "kind": "empty"
+      }
+    },
+    "result": {
+      "kind": "invalid",
+      "message": "Invalid query: Filter must be an object"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "find",
+      "filter": {
+        "kind": "empty"
+      },
+      "projection": {
+        "kind": "empty"
+      },
+      "sort": {
+        "kind": "value",
+        "value": {
+          "$numberInt": "1"
+        }
+      }
+    },
+    "result": {
+      "kind": "invalid",
+      "message": "Invalid query: Sort must be an object"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "aggregate",
+      "stages": []
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": []
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "aggregate (0 stages)"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "aggregate",
+      "stages": [
+        {
+          "name": "$match",
+          "body": {
+            "kind": "value",
+            "value": {
+              "status": "paid"
+            }
+          },
+          "enabled": true
+        },
+        {
+          "name": "$group",
+          "body": {
+            "kind": "value",
+            "value": {
+              "_id": "$customer",
+              "total": {
+                "$sum": "$total"
+              },
+              "orders": {
+                "$sum": {
+                  "$numberInt": "1"
+                }
+              }
+            }
+          },
+          "enabled": true
+        },
+        {
+          "name": "$sort",
+          "body": {
+            "kind": "value",
+            "value": {
+              "total": {
+                "$numberInt": "-1"
+              }
+            }
+          },
+          "enabled": true
+        },
+        {
+          "name": "$limit",
+          "body": {
+            "kind": "value",
+            "value": {
+              "$numberInt": "10"
+            }
+          },
+          "enabled": true
+        }
+      ]
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "status": "paid"
+            }
+          },
+          {
+            "$group": {
+              "_id": "$customer",
+              "total": {
+                "$sum": "$total"
+              },
+              "orders": {
+                "$sum": {
+                  "$numberInt": "1"
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "total": {
+                "$numberInt": "-1"
+              }
+            }
+          },
+          {
+            "$limit": {
+              "$numberInt": "10"
+            }
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "aggregate (4 stages)"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "aggregate",
+      "stages": [
+        {
+          "name": "$match",
+          "body": {
+            "kind": "value",
+            "value": {
+              "status": "paid"
+            }
+          },
+          "enabled": false
+        },
+        {
+          "name": "$group",
+          "body": {
+            "kind": "value",
+            "value": {
+              "_id": "$customer",
+              "total": {
+                "$sum": "$total"
+              },
+              "orders": {
+                "$sum": {
+                  "$numberInt": "1"
+                }
+              }
+            }
+          },
+          "enabled": false
+        },
+        {
+          "name": "$sort",
+          "body": {
+            "kind": "value",
+            "value": {
+              "total": {
+                "$numberInt": "-1"
+              }
+            }
+          },
+          "enabled": false
+        },
+        {
+          "name": "$limit",
+          "body": {
+            "kind": "value",
+            "value": {
+              "$numberInt": "10"
+            }
+          },
+          "enabled": false
+        }
+      ]
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": []
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "aggregate (0 stages)"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "aggregate",
+      "stages": [
+        {
+          "name": "$match",
+          "body": {
+            "kind": "empty"
+          },
+          "enabled": true
+        },
+        {
+          "name": "$group",
+          "body": {
+            "kind": "value",
+            "value": {
+              "_id": "$customer",
+              "total": {
+                "$sum": "$total"
+              },
+              "orders": {
+                "$sum": {
+                  "$numberInt": "1"
+                }
+              }
+            }
+          },
+          "enabled": false
+        },
+        {
+          "name": "$sort",
+          "body": {
+            "kind": "value",
+            "value": {
+              "total": {
+                "$numberInt": "-1"
+              }
+            }
+          },
+          "enabled": true
+        },
+        {
+          "name": "$limit",
+          "body": {
+            "kind": "value",
+            "value": {
+              "$numberInt": "10"
+            }
+          },
+          "enabled": true
+        }
+      ]
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {}
+          },
+          {
+            "$sort": {
+              "total": {
+                "$numberInt": "-1"
+              }
+            }
+          },
+          {
+            "$limit": {
+              "$numberInt": "10"
+            }
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "aggregate (3 stages)"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "aggregate",
+      "stages": [
+        {
+          "name": "$match",
+          "body": {
+            "kind": "value",
+            "value": {}
+          },
+          "enabled": true
+        },
+        {
+          "name": "$group",
+          "body": {
+            "kind": "invalid",
+            "message": "skipped"
+          },
+          "enabled": false
+        },
+        {
+          "name": "$sort",
+          "body": {
+            "kind": "invalid",
+            "message": "Unexpected token"
+          },
+          "enabled": true
+        },
+        {
+          "name": "$limit",
+          "body": {
+            "kind": "value",
+            "value": {
+              "$numberInt": "10"
+            }
+          },
+          "enabled": true
+        }
+      ]
+    },
+    "result": {
+      "kind": "invalid",
+      "message": "Invalid query: $sort: Unexpected token"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "bar",
+        "first": "status",
+        "value": "count",
+        "limit": 20
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "empty"
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$unwind": {
+              "path": "$status",
+              "preserveNullAndEmptyArrays": true
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "x": "$status"
+              },
+              "v": {
+                "$sum": 1
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": "$_id.x",
+              "total": {
+                "$sum": "$v"
+              },
+              "items": {
+                "$push": {
+                  "s": "$_id.s",
+                  "v": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "total": -1,
+              "_id": 1
+            }
+          },
+          {
+            "$limit": 20
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "bar chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "bar",
+        "first": "status",
+        "value": "count",
+        "limit": 20
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "value",
+          "value": {
+            "total": {
+              "$gte": {
+                "$numberInt": "100"
+              }
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "total": {
+                "$gte": {
+                  "$numberInt": "100"
+                }
+              }
+            }
+          },
+          {
+            "$unwind": {
+              "path": "$status",
+              "preserveNullAndEmptyArrays": true
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "x": "$status"
+              },
+              "v": {
+                "$sum": 1
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": "$_id.x",
+              "total": {
+                "$sum": "$v"
+              },
+              "items": {
+                "$push": {
+                  "s": "$_id.s",
+                  "v": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "total": -1,
+              "_id": 1
+            }
+          },
+          {
+            "$limit": 20
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "bar chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "bar",
+        "first": "status",
+        "value": "count",
+        "limit": 20
+      },
+      "source": {
+        "kind": "pipeline",
+        "stages": [
+          {
+            "name": "$match",
+            "body": {
+              "kind": "value",
+              "value": {
+                "status": "paid"
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$group",
+            "body": {
+              "kind": "value",
+              "value": {
+                "_id": "$customer",
+                "total": {
+                  "$sum": "$total"
+                },
+                "orders": {
+                  "$sum": {
+                    "$numberInt": "1"
+                  }
+                }
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$sort",
+            "body": {
+              "kind": "value",
+              "value": {
+                "total": {
+                  "$numberInt": "-1"
+                }
+              }
+            },
+            "enabled": false
+          },
+          {
+            "name": "$limit",
+            "body": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "10"
+              }
+            },
+            "enabled": true
+          }
+        ],
+        "shown": 2
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "status": "paid"
+            }
+          },
+          {
+            "$group": {
+              "_id": "$customer",
+              "total": {
+                "$sum": "$total"
+              },
+              "orders": {
+                "$sum": {
+                  "$numberInt": "1"
+                }
+              }
+            }
+          },
+          {
+            "$unwind": {
+              "path": "$status",
+              "preserveNullAndEmptyArrays": true
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "x": "$status"
+              },
+              "v": {
+                "$sum": 1
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": "$_id.x",
+              "total": {
+                "$sum": "$v"
+              },
+              "items": {
+                "$push": {
+                  "s": "$_id.s",
+                  "v": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "total": -1,
+              "_id": 1
+            }
+          },
+          {
+            "$limit": 20
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "bar chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "line",
+        "first": "createdAt",
+        "second": "total",
+        "value": "sum",
+        "series": "status",
+        "unit": "month",
+        "limit": 500
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "empty"
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$unwind": {
+              "path": "$createdAt",
+              "preserveNullAndEmptyArrays": true
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "x": {
+                  "$dateTrunc": {
+                    "date": "$createdAt",
+                    "unit": "month"
+                  }
+                },
+                "s": "$status"
+              },
+              "v": {
+                "$sum": "$total"
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": "$_id.x",
+              "total": {
+                "$sum": "$v"
+              },
+              "items": {
+                "$push": {
+                  "s": "$_id.s",
+                  "v": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "_id": 1
+            }
+          },
+          {
+            "$limit": 500
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "line chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "line",
+        "first": "createdAt",
+        "second": "total",
+        "value": "sum",
+        "series": "status",
+        "unit": "month",
+        "limit": 500
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "value",
+          "value": {
+            "total": {
+              "$gte": {
+                "$numberInt": "100"
+              }
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "total": {
+                "$gte": {
+                  "$numberInt": "100"
+                }
+              }
+            }
+          },
+          {
+            "$unwind": {
+              "path": "$createdAt",
+              "preserveNullAndEmptyArrays": true
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "x": {
+                  "$dateTrunc": {
+                    "date": "$createdAt",
+                    "unit": "month"
+                  }
+                },
+                "s": "$status"
+              },
+              "v": {
+                "$sum": "$total"
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": "$_id.x",
+              "total": {
+                "$sum": "$v"
+              },
+              "items": {
+                "$push": {
+                  "s": "$_id.s",
+                  "v": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "_id": 1
+            }
+          },
+          {
+            "$limit": 500
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "line chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "line",
+        "first": "createdAt",
+        "second": "total",
+        "value": "sum",
+        "series": "status",
+        "unit": "month",
+        "limit": 500
+      },
+      "source": {
+        "kind": "pipeline",
+        "stages": [
+          {
+            "name": "$match",
+            "body": {
+              "kind": "value",
+              "value": {
+                "status": "paid"
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$group",
+            "body": {
+              "kind": "value",
+              "value": {
+                "_id": "$customer",
+                "total": {
+                  "$sum": "$total"
+                },
+                "orders": {
+                  "$sum": {
+                    "$numberInt": "1"
+                  }
+                }
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$sort",
+            "body": {
+              "kind": "value",
+              "value": {
+                "total": {
+                  "$numberInt": "-1"
+                }
+              }
+            },
+            "enabled": false
+          },
+          {
+            "name": "$limit",
+            "body": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "10"
+              }
+            },
+            "enabled": true
+          }
+        ],
+        "shown": 2
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "status": "paid"
+            }
+          },
+          {
+            "$group": {
+              "_id": "$customer",
+              "total": {
+                "$sum": "$total"
+              },
+              "orders": {
+                "$sum": {
+                  "$numberInt": "1"
+                }
+              }
+            }
+          },
+          {
+            "$unwind": {
+              "path": "$createdAt",
+              "preserveNullAndEmptyArrays": true
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "x": {
+                  "$dateTrunc": {
+                    "date": "$createdAt",
+                    "unit": "month"
+                  }
+                },
+                "s": "$status"
+              },
+              "v": {
+                "$sum": "$total"
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": "$_id.x",
+              "total": {
+                "$sum": "$v"
+              },
+              "items": {
+                "$push": {
+                  "s": "$_id.s",
+                  "v": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "_id": 1
+            }
+          },
+          {
+            "$limit": 500
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "line chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "pie",
+        "first": "status",
+        "second": "total",
+        "value": "avg",
+        "limit": 10
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "empty"
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$unwind": {
+              "path": "$status",
+              "preserveNullAndEmptyArrays": true
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "x": "$status"
+              },
+              "v": {
+                "$avg": "$total"
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": "$_id.x",
+              "total": {
+                "$sum": "$v"
+              },
+              "items": {
+                "$push": {
+                  "s": "$_id.s",
+                  "v": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "total": -1,
+              "_id": 1
+            }
+          },
+          {
+            "$limit": 10
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "pie chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "pie",
+        "first": "status",
+        "second": "total",
+        "value": "avg",
+        "limit": 10
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "value",
+          "value": {
+            "total": {
+              "$gte": {
+                "$numberInt": "100"
+              }
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "total": {
+                "$gte": {
+                  "$numberInt": "100"
+                }
+              }
+            }
+          },
+          {
+            "$unwind": {
+              "path": "$status",
+              "preserveNullAndEmptyArrays": true
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "x": "$status"
+              },
+              "v": {
+                "$avg": "$total"
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": "$_id.x",
+              "total": {
+                "$sum": "$v"
+              },
+              "items": {
+                "$push": {
+                  "s": "$_id.s",
+                  "v": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "total": -1,
+              "_id": 1
+            }
+          },
+          {
+            "$limit": 10
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "pie chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "pie",
+        "first": "status",
+        "second": "total",
+        "value": "avg",
+        "limit": 10
+      },
+      "source": {
+        "kind": "pipeline",
+        "stages": [
+          {
+            "name": "$match",
+            "body": {
+              "kind": "value",
+              "value": {
+                "status": "paid"
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$group",
+            "body": {
+              "kind": "value",
+              "value": {
+                "_id": "$customer",
+                "total": {
+                  "$sum": "$total"
+                },
+                "orders": {
+                  "$sum": {
+                    "$numberInt": "1"
+                  }
+                }
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$sort",
+            "body": {
+              "kind": "value",
+              "value": {
+                "total": {
+                  "$numberInt": "-1"
+                }
+              }
+            },
+            "enabled": false
+          },
+          {
+            "name": "$limit",
+            "body": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "10"
+              }
+            },
+            "enabled": true
+          }
+        ],
+        "shown": 2
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "status": "paid"
+            }
+          },
+          {
+            "$group": {
+              "_id": "$customer",
+              "total": {
+                "$sum": "$total"
+              },
+              "orders": {
+                "$sum": {
+                  "$numberInt": "1"
+                }
+              }
+            }
+          },
+          {
+            "$unwind": {
+              "path": "$status",
+              "preserveNullAndEmptyArrays": true
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "x": "$status"
+              },
+              "v": {
+                "$avg": "$total"
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": "$_id.x",
+              "total": {
+                "$sum": "$v"
+              },
+              "items": {
+                "$push": {
+                  "s": "$_id.s",
+                  "v": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "total": -1,
+              "_id": 1
+            }
+          },
+          {
+            "$limit": 10
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "pie chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "scatter",
+        "first": "x",
+        "second": "y",
+        "value": "count",
+        "series": "kind",
+        "limit": 1000
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "empty"
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "x": {
+                "$type": ["number", "date"]
+              },
+              "y": {
+                "$type": ["number", "date"]
+              }
+            }
+          },
+          {
+            "$sample": {
+              "size": 1000
+            }
+          },
+          {
+            "$project": {
+              "_id": 0,
+              "x": "$x",
+              "y": "$y",
+              "s": "$kind"
+            }
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "scatter chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "scatter",
+        "first": "x",
+        "second": "y",
+        "value": "count",
+        "series": "kind",
+        "limit": 1000
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "value",
+          "value": {
+            "total": {
+              "$gte": {
+                "$numberInt": "100"
+              }
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "total": {
+                "$gte": {
+                  "$numberInt": "100"
+                }
+              }
+            }
+          },
+          {
+            "$match": {
+              "x": {
+                "$type": ["number", "date"]
+              },
+              "y": {
+                "$type": ["number", "date"]
+              }
+            }
+          },
+          {
+            "$sample": {
+              "size": 1000
+            }
+          },
+          {
+            "$project": {
+              "_id": 0,
+              "x": "$x",
+              "y": "$y",
+              "s": "$kind"
+            }
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "scatter chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "scatter",
+        "first": "x",
+        "second": "y",
+        "value": "count",
+        "series": "kind",
+        "limit": 1000
+      },
+      "source": {
+        "kind": "pipeline",
+        "stages": [
+          {
+            "name": "$match",
+            "body": {
+              "kind": "value",
+              "value": {
+                "status": "paid"
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$group",
+            "body": {
+              "kind": "value",
+              "value": {
+                "_id": "$customer",
+                "total": {
+                  "$sum": "$total"
+                },
+                "orders": {
+                  "$sum": {
+                    "$numberInt": "1"
+                  }
+                }
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$sort",
+            "body": {
+              "kind": "value",
+              "value": {
+                "total": {
+                  "$numberInt": "-1"
+                }
+              }
+            },
+            "enabled": false
+          },
+          {
+            "name": "$limit",
+            "body": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "10"
+              }
+            },
+            "enabled": true
+          }
+        ],
+        "shown": 2
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "status": "paid"
+            }
+          },
+          {
+            "$group": {
+              "_id": "$customer",
+              "total": {
+                "$sum": "$total"
+              },
+              "orders": {
+                "$sum": {
+                  "$numberInt": "1"
+                }
+              }
+            }
+          },
+          {
+            "$match": {
+              "x": {
+                "$type": ["number", "date"]
+              },
+              "y": {
+                "$type": ["number", "date"]
+              }
+            }
+          },
+          {
+            "$sample": {
+              "size": 1000
+            }
+          },
+          {
+            "$project": {
+              "_id": 0,
+              "x": "$x",
+              "y": "$y",
+              "s": "$kind"
+            }
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "scatter chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "histogram",
+        "first": "total",
+        "value": "count",
+        "limit": 20
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "empty"
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "total": {
+                "$type": ["number", "date"]
+              }
+            }
+          },
+          {
+            "$project": {
+              "_id": 0,
+              "v": {
+                "$toDouble": "$total"
+              },
+              "d": {
+                "$eq": [
+                  {
+                    "$type": "$total"
+                  },
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "$setWindowFields": {
+              "output": {
+                "min": {
+                  "$min": "$v"
+                },
+                "max": {
+                  "$max": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "$min": [
+                  19,
+                  {
+                    "$floor": {
+                      "$multiply": [
+                        {
+                          "$divide": [
+                            {
+                              "$subtract": ["$v", "$min"]
+                            },
+                            {
+                              "$max": [
+                                {
+                                  "$subtract": ["$max", "$min"]
+                                },
+                                1e-300
+                              ]
+                            }
+                          ]
+                        },
+                        20
+                      ]
+                    }
+                  }
+                ]
+              },
+              "count": {
+                "$sum": 1
+              },
+              "min": {
+                "$first": "$min"
+              },
+              "max": {
+                "$first": "$max"
+              },
+              "dates": {
+                "$max": "$d"
+              }
+            }
+          },
+          {
+            "$sort": {
+              "_id": 1
+            }
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "histogram chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "histogram",
+        "first": "total",
+        "value": "count",
+        "limit": 20
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "value",
+          "value": {
+            "total": {
+              "$gte": {
+                "$numberInt": "100"
+              }
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "total": {
+                "$gte": {
+                  "$numberInt": "100"
+                }
+              }
+            }
+          },
+          {
+            "$match": {
+              "total": {
+                "$type": ["number", "date"]
+              }
+            }
+          },
+          {
+            "$project": {
+              "_id": 0,
+              "v": {
+                "$toDouble": "$total"
+              },
+              "d": {
+                "$eq": [
+                  {
+                    "$type": "$total"
+                  },
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "$setWindowFields": {
+              "output": {
+                "min": {
+                  "$min": "$v"
+                },
+                "max": {
+                  "$max": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "$min": [
+                  19,
+                  {
+                    "$floor": {
+                      "$multiply": [
+                        {
+                          "$divide": [
+                            {
+                              "$subtract": ["$v", "$min"]
+                            },
+                            {
+                              "$max": [
+                                {
+                                  "$subtract": ["$max", "$min"]
+                                },
+                                1e-300
+                              ]
+                            }
+                          ]
+                        },
+                        20
+                      ]
+                    }
+                  }
+                ]
+              },
+              "count": {
+                "$sum": 1
+              },
+              "min": {
+                "$first": "$min"
+              },
+              "max": {
+                "$first": "$max"
+              },
+              "dates": {
+                "$max": "$d"
+              }
+            }
+          },
+          {
+            "$sort": {
+              "_id": 1
+            }
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "histogram chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "histogram",
+        "first": "total",
+        "value": "count",
+        "limit": 20
+      },
+      "source": {
+        "kind": "pipeline",
+        "stages": [
+          {
+            "name": "$match",
+            "body": {
+              "kind": "value",
+              "value": {
+                "status": "paid"
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$group",
+            "body": {
+              "kind": "value",
+              "value": {
+                "_id": "$customer",
+                "total": {
+                  "$sum": "$total"
+                },
+                "orders": {
+                  "$sum": {
+                    "$numberInt": "1"
+                  }
+                }
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$sort",
+            "body": {
+              "kind": "value",
+              "value": {
+                "total": {
+                  "$numberInt": "-1"
+                }
+              }
+            },
+            "enabled": false
+          },
+          {
+            "name": "$limit",
+            "body": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "10"
+              }
+            },
+            "enabled": true
+          }
+        ],
+        "shown": 2
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$match": {
+              "status": "paid"
+            }
+          },
+          {
+            "$group": {
+              "_id": "$customer",
+              "total": {
+                "$sum": "$total"
+              },
+              "orders": {
+                "$sum": {
+                  "$numberInt": "1"
+                }
+              }
+            }
+          },
+          {
+            "$match": {
+              "total": {
+                "$type": ["number", "date"]
+              }
+            }
+          },
+          {
+            "$project": {
+              "_id": 0,
+              "v": {
+                "$toDouble": "$total"
+              },
+              "d": {
+                "$eq": [
+                  {
+                    "$type": "$total"
+                  },
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "$setWindowFields": {
+              "output": {
+                "min": {
+                  "$min": "$v"
+                },
+                "max": {
+                  "$max": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "$min": [
+                  19,
+                  {
+                    "$floor": {
+                      "$multiply": [
+                        {
+                          "$divide": [
+                            {
+                              "$subtract": ["$v", "$min"]
+                            },
+                            {
+                              "$max": [
+                                {
+                                  "$subtract": ["$max", "$min"]
+                                },
+                                1e-300
+                              ]
+                            }
+                          ]
+                        },
+                        20
+                      ]
+                    }
+                  }
+                ]
+              },
+              "count": {
+                "$sum": 1
+              },
+              "min": {
+                "$first": "$min"
+              },
+              "max": {
+                "$first": "$max"
+              },
+              "dates": {
+                "$max": "$d"
+              }
+            }
+          },
+          {
+            "$sort": {
+              "_id": 1
+            }
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "histogram chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "bar",
+        "first": "status",
+        "value": "count",
+        "limit": 20
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "value",
+          "value": {}
+        }
+      }
+    },
+    "result": {
+      "kind": "code",
+      "query": {
+        "kind": "aggregate",
+        "pipeline": [
+          {
+            "$unwind": {
+              "path": "$status",
+              "preserveNullAndEmptyArrays": true
+            }
+          },
+          {
+            "$group": {
+              "_id": {
+                "x": "$status"
+              },
+              "v": {
+                "$sum": 1
+              }
+            }
+          },
+          {
+            "$group": {
+              "_id": "$_id.x",
+              "total": {
+                "$sum": "$v"
+              },
+              "items": {
+                "$push": {
+                  "s": "$_id.s",
+                  "v": "$v"
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "total": -1,
+              "_id": 1
+            }
+          },
+          {
+            "$limit": 20
+          }
+        ]
+      },
+      "database": "shop",
+      "collection": "orders",
+      "title": "bar chart"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "bar",
+        "first": "status",
+        "value": "count",
+        "limit": 20
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "value",
+          "value": "x"
+        }
+      }
+    },
+    "result": {
+      "kind": "invalid",
+      "message": "Invalid query: Filter must be an object"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "bar",
+        "first": "status",
+        "value": "count",
+        "limit": 20
+      },
+      "source": {
+        "kind": "filter",
+        "filter": {
+          "kind": "invalid",
+          "message": "oops"
+        }
+      }
+    },
+    "result": {
+      "kind": "invalid",
+      "message": "Invalid query: oops"
+    }
+  },
+  {
+    "source": {
+      "database": "shop",
+      "collection": "orders",
+      "kind": "chart",
+      "chart": {
+        "type": "bar",
+        "first": "status",
+        "value": "count",
+        "limit": 20
+      },
+      "source": {
+        "kind": "pipeline",
+        "stages": [
+          {
+            "name": "$match",
+            "body": {
+              "kind": "invalid",
+              "message": "oops"
+            },
+            "enabled": true
+          },
+          {
+            "name": "$group",
+            "body": {
+              "kind": "value",
+              "value": {
+                "_id": "$customer",
+                "total": {
+                  "$sum": "$total"
+                },
+                "orders": {
+                  "$sum": {
+                    "$numberInt": "1"
+                  }
+                }
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$sort",
+            "body": {
+              "kind": "value",
+              "value": {
+                "total": {
+                  "$numberInt": "-1"
+                }
+              }
+            },
+            "enabled": true
+          },
+          {
+            "name": "$limit",
+            "body": {
+              "kind": "value",
+              "value": {
+                "$numberInt": "10"
+              }
+            },
+            "enabled": true
+          }
+        ],
+        "shown": 0
+      }
+    },
+    "result": {
+      "kind": "invalid",
+      "message": "Invalid query: $match: oops"
+    }
+  }
+]
