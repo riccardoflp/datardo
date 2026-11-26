@@ -321,7 +321,7 @@ async fn saved_connection(core: &RealCore, server: &Mongod) -> String {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn connects_the_connection_of_a_run_and_logs_why_its_output_was_not_written() {
+async fn connects_the_connection_of_a_run_and_writes_its_output_in_the_folder_of_the_task() {
     let Some(server) = mongod() else {
         eprintln!("MONGOMS_SYSTEM_BINARY names no mongod: the run is not tried.");
         return;
@@ -344,12 +344,14 @@ async fn connects_the_connection_of_a_run_and_logs_why_its_output_was_not_writte
         Ok(Json::Null)
     );
     let result = core.start(run_now("t-1")).await;
-    assert!(matches!(result, IntentResult::Failed { .. }), "{result:?}");
+    assert!(matches!(result, IntentResult::Done), "{result:?}");
     assert!(core.services().engines.is_connected(&id.as_str().into()), "the run connected its connection");
     let state = core.services().state.get();
     let run = &state.tasks.states.get("t-1").unwrap().runs[0];
-    assert_eq!(run.status, RunStatus::Failed);
-    assert_eq!(run.error.as_deref(), Some("Not yet ported: transfer.export"));
+    assert_eq!(run.status, RunStatus::Done, "{run:?}");
+    assert_eq!(run.error, None);
+    let output = run.output.as_deref().unwrap();
+    assert!(outputs.path().join(output).is_file() || Path::new(output).is_file(), "{output} is written");
     assert!(state.tasks.running.is_empty());
     assert!(state.tasks.states.get("t-1").unwrap().running.is_none());
     core.services().engines.disconnect_all().await;
