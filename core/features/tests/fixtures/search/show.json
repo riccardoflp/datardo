@@ -1,0 +1,597 @@
+{
+  "first": {
+    "searchRow": {
+      "text": {
+        "value": "mario",
+        "placeholder": "Text, _id, number or date to find in any field  —  Enter searches",
+        "focused": true
+      },
+      "mode": {
+        "value": "contains",
+        "tooltip": "Contains: the text anywhere in a value (an _id, a number or a date as a whole); Regex: a regular expression",
+        "choices": [
+          {
+            "value": "contains",
+            "label": "Contains"
+          },
+          {
+            "value": "regex",
+            "label": "Regex"
+          }
+        ]
+      },
+      "button": {
+        "label": "Search",
+        "stops": false
+      }
+    },
+    "scopeRow": {
+      "in": {
+        "label": "In",
+        "value": "shop",
+        "choices": [
+          {
+            "value": "",
+            "label": "Every database"
+          },
+          {
+            "value": "crm",
+            "label": "crm"
+          },
+          {
+            "value": "shop",
+            "label": "shop"
+          }
+        ]
+      },
+      "collections": {
+        "label": "Collections",
+        "choices": [
+          {
+            "value": "",
+            "label": "All collections",
+            "ticked": false,
+            "view": false
+          },
+          {
+            "value": "orders",
+            "label": "orders",
+            "ticked": true,
+            "view": false
+          },
+          {
+            "value": "recent",
+            "label": "recent",
+            "ticked": false,
+            "view": true
+          }
+        ]
+      }
+    },
+    "optionsRow": {
+      "matchCase": {
+        "label": "Match case",
+        "checked": false
+      },
+      "fieldNames": {
+        "label": "Field names",
+        "tooltip": "Also find the text in field names",
+        "checked": false
+      },
+      "views": {
+        "label": "Views",
+        "tooltip": "Views usually show documents of a collection already searched",
+        "checked": false,
+        "enabled": false
+      },
+      "read": {
+        "label": "Read",
+        "after": "per collection",
+        "value": 1000,
+        "choices": [
+          {
+            "value": 0,
+            "label": "every document"
+          },
+          {
+            "value": 1000,
+            "label": "the first 1,000"
+          },
+          {
+            "value": 10000,
+            "label": "the first 10,000"
+          },
+          {
+            "value": 100000,
+            "label": "the first 100,000"
+          }
+        ]
+      }
+    },
+    "groups": [],
+    "readOnly": false
+  },
+  "searched": {
+    "searchRow": {
+      "text": {
+        "value": "mario",
+        "placeholder": "Text, _id, number or date to find in any field  —  Enter searches",
+        "focused": false
+      },
+      "mode": {
+        "value": "contains",
+        "tooltip": "Contains: the text anywhere in a value (an _id, a number or a date as a whole); Regex: a regular expression",
+        "choices": [
+          {
+            "value": "contains",
+            "label": "Contains"
+          },
+          {
+            "value": "regex",
+            "label": "Regex"
+          }
+        ]
+      },
+      "button": {
+        "label": "Search",
+        "stops": false
+      }
+    },
+    "scopeRow": {
+      "in": {
+        "label": "In",
+        "value": "shop",
+        "choices": [
+          {
+            "value": "",
+            "label": "Every database"
+          },
+          {
+            "value": "crm",
+            "label": "crm"
+          },
+          {
+            "value": "shop",
+            "label": "shop"
+          }
+        ]
+      },
+      "collections": {
+        "label": "Collections",
+        "choices": [
+          {
+            "value": "",
+            "label": "All collections",
+            "ticked": false,
+            "view": false
+          },
+          {
+            "value": "orders",
+            "label": "orders",
+            "ticked": true,
+            "view": false
+          },
+          {
+            "value": "recent",
+            "label": "recent",
+            "ticked": false,
+            "view": true
+          }
+        ]
+      }
+    },
+    "optionsRow": {
+      "matchCase": {
+        "label": "Match case",
+        "checked": false
+      },
+      "fieldNames": {
+        "label": "Field names",
+        "tooltip": "Also find the text in field names",
+        "checked": false
+      },
+      "views": {
+        "label": "Views",
+        "tooltip": "Views usually show documents of a collection already searched",
+        "checked": false,
+        "enabled": false
+      },
+      "read": {
+        "label": "Read",
+        "after": "per collection",
+        "value": 1000,
+        "choices": [
+          {
+            "value": 0,
+            "label": "every document"
+          },
+          {
+            "value": 1000,
+            "label": "the first 1,000"
+          },
+          {
+            "value": 10000,
+            "label": "the first 10,000"
+          },
+          {
+            "value": 100000,
+            "label": "the first 100,000"
+          }
+        ]
+      },
+      "summary": "2 collections · 2 documents read · 1 document found in 1 collection · 1 not readable · 1 excluded · 1.5 s · done"
+    },
+    "groups": [
+      {
+        "key": "shop.orders",
+        "name": "orders",
+        "view": false,
+        "folded": false,
+        "head": ["1 document"],
+        "open": {
+          "label": "Open in collection",
+          "tooltip": "Open shop.orders filtered on the matching documents (up to 1,000)",
+          "feature": "search.open-in-collection",
+          "element": "search.open-in-collection@list",
+          "args": {
+            "connection": "c-local",
+            "database": "shop",
+            "collection": "orders",
+            "ids": [
+              {
+                "$numberInt": "1"
+              }
+            ],
+            "found": 1
+          }
+        },
+        "items": [
+          {
+            "idText": "1",
+            "selected": true,
+            "copy": {
+              "label": "Copy _id",
+              "feature": "search.copy-id",
+              "element": "search.copy-id@list",
+              "args": {
+                "id": {
+                  "$numberInt": "1"
+                }
+              }
+            },
+            "lines": [
+              {
+                "path": "name",
+                "before": "",
+                "match": "mario",
+                "after": " rossi"
+              }
+            ],
+            "inspect": {
+              "feature": "document.inspect",
+              "args": {
+                "connection": "c-local",
+                "database": "shop",
+                "collection": "orders",
+                "id": {
+                  "$numberInt": "1"
+                },
+                "view": false
+              }
+            },
+            "open": {
+              "label": "Open document",
+              "feature": "document.open",
+              "args": {
+                "connection": "c-local",
+                "database": "shop",
+                "collection": "orders",
+                "id": {
+                  "$numberInt": "1"
+                },
+                "readOnly": false
+              }
+            },
+            "menu": {
+              "open": {
+                "label": "Open in collection",
+                "feature": "search.open-in-collection",
+                "element": "search.open-in-collection@item-menu",
+                "args": {
+                  "connection": "c-local",
+                  "database": "shop",
+                  "collection": "orders",
+                  "id": {
+                    "$numberInt": "1"
+                  }
+                }
+              },
+              "copy": {
+                "label": "Copy _id",
+                "feature": "search.copy-id",
+                "element": "search.copy-id@item-menu",
+                "args": {
+                  "id": {
+                    "$numberInt": "1"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "key": "shop.secret",
+        "name": "secret",
+        "view": false,
+        "folded": false,
+        "head": ["not authorized"],
+        "items": []
+      }
+    ],
+    "readOnly": false
+  },
+  "rail": {
+    "kind": "run",
+    "plan": {
+      "title": "Open tab",
+      "steps": [
+        {
+          "kind": "app",
+          "text": "open the tab Search documents of Local",
+          "action": "tab.open",
+          "args": {
+            "shows": {
+              "kind": "page",
+              "connection": "c-local",
+              "page": "search",
+              "title": "Search documents"
+            },
+            "background": false
+          }
+        }
+      ],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Nothing is written to a deployment, so nothing is recorded."
+      },
+      "publishes": false,
+      "after": [
+        {
+          "kind": "start",
+          "feature": "connection.connect",
+          "target": {
+            "kind": "connection",
+            "connection": "c-local"
+          }
+        }
+      ]
+    }
+  },
+  "node": {
+    "kind": "run",
+    "plan": {
+      "title": "Open tab",
+      "steps": [
+        {
+          "kind": "app",
+          "text": "open the tab Search documents of Local",
+          "action": "tab.open",
+          "args": {
+            "shows": {
+              "kind": "page",
+              "connection": "c-local",
+              "page": "search",
+              "title": "Search documents"
+            },
+            "background": false
+          }
+        },
+        {
+          "kind": "app",
+          "text": "set the scope of the search to shop.orders",
+          "action": "search.set-scope",
+          "args": {
+            "connection": "c-local",
+            "database": "shop",
+            "collections": ["orders"]
+          }
+        }
+      ],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Nothing is written to a deployment, so nothing is recorded."
+      },
+      "publishes": false,
+      "after": [
+        {
+          "kind": "start",
+          "feature": "connection.connect",
+          "target": {
+            "kind": "connection",
+            "connection": "c-local"
+          }
+        }
+      ]
+    }
+  },
+  "tool": {
+    "kind": "run",
+    "plan": {
+      "title": "Open tab",
+      "steps": [
+        {
+          "kind": "app",
+          "text": "open the tab Search documents of Local",
+          "action": "tab.open",
+          "args": {
+            "shows": {
+              "kind": "page",
+              "connection": "c-local",
+              "page": "search",
+              "title": "Search documents"
+            },
+            "background": false
+          }
+        },
+        {
+          "kind": "app",
+          "text": "search “mario”",
+          "action": "search.start",
+          "args": {
+            "connection": "c-local",
+            "input": {
+              "text": " mario ",
+              "mode": "regex",
+              "collections": ["orders"],
+              "matchCase": false,
+              "fieldNames": false,
+              "views": false,
+              "read": 10000,
+              "database": "shop"
+            }
+          }
+        }
+      ],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Nothing is written to a deployment, so nothing is recorded."
+      },
+      "publishes": false,
+      "after": [
+        {
+          "kind": "start",
+          "feature": "connection.connect",
+          "target": {
+            "kind": "connection",
+            "connection": "c-local"
+          }
+        }
+      ]
+    }
+  },
+  "none": {
+    "kind": "run",
+    "plan": {
+      "title": "Search documents",
+      "steps": [],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Nothing is written; closing the tab is enough."
+      },
+      "publishes": false,
+      "after": []
+    }
+  },
+  "run": {
+    "kind": "run",
+    "plan": {
+      "title": "Search documents",
+      "steps": [
+        {
+          "kind": "app",
+          "text": "search “mario”",
+          "action": "search.run",
+          "args": {
+            "tab": "t1",
+            "connection": "c-local",
+            "input": {
+              "text": "mario",
+              "mode": "contains",
+              "collections": [],
+              "matchCase": false,
+              "fieldNames": false,
+              "views": false,
+              "read": 0
+            },
+            "fallback": "app"
+          }
+        }
+      ],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Nothing is written; closing the tab is enough."
+      },
+      "publishes": false,
+      "after": []
+    }
+  },
+  "stop": {
+    "kind": "run",
+    "plan": {
+      "title": "Search documents",
+      "steps": [
+        {
+          "kind": "app",
+          "text": "stop the search",
+          "action": "search.stop",
+          "args": {
+            "tab": "t1"
+          }
+        }
+      ],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Nothing is written; closing the tab is enough."
+      },
+      "publishes": false,
+      "after": []
+    }
+  },
+  "choices": {
+    "kind": "run",
+    "plan": {
+      "title": "Open tab",
+      "steps": [
+        {
+          "kind": "app",
+          "text": "open the tab Search documents of Local",
+          "action": "tab.open",
+          "args": {
+            "shows": {
+              "kind": "page",
+              "connection": "c-local",
+              "page": "search",
+              "title": "Search documents"
+            },
+            "background": false,
+            "memory": {
+              "choices": {
+                "search": "{\"text\":\"mario\",\"mode\":\"contains\",\"database\":\"shop\",\"collections\":[],\"matchCase\":false,\"fieldNames\":false,\"views\":false,\"read\":0}"
+              }
+            }
+          }
+        }
+      ],
+      "danger": {
+        "kind": "none"
+      },
+      "undo": {
+        "cannot": "Nothing is written to a deployment, so nothing is recorded."
+      },
+      "publishes": false,
+      "after": [
+        {
+          "kind": "start",
+          "feature": "connection.connect",
+          "target": {
+            "kind": "connection",
+            "connection": "c-local"
+          }
+        }
+      ]
+    }
+  }
+}
