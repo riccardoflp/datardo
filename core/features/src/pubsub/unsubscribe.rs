@@ -36,6 +36,7 @@ fn command_step(connection: &ConnectionView, name: &str, names: &[&NamedSubscrip
         connection: pubsub_client(&connection.saved.id),
         request: EngineRequest::Redis(RedisRequest { database: 0, command, time_limit_ms: None }),
         writes: false,
+        fed: None,
     })
 }
 

@@ -43,6 +43,7 @@ pub fn write_step(place: &DocumentPlace, request: MongoRequest) -> Step {
         connection: place.connection.clone(),
         request,
         writes: true,
+        fed: None,
     })
 }
 

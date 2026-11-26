@@ -209,6 +209,7 @@ pub fn write_step(at: &KeyAt, words: &[Word]) -> EngineStep {
         connection: at.connection.clone(),
         request: EngineRequest::Redis(key_command(at, words)),
         writes: true,
+        fed: None,
     }
 }
 

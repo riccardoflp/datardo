@@ -7,8 +7,8 @@
 //!
 //! The TypeScript read with async generators. Here a file is read in a blocking thread, through the synchronous
 //! readers of `backup/archive-read`, and the batches come through a channel of one: the next batch is read only once
-//! the last one is taken, as the generators did. These are plain functions, which the runner's feeds port calls once
-//! it is defined there ([`read_feeds`]). Generated documents wait for `transfer/generate-values` and
+//! the last one is taken, as the generators did. These are plain functions, which the runner's feeds port calls
+//! ([`read_feeds`], through `ports::FeedsPort`). Generated documents wait for `transfer/generate-values` and
 //! `transfer/generate/analysis`: such a feed fails with *Not yet ported: transfer.generate-values*.
 
 use crate::connections::thrown;
@@ -35,14 +35,8 @@ const PIECE: usize = 64 * 1024;
 /// What a read says when it was cancelled; the caller tells Cancel from it by its token.
 const CANCELLED: &str = "Cancelled.";
 
-/// A batch of documents of one of the feeds read together, by its index.
-#[derive(Clone, PartialEq, Debug)]
-pub struct FedBatch {
-    /// The index of its feed.
-    pub feed: usize,
-    /// Its documents, as canonical Extended JSON.
-    pub documents: Vec<Json>,
-}
+/// A batch of documents of one of the feeds read together, by its index: the runner's.
+pub use datardo_runner::ports::FedBatch;
 
 /// What a read of the feeds gives: each batch, or why the reading stopped.
 pub type FedBatches = mpsc::Receiver<Result<FedBatch, Thrown>>;

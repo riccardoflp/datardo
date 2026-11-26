@@ -99,7 +99,15 @@ fn document_steps(target: &Target, records: &[&DocumentRecord]) -> Vec<EngineSte
                 session: None,
             });
             let text = step_text(StepToWrite::Engine(&request), Some(target));
-            EngineStep { text, on_failure: None, group: None, connection: connection.clone(), request, writes: true }
+            EngineStep {
+                text,
+                on_failure: None,
+                group: None,
+                connection: connection.clone(),
+                request,
+                writes: true,
+                fed: None,
+            }
         })
         .collect()
 }
@@ -125,7 +133,7 @@ fn key_step(target: &Target, record: &KeyRecord) -> Decided<EngineStep> {
         let request =
             EngineRequest::Redis(redis_command_bytes(database_of(target), vec![Bytes::from_text("DEL"), key]));
         let text = step_text(StepToWrite::Engine(&request), Some(target));
-        return Ok(EngineStep { text, on_failure: None, group: None, connection, request, writes: true });
+        return Ok(EngineStep { text, on_failure: None, group: None, connection, request, writes: true, fed: None });
     };
     let ttl = Bytes::from_text(&js_number_text(if before.pttl < 0.0 { 0.0 } else { before.pttl }));
     let restore = Bytes::from_text("RESTORE");
@@ -146,7 +154,7 @@ fn key_step(target: &Target, record: &KeyRecord) -> Decided<EngineStep> {
         step_text(StepToWrite::Engine(&shown), Some(target)),
         revert_text::dump(&size_text(base64_bytes(&before.dump)))
     );
-    Ok(EngineStep { text, on_failure: None, group: None, connection, request, writes: true })
+    Ok(EngineStep { text, on_failure: None, group: None, connection, request, writes: true, fed: None })
 }
 
 /// What the undo keeps for its own record: each record taken as it is now, as *did not exist* when it does not.

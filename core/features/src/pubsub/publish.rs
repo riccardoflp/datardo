@@ -255,6 +255,7 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
             connection: connection.saved.id.clone(),
             request: EngineRequest::Redis(RedisRequest { database: 0, command, time_limit_ms: None }),
             writes: true,
+            fed: None,
         })],
         danger: NO_DANGER,
         touches: None,

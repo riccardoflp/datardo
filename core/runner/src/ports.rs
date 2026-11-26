@@ -8,7 +8,8 @@
 
 use crate::thrown::Thrown;
 use datardo_shared::engine_request::{ConnectionRequest, RedisReply, RedisRequest};
-use datardo_shared::feature::{Answers, FileStep, Plan, Platform, Reply, RunnableFeature};
+use datardo_shared::feature::{After, Answers, Context, FileStep, Plan, Platform, Reply, RunnableFeature};
+use datardo_shared::feed::{DocumentsFeed, FedTotals, FeedBatches};
 use datardo_shared::ids::{ConnectionId, FeatureId};
 use datardo_shared::json::{Json, to_json};
 use datardo_shared::question::Question;
@@ -241,6 +242,44 @@ pub trait OplogClients: Send + Sync {
     fn secrets(&self, linked: &ConnectionId) -> Vec<String>;
 }
 
+/// A batch of documents of one of the feeds read together, by its place among them, as canonical Extended JSON.
+#[derive(Clone, PartialEq, Debug)]
+pub struct FedBatch {
+    /// The place of its feed among those given to [`Feeds::read`], counted from 0.
+    pub feed: usize,
+    /// Its documents.
+    pub documents: Vec<Json>,
+}
+
+/// The batches of a reading of feeds, one after the other: an asynchronous iterator. `None` ends it; an error ends
+/// it as well, and the plan stops with it (or is cancelled, when its token was).
+pub trait FeedReader: Send {
+    /// The next batch.
+    fn next(&mut self) -> PortFuture<'_, Option<Result<FedBatch, Thrown>>>;
+}
+
+/// The receiving end of a channel is a reader: a reading that runs on a task or a thread of its own sends its batches
+/// into it, and the runner takes them as it sends them on (the channel's bound is how far the reading runs ahead).
+impl FeedReader for tokio::sync::mpsc::Receiver<Result<FedBatch, Thrown>> {
+    fn next(&mut self) -> PortFuture<'_, Option<Result<FedBatch, Thrown>>> {
+        Box::pin(self.recv())
+    }
+}
+
+/// Reads the documents of the feeds of fed steps ([`DocumentsFeed`]): from a query, a file of a backup or generated,
+/// in batches of at most `batches.documents` documents (and `batches.bytes` bytes when it says so). The feeds given
+/// together come from one archive, read once from start to end, their collections in the order the file has them:
+/// each batch says which feed it is of. A reading stops, with an error of its own, once `cancel` is cancelled; the
+/// runner looks at the token between batches as well. `core/app` implements it (`src/main/transfer-feeds.ts`).
+pub trait Feeds: Send + Sync {
+    /// Starts reading.
+    fn read(&self, feeds: Vec<DocumentsFeed>, batches: FeedBatches, cancel: CancellationToken) -> Box<dyn FeedReader>;
+}
+
+/// What follows a plan with fed steps once it has run, cancelled or failed, from what the runner counted: the
+/// notification its feature's card writes. `None` leaves the runner's own.
+pub type FedSummary = Arc<dyn Fn(&Context, &Plan, &FedTotals) -> Option<Vec<After>> + Send + Sync>;
+
 /// Whether the writers of the core that a plan's file steps name say themselves how it ended, done, cancelled or
 /// failed (an export, a backup): the runner then says nothing of its own.
 pub type EndsWithOwnMessage = Arc<dyn Fn(&Plan) -> bool + Send + Sync>;
@@ -271,6 +310,10 @@ pub struct RunnerPorts {
     pub clock: Arc<dyn Clock>,
     /// Where the events of redis-oplog go; nothing is published without it.
     pub oplog: Option<Arc<dyn OplogClients>>,
+    /// Where the documents of fed steps come from; a fed step fails without it.
+    pub feeds: Option<Arc<dyn Feeds>>,
+    /// The message that ends a plan with fed steps.
+    pub fed_summary: Option<FedSummary>,
     /// Whether a plan's file writers say themselves how it ended.
     pub ends_with_own_message: Option<EndsWithOwnMessage>,
 }

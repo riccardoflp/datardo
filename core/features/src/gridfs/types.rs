@@ -204,7 +204,15 @@ pub fn bucket_request(
 pub fn bucket_step(place: &BucketRef, request: MongoRequest) -> EngineStep {
     let request = EngineRequest::Mongodb(request);
     let text = step_text(StepToWrite::Engine(&request), Some(&bucket_target(place)));
-    EngineStep { text, on_failure: None, group: None, connection: place.connection.clone(), request, writes: true }
+    EngineStep {
+        text,
+        on_failure: None,
+        group: None,
+        connection: place.connection.clone(),
+        request,
+        writes: true,
+        fed: None,
+    }
 }
 
 /// The refusal of a write through a read-only connection, with the code of the card that raises it, and its own

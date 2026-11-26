@@ -18,6 +18,8 @@ tokio-util.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
+# The integration tests (`tests/servers.rs`) reach a real `mongod` through the engines, as `core/app` wires them.
+datardo-engines.workspace = true
 
 [lints]
 workspace = true

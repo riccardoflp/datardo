@@ -117,6 +117,7 @@ fn write_plan(place: &PipelinePlace, pipeline: Vec<Json>, stage: &WriteStage, da
         connection: place.connection.clone(),
         request,
         writes: true,
+        fed: None,
     };
     let written = text::results::written(&stage.name, &formatted_value(&stage.body, Layout::OneLine));
     let after = vec![
