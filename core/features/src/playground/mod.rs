@@ -7,6 +7,7 @@
 pub mod autocomplete;
 pub mod commands;
 pub mod complete;
+pub mod open;
 pub mod plans;
 pub mod results;
 pub mod rewrite;
