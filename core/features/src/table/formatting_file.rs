@@ -8,10 +8,10 @@
 
 use super::format_scopes::RulesByScope;
 use super::text;
-use crate::js_like::json_text;
 use datardo_shared::formatting_rules::{
     FORMAT_SCOPES, FormatRule, FormatScope, LONGEST_FORMATTING_NAME, MOST_FORMATTING_RULES, read_format_rules,
 };
+use datardo_shared::js::json_text;
 use datardo_shared::json::{Json, to_json};
 use datardo_shared::text_units::js_slice;
 use serde::{Deserialize, Serialize};
@@ -258,7 +258,6 @@ pub fn rules_with_imported(
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_formatting_file {
         use super::super::*;

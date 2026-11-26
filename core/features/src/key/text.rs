@@ -308,8 +308,8 @@ pub mod delete_selected {
 /// The texts of `deleteByPattern`.
 pub mod delete_by_pattern {
     use crate::key::text::count;
+    use datardo_shared::js::js_number_text;
     use datardo_shared::text_units::group_thousands;
-    use datardo_shared::text_units::js_number_text;
 
     /// `Delete by pattern in ${database}`
     #[must_use]
@@ -628,7 +628,7 @@ pub mod copy_name {
 /// The texts of `switchDatabase`.
 pub mod switch_database {
     use crate::key::text::count;
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Switch database*
     pub const TITLE: &str = "Switch database";
@@ -748,8 +748,8 @@ pub mod export {
 /// The texts of `import`.
 pub mod import {
     use crate::key::text::count;
+    use datardo_shared::js::js_number_text;
     use datardo_shared::text_units::group_thousands;
-    use datardo_shared::text_units::js_number_text;
 
     /// `Import ${file}`
     #[must_use]
@@ -856,7 +856,7 @@ pub mod import {
 
 /// The texts of `importParse`.
 pub mod import_parse {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *unbalanced quotes*
     pub const UNBALANCED: &str = "unbalanced quotes";

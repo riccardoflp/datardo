@@ -4,7 +4,7 @@
 //! documents (or of the objects holding it) that have it, and its most frequent values. Ported from Mongoster's
 //! `fieldHints` (`src/shared/complete.ts`), read from the documents rather than from a schema summary.
 
-use crate::monitor::parts::ejson::json_text;
+use datardo_shared::js::json_text;
 use datardo_shared::json::{Json, JsonObject, serialize_js_number};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -223,7 +223,6 @@ pub fn fields_of_documents(documents: &[Json]) -> Vec<FieldHint> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use datardo_shared::json::to_json;

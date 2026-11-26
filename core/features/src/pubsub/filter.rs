@@ -87,7 +87,6 @@ pub fn counts_text(shown: usize, all: usize, filtering: bool) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::keep::{messages_after, resumed_kept};

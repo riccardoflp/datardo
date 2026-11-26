@@ -11,9 +11,9 @@
 use super::parts::ejson::{field, int, list_of, number_of, text_of};
 use super::parts::failure::{Failure, PartRead, failure_of, part_of};
 use super::parts::requests::{admin_command, database_command, engine_read};
-use super::parts::tiles::locale_compare;
 use super::types::{read_connection, text_arg};
 use datardo_shared::feature::{Context, Decided, ReadFeature, ReadStart, Reply};
+use datardo_shared::js::locale_compare;
 use datardo_shared::json::{Json, serialize_js_number, to_json};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -163,7 +163,6 @@ pub const READ_DATABASE_STATS: ReadFeature =
     ReadFeature { id: "monitor.read-database-stats", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_read_database_stats {
         use super::super::*;

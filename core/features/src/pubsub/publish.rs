@@ -271,7 +271,6 @@ pub fn published_text(channel: &str, clients: f64) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::testing::{

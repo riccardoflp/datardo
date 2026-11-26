@@ -5,7 +5,7 @@
 //! this.
 
 use super::values::document_value;
-use crate::js_like::json_text;
+use datardo_shared::js::json_text;
 use datardo_shared::json::{Json, JsonObject};
 
 /// The value written with the fields of every sub-document in one order, so that the order does not count.

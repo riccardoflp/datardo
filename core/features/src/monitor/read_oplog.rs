@@ -182,7 +182,6 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
 pub const READ_OPLOG: ReadFeature = ReadFeature { id: "monitor.read-oplog", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_read_oplog {
         use super::super::*;

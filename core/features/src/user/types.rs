@@ -10,9 +10,9 @@
 use datardo_shared::engine_request::{EngineRequest, MongoRequest};
 use datardo_shared::feature::{Answers, Context, Decided, Failure};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::js_trim;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::target::Target;
-use datardo_shared::text_units::js_trim;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -383,7 +383,6 @@ pub fn roles_text(roles: &[RoleRef]) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use datardo_shared::json::to_json;

@@ -8,8 +8,8 @@ use super::text;
 use super::types::{
     ChartControl, ChartInput, ChartOptions, ChartType, ChartValue, TypedLimit, chart_limit, is_category_type,
 };
-use crate::schema::js;
-use datardo_shared::text_units::{is_js_space, js_trim};
+use datardo_shared::js;
+use datardo_shared::js::{is_js_space, js_trim};
 use serde::{Deserialize, Serialize};
 
 /// The options of a chart, or the first thing wrong with them and the control it marks.
@@ -148,7 +148,6 @@ pub fn with_type(input: &ChartInput, type_: ChartType) -> ChartInput {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod chart_options {
         use super::super::*;

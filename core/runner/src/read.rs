@@ -45,19 +45,25 @@ impl Runner {
     }
 
     /// The reply of one request, or its failure as [`Reply::Failed`] for a Read that takes failures as replies
-    /// (`failedRequests: 'are-replies'`): the server's message, without secrets. A cancelled read still ends.
+    /// (`failedRequests: 'are-replies'`): the server's message, without secrets, and its code when it is a number or
+    /// a text. A cancelled read still ends.
     async fn reply_or_failure(&self, request: &ConnectionRequest, cancel: &CancellationToken) -> Result<Reply, Thrown> {
         match self.ports().engines.send(request, cancel).await {
             Ok(reply) => Ok(reply.into_reply()),
             Err(_) if cancel.is_cancelled() => Err(Thrown::cancelled()),
             // The read asked for its failures: its `parse` says what each one means, and the next request goes on.
-            Err(error) => Ok(Reply::Failed { message: without_secrets(&error.text()) }),
+            // The server's code goes with the message, so that `parse` can tell a missing role (13) from a command
+            // the server does not allow (8000, 115, 59).
+            Err(error) => {
+                let code = error.code().filter(|code| code.is_number() || code.is_string()).cloned();
+                Ok(Reply::Failed { message: without_secrets(&error.text()), code })
+            }
         }
     }
 }
 
 /// A Read whose requests may fail one by one: with `failedRequests: 'are-replies'`, a request that fails is given to
-/// `parse` as `{ kind: 'error', message }` and the next requests go on; without it, the first failure ends the read
+/// `parse` as `{ kind: 'error', message, code? }` and the next requests go on; without it, the first failure ends the read
 /// as before. Ported from `test/unit/runner/failed-requests.test.ts`.
 #[cfg(test)]
 mod tests {
@@ -131,6 +137,32 @@ mod tests {
                 }
             );
             assert!(test.state().runner.notifications.is_empty());
+        }
+
+        #[tokio::test]
+        async fn gives_the_servers_code_with_the_failure_when_it_is_a_number_or_a_text() {
+            let server: Server = Arc::new(|request, _cancel| {
+                let key = key_of(&request);
+                Box::pin(async move {
+                    match key.as_str() {
+                        "one" => Err(Thrown::with_code("not authorized", 13)),
+                        "two" => Err(Thrown::with_code("NOPERM", "NOPERM")),
+                        _ => Err(Thrown::with_code("odd", json!({ "a": 1 }))),
+                    }
+                })
+            });
+            let test = harness(Options { features: vec![are_replies()], server: Some(server), ..Options::default() });
+            let result = test.runner.start(intent("test.three"), StartOptions::default()).await;
+            assert_eq!(
+                result,
+                IntentResult::Read {
+                    result: json!([
+                        { "kind": "error", "message": "not authorized", "code": 13 },
+                        { "kind": "error", "message": "NOPERM", "code": "NOPERM" },
+                        { "kind": "error", "message": "odd" },
+                    ])
+                }
+            );
         }
 
         #[tokio::test]

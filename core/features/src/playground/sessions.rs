@@ -13,7 +13,7 @@ pub mod book;
 
 use super::text::sessions as text_sessions;
 use super::types::json_object;
-use crate::query::mongosh::ejson::js_entries;
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, JsonObject};
 use serde::{Deserialize, Serialize};
 

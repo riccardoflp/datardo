@@ -327,7 +327,6 @@ pub fn after_read_of(value: &Json) -> Option<AfterRead> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 

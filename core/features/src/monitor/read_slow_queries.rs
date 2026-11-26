@@ -221,7 +221,6 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
 pub const READ_SLOW_QUERIES: ReadFeature = ReadFeature { id: "monitor.read-slow-queries", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_read_slow_queries {
         use super::super::*;

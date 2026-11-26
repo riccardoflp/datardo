@@ -48,7 +48,6 @@ pub fn setting_step(text: &str, name: &str, value: Json) -> AppStep {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use datardo_shared::feature::first_answers;

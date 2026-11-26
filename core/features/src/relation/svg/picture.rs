@@ -3,7 +3,6 @@
 //! declaration; always the light colors on a white background; every box where it is on the page, with a margin of 20;
 //! the zoom and the selection do not count. Ported from Mongoster's `toSvg`.
 
-use crate::javascript::math_round;
 use crate::relation::detect::relation_text;
 use crate::relation::model::geometry::{Placed, Shown, relation_curve};
 use crate::relation::model::rows::{
@@ -11,6 +10,7 @@ use crate::relation::model::rows::{
 };
 use crate::relation::text;
 use crate::relation::types::{LayoutBox, ReferenceGraph, RelationKind, SampledCollection};
+use datardo_shared::js::math_round;
 use datardo_shared::text_units::js_number_text;
 
 /// The margin around the drawing.
@@ -190,7 +190,6 @@ pub fn diagram_svg(graph: &ReferenceGraph, boxes: &[LayoutBox], keys_only: bool)
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod relation_export_svg {
         use super::super::*;

@@ -5,9 +5,9 @@
 
 use crate::console::copy_reply::hex_text;
 use crate::console::reply::{quoted_string, utf8_text};
-use crate::javascript::date_parts;
 use datardo_shared::feature::Context;
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::date_parts;
 use datardo_shared::json::{Bytes, Json, serialize_js_number};
 use datardo_shared::state::AppState;
 use datardo_shared::target::Target;
@@ -582,7 +582,6 @@ pub fn messages_text(count: usize) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 

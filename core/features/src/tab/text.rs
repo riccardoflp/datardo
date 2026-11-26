@@ -3,7 +3,7 @@
 
 /// The texts of `strip`.
 pub mod strip {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Tabs*
     pub const LABEL: &str = "Tabs";
@@ -74,7 +74,7 @@ pub mod kinds {
 
 /// The texts of `titles`.
 pub mod titles {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Keys*
     pub const KEYS: &str = "Keys";
@@ -187,7 +187,7 @@ pub mod plans {
 
 /// The texts of `steps`.
 pub mod steps {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// `open the tab ${name}`
     #[must_use]
@@ -294,7 +294,7 @@ pub mod refusals {
 
 /// The texts of `commands`.
 pub mod commands {
-    use datardo_shared::text_units::js_number_text;
+    use datardo_shared::js::js_number_text;
 
     /// *Next tab*
     pub const NEXT: &str = "Next tab";

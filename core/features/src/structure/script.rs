@@ -9,7 +9,7 @@ use super::model::commands::command_text;
 use super::model::order::{object_text, order_for_script};
 use super::text::script;
 use super::types::{StructureDifference, StructureStep};
-use crate::query::mongosh::ejson::json_quoted;
+use datardo_shared::js::json_quoted;
 
 /// What the script is written for.
 #[derive(Clone, PartialEq, Eq, Debug)]

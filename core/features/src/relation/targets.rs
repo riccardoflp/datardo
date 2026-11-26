@@ -113,7 +113,6 @@ pub fn reference_targets(
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod relation_targets {
         use super::super::*;

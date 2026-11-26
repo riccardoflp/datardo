@@ -7,10 +7,10 @@
 use super::ejson::{
     JsonRecord, date_of, first_present, is_record, is_typed_value, list_of, number_of, record_of, text_of,
 };
-use crate::js_like::js_entries;
 use crate::monitor::query_shape::query_shape;
 use crate::monitor::types::{QueryParts, SlowQuery, SlowQuerySource};
 use crate::query::format::{Layout, formatted_value};
+use datardo_shared::js::js_entries;
 use datardo_shared::json::Json;
 
 /// The fields of a command that are not its query, left out of the command on one line (`monitor.read-operations`).

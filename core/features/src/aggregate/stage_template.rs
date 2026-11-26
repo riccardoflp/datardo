@@ -4,7 +4,7 @@
 //! The starting body of a stage, by its name, so that a stage starts from something that already parses; and the body
 //! a stage keeps or takes when its name changes. A body on several lines is indented by two spaces.
 
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 
 /// The templates, in the order of the suggestions of a stage name: `$match` first and `$merge` last.
 pub const STAGE_TEMPLATES: &[(&str, &str)] = &[
@@ -61,7 +61,6 @@ pub fn body_after_rename(stage_name: &str, body: &str, name: &str) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_stage_template {
         use super::super::*;

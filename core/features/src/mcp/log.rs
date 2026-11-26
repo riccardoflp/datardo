@@ -5,10 +5,9 @@
 //! `initialize`, `tools/list`, `ping`, a call of an unknown or hidden tool, or a request the HTTP checks refused; the
 //! access token is never written.
 
-use super::output_limits::js_length;
 use super::types::ToolArguments;
+use datardo_shared::js::{is_js_space, js_slice, utf16_length};
 use datardo_shared::json::Json;
-use datardo_shared::text_units::{is_js_space, js_slice};
 use serde::{Deserialize, Serialize};
 
 /// The source of the Log the lines are under.
@@ -72,7 +71,7 @@ pub fn arguments_text(args: &ToolArguments) -> String {
 
 /// A text cut at 300 characters with `…`.
 fn cut_text(text: &str) -> String {
-    if js_length(text) > LONGEST_ARGUMENTS {
+    if utf16_length(text) > LONGEST_ARGUMENTS {
         format!("{}…", js_slice(text, LONGEST_ARGUMENTS))
     } else {
         text.to_owned()
@@ -153,7 +152,6 @@ pub fn state_line(event: &McpLogEvent, last_state_line: Option<&str>) -> Option<
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 

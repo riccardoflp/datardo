@@ -53,7 +53,7 @@ pub struct ServerOperation {
     /// How long it has run, in microseconds; absent for an idle connection that says nothing.
     #[serde(
         default,
-        serialize_with = "super::parts::ejson::serialize_optional_js_number",
+        serialize_with = "datardo_shared::js::serialize_opt_js_number",
         skip_serializing_if = "Option::is_none"
     )]
     pub microseconds: Option<f64>,
@@ -183,7 +183,6 @@ pub fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
 pub const READ_OPERATIONS: ReadFeature = ReadFeature { id: "monitor.read-operations", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_read_operations {
         use super::super::*;

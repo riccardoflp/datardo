@@ -10,9 +10,7 @@ use super::types::{
     CollectionCommand, DocumentWrite, Op, WriteGroup, is_record, is_typed_object, number_of, object_of,
 };
 use crate::aggregate::mongosh::format::{Layout, formatted_value};
-use crate::javascript::number_of_text;
-use crate::js_like::json_text;
-use crate::schema::js::date_parse;
+use datardo_shared::js::{date_parse, json_text, string_to_number};
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::text_units::js_number_text;
 
@@ -45,7 +43,7 @@ fn number_text(key: &str, digits: &str) -> String {
     if key == "$numberLong" && is_long_digits(digits) {
         return big_int_text(digits);
     }
-    let number = number_of_text(digits);
+    let number = string_to_number(digits);
     if number.is_finite() && number.fract() == 0.0 && number.abs() > MAX_SAFE_INTEGER {
         // `BigInt(number).toString()`: the exact digits of the double.
         return format!("{number:.0}");
@@ -269,7 +267,7 @@ pub fn document_writes(entry: &Json, collection: &str, key: &str) -> Vec<Documen
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::indexing_slicing)]
+#[allow(clippy::indexing_slicing)]
 mod tests {
     mod history_document_writes {
         use super::super::*;

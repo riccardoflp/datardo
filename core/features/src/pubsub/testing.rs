@@ -3,8 +3,6 @@
 //! Cache local with the channel prefix `app:` and the namespace `tenant1`, Pub/Sub pages, messages, and the replies and
 //! messages recorded from Redis 7.4.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-
 use super::keep::{empty_kept, messages_after};
 use super::types::{Arrival, Arrived, Kept, OplogLink, PubSubPage, opened_page};
 use crate::console::testing::{
@@ -168,6 +166,7 @@ pub(crate) fn pubsub_context(feature: &str, state: AppState, connection: &Connec
         place: None,
         target: Target::Connection { connection: connection.saved.id.clone() },
         state: Arc::new(state),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 

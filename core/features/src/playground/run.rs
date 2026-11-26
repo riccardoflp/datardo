@@ -16,9 +16,7 @@
 //!   playground's process (`[]` for a script that does not parse); the rest of the plan is as in TypeScript.
 
 use super::plans::common::{app_step, mongo_connection};
-use super::statements::{
-    Statement, database_of_part, js_slice_range, line_of, line_starts, statement_at_caret, statement_on_line,
-};
+use super::statements::{Statement, database_of_part, line_of, line_starts, statement_at_caret, statement_on_line};
 use super::target::{TargetChoice, TargetFeature, chosen_target};
 use super::text::{run as text_run, target as text_target};
 use super::types::{PlaygroundTab, playground_of, run_in_progress, start_args, started_tab};
@@ -27,6 +25,7 @@ use datardo_shared::feature::{
     Answers, Context, Danger, Decided, OperationFeature, Outcome, Plan, ReadFeature, ReadRequest, ReadStart, Reply,
     Step, Undo, need_read, refuse, run,
 };
+use datardo_shared::js::utf16_slice;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::connections::connection_state;
 use datardo_shared::state::playgrounds::{PlaygroundState, RunPart};
@@ -127,7 +126,7 @@ fn piece(source: &str, range: Range, context: RunContext<'_>) -> RunText {
     let first = line_of(&starts, range.from);
     let last = line_of(&starts, range.from.max(range.to - 1.0));
     RunText {
-        text: js_slice_range(source, range.from, range.to),
+        text: utf16_slice(source, range.from, range.to),
         first_line: first,
         title: text_run::lines(context.title, first, last),
         database: database_of_part(source, range.from, context.default_database),

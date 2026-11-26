@@ -1,0 +1,237 @@
+//! The core the window talks to (`Core`): the app's state behind its lock, the runner with the real ports, the stored
+//! files of the data folder, the secret storage and the engines. Ported from `src/main/index.ts` (`startDatardo`, the
+//! runner's ports) and `src/main/bridge.ts` (what each command of the bridge does).
+//!
+//! It needs no window: the application gives it its [`Shell`], the tests [`crate::shell::NoWindow`].
+
+use crate::actions::app_actions;
+use crate::core::{Core, CoreFuture, Events, platform};
+use crate::files::Files;
+use crate::ports::{ConnectionsPort, EnginesPort};
+use crate::secrets_kept::SecretsKept;
+use crate::services::{Services, ServicesParts};
+use crate::shell::{Choosing, FileDialog, Filter, Shell};
+use crate::state::AppStateHolder;
+use crate::stores::TICK;
+use datardo_engines::Engines;
+use datardo_runner::ports::{Features, RunnerPorts, StateHolder, SystemClock};
+use datardo_runner::{Runner, StartOptions};
+use datardo_shared::bridge::{DialogAnswer, Dismissal, DismissalKind, ExportResult, Intent, IntentResult};
+use datardo_shared::feature::{Failure, Platform};
+use datardo_shared::ids::WorkId;
+use datardo_shared::json::Json;
+use datardo_shared::state::app::{AppInfoEvent, AppInfoState, Runtime};
+use datardo_shared::state::runner::{LogKind, RunnerEvent};
+use datardo_shared::state::tabs::TabsEvent;
+use datardo_shared::state::{AppEvent, initial_state};
+use datardo_shared::zone::LocalZone;
+use datardo_storage::electron::ElectronScheme;
+use datardo_storage::secrets::SecretCipher;
+use datardo_storage::write_atomically;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Instant;
+
+/// What the core is started with.
+pub struct CoreOptions {
+    /// The data folder, already locked for this instance.
+    pub data_folder: PathBuf,
+    /// Datardo's version.
+    pub version: String,
+    /// What runs Datardo, as About shows it.
+    pub runtime: Runtime,
+    /// The window and the system around it.
+    pub shell: Arc<dyn Shell>,
+    /// The cipher of the secret storage: the keychain's.
+    pub cipher: Box<dyn SecretCipher>,
+    /// How the Electron application encrypted its secrets, asked once when `secrets.json` still has some.
+    pub electron: Box<dyn FnOnce() -> ElectronScheme + Send>,
+    /// The features the runner starts.
+    pub features: Arc<dyn Features>,
+    /// The program a playground's run is started with: this Datardo.
+    pub playground_program: PathBuf,
+    /// Where every event of the state goes: the window.
+    pub events: Events,
+    /// The system's local time zone, which every feature's context carries ([`crate::zone::system_zone`]).
+    pub zone: LocalZone,
+}
+
+/// The core, started.
+pub struct RealCore {
+    services: Arc<Services>,
+    runner: Arc<Runner>,
+}
+
+/// The system and its architecture as About shows them: `Windows 11 x64`, `macOS 15.1 arm64`, `Linux 6.8 x64`.
+fn system_name(platform: Platform) -> String {
+    let arch = match std::env::consts::ARCH {
+        "x86_64" => "x64",
+        "aarch64" => "arm64",
+        "x86" => "ia32",
+        other => other,
+    };
+    match platform {
+        Platform::Linux => {
+            let release = std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default();
+            let short: Vec<&str> = release.trim().split('.').take(2).collect();
+            format!("Linux {} {arch}", short.join("."))
+        }
+        Platform::Macos => format!("macOS {arch}"),
+        Platform::Windows => format!("Windows {arch}"),
+    }
+}
+
+#[cfg(unix)]
+fn change_mode(path: &std::path::Path, mode: u32) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
+}
+
+#[cfg(not(unix))]
+fn change_mode(_path: &std::path::Path, _mode: u32) -> std::io::Result<()> {
+    Ok(())
+}
+
+impl RealCore {
+    /// Starts the core: the state says which Datardo runs, the data folder is closed to others (R14.11), each area
+    /// loads its files, the runner is made with its ports, and the stores are written from now on. Must be called on
+    /// the runtime of tokio.
+    ///
+    /// # Errors
+    /// When two areas name an action alike.
+    pub fn start(options: CoreOptions) -> Result<Arc<Self>, String> {
+        let platform = platform();
+        let state = AppStateHolder::new(initial_state(), options.events);
+        state.dispatch(AppEvent::App(AppInfoEvent::Started {
+            info: AppInfoState {
+                version: options.version,
+                platform,
+                system: system_name(platform),
+                runtime: options.runtime,
+                data_folder: options.data_folder.to_string_lossy().into_owned(),
+            },
+        }));
+        let services = Services::new(ServicesParts {
+            state: Arc::clone(&state),
+            data_folder: options.data_folder.clone(),
+            platform,
+            zone: options.zone,
+            clock: Arc::new(SystemClock),
+            shell: options.shell,
+            engines: Engines::new(),
+            secrets: SecretsKept::new(&options.data_folder, options.cipher),
+            playground_program: options.playground_program,
+        });
+        // Before any store reads its file: what an older version wrote with the umask's modes is closed (R14.11).
+        let mut said = |text: &str| services.log("window.open-data-folder", LogKind::Error, text);
+        datardo_storage::modes::close_data_folder_with(&options.data_folder, &mut said, &mut change_mode);
+        let registry = app_actions(&services)?;
+        let runner = Runner::new(RunnerPorts {
+            features: options.features,
+            engines: Arc::new(EnginesPort(Arc::clone(&services.engines))),
+            app_actions: Arc::new(registry),
+            files: Arc::new(Files(Arc::downgrade(&services))),
+            dialogs: Arc::clone(&services.dialogs) as _,
+            state: Arc::clone(&state) as Arc<dyn StateHolder>,
+            platform,
+            zone: services.zone,
+            connections: Arc::new(ConnectionsPort(Arc::downgrade(&services))),
+            clock: Arc::new(SystemClock),
+            oplog: None,
+            ends_with_own_message: None,
+        });
+        services.set_runner(&runner);
+        crate::areas::load_settings(&services);
+        crate::connections::load(&services, options.electron);
+        crate::areas::load_known_hosts(&services);
+        crate::areas::load_pins(&services);
+        // Before the tabs are restored, so that the playground of each restored tab is loaded.
+        crate::actions::playground::start(&services);
+        crate::tabs::load(&services);
+        crate::areas::load_formatting(&services);
+        crate::areas::load_window_file(&services);
+        let weak = Arc::downgrade(&services);
+        state.listen(Arc::new(move |event, _| {
+            if let (AppEvent::Tabs(TabsEvent::ConnectionRemoved { connection, .. }), Some(services)) =
+                (event, weak.upgrade())
+            {
+                services.connection_states.forget(connection);
+            }
+        }));
+        let ticking = Arc::downgrade(&services);
+        tokio::spawn(async move {
+            let mut every = tokio::time::interval(TICK);
+            loop {
+                every.tick().await;
+                let Some(services) = ticking.upgrade() else { return };
+                services.stores.tick(Instant::now());
+            }
+        });
+        Ok(Arc::new(Self { services, runner }))
+    }
+
+    /// What the parts of the core share: for the window's events and the tests.
+    #[must_use]
+    pub fn services(&self) -> &Arc<Services> {
+        &self.services
+    }
+
+    /// Starts an intent of the app, as the window would, without waiting for it: what the window's own events start
+    /// (the close button, a move, a second instance).
+    pub fn start_soon(self: &Arc<Self>, feature: &str, args: Option<Json>) {
+        let core = Arc::clone(self);
+        let intent = Services::app_intent(feature, args);
+        tokio::spawn(async move { core.runner.start(intent, StartOptions::default()).await });
+    }
+}
+
+impl Core for RealCore {
+    fn state(&self) -> CoreFuture<'_, Json> {
+        Box::pin(async move { self.services.state.json() })
+    }
+
+    fn start(&self, intent: Intent) -> CoreFuture<'_, IntentResult> {
+        Box::pin(async move { self.runner.start(intent, StartOptions::default()).await })
+    }
+
+    fn answer(&self, answer: DialogAnswer) -> CoreFuture<'_, ()> {
+        self.services.dialogs.answer(answer);
+        Box::pin(async {})
+    }
+
+    fn cancel(&self, work: WorkId) -> CoreFuture<'_, ()> {
+        self.runner.cancel(&work);
+        Box::pin(async {})
+    }
+
+    fn dismiss(&self, dismissal: Dismissal) -> CoreFuture<'_, ()> {
+        let event = match dismissal.kind {
+            DismissalKind::Notification => RunnerEvent::NotificationClosed { id: dismissal.id },
+            DismissalKind::Work => RunnerEvent::WorkEnded { id: WorkId::from(dismissal.id) },
+        };
+        self.services.state.dispatch(AppEvent::Runner(event));
+        Box::pin(async {})
+    }
+
+    fn clear_log(&self) -> CoreFuture<'_, ()> {
+        self.services.state.dispatch(AppEvent::Runner(RunnerEvent::LogCleared));
+        Box::pin(async {})
+    }
+
+    /// **Export…** of the Log: the file the user chooses, written with the lines shown.
+    fn export_log(&self, text: String) -> CoreFuture<'_, Result<ExportResult, Failure>> {
+        Box::pin(async move {
+            let mut dialog = FileDialog::new(Choosing::SaveFile, "Export the Log");
+            dialog.default_path = Some(PathBuf::from("datardo-log.txt"));
+            dialog.filters =
+                vec![Filter { name: "Text".to_owned(), extensions: vec!["txt".to_owned(), "log".to_owned()] }];
+            let Some(path) = self.services.shell.choose(dialog).await.filter(|path| !path.as_os_str().is_empty())
+            else {
+                return Ok(ExportResult::Cancelled);
+            };
+            write_atomically(&path, format!("{text}\n").as_bytes(), false)
+                .map_err(|error| Failure::new(error.to_string()))?;
+            Ok(ExportResult::Written { path: path.to_string_lossy().into_owned() })
+        })
+    }
+}

@@ -14,14 +14,13 @@ use super::page::state::{WatchPage, context_page};
 use super::text::export_text;
 use super::types::WatchEvent;
 use crate::history::types::{number_of, object_of};
-use crate::javascript::date_parts;
-use crate::js_like::json_text;
 use crate::runner::step_text::{StepToWrite, step_text};
 use datardo_shared::feature::{
     After, Answers, Context, Decided, FileAction, FileContent, FileStep, Level, NO_DANGER, Outcome, Plan, ReadFeature,
     ReadRequest, ReadStart, Reply, Step, Undo, ask, need_read, refuse, run,
 };
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::{date_parts, json_text};
 use datardo_shared::json::Json;
 use datardo_shared::question::{Choice, Field, PickOne, Question};
 use datardo_shared::state::connections::saved_connection;
@@ -194,7 +193,6 @@ fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
 pub const FILE_READ: ReadFeature = ReadFeature { id: "watch.export:file", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod watch_export {
         use super::super::*;

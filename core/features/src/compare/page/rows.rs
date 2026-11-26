@@ -5,8 +5,8 @@
 use super::super::read_details::DetailEntry;
 use super::super::text;
 use super::super::types::{CompareCounts, DifferenceKind, ReadOnlyWhy, Side, SideInfo};
-use crate::javascript::to_fixed;
 use crate::query::format::{Layout, formatted_value};
+use datardo_shared::js::to_fixed;
 use datardo_shared::json::{Json, serialize_js_number};
 use serde::{Deserialize, Serialize};
 

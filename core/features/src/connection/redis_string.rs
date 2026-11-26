@@ -4,9 +4,10 @@
 
 use super::string_secrets::{decoded, scheme_length};
 use super::text::redis_text;
-use crate::javascript::{decode_uri_component, encode_uri_component, is_integer, number_of_text};
 use datardo_shared::connection::{ConnectionForm, FormTls, RedisMode};
-use datardo_shared::text_units::{is_js_space, js_number_text, js_trim};
+use datardo_shared::js::{
+    decode_uri_component, encode_uri_component, is_integer, is_js_space, js_number_text, js_trim, string_to_number,
+};
 use serde::{Deserialize, Serialize};
 
 /// The fields of a Redis connection, as the form shows them.
@@ -186,7 +187,7 @@ pub fn redis_to_string(fields: &RedisFields) -> String {
 }
 
 fn whole_or(text: &str, fallback: f64) -> f64 {
-    let value = number_of_text(js_trim(text));
+    let value = string_to_number(js_trim(text));
     if is_integer(value) && !js_trim(text).is_empty() { value } else { fallback }
 }
 

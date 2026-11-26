@@ -118,7 +118,6 @@ pub fn rebuilt_rows(rows: &[Row], link: Option<&OplogLink>) -> Vec<Row> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::testing::{NOW, app_link, arrived_at};

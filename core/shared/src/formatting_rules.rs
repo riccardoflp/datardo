@@ -4,8 +4,8 @@
 //! Mongoster's form, so either reads the other's rules (`src/shared/formatting.ts › readFormatRules` in Mongoster).
 //! Ported from `src/shared/formatting-rules.ts`.
 
+use crate::js::{js_slice, js_trim};
 use crate::json::{Json, JsonObject, js_number};
-use crate::text_units::{js_slice, js_trim};
 use serde::de::{self, Deserializer};
 use serde::{Deserialize, Serialize, Serializer};
 use std::collections::BTreeMap;
@@ -210,10 +210,10 @@ pub struct FieldRule {
     /// `auto`: decided from the values of the page.
     pub mode: FieldRuleMode,
     /// The low end of a scale, a date as its milliseconds; the page's when absent.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "optional_js_number")]
+    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "crate::js::serialize_opt_js_number")]
     pub min: Option<f64>,
     /// The high end of a scale, a date as its milliseconds; the page's when absent.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "optional_js_number")]
+    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "crate::js::serialize_opt_js_number")]
     pub max: Option<f64>,
     /// Its scale.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -251,11 +251,6 @@ impl FieldRule {
             enabled: None,
         }
     }
-}
-
-#[allow(clippy::ref_option)]
-fn optional_js_number<S: Serializer>(number: &Option<f64>, serializer: S) -> Result<S::Ok, S::Error> {
-    number.map(js_number).serialize(serializer)
 }
 
 /// A formatting rule: a condition rule or a field rule. In JSON, a field rule has `"kind": "field"`; a condition rule

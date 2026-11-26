@@ -433,7 +433,8 @@ pub(crate) mod tests {
         use zeroize::Zeroizing;
 
         fn recorded() -> String {
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/fixtures/stored/secrets/v1/secrets.json");
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../test/fixtures/stored/secrets/v1/secrets.json");
             read(&path)
         }
 

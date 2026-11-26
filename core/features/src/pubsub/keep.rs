@@ -121,7 +121,6 @@ pub fn kept_with_link_up_to(state: &Kept, link: Option<&OplogLink>, most: usize)
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::copy;

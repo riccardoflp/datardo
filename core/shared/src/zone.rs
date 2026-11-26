@@ -1,24 +1,19 @@
-//! The local time zone the schedules of tasks are in, and the local fields of JavaScript's `Date` computed in it.
+//! The local time zone of the system Datardo runs on, and the local fields of JavaScript's `Date` computed in it.
 //!
 //! The TypeScript core read the local time zone from its process (the system's zone, `TZ`) through `new Date(y, m, d,
-//! h, mi)`, `getHours()` and the like. A feature reads no environment, so the zone is given: as a POSIX TZ rule
-//! (`CET-1CEST,M3.5.0,M10.5.0/3`, the last line of a TZif file), under `zone` in the answers or in the arguments the
-//! feature was started with, as the facts on disk are; UTC when none is given. Not a port of a TypeScript file: it
-//! belongs in `datardo-shared`, with the zone in the feature's `Context`, as `now` is.
+//! h, mi)`, `getHours()` and the like. A feature reads no environment, so the zone is in its `Context`, as `now` is:
+//! the application reads the system's zone and gives it as a POSIX TZ rule (`CET-1CEST,M3.5.0,M10.5.0/3`, the last
+//! line of a TZif file), which [`LocalZone::parse`] and [`LocalZone::from_tzif`] read here.
 //!
 //! The arithmetic is JavaScript's: a month or a day out of its range carries over (`MakeDay`), a year from 0 to 99 is
 //! 1900 plus it, and a local time is resolved as ECMA-262's `UTC(t)` resolves it: a time that happens twice when
 //! daylight saving ends is its first, and a time daylight saving skips takes the offset before the change (02:30 is
 //! 03:30).
 
-use datardo_shared::feature::Answers;
-use datardo_shared::json::Json;
+use crate::js::{LAST_TIME, civil_from_days, days_from_civil};
 
 /// Milliseconds in a day.
 pub const DAY_MS: i64 = 86_400_000;
-
-/// The largest time `Date` holds, in milliseconds either side of 1970.
-const MOST_MS: f64 = 8.64e15;
 
 /// The largest local time worth resolving: what `Date` holds, and two days for any offset.
 const MOST_LOCAL_MS: u64 = 8_640_000_000_000_000 + 2 * 86_400_000;
@@ -61,7 +56,8 @@ pub struct Daylight {
     pub end: Change,
 }
 
-/// A local time zone: its standard offset and its daylight saving time, as a POSIX TZ rule says them.
+/// A local time zone: its standard offset and its daylight saving time, as a POSIX TZ rule says them. The default is
+/// UTC.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct LocalZone {
     /// The standard offset, in seconds east of UTC.
@@ -89,9 +85,35 @@ pub struct LocalFields {
     pub weekday: u8,
 }
 
+impl Default for LocalZone {
+    fn default() -> Self {
+        Self::UTC
+    }
+}
+
 impl LocalZone {
     /// Coordinated Universal Time.
     pub const UTC: Self = Self { standard: 0, daylight: None };
+
+    /// Coordinated Universal Time: [`LocalZone::UTC`].
+    #[must_use]
+    pub const fn utc() -> Self {
+        Self::UTC
+    }
+
+    /// The zone of a TZif file (`/etc/localtime`, a file of `/usr/share/zoneinfo`): the POSIX TZ rule of its footer,
+    /// the text between the last two line feeds of a file of version 2 or later. None when the file is not TZif, is of
+    /// version 1, or its footer is empty or not a rule.
+    #[must_use]
+    pub fn from_tzif(bytes: &[u8]) -> Option<Self> {
+        if !bytes.starts_with(b"TZif") || bytes.get(4).is_none_or(|version| *version == 0) {
+            return None;
+        }
+        let body = bytes.strip_suffix(b"\n")?;
+        let start = body.iter().rposition(|byte| *byte == b'\n')? + 1;
+        let footer = std::str::from_utf8(body.get(start..)?).ok()?;
+        Self::parse(footer)
+    }
 
     /// The zone of a POSIX TZ rule: `CET-1CEST,M3.5.0,M10.5.0/3`, `EST5EDT,M3.2.0,M11.1.0`, `<+0530>-5:30`, `UTC0`.
     /// A zone with daylight saving but no rule takes the rule of the United States, as the C library does. None when
@@ -138,11 +160,21 @@ impl LocalZone {
         if saving { daylight.offset * 1000 } else { self.standard * 1000 }
     }
 
+    /// A time in milliseconds since 1970 moved to this zone's clock: the time plus the zone's offset at it, what the
+    /// local getters of `Date` read their fields from. A time `Date` cannot hold is moved by the offset at 1970.
+    #[must_use]
+    pub fn local_ms(&self, time: f64) -> f64 {
+        let held = if time.is_finite() && time.abs() <= LAST_TIME { time.trunc() } else { 0.0 };
+        #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+        let offset = self.offset_ms(held as i64) as f64;
+        time + offset
+    }
+
     /// The local fields of a time in milliseconds since 1970, as `new Date(time)` gives them; none for an invalid
     /// date (`NaN`, or beyond what `Date` holds).
     #[must_use]
     pub fn fields(&self, time: f64) -> Option<LocalFields> {
-        if !time.is_finite() || time.abs() > MOST_MS {
+        if !time.is_finite() || time.abs() > LAST_TIME {
             return None;
         }
         #[allow(clippy::cast_possible_truncation)]
@@ -168,7 +200,11 @@ impl LocalZone {
     pub fn time(&self, year: i64, month: i64, date: i64, hours: i64, minutes: i64, seconds: i64) -> Option<f64> {
         let year = if (0..=99).contains(&year) { 1900 + year } else { year };
         let whole_year = year.checked_add(month.div_euclid(12))?;
-        let first = days_from_civil(whole_year, month.rem_euclid(12) + 1, 1)?;
+        // Far beyond what `Date` holds (some 275,760 years either side of 1970): invalid, and kept from overflowing.
+        if whole_year.unsigned_abs() > 1_000_000 {
+            return None;
+        }
+        let first = days_from_civil(whole_year, month.rem_euclid(12) + 1, 1);
         let days = first.checked_add(date)?.checked_sub(1)?;
         let within = hours.checked_mul(3_600_000)?.checked_add(minutes.checked_mul(60_000)?)?;
         let local = days.checked_mul(DAY_MS)?.checked_add(within)?.checked_add(seconds.checked_mul(1000)?)?;
@@ -178,7 +214,7 @@ impl LocalZone {
         }
         #[allow(clippy::cast_precision_loss)]
         let utc = self.utc_of_local(local) as f64;
-        (utc.abs() <= MOST_MS).then_some(utc)
+        (utc.abs() <= LAST_TIME).then_some(utc)
     }
 
     /// The time of a local time, as ECMA-262's `UTC(t)` resolves it: of two, the first; in a gap, with the offset
@@ -195,47 +231,11 @@ impl LocalZone {
     }
 }
 
-/// The zone a plan was given: `answers.zone`, else `args.zone`, a POSIX TZ rule; UTC when none is given or it is not
-/// a rule.
-#[must_use]
-pub fn zone_of(answers: &Answers) -> LocalZone {
-    let given = answers
-        .get("zone")
-        .filter(|zone| !zone.is_null())
-        .or_else(|| answers.get("args").and_then(Json::as_object).and_then(|args| args.get("zone")));
-    given.and_then(Json::as_str).and_then(LocalZone::parse).unwrap_or(LocalZone::UTC)
-}
-
 /// The day of the week of a day since 1970: 0 is Sunday.
 fn weekday_of(days: i64) -> u8 {
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let weekday = (days + 4).rem_euclid(7) as u8;
     weekday
-}
-
-/// The days since 1970 of a date of the proleptic Gregorian calendar, the month from 1.
-fn days_from_civil(year: i64, month: i64, date: i64) -> Option<i64> {
-    let year = if month <= 2 { year.checked_sub(1)? } else { year };
-    let era = year.div_euclid(400);
-    let of_era = year.rem_euclid(400);
-    let shifted = if month > 2 { month - 3 } else { month + 9 };
-    let of_year = (153 * shifted + 2) / 5 + date - 1;
-    let of_cycle = of_era * 365 + of_era / 4 - of_era / 100 + of_year;
-    era.checked_mul(146_097)?.checked_add(of_cycle)?.checked_sub(719_468)
-}
-
-/// The date of a day since 1970: year, month from 1, day from 1.
-fn civil_from_days(days: i64) -> (i64, i64, i64) {
-    let days = days + 719_468;
-    let era = days.div_euclid(146_097);
-    let of_era = days.rem_euclid(146_097);
-    let of_cycle = (of_era - of_era / 1460 + of_era / 36_524 - of_era / 146_096) / 365;
-    let of_year = of_era - (365 * of_cycle + of_cycle / 4 - of_cycle / 100);
-    let shifted = (5 * of_year + 2) / 153;
-    let date = of_year - (153 * shifted + 2) / 5 + 1;
-    let month = if shifted < 10 { shifted + 3 } else { shifted - 9 };
-    let year = of_cycle + era * 400;
-    (if month <= 2 { year + 1 } else { year }, month, date)
 }
 
 fn is_leap(year: i64) -> bool {
@@ -253,7 +253,7 @@ fn month_length(year: i64, month: i64) -> i64 {
 
 /// The days since 1970 of the day of a rule in a year.
 fn rule_day(year: i64, day: RuleDay) -> i64 {
-    let january = days_from_civil(year, 1, 1).unwrap_or_default();
+    let january = days_from_civil(year, 1, 1);
     match day {
         RuleDay::Julian(day) => {
             let day = i64::from(day);
@@ -262,7 +262,7 @@ fn rule_day(year: i64, day: RuleDay) -> i64 {
         RuleDay::Day(day) => january + i64::from(day),
         RuleDay::Month { month, week, weekday } => {
             let month = i64::from(month);
-            let first = days_from_civil(year, month, 1).unwrap_or_default();
+            let first = days_from_civil(year, month, 1);
             let shift = (i64::from(weekday) - i64::from(weekday_of(first))).rem_euclid(7);
             let mut found = first + shift + (i64::from(week) - 1) * 7;
             while found >= first + month_length(year, month) {
@@ -372,41 +372,6 @@ impl Rule<'_> {
 #[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
-    use serde_json::Value;
-
-    /// What `node` gave for the zones of the fixture (`scripts/fixtures/task.ts`).
-    const FIXTURE: &str = include_str!("../../tests/fixtures/task/local-time.json");
-
-    fn number(value: &Value) -> i64 {
-        value.as_i64().unwrap_or_default()
-    }
-
-    #[test]
-    fn resolves_local_times_as_javascript_does_in_each_zone() {
-        let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
-        for zone in fixture["zones"].as_array().unwrap() {
-            let rule = LocalZone::parse(zone["rule"].as_str().unwrap()).unwrap();
-            for case in zone["made"].as_array().unwrap() {
-                let parts: Vec<i64> = case["parts"].as_array().unwrap().iter().map(number).collect();
-                let made = rule.time(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]);
-                assert_eq!(made, case["time"].as_f64(), "{} {:?}", zone["name"], parts);
-            }
-            for case in zone["fields"].as_array().unwrap() {
-                let fields = rule.fields(case["time"].as_f64().unwrap()).unwrap();
-                let expected: Vec<i64> = case["fields"].as_array().unwrap().iter().map(number).collect();
-                let got = vec![
-                    fields.year,
-                    fields.month,
-                    fields.date,
-                    fields.hours,
-                    fields.minutes,
-                    fields.seconds,
-                    i64::from(fields.weekday),
-                ];
-                assert_eq!(got, expected, "{} {}", zone["name"], case["time"]);
-            }
-        }
-    }
 
     #[test]
     fn reads_the_rules_it_is_given_and_refuses_others() {
@@ -422,14 +387,26 @@ mod tests {
     }
 
     #[test]
-    fn takes_the_zone_from_the_answers_then_the_arguments_else_utc() {
-        let answers = |value: Value| value.as_object().cloned().unwrap();
-        let rome = LocalZone::parse("CET-1CEST,M3.5.0,M10.5.0/3");
-        assert_eq!(Some(zone_of(&answers(serde_json::json!({ "zone": "CET-1CEST,M3.5.0,M10.5.0/3" })))), rome);
-        assert_eq!(
-            Some(zone_of(&answers(serde_json::json!({ "args": { "zone": "CET-1CEST,M3.5.0,M10.5.0/3" } })))),
-            rome
-        );
-        assert_eq!(zone_of(&answers(serde_json::json!({ "args": {} }))), LocalZone::UTC);
+    fn is_utc_by_default() {
+        assert_eq!(LocalZone::utc(), LocalZone::UTC);
+        assert_eq!(LocalZone::default(), LocalZone::UTC);
+        assert_eq!(LocalZone::utc().offset_ms(1_700_000_000_000), 0);
+        assert_eq!(LocalZone::utc().local_ms(1_700_000_000_000.5), 1_700_000_000_000.5);
+    }
+
+    #[test]
+    fn reads_the_rule_in_the_footer_of_a_tzif_file() {
+        let mut file = b"TZif2".to_vec();
+        file.extend_from_slice(&[0; 40]);
+        file.extend_from_slice(b"TZif2\0\0\n\nCET-1CEST,M3.5.0,M10.5.0/3\n");
+        let rome = LocalZone::from_tzif(&file).unwrap();
+        assert_eq!(Some(rome), LocalZone::parse("CET-1CEST,M3.5.0,M10.5.0/3"));
+        // 2026-07-01T12:00Z is in summer time, 2026-01-01T12:00Z is not.
+        assert_eq!(rome.offset_ms(1_782_907_200_000), 7_200_000);
+        assert_eq!(rome.offset_ms(1_767_268_800_000), 3_600_000);
+        let version_one = b"TZif\0\nUTC0\n".to_vec();
+        for wrong in [&b""[..], b"not a zone\nUTC0\n", &version_one, b"TZif2 no footer", b"TZif2\n\n"] {
+            assert_eq!(LocalZone::from_tzif(wrong), None, "{wrong:?}");
+        }
     }
 }

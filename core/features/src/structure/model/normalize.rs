@@ -6,8 +6,8 @@
 
 use super::index_change::normalized_options;
 use super::values::{document_of, number_value, without};
-use crate::query::mongosh::ejson::js_entries;
 use crate::structure::types::{CollectionType, IndexDefinition, SearchIndexDefinition};
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, JsonObject};
 
 /// The options of `listCollections` that make a collection behave otherwise.
@@ -165,7 +165,6 @@ pub fn search_index_definition(raw: &JsonObject) -> Option<SearchIndexDefinition
 }
 
 #[cfg(test)]
-#[allow(clippy::panic)]
 mod tests {
     use super::*;
     use crate::structure::testing::{assert_json, fixture};

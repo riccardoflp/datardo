@@ -37,7 +37,6 @@ pub fn features() -> Vec<RunnableFeature> {
 /// replies recorded from MongoDB 8.2 (`test/fixtures/replies`), the document they are of, and the app's state with a
 /// MongoDB connection; and the writes the tests of the page share.
 #[cfg(test)]
-#[allow(clippy::panic, reason = "what a test does not expect fails it")]
 pub(crate) mod testing {
     use super::document_writes::{document_writes, id_key};
     use super::types::DocumentWrite;

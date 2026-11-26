@@ -185,7 +185,6 @@ pub fn subscriptions_after<T: Delivered>(subscriptions: &[Subscription], arrived
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::clear::cleared_page;

@@ -16,11 +16,11 @@ use crate::aggregate::mongosh::helpers::Makers;
 use crate::aggregate::mongosh::parse::value_of;
 use crate::aggregate::types::{empty_editor, makers_of, read_editor, stage_name, up_to_index};
 use crate::connection::server_info::{is_version_at_least, short_version};
-use crate::query::mongosh::ejson::js_entries;
 use datardo_shared::connection::{MongoServerInfo, ServerInfo};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, Failure, Outcome, ReadFeature, ReadRequest, ReadStart, Reply, refuse};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, to_json};
 use datardo_shared::text_units::js_trim;
 use serde::{Deserialize, Serialize};
@@ -288,7 +288,6 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
 pub const DRAW: ReadFeature = ReadFeature { id: "chart.draw", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod chart_draw {
         use super::super::*;
@@ -319,6 +318,7 @@ mod tests {
                 place: None,
                 target: Target::App,
                 state: Arc::new(state),
+                zone: datardo_shared::zone::LocalZone::UTC,
             }
         }
 

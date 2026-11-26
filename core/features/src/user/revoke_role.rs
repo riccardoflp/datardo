@@ -61,7 +61,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const REVOKE_ROLE: OperationFeature = OperationFeature { id: "user.revoke-role", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_revoke_role {
         use super::super::*;

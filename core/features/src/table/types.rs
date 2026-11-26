@@ -2,8 +2,8 @@
 //! What the table area decides from: the documents of a page, the columns found in them, the columns' layout, the
 //! selection of rows. Values are canonical Extended JSON, so that every BSON type is kept (D32).
 
-use crate::js_like::json_text;
 use datardo_shared::feature::{After, Answers, AppStep, Context, NO_DANGER, Plan, Undo};
+use datardo_shared::js::json_text;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::table::RememberedLayout;
 use datardo_shared::target::Target;
@@ -265,7 +265,6 @@ pub fn is_id_key(key: &str) -> bool {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use serde_json::json;

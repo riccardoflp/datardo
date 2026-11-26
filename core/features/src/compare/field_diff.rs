@@ -8,10 +8,9 @@
 
 use super::equality::{child_path, comparable, compared_text};
 use super::types::{EqualityOptions, MOST_FIELD_ROWS};
-use crate::javascript::number_of_json;
-use crate::js_like::{js_entries, json_text};
 use crate::query::format::{Layout, formatted_value};
 use crate::query::mongosh::ejson::{BsonType, bson_type, wrapper_type};
+use datardo_shared::js::{js_entries, json_text, json_to_number};
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
@@ -64,7 +63,7 @@ fn is_number_type(kind: Option<BsonType>) -> bool {
 
 /// `String(Number(Object.values(object)[0]))`: the number a wrapper of a number holds, as JavaScript writes it.
 fn wrapped_number_text(object: &JsonObject) -> String {
-    js_number_text(number_of_json(js_entries(object).first().map(|(_, item)| *item)))
+    js_number_text(json_to_number(js_entries(object).first().map(|(_, item)| *item)))
 }
 
 /// A value as relaxed Extended JSON writes it: numbers of every type as plain numbers.
@@ -196,7 +195,6 @@ pub fn field_diff(left: &Json, right: &Json, options: &EqualityOptions) -> Field
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::compare::equality::tests::{double, int};

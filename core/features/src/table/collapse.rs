@@ -37,7 +37,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const COLLAPSE: OperationFeature = OperationFeature { id: "table.collapse", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_collapse {
         use super::super::*;

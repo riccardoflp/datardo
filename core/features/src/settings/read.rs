@@ -2,8 +2,8 @@
 //! Feature: settings.read. The value of a setting, always a valid one, from the schema and the values the user changed.
 
 use super::types::{SettingDeclaration, SettingType, SettingValue, SettingsSchema};
-use crate::js_like::js_round;
 use datardo_shared::feature::Failure;
+use datardo_shared::js::math_round;
 use datardo_shared::json::Json;
 use datardo_shared::state::Record;
 use datardo_shared::state::settings::SettingsState;
@@ -43,7 +43,7 @@ fn usable(declaration: &SettingDeclaration, value: Option<&Json>) -> SettingValu
             _ => declaration.default.clone(),
         },
         SettingType::Integer => match value.and_then(Json::as_f64) {
-            Some(number) if number.is_finite() => SettingValue::Number(within_bounds(declaration, js_round(number))),
+            Some(number) if number.is_finite() => SettingValue::Number(within_bounds(declaration, math_round(number))),
             _ => declaration.default.clone(),
         },
         SettingType::String => match value {

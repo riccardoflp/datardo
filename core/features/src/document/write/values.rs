@@ -3,7 +3,7 @@
 //! type is a wrapper (`{ $oid: "…" }`, `{ $numberLong: "7" }`) and a sub-document is any other object.
 
 use crate::aggregate::mongosh::format::{Layout, PRETTY_WIDTH, formatted_value, is_typed_value};
-use crate::js_like::{js_entries, json_text, number_of_text};
+use datardo_shared::js::{js_entries, json_text, string_to_number};
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::text_units::js_trim;
 
@@ -86,7 +86,7 @@ pub fn number_of(value: Option<&Json>) -> Option<f64> {
         .iter()
         .find_map(|key| record.get(*key).filter(|each| !each.is_null()))?;
     let text = inner.as_str()?;
-    let number = number_of_text(text);
+    let number = string_to_number(text);
     (!js_trim(text).is_empty() && !number.is_nan()).then_some(number)
 }
 

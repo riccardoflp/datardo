@@ -5,9 +5,9 @@
 //! 2, 2.5, 5 or 10 times a power of ten for numbers (never 2.5 and never below 1 for whole numbers), and a width of the
 //! clock or the calendar for dates, counted from 1970-01-01 UTC.
 
-use super::js;
+use datardo_shared::js;
+use datardo_shared::js::js_number_text;
 use datardo_shared::json::{Json, serialize_js_number};
-use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -94,7 +94,7 @@ pub fn range_width(raw: f64, type_: HistogramType) -> f64 {
     let factor =
         [1.0, 2.0, 2.5, 5.0, 10.0].into_iter().find(|each| scaled <= *each && (*each != 2.5 || !whole)).unwrap_or(10.0);
     let width = rounded_bound(factor * magnitude);
-    if whole { js::max(1.0, width.ceil()) } else { width }
+    if whole { js::math_max(1.0, width.ceil()) } else { width }
 }
 
 /// The index of the range of a value: the one whose bounds hold it, a value equal to a bound in the one it starts.
@@ -103,7 +103,7 @@ fn range_index(value: f64, bounds: &[f64]) -> usize {
     let last = bounds.len().saturating_sub(2);
     let first = bounds.first().copied().unwrap_or(0.0);
     let second = bounds.get(1).copied().unwrap_or(1.0);
-    let guess = js::max(0.0, js::min(last as f64, ((value - first) / (second - first)).floor()));
+    let guess = js::math_max(0.0, js::math_min(last as f64, ((value - first) / (second - first)).floor()));
     let mut index = if guess.is_nan() { 0 } else { guess as usize };
     while index < last && value >= bounds.get(index + 1).copied().unwrap_or(f64::INFINITY) {
         index += 1;
@@ -122,8 +122,8 @@ pub fn ranges(values: &[f64], type_: HistogramType) -> Vec<HistogramRange> {
     let mut smallest = f64::INFINITY;
     let mut largest = f64::NEG_INFINITY;
     for value in values {
-        smallest = js::min(smallest, *value);
-        largest = js::max(largest, *value);
+        smallest = js::math_min(smallest, *value);
+        largest = js::math_max(largest, *value);
     }
     if smallest.partial_cmp(&largest) != Some(std::cmp::Ordering::Less) || !(largest - smallest).is_finite() {
         return Vec::new();
@@ -176,18 +176,18 @@ pub fn bound_value(bound: f64, type_: HistogramType) -> Json {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::float_cmp)]
+#[allow(clippy::float_cmp)]
 mod tests {
     mod schema_histogram {
         use super::super::*;
-        use crate::schema::js::{date_utc, iso_string};
+        use datardo_shared::js::{date_utc, iso_string};
 
         /// `count` values spread evenly from `from` to `to`, both included.
         fn spread(from: f64, to: f64, count: u32, whole: bool) -> Vec<f64> {
             (0..count)
                 .map(|index| {
                     let value = from + ((to - from) * f64::from(index)) / f64::from(count - 1);
-                    if whole { js::round(value) } else { value }
+                    if whole { js::math_round(value) } else { value }
                 })
                 .collect()
         }

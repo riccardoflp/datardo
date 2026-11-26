@@ -1,9 +1,9 @@
 //! Ported from `src/features/backup/text.ts`
 //! The text of the interface of the backup area, word for word as the cards write it (R10.1).
 
-use datardo_shared::text_units::{group_thousands, js_number_text};
+use datardo_shared::js::{js_number_text, math_round, to_fixed};
+use datardo_shared::text_units::group_thousands;
 
-use crate::js_like::{js_round, to_fixed};
 use serde::{Deserialize, Serialize};
 
 /// `1 collection`, `3 collections`, with the thousands grouped; the word for many is the word for one and `s` when
@@ -29,7 +29,7 @@ pub fn size_text(bytes: f64) -> String {
         size /= 1024.0;
         unit += 1;
     }
-    let number = if size < 10.0 && unit > 0 { to_fixed(size, 1) } else { js_number_text(js_round(size)) };
+    let number = if size < 10.0 && unit > 0 { to_fixed(size, 1) } else { js_number_text(math_round(size)) };
     format!("{number} {}", UNITS.get(unit).copied().unwrap_or("B"))
 }
 

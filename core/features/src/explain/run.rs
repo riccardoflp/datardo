@@ -325,7 +325,6 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
 pub const RUN: ReadFeature = ReadFeature { id: "explain.run", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod explain_run {
         use super::super::*;

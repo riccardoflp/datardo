@@ -6,7 +6,8 @@
 //! name `text`.
 
 use super::types::{MatchKind, RunState, SearchMode};
-use datardo_shared::text_units::{group_thousands, js_trim};
+use datardo_shared::js::js_trim;
+use datardo_shared::text_units::group_thousands;
 use regress::Regex;
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
@@ -178,7 +179,7 @@ pub mod summary {
     /// `2.4 s`: milliseconds as seconds, to a tenth.
     #[must_use]
     pub fn seconds(milliseconds: f64) -> String {
-        format!("{} s", crate::js_like::to_fixed(milliseconds / 1000.0, 1))
+        format!("{} s", datardo_shared::js::to_fixed(milliseconds / 1000.0, 1))
     }
 
     /// * · *
@@ -698,7 +699,6 @@ pub fn wanted(typed: &str, mode: SearchMode, match_case: bool) -> Wanted {
 mod tests {
     use super::*;
 
-    #[allow(clippy::panic, reason = "a test fails on a refusal")]
     fn looking(typed: &str, mode: SearchMode, match_case: bool) -> (JsRegExp, JsRegExp, Option<String>) {
         match wanted(typed, mode, match_case) {
             Wanted::Wanted { pattern, any_case, whole, .. } => (pattern, any_case, whole),

@@ -8,7 +8,7 @@
 use super::text::pipeline_text;
 use crate::aggregate::mongosh::format::is_typed_value;
 use crate::aggregate::mongosh::parse::parsed_value;
-use crate::js_like::js_entries;
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::text_units::js_trim;
 
@@ -60,7 +60,6 @@ pub fn watch_pipeline(text: &str) -> WatchPipeline {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod watch_pipeline {
         use super::super::*;

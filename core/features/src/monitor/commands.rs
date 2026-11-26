@@ -29,7 +29,6 @@ pub fn is_offered(state: &AppState, _id: &str) -> bool {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_show {
         use super::super::*;

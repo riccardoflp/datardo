@@ -53,7 +53,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const EXPAND: OperationFeature = OperationFeature { id: "table.expand", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_expand {
         use super::super::*;

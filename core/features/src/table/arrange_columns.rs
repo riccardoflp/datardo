@@ -9,8 +9,8 @@ use super::types::{
     ColumnLayout, ColumnNode, SavedColumns, collection_label, collection_of, natural_layout, save_columns_step,
     start_args, table_plan, text_of,
 };
-use crate::js_like::js_round;
 use datardo_shared::feature::{Answers, Context, Decided, OperationFeature, Outcome, refuse, run};
+use datardo_shared::js::math_round;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::JsNumber;
 
@@ -121,7 +121,7 @@ fn with_width(layout: &ColumnLayout, key: &str, width: Option<f64>) -> ColumnLay
     let mut widths = layout.widths.clone().unwrap_or_default();
     widths.remove(key);
     if let Some(width) = width {
-        let rounded = js_round(width);
+        let rounded = math_round(width);
         let width = if rounded.is_nan() { f64::NAN } else { NARROWEST_COLUMN.max(rounded) };
         widths.insert(key, JsNumber(width));
     }
@@ -233,7 +233,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const ARRANGE_COLUMNS: OperationFeature = OperationFeature { id: "table.arrange-columns", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_arrange_columns {
         use super::super::*;

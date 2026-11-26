@@ -47,7 +47,6 @@ pub fn plan(context: &Context, _answers: &Answers) -> Decided<Outcome> {
 pub const OPEN_DATA_FOLDER: OperationFeature = OperationFeature { id: "window.open-data-folder", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_open_data_folder {
         use super::super::*;

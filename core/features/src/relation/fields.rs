@@ -7,8 +7,8 @@
 
 use super::model::values::{db_ref, is_db_ref, reference_type_of};
 use super::types::{DbRefTarget, ReferenceType, SampledField, TypedValues};
-use crate::js_like::json_text;
-use crate::query::mongosh::ejson::{bson_type, js_entries, subdocument};
+use crate::query::mongosh::ejson::{bson_type, subdocument};
+use datardo_shared::js::{js_entries, json_text};
 use datardo_shared::json::{Json, to_json};
 use std::collections::{HashMap, HashSet};
 
@@ -204,7 +204,6 @@ pub fn fields(documents: &[Json]) -> Vec<SampledField> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod relation_fields {
         use super::super::*;

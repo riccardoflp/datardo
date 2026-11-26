@@ -6,6 +6,7 @@
 //! `{ "e": …, "d": { "_id": … }, "f": […] }` on the collection's channel, on a namespace's or on the document's.
 
 use super::types::{OplogEvent, OplogLink, text_of};
+use datardo_shared::js::utf16_length;
 use datardo_shared::json::Json;
 use datardo_shared::state::pubsub::{OplogChannelKind, OplogOperation};
 use datardo_shared::text_units::{is_js_space, js_number_text};
@@ -98,10 +99,6 @@ struct ChannelOf {
     namespace: Option<String>,
 }
 
-fn utf16_length(text: &str) -> usize {
-    text.encode_utf16().count()
-}
-
 /// The collection a channel is of, and which channel it is, from the channel without its prefix (rules 6 to 9).
 fn channel_of(rest: &str, id: &MeteorId, link: &OplogLink) -> ChannelOf {
     let ending = format!("::{}", id_suffix(id));
@@ -147,7 +144,6 @@ pub fn oplog_event(channel: &[u8], message: &[u8], link: &OplogLink) -> Option<O
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::testing::{NOW, app_link, recorded_messages};

@@ -121,7 +121,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const KILL_OPERATION: OperationFeature = OperationFeature { id: "monitor.kill-operation", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_kill_operation {
         use super::super::*;

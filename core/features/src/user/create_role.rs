@@ -75,7 +75,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const CREATE_ROLE: OperationFeature = OperationFeature { id: "user.create-role", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_create_role {
         use super::super::*;

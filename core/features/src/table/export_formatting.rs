@@ -12,12 +12,12 @@ use super::formatting_file::{FORMATTING_FILE_SUFFIX, FilePlace, formatting_file_
 use super::parts::formatting_plan::{SectionNames, connection_name, section_title};
 use super::text;
 use super::types::{TableCollection, collection_of, start_args, table_plan};
-use crate::js_like::is_mark;
 use datardo_shared::feature::{
     After, Answers, Context, Decided, FileAction, FileContent, FileStep, Level, NO_DANGER, OperationFeature, Outcome,
     Plan, ReadFeature, ReadRequest, ReadStart, Reply, Step, Undo, ask, need_read, refuse, run,
 };
 use datardo_shared::formatting_rules::{FORMAT_SCOPES, FormatScope};
+use datardo_shared::js::is_mark;
 use datardo_shared::json::Json;
 use datardo_shared::question::{Choice, Field, PickMany, Question};
 use serde_json::json;
@@ -177,7 +177,6 @@ pub const FILE_READ: ReadFeature =
     ReadFeature { id: EXPORT_FILE_READ, request: file_request, parse: file_parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_export_formatting {
         use super::super::*;

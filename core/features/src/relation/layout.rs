@@ -6,7 +6,8 @@
 //! layers from the longest path, the order in a layer from barycenters. The unrelated collections go in a grid below.
 
 use super::model::rows::{BOX_WIDTH, box_height};
-use super::types::{Layout, LayoutBox, Relation, SampledCollection, compare_text};
+use super::types::{Layout, LayoutBox, Relation, SampledCollection};
+use datardo_shared::js::utf16_cmp;
 use std::collections::{HashMap, HashSet};
 
 /// The space between two columns.
@@ -133,7 +134,7 @@ fn ordered(columns: &mut [Vec<String>], neighbours: &HashMap<String, Vec<String>
                 } else if difference > 0.0 {
                     std::cmp::Ordering::Greater
                 } else {
-                    compare_text(left, right)
+                    utf16_cmp(left, right)
                 }
             });
         }
@@ -191,7 +192,7 @@ fn place_grid(unrelated: &[String], per_row: usize, start: f64, height_of: &dyn 
 #[must_use]
 pub fn layout(graph: LayoutGraph<'_>, keys_only: bool) -> Layout {
     let mut names: Vec<String> = graph.collections.iter().map(|collection| collection.name.clone()).collect();
-    names.sort_by(|left, right| compare_text(left, right));
+    names.sort_by(|left, right| utf16_cmp(left, right));
     let links = links_of(graph, &names);
     let is_related: HashSet<&String> = links
         .iter()

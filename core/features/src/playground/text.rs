@@ -2,7 +2,8 @@
 //! The text of the interface of the playground area, word for word as its cards write it (R10.1). Each object of the
 //! TypeScript `text` is a module here; a text with parts is a function.
 
-use datardo_shared::text_units::{group_thousands, js_number_text};
+use datardo_shared::js::js_number_text;
+use datardo_shared::text_units::group_thousands;
 
 #[allow(clippy::float_cmp)]
 fn counted(count: f64, one: &str, many: &str) -> String {

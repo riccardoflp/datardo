@@ -3,7 +3,7 @@
 //! the collections a search reads, the matches of a document, and how far each collection and the whole search went.
 //! Values are canonical Extended JSON (R5.5): an `_id` is `{ "$oid": "…" }`, `{ "$numberInt": "7" }`.
 
-use crate::js_like::serialize_opt_js_number;
+use datardo_shared::js::serialize_opt_js_number;
 use datardo_shared::json::{Json, serialize_js_number};
 use serde::{Deserialize, Serialize};
 

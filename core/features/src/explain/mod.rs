@@ -21,7 +21,6 @@ pub fn features() -> Vec<RunnableFeature> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod testing {
     //! What the tests of the explain area read (`test/unit/explain/replies.ts` and `examples.ts`): the explains
     //! recorded from MongoDB 8.2 (`test/fixtures/replies/`), the worked examples of the cards, and the context of

@@ -11,7 +11,8 @@ use super::matching::regex::{is_regex_value, regex_matches, regex_of_value, rege
 use super::matching::value_tests::{ValueTest, mod_test, size_operand, type_test};
 use super::text::match_ as text;
 use super::types::Document;
-use crate::query::mongosh::ejson::{js_entries, subdocument, wrapper_type};
+use crate::query::mongosh::ejson::{subdocument, wrapper_type};
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, JsonObject};
 
 /// What a test gives: whether it passes, or a value of a form the predicate does not expect.
@@ -423,7 +424,6 @@ pub fn matcher_of_filter(filter: &Json) -> Result<Matcher, FilterRefusal> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_match {
         use super::super::*;

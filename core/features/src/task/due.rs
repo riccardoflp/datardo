@@ -2,11 +2,12 @@
 //! Feature: task.due — whether a task has a run to do now, and whether that run was missed because Datardo was not
 //! running; the next run of a task; the run log.
 
-use super::local_time::LocalZone;
 use super::next_runs::{next_run, previous_run};
 use super::types::state_of;
+use datardo_shared::js::math_max;
 use datardo_shared::json::serialize_js_number;
 use datardo_shared::state::tasks::{ScheduledTask, TaskId, TaskRun, TaskState, TasksState};
+use datardo_shared::zone::LocalZone;
 use serde::{Deserialize, Serialize};
 
 /// A scheduled run found up to 5 minutes late still runs; later, it was missed (Mongoster's number).
@@ -38,12 +39,7 @@ pub enum Due {
 /// From when the runs of a task count: the later of `since` and the last scheduled time handled.
 #[must_use]
 pub fn runs_count_from(task: &ScheduledTask, state: &TaskState) -> f64 {
-    js_max(task.since, state.last_slot.unwrap_or(f64::NEG_INFINITY))
-}
-
-/// `Math.max` of two numbers: `NaN` when either is.
-pub(super) fn js_max(first: f64, second: f64) -> f64 {
-    if first.is_nan() || second.is_nan() { f64::NAN } else { first.max(second) }
+    math_max(task.since, state.last_slot.unwrap_or(f64::NEG_INFINITY))
 }
 
 /// The next run of a task; none when it is disabled or its schedule never runs.
@@ -126,7 +122,6 @@ pub fn due_tasks(tasks: &TasksState, now: f64, zone: &LocalZone) -> Vec<DueTask>
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::enable::with_enabled;

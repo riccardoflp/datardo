@@ -3,7 +3,8 @@
 //! `1` is the same as `1.0`, an `expireAfterSeconds` of `NumberLong(60)` the same as `60`), and the options of an
 //! object without regard to their order, except where the order is part of what is compared (the keys of an index).
 
-use crate::query::mongosh::ejson::{js_entries, js_ordered, json_object, json_quoted, number_of, subdocument};
+use crate::query::mongosh::ejson::{json_object, number_of, subdocument};
+use datardo_shared::js::{js_entries, js_ordered, json_quoted};
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::text_units::{group_thousands, js_number_text};
 

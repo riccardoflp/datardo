@@ -2,7 +2,7 @@
 //! Block-style YAML of plain values (`table.copy-text`), ported from Mongoster's `toYaml`.
 
 use super::plain::Plain;
-use crate::query::mongosh::ejson::json_quoted;
+use datardo_shared::js::json_quoted;
 use datardo_shared::text_units::{is_js_space, js_number_text};
 
 /// Words YAML 1.1 reads as booleans, null or numbers (as PyYAML does: not y and n).
@@ -88,7 +88,6 @@ pub fn yaml_of(value: &Plain) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::table::copy::plain::plain_value;

@@ -15,11 +15,11 @@ use super::runtime::methods::{
 };
 use super::text::writes as text_writes;
 use super::types::json_object;
-use crate::query::mongosh::ejson::js_entries;
 use crate::runner::step_text::{StepToWrite, step_text};
 use datardo_shared::engine_request::{EngineRequest, MongoRequest};
 use datardo_shared::feature::{Danger, EngineStep, Plan, Step, Undo};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::js_entries;
 use datardo_shared::json::Json;
 use datardo_shared::target::Target;
 use serde::{Deserialize, Serialize};
@@ -413,7 +413,6 @@ pub fn answer_line(drop: &Drop, answer: DropAnswer) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::panic)]
 mod tests {
     mod playground_writes {
         use super::super::*;

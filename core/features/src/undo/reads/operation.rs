@@ -107,7 +107,6 @@ pub fn operation_read_of(value: &Json) -> Option<OperationRead> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 

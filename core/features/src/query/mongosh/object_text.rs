@@ -2,11 +2,11 @@
 //! The object of a field of the bar, for the features that change one entry of it and write it again
 //! (`query.add-condition`, `query.add-sort`, `query.add-projection`).
 
-use crate::query::mongosh::ejson::{JsonObject, js_ordered, subdocument};
+use crate::query::mongosh::ejson::{JsonObject, subdocument};
 use crate::query::parse::parsed_value;
 use crate::query::text;
+use datardo_shared::js::{js_ordered, js_trim};
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_trim;
 
 /// A text changed, or why it could not be.
 pub type Changed = Result<String, String>;

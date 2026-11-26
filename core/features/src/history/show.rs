@@ -18,12 +18,11 @@ use super::types::{
 };
 use super::update_changes::update_changes_text;
 use super::version_detail::{DetailControl, timestamp_text, write_time};
-use crate::javascript::to_fixed;
-use crate::js_like::json_text;
 use datardo_shared::feature::{
     After, Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, Plan, Undo, args_of, refuse, run,
 };
 use datardo_shared::ids::{ConnectionId, FeatureId};
+use datardo_shared::js::{json_text, to_fixed};
 use datardo_shared::json::{Json, js_number, serialize_js_number, to_json};
 use datardo_shared::state::tabs::{TabShows, active_tab_of};
 use datardo_shared::target::Target;

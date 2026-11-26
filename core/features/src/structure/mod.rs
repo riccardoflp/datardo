@@ -10,7 +10,6 @@ pub mod types;
 /// `scripts/fixtures/structure.ts` from the TypeScript, with the differences `diffStructure` finds for pairs of
 /// databases (`structure.steps` is not ported yet) and what the ported functions gave for them.
 #[cfg(test)]
-#[allow(clippy::panic)]
 pub(crate) mod testing {
     use super::types::StructureDifference;
     use datardo_shared::json::Json;

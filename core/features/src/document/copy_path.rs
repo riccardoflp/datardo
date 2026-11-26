@@ -10,8 +10,8 @@ use super::types::required_arg;
 use datardo_shared::feature::{
     After, Answers, Context, Decided, Level, NO_DANGER, OperationFeature, Outcome, Plan, Undo, run,
 };
+use datardo_shared::js::js_number_text;
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_number_text;
 
 /// A part of a field path: a name, or a position in an array.
 #[derive(Clone, PartialEq, Debug)]
@@ -96,6 +96,7 @@ mod tests {
             place: None,
             target: Target::App,
             state: Arc::new(initial_state()),
+            zone: datardo_shared::zone::LocalZone::UTC,
         };
         match plan(&context, &first_answers(json!({ "path": path }))) {
             Ok(Outcome::Run { plan }) => serde_json::to_value(&plan.after).unwrap_or_default(),

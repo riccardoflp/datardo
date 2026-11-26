@@ -417,7 +417,6 @@ pub fn plan(context: &Context, _answers: &Answers) -> Decided<Outcome> {
 pub const SHOW: OperationFeature = OperationFeature { id: "schema.show", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod testing {
     //! The states of the Schema section the tests draw.
 
@@ -445,7 +444,6 @@ pub(crate) mod testing {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod schema_show {
         use super::super::testing::{result_of, state_of};

@@ -49,7 +49,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const TOGGLE_FORMATTING: OperationFeature = OperationFeature { id: "table.toggle-formatting", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_toggle_formatting {
         use super::super::*;

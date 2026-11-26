@@ -2,7 +2,6 @@
 //! three people* of `shop.people` as canonical Extended JSON, the leaves of a tree of columns, values and documents
 //! written in mongosh syntax, and rules.
 
-#![allow(clippy::panic, reason = "what a test does not expect fails it")]
 #![allow(dead_code, reason = "the helpers of every test of the area, some used by few")]
 
 use super::types::{ColumnNode, Document};

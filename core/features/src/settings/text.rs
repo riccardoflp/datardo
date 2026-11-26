@@ -1,7 +1,8 @@
 //! Ported from `src/features/settings/text.ts`
 //! The text of the interface of the settings area, word for word from its cards (R10.1).
 
-use datardo_shared::text_units::{group_thousands, js_number_text};
+use datardo_shared::js::js_number_text;
+use datardo_shared::text_units::group_thousands;
 
 /// *Settings*
 pub const TITLE: &str = "Settings";

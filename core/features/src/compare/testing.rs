@@ -2,8 +2,6 @@
 //! Local on the left and of Production on the right, values as canonical Extended JSON, and the replies recorded from
 //! MongoDB 8.2.
 
-#![allow(clippy::panic, reason = "what a test does not expect fails it")]
-
 use crate::connection::testing::{context_of, mongo_connection, state_of};
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::feature::Context;

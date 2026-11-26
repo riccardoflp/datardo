@@ -430,7 +430,6 @@ pub fn has_rules_of(kept: &KeptFormatting, connection: &str, database: &str, col
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_format_scopes {
         use super::super::*;

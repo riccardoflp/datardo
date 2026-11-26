@@ -3,8 +3,7 @@
 //! or exported, and puts them back before it is used. Also the reading of a connection string's parts that the other
 //! cards of the area share.
 
-use crate::javascript::{decode_uri_component, encode_uri_component};
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::{decode_uri_component, encode_uri_component, js_trim};
 use std::collections::BTreeMap;
 
 /// The parts of a connection string: scheme with its `//`, the credentials, the hosts, then the path and options.

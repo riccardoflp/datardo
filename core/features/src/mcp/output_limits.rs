@@ -6,7 +6,8 @@
 //!
 //! Lengths are counted as JavaScript counts them, in UTF-16 code units.
 
-use datardo_shared::text_units::{group_thousands, js_slice};
+use datardo_shared::js::{js_slice, utf16_last_index_of, utf16_length};
+use datardo_shared::text_units::group_thousands;
 
 /// Characters of output of every tool, with no exception.
 pub const MAX_OUTPUT: usize = 60_000;
@@ -64,28 +65,6 @@ pub const SCAN_CALLS: u32 = 20;
 /// Bytes of a string `redis_read_value` reads in one call *(Datardo's choice)*.
 pub const STRING_PART: u32 = 4000;
 
-/// The length of a text as JavaScript's `length` gives it: its UTF-16 code units.
-pub(crate) fn js_length(text: &str) -> usize {
-    text.encode_utf16().count()
-}
-
-/// The index, in UTF-16 code units, of the last `needle` at or before `from`, as JavaScript's
-/// `lastIndexOf(needle, from)` finds a character of one unit; `None` for `-1`.
-fn last_index_of(text: &str, needle: char, from: usize) -> Option<usize> {
-    let mut units = 0;
-    let mut found = None;
-    for character in text.chars() {
-        if units > from {
-            break;
-        }
-        if character == needle {
-            found = Some(units);
-        }
-        units += character.len_utf16();
-    }
-    found
-}
-
 /// The line that ends a text cut at [`MAX_OUTPUT`].
 #[must_use]
 pub fn truncation_line(max: usize) -> String {
@@ -98,10 +77,10 @@ pub fn truncation_line(max: usize) -> String {
 /// of it (otherwise at `max`), followed by a line that says it was cut. [`MAX_OUTPUT`] is the usual `max`.
 #[must_use]
 pub fn truncated(text: &str, max: usize) -> String {
-    if js_length(text) <= max {
+    if utf16_length(text) <= max {
         return text.to_owned();
     }
-    let cut = match last_index_of(text, '\n', max) {
+    let cut = match utf16_last_index_of(text, '\n', max) {
         Some(line_break) if line_break * 2 > max => line_break,
         _ => max,
     };
@@ -112,7 +91,7 @@ pub fn truncated(text: &str, max: usize) -> String {
 /// `… (<n> more characters)`.
 #[must_use]
 pub fn clipped_value(text: &str, most: usize) -> String {
-    let length = js_length(text);
+    let length = utf16_length(text);
     if length <= most {
         return text.to_owned();
     }
@@ -125,7 +104,7 @@ pub fn clipped_value(text: &str, most: usize) -> String {
 /// operation, a slow command.
 #[must_use]
 pub fn clipped_line(text: &str, most: usize) -> String {
-    if js_length(text) <= most { text.to_owned() } else { format!("{}…", js_slice(text, most)) }
+    if utf16_length(text) <= most { text.to_owned() } else { format!("{}…", js_slice(text, most)) }
 }
 
 /// The items that fit, whole, and how many were left out.
@@ -145,7 +124,7 @@ pub fn fitted_items<T: AsRef<str>>(items: &[T], room: usize) -> FittedItems {
     let mut used = 0;
     let mut shown = 0;
     for item in items {
-        let length = js_length(item.as_ref());
+        let length = utf16_length(item.as_ref());
         if used + length + 1 > room {
             break;
         }
@@ -171,7 +150,6 @@ pub fn counted(count: f64, word: &str, plural: Option<&str>) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 

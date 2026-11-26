@@ -3,9 +3,7 @@
 //! times (`B`, `KB`, `MB`, `GB`, `TB`); a whole number in bytes and from 10 up, one decimal under 10 in the other
 //! units. Ported from Mongoster's `size`.
 
-use crate::tree::count::js_to_fixed;
-use crate::tree::types::js_round;
-use datardo_shared::text_units::js_number_text;
+use datardo_shared::js::{js_number_text, math_round, to_fixed};
 
 const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
 
@@ -19,7 +17,7 @@ pub fn size_text(bytes: f64) -> String {
         value /= 1024.0;
         unit += 1;
     }
-    let shown = if unit == 0 || value >= 10.0 { js_number_text(js_round(value)) } else { js_to_fixed(value, 1) };
+    let shown = if unit == 0 || value >= 10.0 { js_number_text(math_round(value)) } else { to_fixed(value, 1) };
     format!("{shown} {}", UNITS.get(unit).unwrap_or(&"B"))
 }
 

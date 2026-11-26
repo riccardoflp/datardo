@@ -5,8 +5,7 @@
 
 use super::text::file_text;
 use super::types::{FileProblem, file_problem};
-use crate::javascript::{base64_decode, base64_encode};
-use datardo_shared::text_units::is_js_space;
+use datardo_shared::js::{base64_decode, base64_encode, is_js_space};
 use std::collections::HashMap;
 
 /// A text sealed with AES-256-GCM: its ciphertext and its 16-byte tag.

@@ -5,8 +5,8 @@
 //! column per field of the page, `_id` first, sub-documents and arrays of sub-documents expandable into columns.
 
 use super::types::{ColumnNode, Document};
-use crate::js_like::js_entries;
 use crate::query::mongosh::ejson::{subdocument, wrapper_type};
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, JsonObject};
 use std::collections::HashSet;
 
@@ -172,7 +172,6 @@ pub fn expandable_below(documents: &[Document], node: &ColumnNode) -> Vec<String
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_detect_columns {
         use super::super::*;

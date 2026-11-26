@@ -139,6 +139,7 @@ pub(crate) mod testing {
             place: None,
             target: Target::App,
             state: Arc::new(state),
+            zone: datardo_shared::zone::LocalZone::UTC,
         }
     }
 
@@ -217,6 +218,6 @@ pub(crate) mod testing {
 
     /// The failure a request gave, as the runner gives it to `parse`.
     pub(crate) fn failed(message: &str) -> Reply {
-        Reply::Failed { message: message.to_owned() }
+        Reply::Failed { message: message.to_owned(), code: None }
     }
 }

@@ -65,7 +65,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const CLEAR_HISTORY: OperationFeature = OperationFeature { id: "console.clear-history", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::console::testing::{cache_local, cache_production, console_context, console_on, console_state, plan_of};

@@ -109,7 +109,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const CLEAR_PROFILER: OperationFeature = OperationFeature { id: "monitor.clear-profiler", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_clear_profiler {
         use super::super::*;

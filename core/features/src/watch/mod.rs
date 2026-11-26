@@ -10,7 +10,6 @@ pub mod types;
 pub mod visible_events;
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod testing {
     //! What the unit tests of the Watch changes area start from (`test/unit/watch/page.ts`): a page of change events,
     //! the app's state that holds it, and a context of a feature started on its tab. The change events are those

@@ -150,7 +150,6 @@ pub const SET_COLLECTION_BALANCING: OperationFeature =
     OperationFeature { id: "monitor.set-collection-balancing", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_set_collection_balancing {
         use super::super::*;

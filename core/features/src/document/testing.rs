@@ -2,8 +2,6 @@
 //! `shop.people` and `shop.orders` on Local (or on the read-only Production), the settings of the undo history, and
 //! readers of what a feature returns.
 
-#![allow(clippy::panic, reason = "what a test does not expect fails it")]
-
 use crate::aggregate::mongosh::helpers::Makers;
 use crate::connection::testing::{from_json, mongo_connection, state_with};
 use datardo_shared::connection::ConnectionView;
@@ -65,6 +63,7 @@ pub(crate) fn context_on(feature: &str, options: ContextOptions) -> Context {
             collection: options.collection.unwrap_or("people").to_owned(),
         },
         state: Arc::new(state),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 

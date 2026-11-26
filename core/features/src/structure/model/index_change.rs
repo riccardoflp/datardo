@@ -5,8 +5,8 @@
 //! Indexes area (M22), which is written beside this one, and is to be replaced by its rule once both are merged.
 
 use super::values::{document_of, number_value, ordered_text, stable_text};
-use crate::query::mongosh::ejson::js_entries;
 use crate::structure::types::IndexDefinition;
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
@@ -155,7 +155,6 @@ pub fn plan_index_change(current: &IndexDefinition, next: &IndexDefinition) -> I
 }
 
 #[cfg(test)]
-#[allow(clippy::panic)]
 mod tests {
     use super::*;
     use crate::structure::testing::{assert_json, fixture};

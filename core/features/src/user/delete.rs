@@ -59,7 +59,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const DELETE: OperationFeature = OperationFeature { id: "user.delete", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_delete {
         use super::super::*;

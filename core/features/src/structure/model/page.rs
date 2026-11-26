@@ -4,11 +4,11 @@
 //! the selected difference.
 
 use super::order::object_text;
-use crate::javascript::locale_compare;
 use crate::query::format::{Layout, formatted_value};
 use crate::structure::script::difference_script;
 use crate::structure::text::{objects, show};
 use crate::structure::types::{CollectionType, DifferenceKind, StructureDifference, StructureObject};
+use datardo_shared::js::locale_compare;
 use serde::{Deserialize, Serialize};
 
 /// Where an **Apply…** button is.

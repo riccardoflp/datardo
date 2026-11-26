@@ -17,10 +17,10 @@ use super::runtime::methods::{COLLECTION_WORDS, CURSOR_WORDS, DATABASE_WORDS, MO
 use super::statements::database_at;
 use crate::aggregate::complete::fields::{FieldHint, fields_of_documents};
 use crate::aggregate::complete::items::{Suggestion, SuggestionKind, match_score};
-use crate::monitor::parts::ejson::json_text;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, FailedRequests, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::json_text;
 use datardo_shared::json::Json;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -391,7 +391,6 @@ pub const SAMPLE_READ: ReadFeature =
     ReadFeature { id: SAMPLE_READ_ID, request: sample_request_of, parse: sample_parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     mod playground_autocomplete {
         use super::super::*;

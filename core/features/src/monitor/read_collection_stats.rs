@@ -229,7 +229,6 @@ pub const READ_COLLECTION_STATS: ReadFeature =
     ReadFeature { id: "monitor.read-collection-stats", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_read_collection_stats {
         use super::super::*;

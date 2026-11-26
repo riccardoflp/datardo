@@ -4,12 +4,11 @@
 //! could not be read (its rules 1 to 8). Ported from Mongoster's `src/sharding.ts › shardingStatus`,
 //! `parseShardHost`.
 
-use super::ejson::{
-    JsonRecord, date_of, list_of, number_of, record_of, same_json, serialize_optional_js_number, text_of,
-};
+use super::ejson::{JsonRecord, date_of, list_of, number_of, record_of, same_json, text_of};
 use super::failure::{failure_of, short_message};
 use crate::monitor::oplog_summary::shell_text;
 use crate::monitor::types::{index_key_of, index_key_text};
+use datardo_shared::js::serialize_opt_js_number;
 use datardo_shared::json::{Json, serialize_js_number};
 use datardo_shared::state::JsNumber;
 use serde::{Deserialize, Serialize};
@@ -49,13 +48,13 @@ pub struct BalancerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub in_round: Option<bool>,
     /// How many rounds it made.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub rounds: Option<f64>,
     /// Its active window.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window: Option<BalancerWindow>,
     /// The size of a chunk, in MB.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub chunk_size_mb: Option<f64>,
     /// Whether the balancer waits for secondaries, when the settings say it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -145,20 +144,20 @@ pub struct Shard {
     /// Its members.
     pub members: Vec<String>,
     /// Its state.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub state: Option<f64>,
     /// Whether it is being removed.
     pub draining: bool,
     /// Its zones.
     pub zones: Vec<String>,
     /// Its chunks, when they were read.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub chunks: Option<f64>,
     /// The sums of the sharded collections' data on it; absent when no collection's data was read.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub data_size: Option<f64>,
     /// The documents of the sharded collections on it.
-    #[serde(default, serialize_with = "serialize_optional_js_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub documents: Option<f64>,
     /// The databases it is the primary shard of.
     pub primary_of: Vec<String>,

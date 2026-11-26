@@ -18,15 +18,14 @@ use super::types::{
     ErrorMark, PipelineEditor, PipelinePlace, collection_target, editor_of, editor_plan, editor_step, makers_of,
     place_of, run_after, start_arg, up_to_index, with_stages,
 };
-use crate::monitor::parts::ejson::js_string_to_number;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{
     After, Context, Decided, FailedRequests, Outcome, ReadFeature, ReadRequest, ReadStart, Reply, first_answers,
     refuse, run,
 };
 use datardo_shared::ids::FeatureId;
+use datardo_shared::js::{js_number_text, json_to_number};
 use datardo_shared::json::{Json, serialize_js_number, to_json};
-use datardo_shared::text_units::js_number_text;
 use serde::Serialize;
 use serde_json::json;
 
@@ -183,31 +182,6 @@ fn failure_of(reply: &Json) -> Option<String> {
     fields.get("message").and_then(Json::as_str).map(str::to_owned)
 }
 
-/// `String(value)` of a value: what `Number` reads a text of.
-fn js_string_of(value: &Json) -> Option<String> {
-    match value {
-        Json::Null => Some(String::new()),
-        Json::Bool(flag) => Some(flag.to_string()),
-        Json::Number(number) => Some(js_number_text(number.as_f64().unwrap_or(f64::NAN))),
-        Json::String(text) => Some(text.clone()),
-        Json::Array(items) => {
-            items.iter().map(js_string_of).collect::<Option<Vec<String>>>().map(|texts| texts.join(","))
-        }
-        Json::Object(_) => None,
-    }
-}
-
-/// `Number(value)` of a value read from JSON.
-fn js_number_of(value: Option<&Json>) -> f64 {
-    match value {
-        None => f64::NAN,
-        Some(Json::Null) => 0.0,
-        Some(Json::Bool(flag)) => f64::from(u8::from(*flag)),
-        Some(Json::Number(number)) => number.as_f64().unwrap_or(f64::NAN),
-        Some(other) => js_string_of(other).map_or(f64::NAN, |text| js_string_to_number(&text)),
-    }
-}
-
 fn count_of(reply: &Json) -> Option<f64> {
     let items = reply.as_array()?;
     let Some(first) = items.first() else {
@@ -219,7 +193,7 @@ fn count_of(reply: &Json) -> Option<f64> {
         Some(Json::Array(items)) => items.first(),
         other => other,
     };
-    let count = js_number_of(inner);
+    let count = json_to_number(inner);
     count.is_finite().then_some(count)
 }
 
@@ -251,7 +225,6 @@ pub fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
 pub const RUN: ReadFeature = ReadFeature { id: "aggregate.run", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_run {
         use super::super::*;
@@ -272,7 +245,7 @@ mod tests {
         }
 
         fn failed(message: &str) -> Reply {
-            Reply::Failed { message: message.to_owned() }
+            Reply::Failed { message: message.to_owned(), code: None }
         }
 
         fn paid_by_customer() -> Vec<Stage> {

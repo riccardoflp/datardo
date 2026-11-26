@@ -7,9 +7,9 @@
 use super::index_change::{create_options, default_index_name};
 use super::values::{spread, without};
 use crate::query::format::{Layout, formatted_value};
-use crate::query::mongosh::ejson::json_quoted;
 use crate::structure::types::{IndexDefinition, StructureOperation};
 use datardo_shared::engine_request::{EngineRequest, MongoRequest};
+use datardo_shared::js::json_quoted;
 use datardo_shared::json::{Json, JsonObject};
 
 /// The width a value of a command keeps on one line before it is laid out on several (Mongoster's).

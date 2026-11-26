@@ -5,7 +5,7 @@
 //! In these modules *the explain* is what the server returns and *the winning plan* is the plan the server chose; a
 //! node is one stage of the winning plan, never a step of the plan of an operation (glossary).
 
-use crate::js_like::{number_of_text, serialize_opt_js_number};
+use datardo_shared::js::{serialize_opt_js_number, string_to_number};
 use datardo_shared::json::{Json, JsonObject, serialize_js_number};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -136,7 +136,7 @@ pub fn explain_number(value: Option<&Json>) -> Option<f64> {
     if document.len() != 1 {
         return None;
     }
-    let number = number_of_text(inner);
+    let number = string_to_number(inner);
     number.is_finite().then_some(number)
 }
 

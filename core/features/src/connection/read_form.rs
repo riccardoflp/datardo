@@ -20,7 +20,7 @@ use datardo_shared::connection::{
 };
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::ids::ConnectionId;
-use datardo_shared::text_units::js_trim;
+use datardo_shared::js::js_trim;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

@@ -4,12 +4,12 @@
 //! of objects. Each control that filters carries the click `schema.filter-from-value` is started with.
 
 use crate::aggregate::mongosh::format::{Layout, formatted_value};
-use crate::javascript::js_keys;
 use crate::schema::filter_from_value::SchemaClick;
-use crate::schema::js;
 use crate::schema::share::share;
 use crate::schema::text;
 use crate::schema::types::{BsonType, FieldSummary, TypeSummary, is_number_type};
+use datardo_shared::js;
+use datardo_shared::js::js_keys;
 use datardo_shared::json::{Json, serialize_js_number, to_json};
 use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};

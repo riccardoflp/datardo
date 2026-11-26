@@ -6,9 +6,8 @@
 //! process found on disk (`answers.disk`). The main process records the run in the task's state as the steps run, with
 //! [`started_run`], [`finished_run`] and `after_retention`.
 
-use super::due::{Due, add_run, due_run, js_max};
+use super::due::{Due, add_run, due_run};
 use super::file_names::{OutputSource, free_name, output_extension, output_name, writes_folder};
-use super::local_time::{LocalZone, zone_of};
 use super::next_runs::{previous_run, time_text};
 use super::retention::{retention_choice, retention_steps};
 use super::text::plan_text;
@@ -20,11 +19,13 @@ use datardo_shared::feature::{
     Answers, Context, Decided, FileAction, FileContent, FileStep, NO_DANGER, OperationFeature, Outcome, Plan, Platform,
     Step, Undo, refuse, run,
 };
+use datardo_shared::js::math_max;
 use datardo_shared::json::{Json, js_number};
 use datardo_shared::state::connections::saved_connection;
 use datardo_shared::state::tasks::{
     RunInProgress, RunStatus, RunTrigger, ScheduledTask, TaskKind, TaskOutput, TaskRun, TaskState,
 };
+use datardo_shared::zone::LocalZone;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::HashSet;
@@ -182,7 +183,7 @@ pub fn run_plan(
 
 /// Feature: task.run — `args` is `{ task, trigger }`: the task, and `schedule` (the scheduler's check), `missed` (a run
 /// missed, run late) or `manual` (**Run now**, the default). `answers.disk` is what the main process found on disk;
-/// `answers.zone` (or `args.zone`) the local time zone ([`zone_of`]).
+/// `context.zone` the local time zone.
 /// The plan: `start the run of "<name>"`, `write <folder>\<name>`, `record the run of "<name>"`, then retention.
 ///
 /// # Errors
@@ -196,7 +197,7 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
         Some("missed") => RunTrigger::Missed,
         _ => RunTrigger::Manual,
     };
-    Ok(run_plan(context, task, trigger, &disk_of(answers), &zone_of(answers)))
+    Ok(run_plan(context, task, trigger, &disk_of(answers), &context.zone))
 }
 
 /// Feature: task.run.
@@ -228,7 +229,7 @@ pub fn started_run(state: &TaskState, started: RunInProgress) -> TaskState {
     };
     let last_slot = match started.slot {
         None => logged.last_slot,
-        Some(slot) => Some(js_max(slot, logged.last_slot.unwrap_or(slot))),
+        Some(slot) => Some(math_max(slot, logged.last_slot.unwrap_or(slot))),
     };
     TaskState { last_slot, running: Some(started), ..logged }
 }
@@ -340,7 +341,6 @@ pub fn refused_run_status(code: &str) -> Option<RunStatus> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::task::due::{due_tasks, next_task_run};

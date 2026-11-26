@@ -369,7 +369,6 @@ pub fn active_channels(state: &ChannelsState, subscriptions: &[Subscription]) ->
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::testing::{NOW, bytes, cache_local, pubsub_context, pubsub_state, recorded_reply};

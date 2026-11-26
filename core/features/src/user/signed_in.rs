@@ -104,7 +104,6 @@ pub fn signed_in_of(value: &Json) -> Option<SignedInUser> {
 pub const SIGNED_IN: ReadFeature = ReadFeature { id: "user.signed-in", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod user_signed_in {
         use super::super::*;

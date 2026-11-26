@@ -6,7 +6,7 @@
 use super::vocabulary::{
     BSON_TYPE_NAMES, META_VALUES, SEARCH_META_OPTIONS, SEARCH_OPTIONS, VECTOR_SEARCH_OPTIONS, Word,
 };
-use crate::monitor::parts::ejson::json_text;
+use datardo_shared::js::json_text;
 use datardo_shared::json::Json;
 
 /// A context of the cursor.

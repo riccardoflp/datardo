@@ -2,7 +2,8 @@
 //! The text of the interface of the relation area, word for word from its cards (R10.1). The TypeScript's object
 //! `text` is a module per part: `text.diagram.title` is [`diagram::title`], `text.copied` is [`COPIED`].
 
-use datardo_shared::text_units::{group_thousands, js_number_text};
+use datardo_shared::js::js_number_text;
+use datardo_shared::text_units::group_thousands;
 
 fn plural(count: f64, one: &str, many: &str) -> String {
     format!("{} {}", group_thousands(count), if count == 1.0 { one } else { many })

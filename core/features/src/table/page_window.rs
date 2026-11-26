@@ -2,7 +2,7 @@
 //! Feature: table.page-window. Works out the `skip` and the `limit` a page sends, and the total the paging shows, from
 //! the page, the page size and the **Skip** and **Limit** of the query bar.
 
-use crate::js_like::serialize_opt_js_number;
+use datardo_shared::js::serialize_opt_js_number;
 use datardo_shared::json::serialize_js_number;
 use serde::{Deserialize, Serialize};
 

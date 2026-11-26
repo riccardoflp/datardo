@@ -3,9 +3,10 @@
 //! its value as canonical Extended JSON. Part of the stand-in for `query.parse` (M9) that the pipeline editor needs
 //! until the two are merged: the table of helpers is the card's.
 
-use crate::monitor::parts::ejson::{js_date_parse, js_string_to_number, json_text};
+use datardo_shared::js::{
+    base64_encode, date_parse, js_number_text, js_trim, json_text, parse_int_hex, string_to_number, utf16_length,
+};
 use datardo_shared::json::{Json, JsonObject, js_number};
-use datardo_shared::text_units::{is_js_space, js_number_text, js_trim};
 use serde_json::json;
 use std::fmt;
 
@@ -108,90 +109,20 @@ fn whole_text(value: Option<&Json>, helper: &str) -> Result<String, HelperProble
 
 /// `Number(text)` of a whole number's digits.
 fn whole_number(digits: &str) -> f64 {
-    js_string_to_number(digits)
-}
-
-/// The number of UTF-16 code units of a text, as JavaScript's `length` counts them.
-pub(crate) fn js_length(text: &str) -> usize {
-    text.encode_utf16().count()
+    string_to_number(digits)
 }
 
 fn hex_of(value: &str, length: usize, helper: &str) -> Result<String, HelperProblem> {
     let hex = value.replace('-', "");
-    if js_length(&hex) != length || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+    if utf16_length(&hex) != length || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return Err(HelperProblem::new(format!("{helper} needs {length} hexadecimal digits")));
     }
     Ok(hex.to_lowercase())
 }
 
-const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/// Bytes as `btoa` writes them: standard base64 with its padding.
-pub(crate) fn base64_text(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for chunk in bytes.chunks(3) {
-        let [a, b, c] = [chunk.first(), chunk.get(1), chunk.get(2)].map(|each| each.copied().unwrap_or(0));
-        let triple = (u32::from(a) << 16) | (u32::from(b) << 8) | u32::from(c);
-        let digit = |shift: u32| char::from(BASE64[((triple >> shift) & 63) as usize]);
-        out.push(digit(18));
-        out.push(digit(12));
-        out.push(if chunk.len() > 1 { digit(6) } else { '=' });
-        out.push(if chunk.len() > 2 { digit(0) } else { '=' });
-    }
-    out
-}
-
-/// The bytes of a base64 text as `atob` reads it (forgiving: ASCII whitespace dropped, padding optional); `None`
-/// where `atob` throws.
-pub(crate) fn base64_bytes(text: &str) -> Option<Vec<u8>> {
-    let mut data: Vec<u8> = text.bytes().filter(|byte| !matches!(byte, b'\t' | b'\n' | 0x0c | b'\r' | b' ')).collect();
-    if !text.is_ascii() {
-        return None;
-    }
-    if data.len().is_multiple_of(4) && data.last() == Some(&b'=') {
-        data.pop();
-        if data.last() == Some(&b'=') {
-            data.pop();
-        }
-    }
-    if data.len() % 4 == 1 {
-        return None;
-    }
-    let mut bits: u32 = 0;
-    let mut count = 0;
-    let mut bytes = Vec::with_capacity(data.len() * 3 / 4);
-    for byte in data {
-        let value = BASE64.iter().position(|each| *each == byte)?;
-        bits = (bits << 6) | u32::try_from(value).ok()?;
-        count += 6;
-        if count >= 8 {
-            count -= 8;
-            bytes.push(u8::try_from((bits >> count) & 0xff).ok()?);
-        }
-    }
-    Some(bytes)
-}
-
 /// Whether a character is a line terminator, which `.` of a regular expression does not match.
 fn is_line_terminator(character: char) -> bool {
     matches!(character, '\n' | '\r' | '\u{2028}' | '\u{2029}')
-}
-
-/// `parseInt(text, 16)`: leading white space, a sign, an optional `0x`, then the hexadecimal digits; `NaN` without.
-pub(crate) fn js_parse_int_hex(text: &str) -> f64 {
-    let rest = text.trim_start_matches(is_js_space);
-    let (negative, rest) = match rest.chars().next() {
-        Some('-') => (true, &rest[1..]),
-        Some('+') => (false, &rest[1..]),
-        _ => (false, rest),
-    };
-    let rest = rest.strip_prefix("0x").or_else(|| rest.strip_prefix("0X")).unwrap_or(rest);
-    let digits: Vec<u32> = rest.chars().map_while(|each| each.to_digit(16)).collect();
-    if digits.is_empty() {
-        return f64::NAN;
-    }
-    let value = digits.iter().fold(0.0, |value, digit| value * 16.0 + f64::from(*digit));
-    if negative { -value } else { value }
 }
 
 /// The bytes of hexadecimal digits as `HexData` reads them: each pair of characters (`/../gu`) read with `parseInt`.
@@ -210,7 +141,7 @@ fn bytes_of_hex(hex: &str) -> Result<Vec<u8>, HelperProblem> {
             continue;
         }
         let pair: String = [first, second].iter().collect();
-        let value = js_parse_int_hex(&pair);
+        let value = parse_int_hex(&pair);
         let value = if value.is_nan() { 0.0 } else { value };
         // `String.fromCharCode` keeps 16 bits; `btoa` throws on a character beyond 255.
         let unit = value.rem_euclid(65_536.0);
@@ -225,7 +156,7 @@ fn bytes_of_hex(hex: &str) -> Result<Vec<u8>, HelperProblem> {
 }
 
 fn base64_of_hex(hex: &str) -> Result<String, HelperProblem> {
-    Ok(base64_text(&bytes_of_hex(hex)?))
+    Ok(base64_encode(&bytes_of_hex(hex)?))
 }
 
 fn binary(base64: &str, sub_type: u8) -> Json {
@@ -290,7 +221,9 @@ fn date(args: &[Json], makers: &Makers<'_>, helper: &str) -> Helped {
             .ok_or_else(|| HelperProblem::new(format!("{helper}() needs the current time")));
     };
     if let Json::String(text) = first {
-        return js_date_parse(&utc_text(text))
+        let time = date_parse(&utc_text(text));
+        return Some(time)
+            .filter(|time| !time.is_nan())
             .map(date_value)
             .ok_or_else(|| HelperProblem::new(format!("Invalid date: {}", json_text(first))));
     }
@@ -332,7 +265,7 @@ fn double(value: Option<&Json>) -> Helped {
     let digits = number_text(value);
     let number = match digits.as_deref() {
         None | Some("") => f64::NAN,
-        Some(digits) => js_string_to_number(digits),
+        Some(digits) => string_to_number(digits),
     };
     if number.is_nan() && digits.as_deref() != Some("NaN") {
         return Err(HelperProblem::new("Double needs a number"));
@@ -452,18 +385,8 @@ pub fn helper_value(name: &str, args: &[Json], makers: &mut Makers<'_>) -> Resul
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn writes_base64_as_btoa_and_reads_it_as_atob() {
-        assert_eq!(base64_text(b"hello"), "aGVsbG8=");
-        assert_eq!(base64_text(b"hi"), "aGk=");
-        assert_eq!(base64_bytes("aGVsbG8=").unwrap(), b"hello");
-        assert_eq!(base64_bytes("aGVsbG8").unwrap(), b"hello");
-        assert_eq!(base64_bytes("a"), None);
-    }
 
     #[test]
     fn writes_doubles_as_canonical_extended_json() {

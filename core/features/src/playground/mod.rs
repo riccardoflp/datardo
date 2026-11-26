@@ -25,7 +25,6 @@ pub mod writes;
 /// and the read-only Production, a playground tab **Playground 1** on Local and `shop` with its state, and the reading
 /// of the plans.
 #[cfg(test)]
-#[allow(clippy::panic)]
 pub(crate) mod testing {
     use datardo_shared::connection::{ConnectionStateName, ConnectionView, SavedConnection, SecretsSaved};
     use datardo_shared::engine_request::EngineName;
@@ -194,6 +193,7 @@ pub(crate) mod testing {
             place: None,
             target: Target::App,
             state: Arc::new(state),
+            zone: datardo_shared::zone::LocalZone::UTC,
         }
     }
 

@@ -112,7 +112,6 @@ pub fn view(trouble: &WindowTrouble) -> RecoverView {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod window_recover {
         use super::super::*;

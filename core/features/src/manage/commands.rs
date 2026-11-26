@@ -64,7 +64,6 @@ pub fn is_offered(state: &AppState, id: &str) -> bool {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::connection::testing::{from_json, mongo_connection, state_with};

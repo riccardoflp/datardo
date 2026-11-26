@@ -94,7 +94,6 @@ pub fn record_count(records: &OperationRecords) -> usize {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 

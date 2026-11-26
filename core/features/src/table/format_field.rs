@@ -7,10 +7,10 @@
 
 use super::text;
 use super::types::Document;
-use crate::js_like::{number_of_text, serialize_opt_js_number};
 use crate::query::format::{Layout, formatted_value};
 use crate::query::mongosh::ejson::{BsonType, bson_type, date_milliseconds, number_of, subdocument};
 use datardo_shared::formatting_rules::{FieldMode, FieldPalette, FieldRule, PRESET_COLORS, PresetColor};
+use datardo_shared::js::{serialize_opt_js_number, string_to_number};
 use datardo_shared::json::{Json, serialize_js_number};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
@@ -96,7 +96,7 @@ fn number_value(value: &Json) -> Option<f64> {
 
 fn date_value(value: &Json) -> Option<f64> {
     let milliseconds = if bson_type(value) == BsonType::Date {
-        date_milliseconds(value).map_or(f64::NAN, |digits| number_of_text(&digits))
+        date_milliseconds(value).map_or(f64::NAN, |digits| string_to_number(&digits))
     } else {
         f64::NAN
     };
@@ -368,7 +368,6 @@ pub fn legend_of_rule(rule: &FieldRule, documents: &[Document]) -> Legend {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_format_field {
         use super::super::*;

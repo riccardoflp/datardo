@@ -5,10 +5,10 @@
 
 use crate::color::{is_collection_key, is_database_key};
 use crate::engine_request::EngineName;
+use crate::js::utf16_cmp;
 use crate::json::Json;
 use serde::de::{self, Deserializer};
 use serde::{Deserialize, Serialize, Serializer};
-use std::cmp::Ordering;
 
 /// The keys excluded from searches: database names and `<database>.<collection>`, sorted, without repeats.
 pub type Exclusions = Vec<String>;
@@ -46,16 +46,11 @@ pub fn is_exclusion_key(value: &str) -> bool {
     is_database_key(value) || is_collection_key(value)
 }
 
-/// Two texts in the order of their UTF-16 code units, as JavaScript compares them.
-fn by_code_units(one: &str, other: &str) -> Ordering {
-    one.encode_utf16().cmp(other.encode_utf16())
-}
-
 /// Sorted by the code units of the keys (Datardo's choice), without repeats; `None` when empty.
 #[must_use]
 pub fn sorted_exclusions<I: IntoIterator<Item = String>>(keys: I) -> Option<Exclusions> {
     let mut sorted: Exclusions = keys.into_iter().collect();
-    sorted.sort_by(|one, other| by_code_units(one, other));
+    sorted.sort_by(|one, other| utf16_cmp(one, other));
     sorted.dedup();
     if sorted.is_empty() { None } else { Some(sorted) }
 }

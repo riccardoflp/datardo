@@ -9,9 +9,8 @@
 
 use super::publish::{WriteEffect, plan as publish};
 use super::updated_fields::document_fields;
-use crate::javascript::number_of_json;
-use crate::js_like::js_entries;
 use datardo_shared::feature::{Answers, Context, Decided, OperationFeature, Outcome};
+use datardo_shared::js::{js_entries, json_to_number};
 use datardo_shared::json::{Json, JsonObject, to_json};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -139,7 +138,7 @@ fn count(result: Option<&Json>, name: &str) -> f64 {
     let value = field(result, name);
     let number = match value {
         Some(Json::Number(number)) => number.as_f64().unwrap_or(f64::NAN),
-        _ => number_of_json(present(field(value, "$numberInt")).or_else(|| field(value, "$numberLong"))),
+        _ => json_to_number(present(field(value, "$numberInt")).or_else(|| field(value, "$numberLong"))),
     };
     if number.is_finite() { number } else { 0.0 }
 }
@@ -323,7 +322,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const PLAYGROUND_WRITES: OperationFeature = OperationFeature { id: "oplog.playground-writes", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod oplog_playground_writes {
         use super::super::*;

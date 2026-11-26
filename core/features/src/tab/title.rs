@@ -181,7 +181,6 @@ pub fn new_playground_title(siblings: &[TabShows]) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use crate::tab::testing::{

@@ -7,7 +7,7 @@
 use crate::aggregate::complete::fields::bson_type;
 use crate::aggregate::mongosh::format::{Layout, formatted_value, is_typed_value};
 use crate::playground::text::results as text_results;
-use crate::query::mongosh::ejson::js_entries;
+use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, JsonObject};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;

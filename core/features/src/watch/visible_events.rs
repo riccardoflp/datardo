@@ -5,10 +5,9 @@
 
 use super::text::show_text;
 use super::types::{EventCategory, WatchEvent, category_of};
-use crate::js_like::json_text;
+use datardo_shared::js::{js_trim, json_text};
 use datardo_shared::json::Json;
 use datardo_shared::state::watch::newest_kept;
-use datardo_shared::text_units::js_trim;
 use serde::{Deserialize, Serialize};
 
 pub use datardo_shared::state::watch::{KeptEvents, MOST_EVENTS};

@@ -143,7 +143,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const CREATE_SUGGESTED_INDEX: OperationFeature = OperationFeature { id: "monitor.create-suggested-index", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_create_suggested_index {
         use super::super::*;

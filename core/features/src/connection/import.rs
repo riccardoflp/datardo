@@ -23,10 +23,10 @@ use datardo_shared::feature::{
     refuse, run,
 };
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::js::js_trim;
 use datardo_shared::json::{Json, to_json};
 use datardo_shared::question::{Choice, Field, PickMany, PickOne, Question, TextField};
 use datardo_shared::state::connections::connection_state;
-use datardo_shared::text_units::js_trim;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::{HashMap, HashSet};

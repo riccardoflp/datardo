@@ -6,8 +6,8 @@ use super::redis_string::{RedisFields, redis_from_string, redis_to_string};
 use super::string_secrets::{UriParts, decoded, join_uri, option_name, uri_parts};
 use super::text::form_text;
 use datardo_shared::engine_request::EngineName;
+use datardo_shared::js::js_trim;
 use datardo_shared::json::serialize_js_number;
-use datardo_shared::text_units::js_trim;
 use serde::Serialize;
 
 const SCHEME: &str = "The connection string must start with mongodb://";

@@ -2,10 +2,10 @@
 //! notifications, the work in progress and the lines of the Log. The cards of the runner area (M3) say what each
 //! holds and shows. Ported from `src/shared/state/runner.ts`.
 
-use super::js::opt_number;
 use super::record::Record;
 use crate::feature::{Danger, Level, NotificationAction};
 use crate::ids::{ConnectionId, FeatureId, QuestionId, WorkId};
+use crate::js::serialize_opt_js_number;
 use crate::json::{Json, serialize_js_number};
 use crate::question::Question;
 use serde::{Deserialize, Serialize};
@@ -130,10 +130,10 @@ pub struct Work {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub connection: Option<ConnectionId>,
     /// How much is done.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub done: Option<f64>,
     /// Of how much.
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub total: Option<f64>,
     /// What `done` and `total` count: `documents`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -163,13 +163,13 @@ pub struct WorkChange {
     pub feature: Option<FeatureId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub started: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub connection: Option<ConnectionId>,
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub done: Option<f64>,
-    #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
     pub total: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
@@ -313,7 +313,7 @@ pub enum RunnerEvent {
         #[serde(serialize_with = "serialize_js_number")]
         done: f64,
         /// Of how much.
-        #[serde(default, serialize_with = "opt_number", skip_serializing_if = "Option::is_none")]
+        #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
         total: Option<f64>,
     },
     /// Work changed.

@@ -4,8 +4,8 @@
 
 use super::show::size_text;
 use super::text::{counted, notify_text};
-use crate::javascript::to_fixed;
 use datardo_shared::feature::Level;
+use datardo_shared::js::to_fixed;
 use datardo_shared::state::tasks::{RunStatus, ScheduledTask, TaskKind, TaskRun};
 use serde::Serialize;
 
@@ -113,7 +113,6 @@ pub fn view(state: &NotifyState<'_>) -> Option<RunNotification> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use crate::task::testing::{at, task};

@@ -13,7 +13,6 @@
 //! stand-in here merges the condition into the parsed filter and writes it in the filter layout of `query.format`.
 
 use crate::aggregate::mongosh::format::{Layout, formatted_value, is_typed_value};
-use crate::aggregate::mongosh::parse::js_ordered;
 use crate::aggregate::types::{PipelinePlace, collection_target, place_of, start_args};
 use crate::schema::sample::{read_filter, sample_size};
 use crate::schema::text;
@@ -22,6 +21,7 @@ use datardo_shared::feature::{
     After, Answers, AppStep, Context, Decided, NO_DANGER, OperationFeature, Outcome, Plan, Step, Undo, refuse, run,
 };
 use datardo_shared::ids::FeatureId;
+use datardo_shared::js::js_ordered;
 use datardo_shared::json::{Json, JsonObject};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -179,7 +179,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const FILTER_FROM_VALUE: OperationFeature = OperationFeature { id: "schema.filter-from-value", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod schema_filter_from_value {
         use super::super::*;

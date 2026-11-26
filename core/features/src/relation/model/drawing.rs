@@ -5,11 +5,11 @@
 
 use super::geometry::{Placed, Shown, relation_curve};
 use super::rows::{first_type, is_empty_box, row_label, row_mark, shown_fields};
-use crate::javascript::math_round;
 use crate::relation::detect::relation_text;
 use crate::relation::layout::{LayoutGraph, layout};
 use crate::relation::text;
 use crate::relation::types::{LayoutBox, ReferenceGraph, Relation, RelationKind, SampledCollection, SampledField};
+use datardo_shared::js::math_round;
 use datardo_shared::json::serialize_js_number;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -275,7 +275,6 @@ pub fn drawing(graph: &ReferenceGraph, options: DrawingOptions<'_>) -> DrawingVi
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod relation_diagram {
         use super::super::*;

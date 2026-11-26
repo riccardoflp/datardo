@@ -12,10 +12,10 @@ use super::suggest_index::index_keys_text;
 use super::text;
 use super::types::{ExplainKind, ExplainSummary, IndexKey, WinningPlanNode};
 use crate::aggregate::mongosh::format::{Layout, formatted_value};
-use crate::javascript::math_round;
 use datardo_shared::feature::{
     Answers, AppStep, Context, Decided, NO_DANGER, OperationFeature, Outcome, Plan, Step, Undo, run,
 };
+use datardo_shared::js::math_round;
 use datardo_shared::state::tabs::{TabShows, active_tab_of};
 use datardo_shared::text_units::group_thousands;
 use serde::{Deserialize, Serialize};
@@ -470,7 +470,6 @@ pub fn plan(context: &Context, _answers: &Answers) -> Decided<Outcome> {
 pub const SHOW: OperationFeature = OperationFeature { id: "explain.show", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod explain_show {
         use super::super::*;
@@ -552,6 +551,7 @@ mod tests {
                 place: None,
                 target: Target::App,
                 state: Arc::new(state),
+                zone: datardo_shared::zone::LocalZone::UTC,
             }
         }
 

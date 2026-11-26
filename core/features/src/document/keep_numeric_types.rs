@@ -15,10 +15,8 @@ use super::write::values::is_document_value;
 use crate::aggregate::mongosh::format::is_typed_value;
 use crate::aggregate::mongosh::helpers::{Makers, double_text, no_makers};
 use crate::aggregate::mongosh::parse::value_of;
-use crate::js_like::{js_entries, number_of_text};
-use crate::monitor::parts::ejson::{js_date_parse, js_string_to_number};
+use datardo_shared::js::{date_parse, is_js_space, js_entries, string_to_number};
 use datardo_shared::json::{Json, JsonObject};
-use datardo_shared::text_units::is_js_space;
 use serde_json::json;
 use std::collections::BTreeMap;
 
@@ -142,7 +140,7 @@ fn plain_number(value: &Json) -> Option<f64> {
             .iter()
             .find_map(|key| object.get(*key).filter(|each| !each.is_null()))
             .and_then(Json::as_str)
-            .map(js_string_to_number),
+            .map(string_to_number),
         _ => None,
     }
 }
@@ -278,7 +276,7 @@ impl Walk<'_> {
             on_plain_number: None,
         };
         let time = match value_of(&self.text(inner.start, inner.end), &mut makers) {
-            Ok(Json::String(text)) => Some(js_date_parse(&text).unwrap_or(f64::NAN)),
+            Ok(Json::String(text)) => Some(date_parse(&text)),
             Ok(other) => plain_number(&other),
             Err(_) => None,
         };
@@ -519,7 +517,7 @@ fn whole_of(digits: &str) -> Option<i128> {
         };
         return Some(if negative { -magnitude } else { magnitude });
     }
-    let number = number_of_text(digits);
+    let number = string_to_number(digits);
     #[allow(clippy::cast_possible_truncation)]
     (number.is_finite() && number.trunc() == number && number.abs() < 1.0e38).then_some(number as i128)
 }
@@ -532,7 +530,7 @@ fn same_number(first: f64, second: f64) -> bool {
 /// Whether the digits typed read as the number stored: `5` and `Int32(5)`, `5` and `Double(5)`, `0.10` and `0.1`.
 fn reads_the_same(digits: &str, kind: NumericKind, text: &str) -> bool {
     if kind == NumericKind::Double {
-        return same_number(number_of_text(digits), number_of_text(text));
+        return same_number(string_to_number(digits), string_to_number(text));
     }
     whole_of(digits).is_some_and(|whole| text.parse::<i128>().is_ok_and(|stored| stored == whole))
 }
@@ -546,7 +544,7 @@ fn kept_number(value: &Json, digits: &str, prev: Option<&Json>) -> Json {
         return prev.clone();
     }
     if kind == NumericKind::Double {
-        return json!({ "$numberDouble": double_text(number_of_text(digits)) });
+        return json!({ "$numberDouble": double_text(string_to_number(digits)) });
     }
     match whole_of(digits) {
         Some(whole) if kind == NumericKind::Long && (LONG_LEAST..=LONG_MOST).contains(&whole) => {

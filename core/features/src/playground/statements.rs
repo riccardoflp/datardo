@@ -9,7 +9,7 @@
 //! `use("…")` before a part (ported from `src/shared/playground/statements.ts`, itself from Mongoster's
 //! `src/playground/context.ts`). Offsets are in UTF-16 code units, as the editor and the parser count them.
 
-use datardo_shared::text_units::is_js_space;
+use datardo_shared::js::{is_js_space, utf16_slice};
 use serde::{Deserialize, Serialize};
 
 /// A statement of the script, or several that start on the same line: one **Run** button.
@@ -56,24 +56,6 @@ pub fn line_of(starts: &[u64], offset: f64) -> u64 {
     low as u64 + 1
 }
 
-/// The text between two offsets in UTF-16 code units, as JavaScript's `slice(from, to)` gives it (an offset is clamped
-/// to the text; a negative one counts from its end). A character split by an offset becomes U+FFFD.
-#[must_use]
-pub fn js_slice_range(source: &str, from: f64, to: f64) -> String {
-    let units: Vec<u16> = source.encode_utf16().collect();
-    let length = units.len();
-    let clamp = |offset: f64| -> usize {
-        let whole = if offset.is_nan() { 0.0 } else { offset.trunc() };
-        #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let at = if whole < 0.0 { (length as f64 + whole).max(0.0) } else { whole.min(length as f64) };
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let at = at as usize;
-        at
-    };
-    let (from, to) = (clamp(from), clamp(to));
-    units.get(from..to.max(from)).map(String::from_utf16_lossy).unwrap_or_default()
-}
-
 /// The statement at the caret's line: the one whose lines hold it, else the first that starts after it, else the last.
 #[must_use]
 pub fn statement_at_line(statements: &[Statement], line: u64) -> Option<&Statement> {
@@ -88,7 +70,7 @@ pub fn statement_at_line(statements: &[Statement], line: u64) -> Option<&Stateme
 /// space or a `;`: what `/(?:^|[;\s])use\(\s*(["'`])([^"'`\n]+)\1\s*\)/gu` finds; `None` when there is none.
 #[must_use]
 pub fn database_at(source: &str, offset: f64) -> Option<String> {
-    let before: Vec<char> = js_slice_range(source, 0.0, offset).chars().collect();
+    let before: Vec<char> = utf16_slice(source, 0.0, offset).chars().collect();
     let mut database = None;
     let mut at = 0;
     while at < before.len() {
@@ -144,7 +126,7 @@ pub fn database_of_part(source: &str, offset: f64, fallback: &str) -> String {
 #[must_use]
 #[allow(clippy::cast_precision_loss)]
 pub fn statement_text(source: &str, statement: &Statement) -> String {
-    js_slice_range(source, statement.start as f64, statement.end as f64)
+    utf16_slice(source, statement.start as f64, statement.end as f64)
 }
 
 /// The statement whose **Run** button is on `line`, when one is, among the statements of the script.
@@ -229,7 +211,7 @@ mod tests {
             let source = "use(\"😀\")\nx";
             assert_eq!(line_starts(source), vec![0, 10]);
             assert_eq!(line_of(&line_starts(source), 10.0), 2);
-            assert_eq!(js_slice_range(source, 4.0, 8.0), "\"😀\"");
+            assert_eq!(utf16_slice(source, 4.0, 8.0), "\"😀\"");
             assert_eq!(database_at(source, 10.0).as_deref(), Some("😀"));
         }
     }

@@ -4,7 +4,7 @@
 //! Whether the name of a field points to a collection by name, as `customerId` points to `customers`: the test that
 //! lets a string or a number be looked up as a reference.
 
-use datardo_shared::text_units::is_js_space;
+use datardo_shared::js::is_js_space;
 
 fn squeezed(name: &str) -> String {
     name.chars()

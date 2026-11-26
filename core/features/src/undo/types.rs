@@ -7,12 +7,11 @@
 //! are mirrored by the storage, which may not use this module (R1.3).
 
 use super::prune_order::SizedOperation;
-use crate::javascript::{base64_decode, base64_encode};
-use crate::js_like::{json_text, serialize_opt_js_number};
 use crate::settings::read::setting;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::feature::{AppStep, Decided, NO_DANGER, Outcome, Plan, Step, Undo, run};
+use datardo_shared::js::{base64_decode, base64_encode, json_text, serialize_opt_js_number};
 use datardo_shared::json::{Json, JsonObject, json_bytes, serialize_js_number};
 use datardo_shared::state::settings::SettingsState;
 use datardo_shared::state::undo::UndoPlace;
@@ -452,7 +451,6 @@ impl SizedOperation for UndoEntry {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use serde_json::json;

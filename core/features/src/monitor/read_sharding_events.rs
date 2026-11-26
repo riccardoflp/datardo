@@ -262,12 +262,11 @@ pub const READ_SHARDING_EVENTS: ReadFeature =
     ReadFeature { id: "monitor.read-sharding-events", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_read_sharding_events {
         use super::super::*;
         use crate::connection::testing::assert_match;
-        use crate::monitor::parts::ejson::js_date_parse;
+        use crate::monitor::parts::ejson::parsed_date;
         use crate::monitor::sharding_replies::{actionlog, changelog};
         use crate::monitor::testing::{cluster, context_on, date, failed, int, monitor_state, requests_of};
 
@@ -281,7 +280,7 @@ mod tests {
         }
 
         fn many(count: usize, start: usize) -> Json {
-            let base = js_date_parse("2026-11-17T10:00:00Z").unwrap();
+            let base = parsed_date("2026-11-17T10:00:00Z").unwrap();
             Json::Array(
                 (0..count)
                     .map(|index| {

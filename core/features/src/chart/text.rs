@@ -2,7 +2,8 @@
 //! The text of the interface of the chart area, word for word as its cards write it (R10.1).
 
 use super::types::{ChartType, ChartValue, DateUnit};
-use datardo_shared::text_units::{group_thousands, js_number_text};
+use datardo_shared::js::js_number_text;
+use datardo_shared::text_units::group_thousands;
 
 fn count(value: f64, one: &str, many: &str) -> String {
     format!("{} {}", group_thousands(value), if value == 1.0 { one } else { many })
@@ -202,7 +203,7 @@ pub const CLICK_HINT: &str = "Click to show the documents";
 
 /// The tips of the marks.
 pub mod tips {
-    use crate::schema::js;
+    use datardo_shared::js;
 
     /// What a slice of a pie says: its value and its share with one decimal, *700 (69.7%)*.
     #[must_use]

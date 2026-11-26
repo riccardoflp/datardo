@@ -8,13 +8,13 @@
 //! another island (D71): when the table would be left less than 360 px, the query is above for the moment.
 
 use super::text;
-use crate::javascript::math_round;
 use crate::settings::change::WRITE_SETTING_ACTION;
 use crate::settings::read::setting;
 use crate::settings::types::SettingValue;
 use datardo_shared::feature::{
     Answers, AppStep, Context, Decided, NO_DANGER, OperationFeature, Outcome, Plan, Step, Undo, args_of, run,
 };
+use datardo_shared::js::math_round;
 use datardo_shared::json::{Json, js_number, serialize_js_number};
 use datardo_shared::state::AppState;
 use datardo_shared::state::nav::DEFAULT_QUERY_PANE_WIDTH;
@@ -235,7 +235,6 @@ pub fn plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const POSITION: OperationFeature = OperationFeature { id: "query.position", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod query_position {
         use super::super::*;

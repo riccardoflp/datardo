@@ -529,7 +529,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::pubsub::keep::messages_after;

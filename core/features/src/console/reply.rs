@@ -7,8 +7,8 @@
 //! much is drawn.
 
 use super::types::{Protocol, Reply, upper_words};
+use datardo_shared::js::{js_number_text, utf16_length};
 use datardo_shared::json::Bytes;
-use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
 
 /// The color a line of a reply is drawn in.
@@ -114,14 +114,9 @@ fn text_lines(text: &str) -> Vec<ReplyLine> {
     lines.into_iter().map(value).collect()
 }
 
-/// The length of a text in UTF-16 code units, as JavaScript counts it.
-fn units(text: &str) -> usize {
-    text.encode_utf16().count()
-}
-
 /// The lines of a part, under a prefix: the first line after it, the others under the first.
 fn under(prefix: &str, lines: Vec<ReplyLine>) -> Vec<ReplyLine> {
-    let indent = " ".repeat(units(prefix));
+    let indent = " ".repeat(utf16_length(prefix));
     lines
         .into_iter()
         .enumerate()

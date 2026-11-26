@@ -548,7 +548,6 @@ pub fn merge_sharding(previous: Option<&ShardedCluster>, current: &ShardedCluste
 pub const READ_SHARDING: ReadFeature = ReadFeature { id: "monitor.read-sharding", request, parse, after: None };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod monitor_read_sharding {
         use super::super::*;

@@ -9,10 +9,9 @@ use super::string_secrets::{StringSecrets, decoded, option_name, option_value, u
 use super::text::file_text;
 use super::tls_in_uri::{set_options, tls_from_uri};
 use super::types::{FileAuth, FileConnection, FileProblem, FileSsh, file_problem, object_of, text_of};
-use crate::javascript::number_of_json;
 use datardo_shared::engine_request::EngineName;
+use datardo_shared::js::{js_trim, json_to_number};
 use datardo_shared::json::{Json, JsonObject};
-use datardo_shared::text_units::js_trim;
 
 /// The secrets of an entry: none, those decrypted, or `locked` when they are encrypted and there is no passphrase.
 #[derive(Clone, PartialEq, Debug)]
@@ -95,7 +94,7 @@ pub fn merged_secrets(connection_string: &str, secrets: &EntrySecrets) -> String
 /// The port of an SSH tunnel in a file, as `Number(port) || 22` reads it; a port that is not a whole number from 1
 /// to 4294967295 is taken as 22.
 pub(crate) fn ssh_port(value: Option<&Json>) -> u32 {
-    let number = number_of_json(value);
+    let number = json_to_number(value);
     if number.is_finite() && number.fract() == 0.0 && number >= 1.0 && number <= f64::from(u32::MAX) {
         // The value is a whole number within the range of u32.
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]

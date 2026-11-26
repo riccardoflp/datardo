@@ -41,7 +41,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const COPY: OperationFeature = OperationFeature { id: "aggregate.copy", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_copy {
         use super::super::*;

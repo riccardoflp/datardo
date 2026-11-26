@@ -3,7 +3,7 @@
 //! exact, so that the same text always gives the same list: a candidate one of whose terms matches nothing is never
 //! listed, and typing one more character at the end of the last term never adds a candidate.
 
-use crate::js_like::{folded_character, is_decimal_digit};
+use datardo_shared::js::{folded_character, is_decimal_digit, utf16_cmp};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
@@ -214,7 +214,7 @@ fn context_score(wanted: &[String], context: &str) -> Option<TermScore> {
 /// Compares two texts character by character, without regard to case, as JavaScript compares strings (by UTF-16
 /// code units).
 fn compare_text(one: &str, other: &str) -> Ordering {
-    folded_text(one).encode_utf16().cmp(folded_text(other).encode_utf16())
+    utf16_cmp(&folded_text(one), &folded_text(other))
 }
 
 /// The order of rule 5: the higher score, the shorter name, the name, the context.

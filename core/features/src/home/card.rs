@@ -207,7 +207,6 @@ pub fn view(input: &CardInput<'_>) -> CardView {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use crate::tab::testing::{local, saved};

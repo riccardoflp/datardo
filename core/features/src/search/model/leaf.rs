@@ -5,9 +5,9 @@
 
 use super::super::types::MatchKind;
 use crate::query::mongosh::ejson::{
-    BsonType, JsonObject, bytes_of_base64, date_milliseconds, hex_of_bytes, js_iso_string, js_string_to_number,
-    json_object, object_field, wrapper_type,
+    BsonType, JsonObject, bytes_of_base64, date_milliseconds, hex_of_bytes, json_object, object_field, wrapper_type,
 };
+use datardo_shared::js::{iso_string, string_to_number};
 use datardo_shared::json::Json;
 use datardo_shared::text_units::{is_js_space, js_number_text};
 
@@ -35,16 +35,16 @@ fn leaf(kind: MatchKind, text: String) -> Leaf {
 
 /// A `Double`'s text as a number: `1.5`, `42` for `42.0`, `NaN`, `Infinity`.
 fn double_text(written: &str) -> String {
-    js_number_text(js_string_to_number(written))
+    js_number_text(string_to_number(written))
 }
 
 fn date_leaf(value: &JsonObject) -> Option<Leaf> {
     let milliseconds = date_milliseconds(&Json::Object(value.clone()))?;
-    let time = js_string_to_number(&milliseconds);
+    let time = string_to_number(&milliseconds);
     if !time.is_finite() {
         return None;
     }
-    js_iso_string(time).map(|text| Leaf { any_case: true, ..leaf(MatchKind::Date, text) })
+    iso_string(time).map(|text| Leaf { any_case: true, ..leaf(MatchKind::Date, text) })
 }
 
 /// The part of a text from one character to another, as `slice` cuts it (the hexadecimal digits are ASCII).

@@ -2,10 +2,9 @@
 //! Values of canonical Extended JSON written for the copy formats (`table.copy-text`): the Extended JSON that reads back
 //! with every type and stays readable, and plain JSON for tools that know nothing of BSON.
 
-use crate::javascript::{iso_string, number_of_json, number_of_text};
-use crate::js_like::js_entries;
 use crate::query::format::{Layout, formatted_value};
 use crate::query::mongosh::ejson::{BsonType, bson_type, date_milliseconds, object_field, subdocument, text_of_json};
+use datardo_shared::js::{iso_string, js_entries, json_to_number, string_to_number};
 use datardo_shared::json::{Json, JsonObject, js_number};
 use datardo_shared::text_units::js_number_text;
 use serde::ser::{SerializeMap, SerializeSeq};
@@ -69,12 +68,12 @@ impl Serialize for Plain {
 #[must_use]
 pub fn iso_of_date(value: &Json) -> Option<String> {
     let milliseconds = date_milliseconds(value)?;
-    iso_string(number_of_text(&milliseconds))
+    iso_string(string_to_number(&milliseconds))
 }
 
 /// The milliseconds of a date as `Number(dateMilliseconds(value))` reads them: `NaN` when it is not a date.
 fn milliseconds_of(value: &Json) -> f64 {
-    date_milliseconds(value).map_or(f64::NAN, |digits| number_of_text(&digits))
+    date_milliseconds(value).map_or(f64::NAN, |digits| string_to_number(&digits))
 }
 
 /// A value as the Extended JSON a copy writes: a string, a boolean, null, an `Int32` and a `Double` with a fraction
@@ -90,9 +89,9 @@ pub fn copied_extended_json(value: &Json) -> Json {
         );
     }
     match bson_type(value) {
-        BsonType::Int if !value.is_number() => js_number(number_of_json(object_field(Some(value), "$numberInt"))),
+        BsonType::Int if !value.is_number() => js_number(json_to_number(object_field(Some(value), "$numberInt"))),
         BsonType::Double if !value.is_number() => {
-            let number = number_of_json(object_field(Some(value), "$numberDouble"));
+            let number = json_to_number(object_field(Some(value), "$numberDouble"));
             if number.is_finite() && number.fract() != 0.0 { js_number(number) } else { value.clone() }
         }
         BsonType::Date => {
@@ -107,7 +106,7 @@ pub fn copied_extended_json(value: &Json) -> Json {
 }
 
 fn number_or_text(written: &str) -> Plain {
-    let number = number_of_text(written);
+    let number = string_to_number(written);
     if number.is_finite() && js_number_text(number) == written {
         Plain::Number(number)
     } else {
@@ -140,7 +139,7 @@ fn wrapper_plain(value: &JsonObject, keep_dates: bool) -> Plain {
             number_or_text(&text_of_json(js_entries(value).first().map(|(_, inner)| *inner), ""))
         }
         BsonType::Double => {
-            let number = number_of_json(value.get("$numberDouble"));
+            let number = json_to_number(value.get("$numberDouble"));
             if number.is_finite() {
                 Plain::Number(number)
             } else {
@@ -157,8 +156,8 @@ fn wrapper_plain(value: &JsonObject, keep_dates: bool) -> Plain {
         BsonType::Timestamp => {
             let inner = value.get("$timestamp");
             Plain::Object(vec![
-                ("t".to_owned(), Plain::Number(number_of_json(object_field(inner, "t")))),
-                ("i".to_owned(), Plain::Number(number_of_json(object_field(inner, "i")))),
+                ("t".to_owned(), Plain::Number(json_to_number(object_field(inner, "t")))),
+                ("i".to_owned(), Plain::Number(json_to_number(object_field(inner, "i")))),
             ])
         }
         BsonType::MinKey => Plain::String("MinKey".to_owned()),
@@ -199,7 +198,6 @@ pub fn plain_value(value: &Json, keep_dates: bool) -> Plain {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use datardo_shared::json::to_json;

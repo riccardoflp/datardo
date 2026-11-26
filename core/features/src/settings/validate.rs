@@ -5,8 +5,7 @@
 
 use super::text;
 use super::types::{SettingDeclaration, SettingType, SettingValue, SettingsSchema};
-use crate::js_like::{is_whole_number_text, number_of_text};
-use datardo_shared::text_units::{js_number_text, js_trim};
+use datardo_shared::js::{is_whole_number_text, js_number_text, js_trim, string_to_number};
 
 /// A key separator has at most 8 characters (Datardo's choice).
 pub const LONGEST_SEPARATOR: usize = 8;
@@ -37,7 +36,7 @@ pub fn setting_from_text(schema: &SettingsSchema, name: &str, value: &str) -> Op
         return None;
     }
     Some(match declaration.r#type {
-        SettingType::Integer => SettingValue::Number(number_of_text(js_trim(value))),
+        SettingType::Integer => SettingValue::Number(string_to_number(js_trim(value))),
         SettingType::Boolean => SettingValue::Boolean(value == "true"),
         SettingType::String => SettingValue::Text(value.to_owned()),
     })
@@ -57,7 +56,7 @@ fn number_problem(name: &str, declaration: &SettingDeclaration, value: &str) -> 
     let low = declaration.minimum.unwrap_or(0.0);
     let high = declaration.maximum;
     let typed = js_trim(value);
-    let number = number_of_text(typed);
+    let number = string_to_number(typed);
     let accepted = is_whole_number_text(typed, true) && number >= low && high.is_none_or(|high| number <= high);
     if accepted {
         return None;

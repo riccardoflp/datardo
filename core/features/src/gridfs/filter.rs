@@ -71,7 +71,6 @@ pub fn files_filter(typed: &str, now: f64) -> FilesFilter {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
     use datardo_shared::json::to_json;

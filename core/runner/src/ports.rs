@@ -15,6 +15,7 @@ use datardo_shared::question::Question;
 use datardo_shared::state::runner::{Confirmation, WorkChange};
 use datardo_shared::state::{AppEvent, AppState, reduce_in_place};
 use datardo_shared::typed_reply::ConsoleAnswer;
+use datardo_shared::zone::LocalZone;
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -261,6 +262,9 @@ pub struct RunnerPorts {
     pub state: Arc<dyn StateHolder>,
     /// The system Datardo runs on.
     pub platform: Platform,
+    /// The system's local time zone, which every feature's context carries: the application reads it
+    /// (`system_zone`).
+    pub zone: LocalZone,
     /// The connections, for the guard and the messages.
     pub connections: Arc<dyn Connections>,
     /// The clock.

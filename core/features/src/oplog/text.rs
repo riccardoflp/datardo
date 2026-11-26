@@ -1,7 +1,7 @@
 //! Ported from `src/features/oplog/text.ts`
 //! The text of the interface of redis-oplog, word for word from its cards (R10.1).
 
-use datardo_shared::text_units::js_number_text;
+use datardo_shared::js::js_number_text;
 
 /// `Publish the writes of ${database}.${collection} for redis-oplog`
 #[must_use]

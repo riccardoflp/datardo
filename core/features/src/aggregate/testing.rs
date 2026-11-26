@@ -2,8 +2,6 @@
 //! `stages.ts`): the collection `shop.orders` on Local (or on the read-only Production), the arguments the window sends
 //! with the pipeline as it is, and stages written briefly.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-
 use super::mongosh::helpers::Makers;
 use super::mongosh::parse::value_of;
 use super::types::{EditorText, PipelineEditor, Stage, editor_json};
@@ -55,6 +53,7 @@ pub(crate) fn context_on_collection(feature: &str, read_only: bool, collection: 
             collection: collection.to_owned(),
         },
         state: Arc::new(state_with(vec![saved])),
+        zone: datardo_shared::zone::LocalZone::UTC,
     }
 }
 

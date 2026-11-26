@@ -180,7 +180,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const WRITE_OUTPUT: OperationFeature = OperationFeature { id: "aggregate.write-output", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod aggregate_write_output {
         use super::super::*;

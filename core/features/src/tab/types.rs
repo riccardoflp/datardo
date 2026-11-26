@@ -281,7 +281,6 @@ fn read_watch_memory(value: &Json) -> Option<WatchMemory> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use crate::tab::testing::document;

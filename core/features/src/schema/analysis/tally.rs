@@ -3,10 +3,10 @@
 //! its distinct values, its numbers, its lengths and its elements. Each tally belongs to one analysis and is changed
 //! only by it; nothing here is shared between analyses.
 
-use crate::schema::js;
 use crate::schema::types::{BsonType, JsonDocument, bson_type_of, is_value_type, number_of_value};
+use datardo_shared::js;
+use datardo_shared::js::js_number_text;
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_number_text;
 use std::collections::HashMap;
 
 /// Distinct values counted per type; those first seen after are not counted, and the type has more.
@@ -112,7 +112,7 @@ impl TypeTally {
 
     /// Counts a value of a type whose distinct values are counted.
     pub fn add_value(&mut self, value: &Json) {
-        let key = js::stringify(value);
+        let key = js::json_text(value);
         if let Some(seen) = self.index.get(&key).and_then(|at| self.values.get_mut(*at)) {
             seen.count += 1;
         } else if self.values.len() < MOST_DISTINCT {
@@ -151,8 +151,8 @@ impl TypeTally {
     fn add_string(&mut self, value: &str) {
         let length = value.chars().count() as f64;
         let mut characters = self.characters.unwrap_or(Characters { smallest: length, largest: length, sum: 0.0 });
-        characters.smallest = js::min(characters.smallest, length);
-        characters.largest = js::max(characters.largest, length);
+        characters.smallest = js::math_min(characters.smallest, length);
+        characters.largest = js::math_max(characters.largest, length);
         characters.sum += length;
         self.characters = Some(characters);
     }

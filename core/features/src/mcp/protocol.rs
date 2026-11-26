@@ -7,8 +7,8 @@
 
 use super::log::{CallOutcome, McpLogEvent};
 use super::types::{ToolArguments, ToolDefinition, ToolEnd};
+use datardo_shared::js::{js_trim, string_of};
 use datardo_shared::json::{Json, JsonObject, serialize_js_number, to_json};
-use datardo_shared::text_units::{js_number_text, js_trim};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -198,27 +198,10 @@ pub fn missing_sentence(keys: &[String]) -> String {
     format!("Missing argument{}: {}.", if keys.len() == 1 { "" } else { "s" }, keys.join(", "))
 }
 
-/// A value as JavaScript's `String(value)` writes it, `undefined` for a value that is not there.
-fn js_string(value: Option<&Json>) -> String {
-    match value {
-        None => "undefined".to_owned(),
-        Some(Json::Null) => "null".to_owned(),
-        Some(Json::Bool(flag)) => flag.to_string(),
-        Some(Json::Number(number)) => js_number_text(number.as_f64().unwrap_or(f64::NAN)),
-        Some(Json::String(text)) => text.clone(),
-        Some(Json::Array(items)) => items
-            .iter()
-            .map(|item| if item.is_null() { String::new() } else { js_string(Some(item)) })
-            .collect::<Vec<_>>()
-            .join(","),
-        Some(Json::Object(_)) => "[object Object]".to_owned(),
-    }
-}
-
 fn tool_call(id: RpcId, params: Option<&JsonObject>, tools: &[ToolDefinition]) -> MessageAnswer {
     let name = params.and_then(|params| params.get("name"));
     let Some(tool) = tools.iter().find(|each| name.and_then(Json::as_str) == Some(each.name.as_str())) else {
-        return failure(id, RPC_ERRORS.invalid_params, format!("Unknown tool: {}", js_string(name)));
+        return failure(id, RPC_ERRORS.invalid_params, format!("Unknown tool: {}", string_of(name)));
     };
     let given = params.and_then(|params| params.get("arguments")).filter(|given| !given.is_null());
     let args = match given {
@@ -312,7 +295,6 @@ pub fn batch_body(answers: &[Option<RpcResponse>], was_array: bool) -> Option<Js
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub(crate) mod tests {
     use super::*;
     use crate::mcp::types::{InputSchema, ObjectType, PropertySchema, PropertyType, ToolGroup};
@@ -524,9 +506,9 @@ pub(crate) mod tests {
                 "additionalProperties": false,
             })
         );
-        assert_eq!(js_string(None), "undefined");
-        assert_eq!(js_string(Some(&json!([1, null, "a"]))), "1,,a");
-        assert_eq!(js_string(Some(&json!(2.5))), "2.5");
+        assert_eq!(string_of(None), "undefined");
+        assert_eq!(string_of(Some(&json!([1, null, "a"]))), "1,,a");
+        assert_eq!(string_of(Some(&json!(2.5))), "2.5");
         assert_eq!(to_json(&id_of(Some(&json!(3.0)))), json!(3));
         let both = [Some(parse_error_response()), None, Some(parse_error_response())];
         assert_eq!(batch_body(&both, true).and_then(|body| body.as_array().map(Vec::len)), Some(2));

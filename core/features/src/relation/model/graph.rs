@@ -160,7 +160,6 @@ pub fn reference_graph(
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     /// The tests of `test/unit/relation/read.test.ts` on the work between the requests; what they check of the
     /// requests and of `describe_relations` is ported with `read.ts` and `model/describe.ts`.

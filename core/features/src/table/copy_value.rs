@@ -37,7 +37,6 @@ pub fn plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
 pub const COPY_VALUE: OperationFeature = OperationFeature { id: "table.copy-value", plan };
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     mod table_copy_value {
         use super::super::*;
