@@ -1,0 +1,256 @@
+[
+  {
+    "name": "copy one",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Copy the change event",
+        "steps": [],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "copy",
+            "text": "{\n  _id: { _data: \"token-1\" },\n  operationType: \"insert\",\n  ns: { db: \"shop\", coll: \"orders\" },\n  documentKey: { _id: 1 },\n  wallTime: ISODate(\"2025-11-17T17:20:00.001Z\"),\n  fullDocument: { _id: 1, status: \"new\" }\n}"
+          },
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Copied to the clipboard"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "copy shown",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Copy the change events shown",
+        "steps": [],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: nothing is written."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "copy",
+            "text": "[\n  {\n    _id: { _data: \"token-1\" },\n    operationType: \"insert\",\n    ns: { db: \"shop\", coll: \"orders\" },\n    documentKey: { _id: 1 },\n    wallTime: ISODate(\"2025-11-17T17:20:00.001Z\"),\n    fullDocument: { _id: 1, status: \"new\" }\n  },\n  {\n    _id: { _data: \"token-3\" },\n    operationType: \"insert\",\n    ns: { db: \"shop\", coll: \"orders\" },\n    documentKey: { _id: 3 },\n    wallTime: ISODate(\"2025-11-17T17:20:00.003Z\"),\n    fullDocument: { _id: 3, status: \"new\" }\n  }\n]"
+          },
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Copied to the clipboard"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "export empty",
+    "outcome": {
+      "kind": "refuse",
+      "code": "watch.export/nothing-to-export",
+      "message": "There is no change event to export."
+    }
+  },
+  {
+    "name": "export file",
+    "outcome": {
+      "kind": "read",
+      "need": {
+        "key": "file",
+        "read": "watch.export:file",
+        "args": {
+          "mode": "save",
+          "name": "watch-orders-20251117-182000.jsonl"
+        }
+      }
+    }
+  },
+  {
+    "name": "export write",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Export the change events",
+        "steps": [
+          {
+            "kind": "file",
+            "action": "write",
+            "path": "C:\\exports\\watch-orders.jsonl",
+            "content": {
+              "writer": "watch.export",
+              "args": {
+                "text": "{\"_id\":{\"_data\":\"token-1\"},\"operationType\":\"insert\",\"ns\":{\"db\":\"shop\",\"coll\":\"orders\"},\"documentKey\":{\"_id\":{\"$numberInt\":\"1\"}},\"wallTime\":{\"$date\":{\"$numberLong\":\"1763400000001\"}},\"fullDocument\":{\"_id\":{\"$numberInt\":\"1\"},\"status\":\"new\"}}\n{\"_id\":{\"_data\":\"token-2\"},\"operationType\":\"delete\",\"ns\":{\"db\":\"shop\",\"coll\":\"orders\"},\"documentKey\":{\"_id\":{\"$numberInt\":\"2\"}},\"wallTime\":{\"$date\":{\"$numberLong\":\"1763400000002\"}}}\n{\"_id\":{\"_data\":\"token-3\"},\"operationType\":\"insert\",\"ns\":{\"db\":\"shop\",\"coll\":\"orders\"},\"documentKey\":{\"_id\":{\"$numberInt\":\"3\"}},\"wallTime\":{\"$date\":{\"$numberLong\":\"1763400000003\"}},\"fullDocument\":{\"_id\":{\"$numberInt\":\"3\"},\"status\":\"new\"}}\n"
+              }
+            },
+            "text": "write C:\\exports\\watch-orders.jsonl"
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: it writes a file, which the user can delete."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Exported 3 change events to C:\\exports\\watch-orders.jsonl"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "export which",
+    "outcome": {
+      "kind": "ask",
+      "question": {
+        "title": "Export the change events",
+        "button": "Export",
+        "fields": [
+          {
+            "kind": "pick-one",
+            "key": "which",
+            "label": "Change events",
+            "choices": [
+              {
+                "value": "shown",
+                "label": "The 2 shown"
+              },
+              {
+                "value": "all",
+                "label": "All 3"
+              }
+            ],
+            "default": "shown"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "export shown",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Export the change events",
+        "steps": [
+          {
+            "kind": "file",
+            "action": "write",
+            "path": "f.jsonl",
+            "content": {
+              "writer": "watch.export",
+              "args": {
+                "text": "{\"_id\":{\"_data\":\"token-1\"},\"operationType\":\"insert\",\"ns\":{\"db\":\"shop\",\"coll\":\"orders\"},\"documentKey\":{\"_id\":{\"$numberInt\":\"1\"}},\"wallTime\":{\"$date\":{\"$numberLong\":\"1763400000001\"}},\"fullDocument\":{\"_id\":{\"$numberInt\":\"1\"},\"status\":\"new\"}}\n{\"_id\":{\"_data\":\"token-3\"},\"operationType\":\"insert\",\"ns\":{\"db\":\"shop\",\"coll\":\"orders\"},\"documentKey\":{\"_id\":{\"$numberInt\":\"3\"}},\"wallTime\":{\"$date\":{\"$numberLong\":\"1763400000003\"}},\"fullDocument\":{\"_id\":{\"$numberInt\":\"3\"},\"status\":\"new\"}}\n"
+              }
+            },
+            "text": "write f.jsonl"
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: it writes a file, which the user can delete."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Exported 2 change events to f.jsonl"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "export all",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Export the change events",
+        "steps": [
+          {
+            "kind": "file",
+            "action": "write",
+            "path": "f.jsonl",
+            "content": {
+              "writer": "watch.export",
+              "args": {
+                "text": "{\"_id\":{\"_data\":\"token-1\"},\"operationType\":\"insert\",\"ns\":{\"db\":\"shop\",\"coll\":\"orders\"},\"documentKey\":{\"_id\":{\"$numberInt\":\"1\"}},\"wallTime\":{\"$date\":{\"$numberLong\":\"1763400000001\"}},\"fullDocument\":{\"_id\":{\"$numberInt\":\"1\"},\"status\":\"new\"}}\n{\"_id\":{\"_data\":\"token-2\"},\"operationType\":\"delete\",\"ns\":{\"db\":\"shop\",\"coll\":\"orders\"},\"documentKey\":{\"_id\":{\"$numberInt\":\"2\"}},\"wallTime\":{\"$date\":{\"$numberLong\":\"1763400000002\"}}}\n{\"_id\":{\"_data\":\"token-3\"},\"operationType\":\"insert\",\"ns\":{\"db\":\"shop\",\"coll\":\"orders\"},\"documentKey\":{\"_id\":{\"$numberInt\":\"3\"}},\"wallTime\":{\"$date\":{\"$numberLong\":\"1763400000003\"}},\"fullDocument\":{\"_id\":{\"$numberInt\":\"3\"},\"status\":\"new\"}}\n"
+              }
+            },
+            "text": "write f.jsonl"
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: it writes a file, which the user can delete."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Exported 3 change events to f.jsonl"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "export long",
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Export the change events",
+        "steps": [
+          {
+            "kind": "file",
+            "action": "write",
+            "path": "f.jsonl",
+            "content": {
+              "writer": "watch.export",
+              "args": {
+                "text": "{\"_id\":{\"_data\":\"token-4\"},\"operationType\":\"update\",\"ns\":{\"db\":\"shop\",\"coll\":\"orders\"},\"documentKey\":{\"_id\":{\"$numberInt\":\"4\"}},\"wallTime\":{\"$date\":{\"$numberLong\":\"1763400000004\"}},\"updateDescription\":{\"updatedFields\":{\"total\":{\"$numberLong\":\"5\"}}}}\n"
+              }
+            },
+            "text": "write f.jsonl"
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "Cannot be undone: it writes a file, which the user can delete."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Exported 1 change event to f.jsonl"
+          }
+        ]
+      }
+    }
+  }
+]
