@@ -161,6 +161,8 @@ impl RealCore {
         crate::areas::load_formatting(&services);
         crate::consoles::start(&services);
         crate::pubsub::start(&services);
+        crate::search::start(&services);
+        crate::relations::start(&services);
         crate::areas::load_window_file(&services);
         let weak = Arc::downgrade(&services);
         state.listen(Arc::new(move |event, _| {

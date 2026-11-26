@@ -6,13 +6,21 @@
 //! an action alike. An action no area has yet is answered with the failure *Not yet ported: <action>*, so that an app
 //! step of an area still to be ported says so rather than that Datardo has no such action.
 
+pub mod aggregate;
+pub mod chart;
+pub mod compare;
 pub mod connection;
 pub mod connection_organize;
 pub mod console;
+pub mod history;
+pub mod monitor;
 pub mod nav;
 pub mod playground;
 pub mod pubsub;
+pub mod relation;
 pub mod runner;
+pub mod schema;
+pub mod search;
 pub mod settings;
 pub mod tab;
 pub mod watch;
@@ -42,6 +50,14 @@ const AREAS: &[AreaActions] = &[
     console::actions,
     pubsub::actions,
     watch::actions,
+    history::actions,
+    compare::actions,
+    search::actions,
+    relation::actions,
+    schema::actions,
+    aggregate::actions,
+    chart::actions,
+    monitor::actions,
 ];
 
 /// An action from an asynchronous function of its arguments, its cancel and its progress.
