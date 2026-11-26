@@ -18,11 +18,13 @@ fn areas() -> Vec<Vec<RunnableFeature>> {
         crate::nav::features(),
         crate::oplog::features(),
         crate::pubsub::features(),
+        crate::query::features(),
         crate::runner::features(),
         crate::schema::features(),
         crate::settings::features(),
         crate::tab::features(),
         crate::tree::features(),
+        crate::value::features(),
         crate::watch::features(),
         crate::window::features(),
     ]
