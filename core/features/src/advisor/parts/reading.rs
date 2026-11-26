@@ -170,15 +170,16 @@ pub fn analysis_of(input: &AnalysisInput, progress: &AnalysisProgress) -> Option
 
 #[cfg(test)]
 mod tests {
-    //! The tests of `test/unit/advisor/show.test.ts` whose subject is the reads; what they check of the view of
-    //! `advisor.show` (not ported yet) is left out.
+    //! The tests of `test/unit/advisor/show.test.ts` whose subject is the reads.
 
     mod advisor_show {
         use super::super::*;
         use crate::advisor::read_indexes::CollectionName;
         use crate::advisor::read_slow_operations::LogSource;
         use crate::advisor::read_slow_operations::ProfilerSource;
+        use crate::advisor::show::{AdvisorPageState, view};
         use crate::advisor::testing::{MEGABYTE, collection_of, id_index, index};
+        use crate::advisor::testing::{indexes_of, shop, state_of};
         use crate::connection::testing::{assert_json, assert_match};
         use crate::monitor::testing::local;
 
@@ -244,6 +245,12 @@ mod tests {
             );
             assert_eq!(next_read(&input(), &progress), None);
             assert_json(&analysis_of(&input(), &progress), &json!({ "kind": "failed", "message": "not authorized" }));
+            let shown = view(&AdvisorPageState {
+                read: Some(AnalysisRead::Failed { message: "not authorized".to_owned() }),
+                ..state_of(shop(), indexes_of(vec![], vec![]), slow_of(), false)
+            });
+            assert_eq!(shown.error.as_deref(), Some("not authorized"));
+            assert!(shown.lists.is_none());
         }
     }
 }
