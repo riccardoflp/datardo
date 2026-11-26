@@ -1,4 +1,8 @@
-//! Comparing the structure of two databases (`src/features/structure`).
+//! Ported from `src/features/structure/index.ts`
+//! Comparing the structure of two databases (`src/features/structure`): the Operations and the Read of the area, as
+//! the runner starts them. Derivations are not listed; `structure.show` is, for the tree and Go to, which open the page.
+
+use datardo_shared::feature::RunnableFeature;
 
 pub mod apply;
 pub mod commands;
@@ -7,8 +11,21 @@ pub mod model;
 pub mod open_in_playground;
 pub mod read;
 pub mod script;
+pub mod show;
 pub mod text;
 pub mod types;
+
+/// The features of this area the runner can start.
+#[must_use]
+pub fn features() -> Vec<RunnableFeature> {
+    vec![
+        RunnableFeature::Operation(show::FEATURE),
+        RunnableFeature::Read(read::READ),
+        RunnableFeature::Operation(copy_script::COPY_SCRIPT),
+        RunnableFeature::Operation(open_in_playground::OPEN_IN_PLAYGROUND),
+        RunnableFeature::Operation(apply::APPLY),
+    ]
+}
 
 /// What the tests of the structure area start from: the fixture `tests/fixtures/structure/model.json`, written by
 /// `scripts/fixtures/structure.ts` from the TypeScript, with the differences `diffStructure` finds for pairs of
