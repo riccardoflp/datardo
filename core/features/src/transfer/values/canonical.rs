@@ -127,7 +127,9 @@ pub fn canonical_at(value: &Json, depth: usize) -> Result<Json, Failure> {
     }
     match value {
         Json::Number(number) => Ok(number_value(number.as_f64().unwrap_or(f64::NAN))),
-        Json::Array(items) => items.iter().map(|item| canonical_at(item, depth + 1)).collect::<Result<_, _>>().map(Json::Array),
+        Json::Array(items) => {
+            items.iter().map(|item| canonical_at(item, depth + 1)).collect::<Result<_, _>>().map(Json::Array)
+        }
         Json::Object(object) if is_wrapper(value) => canonical_wrapper(object),
         Json::Object(object) if is_plain_object(value) => {
             let mut document = JsonObject::new();

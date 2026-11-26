@@ -5,7 +5,9 @@
 #![allow(clippy::panic, clippy::unwrap_used, reason = "what a test does not expect fails it")]
 #![allow(dead_code, unused_imports, reason = "each test module takes what it needs")]
 
-pub(crate) use crate::backup::testing::{context_on, default_state, local, next, plan_of, production, staging, state_with};
+pub(crate) use crate::backup::testing::{
+    context_on, default_state, local, next, plan_of, production, staging, state_with,
+};
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::{EngineRequest, MongoRequest};
 use datardo_shared::feature::{Answers, Step};

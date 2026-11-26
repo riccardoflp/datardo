@@ -338,8 +338,10 @@ impl Reader {
             let unicode = (escaped == Some(0x75))
                 .then(|| self.units.get(index + 2..index + 6))
                 .flatten()
-                .filter(|digits| digits.iter().all(|digit| char::from_u32(u32::from(*digit)).is_some_and(|c| c.is_ascii_hexdigit())))
-                .map(|digits| String::from_utf16_lossy(digits));
+                .filter(|digits| {
+                    digits.iter().all(|digit| char::from_u32(u32::from(*digit)).is_some_and(|c| c.is_ascii_hexdigit()))
+                })
+                .map(String::from_utf16_lossy);
             match (unicode, escaped) {
                 (Some(digits), _) => {
                     text.push(u16::from_str_radix(&digits, 16).unwrap_or(0));

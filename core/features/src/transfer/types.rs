@@ -3,12 +3,12 @@
 //! documents and build indexes (also those of a restore, `backup.restore`), and the reading of answers.
 
 use super::text::undo_text;
-use crate::backup::types::{DocumentsFeed, FedStep, FedWork, FeedBatches};
 use crate::runner::step_text::{StepToWrite, step_text};
 use crate::settings::read::setting;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::{EngineRequest, MongoRequest};
-use datardo_shared::feature::{Context, EngineStep, Failure, OnFailure, Step, Undo};
+use datardo_shared::feature::{Context, EngineStep, Failure, OnFailure, Undo};
+use datardo_shared::feed::{DocumentsFeed, FedWork, FeedBatches, StepFeed};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::target::Target;
@@ -91,7 +91,7 @@ pub fn write_step(on: &Namespace, call: WriteCall, target: &Target, on_failure: 
         session: None,
     });
     let text = step_text(StepToWrite::Engine(&request), Some(target));
-    EngineStep { text, on_failure, group: None, connection: on.connection.clone(), request, writes: true }
+    EngineStep { text, on_failure, group: None, connection: on.connection.clone(), request, writes: true, fed: None }
 }
 
 /// `db.<collection>.drop()`.
@@ -162,20 +162,14 @@ pub struct Fed {
 /// `bulkWrite` a `replaceOne` by `_id` with `upsert` for each document (an `insertOne` for one without `_id`). The text
 /// says where the documents come from: `db.orders.insertMany([<documents of orders.bson>], { ordered: false })`.
 #[must_use]
-pub fn fed_step(on: &Namespace, fed: Fed, target: &Target, work: Option<FedWork>) -> FedStep {
+pub fn fed_step(on: &Namespace, fed: Fed, target: &Target, work: Option<FedWork>) -> EngineStep {
     let method = fed.method.name();
     let call = WriteCall::on_collection(method, vec![Json::Array(Vec::new()), Json::Object(fed.options)]);
     let mut step = write_step(on, call, target, None);
     step.text = step.text.replace(&format!(".{method}([]"), &format!(".{method}([<{}>]", fed.from));
-    FedStep { step, feed: fed.feed, batches: FeedBatches { documents: BATCH_SIZE as u64, bytes: None }, work }
-}
-
-/// A fed step as a step of a plan. The steps of the Rust core have no place yet for a feed
-/// (`datardo_shared::feature::EngineStep` has no `feed`, `batches` or `work`): until they have, the step is its engine
-/// step, and its feed is left out.
-#[must_use]
-pub fn fed_plan_step(step: FedStep) -> Step {
-    Step::Engine(step.step)
+    let batches = FeedBatches { documents: BATCH_SIZE as u64, bytes: None };
+    step.fed = Some(Box::new(StepFeed { feed: fed.feed, batches, work }));
+    step
 }
 
 /// Whether an index is one a copy creates: not `_id_`, not a clustered one.
@@ -305,9 +299,8 @@ pub fn is_wrapper(value: &Json) -> bool {
         return false;
     };
     let keys = datardo_shared::js::js_keys(object);
-    keys.first().is_some_and(|first| {
-        WRAPPER_KEYS.contains(&first.as_str()) && (keys.len() == 1 || first.as_str() == "$code")
-    })
+    keys.first()
+        .is_some_and(|first| WRAPPER_KEYS.contains(&first.as_str()) && (keys.len() == 1 || first.as_str() == "$code"))
 }
 
 /// A sub-document: an object that is not a type wrapper.

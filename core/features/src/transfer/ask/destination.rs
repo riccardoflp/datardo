@@ -3,6 +3,12 @@
 //! connection, the source's first; a database on it, the source's name first, or a new one; a collection, new or
 //! existing, never a view. Each answer has its own key, so that the questions follow each other.
 
+#![allow(
+    clippy::result_large_err,
+    clippy::large_enum_variant,
+    reason = "a question or a refusal comes back once, as the outcome the TypeScript returned"
+)]
+
 use crate::transfer::text::destination_text as text;
 use crate::transfer::types::{Namespace, answer_text};
 use crate::tree::list_databases::list_databases_args;
@@ -66,19 +72,31 @@ pub enum Asked {
 /// The names of a database's contents read by `tree.list-collections`, and those that are views.
 fn contents_of(contents: &Json) -> (Vec<String>, Vec<String>) {
     let list: Vec<&Json> = if is_object(contents) {
-        contents.get("entries").and_then(Json::as_array).map(|entries| entries.iter().filter(|each| is_object(each)).collect())
+        contents
+            .get("entries")
+            .and_then(Json::as_array)
+            .map(|entries| entries.iter().filter(|each| is_object(each)).collect())
     } else {
         None
     }
     .unwrap_or_default();
     let name = |entry: &Json| entry.get("name").and_then(Json::as_str).unwrap_or_default().to_owned();
     let names = list.iter().map(|entry| name(entry)).collect();
-    let views =
-        list.iter().filter(|entry| entry.get("kind").and_then(Json::as_str) == Some("view")).map(|entry| name(entry)).collect();
+    let views = list
+        .iter()
+        .filter(|entry| entry.get("kind").and_then(Json::as_str) == Some("view"))
+        .map(|entry| name(entry))
+        .collect();
     (names, views)
 }
 
-fn pick_one(title: String, key: &str, choices: Vec<Choice>, question_text: Option<String>, default: Option<String>) -> Outcome {
+fn pick_one(
+    title: String,
+    key: &str,
+    choices: Vec<Choice>,
+    question_text: Option<String>,
+    default: Option<String>,
+) -> Outcome {
     ask(Question {
         title: title.clone(),
         text: question_text,

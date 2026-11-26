@@ -9,8 +9,8 @@
 //! The folder's modules are declared here: the analysis, its stand-in from a sample, the random draws, the words and
 //! the strings.
 //!
-//! The steps of the Rust core have no place yet for a feed (`crate::transfer::types::fed_plan_step`): [`plan`] gives
-//! the plan with its fed step as an engine step, and [`decide`] gives the fed step beside it.
+//! [`plan`] gives the plan with its fed step; [`decide`] also gives the fed step beside it, for the tests and the
+//! callers that look at its feed.
 
 #![allow(
     clippy::result_large_err,
@@ -23,21 +23,21 @@ pub mod sample;
 pub mod strings;
 pub mod words;
 
-use crate::backup::types::{DocumentsFeed, FedStep, FedWork};
 use crate::task::types::nothing_to_do;
 use crate::transfer::ask::destination::{Asked, Destination, DestinationAsk, ask_destination};
 use crate::transfer::generate_values::{GenerateOptions, generate_documents};
 use crate::transfer::text::{counted, destination_text, generate_text as text};
 use crate::transfer::types::{
-    Fed, FedMethod, JsonDocument, Namespace, answer_text, fed_plan_step, fed_step, insert_undo, is_plain_object,
+    Fed, FedMethod, JsonDocument, Namespace, answer_text, fed_step, insert_undo, is_plain_object,
 };
 use crate::tree::types::{failure_of, is_object, number_of, text_arg};
 use analysis::{BsonType, SchemaSummary, is_schema_summary};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{
-    After, Answers, Context, Danger, Decided, Failure, Outcome, Plan, ReadFeature, ReadRequest, ReadStart, Reply, ask,
-    need_read, refuse, run,
+    After, Answers, Context, Danger, Decided, EngineStep, Failure, Outcome, Plan, ReadFeature, ReadRequest, ReadStart,
+    Reply, Step, ask, need_read, refuse, run,
 };
+use datardo_shared::feed::{DocumentsFeed, FedWork};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::js::{is_js_space, js_number_text, js_trim, string_to_number};
 use datardo_shared::json::{Json, js_number, to_json};
@@ -300,7 +300,7 @@ struct Generation {
 }
 
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn generate_plan(context: &Context, how: &Generation) -> Decided<(Plan, FedStep)> {
+fn generate_plan(context: &Context, how: &Generation) -> Decided<(Plan, EngineStep)> {
     let Generation { to, imitated, count, .. } = how;
     let count = *count;
     let whole = count as usize;
@@ -339,7 +339,7 @@ fn generate_plan(context: &Context, how: &Generation) -> Decided<(Plan, FedStep)
     let step = fed_step(on, fed, &context.target, Some(work));
     let plan = Plan {
         title: title.clone(),
-        steps: vec![fed_plan_step(step.clone())],
+        steps: vec![Step::Engine(step.clone())],
         danger: Danger::Confirm { text: lines.join("\n"), button: text::BUTTON.to_owned() },
         touches: Some(counted(count, "document", None)),
         undo: insert_undo(context, &to.view, whole, on, &title, None)?,
@@ -354,12 +354,12 @@ fn generate_plan(context: &Context, how: &Generation) -> Decided<(Plan, FedStep)
 pub enum Decision {
     /// A question, a read, a refusal, or a plan with nothing to do.
     Outcome(Outcome),
-    /// The plan, its one step that of `fed` without its feed; `fed` is that step with its feed.
+    /// The plan, and its fed steps.
     Run {
         /// The plan.
         plan: Box<Plan>,
         /// Its fed steps, in order.
-        fed: Vec<FedStep>,
+        fed: Vec<EngineStep>,
     },
 }
 
@@ -601,17 +601,8 @@ mod tests {
             match decided {
                 Decision::Outcome(outcome) => assert_eq!(to_json(&outcome), *expected, "{name}"),
                 Decision::Run { plan, fed } => {
-                    let step = expected["plan"]["steps"][0].clone();
-                    let mut engine = step.as_object().unwrap().clone();
-                    for key in ["feed", "batches", "work"] {
-                        engine.remove(key);
-                    }
-                    let mut without_feed = expected["plan"].clone();
-                    without_feed["steps"] = json!([engine]);
-                    assert_eq!(to_json(&*plan), without_feed, "{name}");
-                    let mut fed_step = to_json(&fed[0]);
-                    fed_step["kind"] = json!("engine");
-                    assert_eq!(fed_step, step, "{name}");
+                    assert_eq!(to_json(&*plan), expected["plan"], "{name}");
+                    assert_eq!(to_json(&Step::Engine(fed[0].clone())), expected["plan"]["steps"][0], "{name}");
                 }
             }
         }
@@ -737,7 +728,7 @@ mod tests {
             };
             assert_eq!(generated.steps.len(), 1);
             assert_eq!(fed.len(), 1);
-            let feed = to_json(&fed[0].feed);
+            let feed = to_json(&fed[0].fed.as_ref().unwrap().feed);
             assert_eq!(feed["kind"], "generated");
             assert_eq!(feed["count"], 100);
             assert_eq!(feed["options"], json!({ "seed": "42", "now": 1_793_000_000_000_u64, "nextId": 41 }));
@@ -772,7 +763,7 @@ mod tests {
         fn uses_the_seed_the_runner_drew_when_none_is_typed() {
             let context = context_on(orders_on(&local()), "transfer.generate", default_state());
             let seed_of = |answers: &Answers| match decide(&context, answers).unwrap() {
-                Decision::Run { fed, .. } => to_json(&fed[0].feed)["options"]["seed"].clone(),
+                Decision::Run { fed, .. } => to_json(&fed[0].fed.as_ref().unwrap().feed)["options"]["seed"].clone(),
                 Decision::Outcome(outcome) => panic!("Expected a plan, got {outcome:?}"),
             };
             let drawn = with(with(here(), "seed", Some(json!(""))), "drawnSeed", Some(json!("abc")));
