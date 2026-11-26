@@ -9,12 +9,16 @@
 pub mod connection;
 pub mod connection_organize;
 pub mod console;
+pub mod gridfs;
+pub mod key;
 pub mod nav;
 pub mod playground;
 pub mod pubsub;
 pub mod runner;
 pub mod settings;
 pub mod tab;
+pub mod task;
+pub mod transfer;
 pub mod watch;
 pub mod window;
 
@@ -39,6 +43,11 @@ const AREAS: &[AreaActions] = &[
     connection_organize::actions,
     tab::actions,
     playground::actions,
+    task::actions,
+    transfer::actions,
+    transfer::backup_actions,
+    key::actions,
+    gridfs::actions,
     console::actions,
     pubsub::actions,
     watch::actions,

@@ -20,6 +20,7 @@ fn areas() -> Vec<Vec<RunnableFeature>> {
         crate::schema::features(),
         crate::settings::features(),
         crate::tree::features(),
+        crate::undo::features(),
         crate::watch::features(),
         crate::window::features(),
     ]
