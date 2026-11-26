@@ -247,6 +247,46 @@ async fn keeps_a_new_password_in_the_secrets_of_the_connection_and_tells_the_sta
     assert_eq!(refused.unwrap_err().text(), "The action needs a saved connection and a password.");
 }
 
+/// `saved-query.read-folder`: the warning about the files that cannot be read, once for each.
+#[tokio::test(flavor = "multi_thread")]
+async fn warns_once_about_a_file_of_the_queries_folder_it_cannot_read_with_reveal_file() {
+    let folder = data_folder();
+    let queries = tempfile::tempdir().unwrap();
+    std::fs::write(queries.path().join("broken.json"), "{ not json").unwrap();
+    std::fs::write(queries.path().join("fine.json"), r#"{ "database": "shop", "collection": "orders" }"#).unwrap();
+    let core = started(folder.path());
+    let services = core.services();
+    let mut form = form("mongodb", "With queries", "mongodb://127.0.0.1:27999/", 27999);
+    form["queriesFolder"] = json!(queries.path().to_string_lossy());
+    services
+        .start(datardo::services::Services::app_intent(
+            "connection.save",
+            Some(json!({ "form": form, "connection": null })),
+        ))
+        .await;
+    let args = json!({ "queriesFolder": queries.path().to_string_lossy() });
+    let warned = |services: &datardo::services::Services| {
+        services
+            .state
+            .get()
+            .runner
+            .notifications
+            .iter()
+            .filter(|each| each.element.as_deref() == Some("saved-query.read-folder@notification"))
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    run(&core, "saved-query.read-folder", args.clone()).await.unwrap();
+    let first = warned(services);
+    assert_eq!(first.len(), 1, "{first:?}");
+    assert!(first[0].text.contains("broken.json"), "{}", first[0].text);
+    let reveal = first[0].actions.as_ref().unwrap();
+    assert_eq!(reveal[0].element.as_deref(), Some("saved-query.reveal-file@notification"));
+    run(&core, "saved-query.read-folder", args).await.unwrap();
+    let lines = services.state.get().runner.log.iter().filter(|line| line.source == "saved-query.read-folder").count();
+    assert_eq!(lines, 1, "a file already reported is not warned about again");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn writes_the_state_file_of_a_removed_connection_no_more() {
     let folder = data_folder();

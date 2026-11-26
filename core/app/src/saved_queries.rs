@@ -6,17 +6,23 @@
 //! changed (the `changed` event of the saved-query slice), so that the open queries list, Go to and **Pinned** read
 //! them again.
 //!
+//! Each reading warns once about the files it could not read that were not reported yet (`skipped_warning`), for the
+//! first connection with the folder.
+//!
 //! Not yet as in TypeScript: a queries folder is read again each time it is asked for, since nothing watches it for
-//! the changes made outside Datardo (TypeScript's `fs.watch`; the core has no watcher yet), and the warning about the
-//! files skipped waits for the feature `saved-query.read-folder` (`folderQueriesOf`, `skippedWarning`).
+//! the changes made outside Datardo (TypeScript's `fs.watch`; the core has no watcher yet).
 
 use crate::files::io_thrown;
 use crate::services::Services;
 use crate::stores::{Flushable, Kept, lock};
 use datardo_features::nav::pin::is_same_pin;
+use datardo_features::saved_query::read_folder::{READ_FOLDER_ACTION, folder_queries_of, skipped_warning};
 use datardo_runner::Thrown;
+use datardo_runner::notify::Notice;
 use datardo_runner::ports::StateHolder;
+use datardo_shared::feature::After;
 use datardo_shared::ids::ConnectionId;
+use datardo_shared::json::to_json;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::AppEvent;
 use datardo_shared::state::nav::{NavChange, NavEvent, Pin};
@@ -67,6 +73,8 @@ pub enum FileChange {
 #[derive(Default)]
 pub struct SavedQueries {
     mine: Mutex<HashMap<ConnectionId, Arc<Kept<SavedQueriesKind>>>>,
+    /// The files skipped already reported, by queries folder (`folder_key`): each is warned about once.
+    reported: Mutex<HashMap<String, Json>>,
 }
 
 fn log(services: &Services, text: &str) {
@@ -284,6 +292,7 @@ async fn read_now(services: &Services, folder: &str) -> QueryFolderReading {
     .await;
     match read {
         Ok((Ok(reading), exists)) => {
+            report(services, &folder_key(folder), &reading);
             if exists {
                 forget_pins_of_gone_files(services, &folder_key(folder), &reading);
             }
@@ -298,6 +307,27 @@ async fn read_now(services: &Services, folder: &str) -> QueryFolderReading {
             QueryFolderReading { folder: PathBuf::from(folder), files: Vec::new() }
         }
     }
+}
+
+/// The warning about the files skipped that were not reported yet, for the first connection with this folder.
+fn report(services: &Services, key: &str, reading: &QueryFolderReading) {
+    let read = {
+        let mut reported = lock(&services.saved_queries.reported);
+        let read = folder_queries_of(Some(&serde_json::json!({ "files": reading.files })), reported.get(key));
+        reported.insert(key.to_owned(), to_json(&read.reported));
+        read
+    };
+    let Some(connection) = connections_of_folder(services, key).into_iter().next() else {
+        return;
+    };
+    let Some(After::Notify { level, text, actions, .. }) = skipped_warning(&read.fresh, &connection) else {
+        return;
+    };
+    let mut notice = Notice::new(READ_FOLDER_ACTION, level, text);
+    notice.actions = actions;
+    notice.element = Some("saved-query.read-folder@notification".to_owned());
+    notice.connection = Some(connection.as_str().to_owned());
+    services.notify(notice);
 }
 
 /// The files of a queries folder, `{ folder, files }`.
