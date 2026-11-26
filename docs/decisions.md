@@ -841,6 +841,25 @@ permissions); `tauri`'s feature `tray-icon` for the icon in the system's tray (`
 well. All are MIT or Apache-2.0 (`tauri-plugin-notification` and what it brings, `notify-rust`, `zbus`,
 `mac-notification-sys` and `tauri-winrt-notification`, checked with `cargo metadata`).
 
+## D80 — On `rust`, the Electron application and its TypeScript core are removed
+
+Once every feature file the core used was ported ([D76](#d76--every-feature-is-a-rust-function-the-window-draws)) and
+the Tauri application started, opened the data folder and drew the window, the branch `rust` deleted the TypeScript
+core and Electron, as [D77](#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it) planned:
+`src/main` (but for the runtime of the playground, which `core/playground` bundles for QuickJS), `src/runner`,
+`src/engines`, `src/storage`, `src/preload`, the feature files only they used, their tests, and the configuration of
+`electron-vite`, `electron-builder` and Playwright. `npm run dev` starts `tauri dev`. The packages of D22 that go:
+`electron`, `electron-builder`, `electron-vite`, `redis`, `ssh2` and `@types/ssh2`, `json5` (imported nowhere already),
+`@playwright/test` and `axe-core`; `mongodb` stays, for the tests and the scripts of the fixtures only (its BSON), as a
+dev dependency. The crates of D79 that were not needed: `rmcp`, since the MCP server speaks JSON-RPC over plain HTTP
+POST as the TypeScript one did, which a handler on tokio does in a few hundred lines and keeps what a client sees
+the same, where `rmcp` would have brought its own sessions and event streams and `axum`, `hyper` and `tower`; and
+`ts-rs`, since the Rust types mirror the TypeScript ones and tests compare their JSON. Added and not named in D79:
+`base64` and `keyring-core` (MIT or Apache-2.0). The cost: the tests that drove the window through Electron
+(`test/ui`) do not run until a WebDriver drives the Tauri application (Q147); their specs stay as the record of what
+the window must do. `main` keeps the Electron application until `rust` is merged.
+*Decided while porting, on 2026-11-26: to confirm by the author.*
+
 ## Open questions
 
 - **Q1** — *Answered on 2026-11-18 by [D7](#d7--home-is-the-first-page)*: the last active tab when tabs are restored,
