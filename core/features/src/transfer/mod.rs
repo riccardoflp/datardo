@@ -5,3 +5,8 @@ pub mod ask;
 pub mod commands;
 pub mod generate;
 pub mod text;
+pub mod types;
+pub mod values;
+
+#[cfg(test)]
+pub(crate) mod testing;
