@@ -953,5 +953,38 @@ mod tests {
             let outcome = plan(&context, &started(args, json!({})));
             assert!(plan_of(outcome).to_string().contains(&to_json(&page_shows(&left_ref())).to_string()));
         }
+
+        /// The state of `compare.show`'s context with Local connected and current, and a tab showing this active.
+        fn with_active(shows: Json) -> datardo_shared::state::AppState {
+            let mut state = (*context_with("compare.show").state).clone();
+            let tab: Tab = from_json(json!({ "id": "tab-1", "shows": shows, "lastActive": 0, "loaded": true }));
+            state.connections.live = from_json(json!({ "c-local": { "state": "connected" } }));
+            state.nav.current = Some("c-local".into());
+            state.tabs.active = Some(tab.id.clone());
+            state.tabs.tabs = vec![tab];
+            state
+        }
+
+        #[test]
+        fn offers_compare_with_in_go_to_on_a_collection_tab_and_compare_structure_with_on_a_tab_of_a_database() {
+            use crate::palette::run_command::is_offered;
+            let collection = with_active(
+                json!({ "kind": "collection", "connection": "c-local", "database": "shop", "collection": "orders" }),
+            );
+            assert!(is_offered(&collection, "compare.show"));
+            assert!(is_offered(&collection, "structure.show"));
+            let page = with_active(json!({
+                "kind": "page",
+                "connection": "c-local",
+                "page": "structure",
+                "title": "Structure: shop",
+                "database": "shop",
+            }));
+            assert!(!is_offered(&page, "compare.show"));
+            assert!(is_offered(&page, "structure.show"));
+            let home =
+                with_active(json!({ "kind": "page", "connection": "c-local", "page": "overview", "title": "Local" }));
+            assert!(!is_offered(&home, "structure.show"));
+        }
     }
 }

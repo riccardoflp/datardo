@@ -358,5 +358,96 @@ mod tests {
                 })
             );
         }
+
+        // From `test/unit/saved-query/wiring.test.ts`.
+
+        /// What `saved-query.connection-list` gives for Local, from what the main process read.
+        fn local_queries() -> ConnectionQueries {
+            let text = json_text(&json!({
+                "name": "Paid this month",
+                "database": "shop",
+                "collection": "orders",
+                "filter": "{ status: \"paid\" }",
+            }));
+            parsed(json!({
+                "connectionName": "Local",
+                "mine": [],
+                "folder": {
+                    "folder": REPO_FOLDER,
+                    "files": [{ "file": "shop/orders/paid-this-month.json", "size": 10, "text": text }],
+                },
+            }))
+        }
+
+        /// What Go to finds for `typed`, with the saved queries of Local known.
+        fn looked(typed: &str, state: &datardo_shared::state::AppState) -> Vec<crate::palette::types::Candidate> {
+            use crate::palette::sources::{Looked, SourcesInput, sources};
+            use crate::palette::types::PaletteKnowledge;
+            let knowledge = PaletteKnowledge {
+                saved_queries: Some([("c-local".to_owned(), local_queries())].into_iter().collect()),
+                ..PaletteKnowledge::default()
+            };
+            match sources(typed, SourcesInput { state, knowledge: &knowledge }) {
+                Looked::Look { candidates, .. } => candidates,
+                Looked::NothingTyped => Vec::new(),
+            }
+        }
+
+        #[test]
+        fn lists_paid_this_month_in_go_to_on_local_as_shop_orders_folder_and_choosing_it_opens_shop_orders_with_the_query_run()
+         {
+            use crate::connection::testing::assert_match;
+            use crate::palette::open_result::plan as open_result;
+            use crate::palette::types::CandidateKind;
+            use crate::saved_query::testing::{app_args, step_texts};
+            use datardo_shared::feature::first_answers;
+            use datardo_shared::json::to_json;
+            let mut state = app_state();
+            state.nav.current = Some(ConnectionId::from("c-local"));
+            let candidates = looked("paid", &state);
+            let row = candidates.iter().find(|each| each.kind == CandidateKind::SavedQuery).unwrap();
+            assert_match(
+                row,
+                &json!({ "name": "Paid this month", "context": "shop.orders \u{b7} Folder", "source": "saved-queries" }),
+            );
+            let args = json!({ "opens": to_json(&row.opens), "background": false });
+            let outcome =
+                open_result(&context_on("palette.open-result", "c-local", state), &first_answers(args)).unwrap();
+            assert_eq!(step_texts(&outcome), ["set the query of orders to \"Paid this month\""]);
+            assert_match(
+                &app_args(&outcome, "saved-query.load"),
+                &json!({
+                    "connection": "c-local",
+                    "database": "shop",
+                    "collection": "orders",
+                    "query": { "kind": "find", "filter": "{ status: \"paid\" }" },
+                }),
+            );
+        }
+
+        #[test]
+        fn lists_the_saved_queries_of_a_connection_that_is_not_the_current_one_with_its_name_under() {
+            let contexts: Vec<String> = looked("?", &app_state()).into_iter().map(|each| each.context).collect();
+            assert_eq!(contexts, ["Local / shop.orders \u{b7} Folder"]);
+        }
+
+        #[test]
+        fn starts_saved_query_run_on_a_pinned_query_with_the_query_it_names_read_from_the_list_as_it_is_now() {
+            use crate::saved_query::testing::in_folder;
+            use crate::saved_query::types::pin_of_saved;
+            let paid_this_month =
+                in_folder("Paid this month", "paid-this-month.json", find("{ status: \"paid\" }", "", ""));
+            let pin = pin_of_saved(&SavedQuery::Folder(paid_this_month));
+            assert_eq!(
+                pin_run_args("c-local", &pin),
+                Some(json!({
+                    "connection": "c-local",
+                    "database": "shop",
+                    "collection": "orders",
+                    "saved": { "place": "folder", "name": "Paid this month", "file": "shop/orders/paid-this-month.json" },
+                }))
+            );
+            // `readPin` of `src/main/nav.ts` reading the pins back is the application's (`core/app`), not ported here.
+        }
     }
 }

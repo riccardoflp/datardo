@@ -3,4 +3,5 @@
 
 pub mod formatting_plan;
 pub mod formatting_text;
+pub mod rule_summary;
 pub mod values;

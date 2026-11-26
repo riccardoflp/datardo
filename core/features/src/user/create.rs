@@ -237,6 +237,36 @@ mod tests {
             defaults_of(question).into_iter().find(|(each, _)| each == key).map(|(_, default)| default).unwrap()
         }
 
+        /// From `test/unit/user/window.test.ts`.
+        #[test]
+        fn is_started_from_the_page_on_the_connection_so_that_the_log_names_the_database_of_the_step_whole() {
+            use crate::runner::step_text::{StepToWrite, step_text};
+            use crate::user::show::tests::page_state;
+            use crate::user::show::view;
+            use crate::user::types::UserControl;
+            use datardo_shared::feature::Step;
+            use datardo_shared::ids::ConnectionId;
+            use datardo_shared::target::Target;
+            let shown = view(&page_state());
+            let Some(UserControl::Start { target, args, .. }) = shown.users.create else {
+                panic!("Expected the button that creates a user")
+            };
+            assert_eq!(target, Target::Connection { connection: ConnectionId::from(local_id()) });
+            let mut context = context_on("user.create");
+            context.target = target.clone();
+            let answers =
+                json!({ "name": "app", "database": "shop", "password": SECRET, "roles": [], "customData": "" });
+            let plan = plan_of(plan(&context, &started(args, answers)));
+            let written = plan.steps.iter().find_map(|step| match step {
+                Step::Engine(step) => Some(step_text(StepToWrite::Engine(&step.request), Some(&target))),
+                _ => None,
+            });
+            assert_eq!(
+                written.as_deref(),
+                Some(r#"db.getSiblingDB("shop").runCommand({ createUser: "app", pwd: "***", roles: [] })"#)
+            );
+        }
+
         #[test]
         fn starts_with_shop_and_read_write_in_shop_or_with_admin_and_no_role_for_all_databases() {
             let shop = question_of(create_with(json!({})));

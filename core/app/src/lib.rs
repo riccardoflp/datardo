@@ -26,6 +26,7 @@ pub mod history_reads;
 pub mod key_export;
 pub mod key_scans;
 pub mod known_hosts;
+pub mod mcp;
 pub mod opened_files;
 pub mod oplog;
 pub mod palette;

@@ -640,5 +640,32 @@ mod tests {
         fn shows_the_list_loading_until_the_queries_are_read() {
             assert!(shown(None, "").loading);
         }
+
+        // From `test/unit/saved-query/wiring.test.ts`.
+
+        #[test]
+        fn offers_queries_save_query_and_clear_recent_queries_in_go_to_on_a_collection_tab_only() {
+            use crate::connection::testing::from_json;
+            use crate::palette::run_command::is_offered;
+            use crate::saved_query::testing::app_state;
+            use datardo_shared::state::tabs::Tab;
+            let tab: Tab = from_json(json!({
+                "id": "t1",
+                "shows": { "kind": "collection", "connection": "c-local", "database": "shop", "collection": "orders" },
+                "lastActive": 0,
+                "loaded": true,
+            }));
+            let mut base = app_state();
+            base.connections.live = from_json(json!({ "c-local": { "state": "connected" } }));
+            base.nav.current = Some("c-local".into());
+            let mut with_tab = base.clone();
+            with_tab.tabs.active = Some(tab.id.clone());
+            with_tab.tabs.tabs = vec![tab];
+            for id in ["saved-query.show", "saved-query.save", "saved-query.save:folder", "saved-query.clear-recent"] {
+                assert!(is_offered(&with_tab, id), "{id}");
+                assert!(!is_offered(&base, id), "{id}");
+            }
+            assert!(is_offered(&base, "saved-query.choose-folder"));
+        }
     }
 }

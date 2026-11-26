@@ -1,4 +1,7 @@
+//! Ported from `src/features/user/index.ts`
 //! The user area: the users and the roles of a MongoDB deployment, as the Users and roles page reads and changes them.
+//! [`features`] lists the Operations and the Reads of the user area, as the runner starts them. Derivations and the
+//! inspector are not listed; `user.show` is, for the tree's database menu and Go to, which open the page.
 
 pub mod change_password;
 pub mod commands;
@@ -14,10 +17,33 @@ pub mod page;
 pub mod privilege_summary;
 pub mod revoke_role;
 pub mod role_reference;
+pub mod show;
 pub mod signed_in;
 pub mod text;
 pub mod types;
 pub mod write;
+
+use datardo_shared::feature::RunnableFeature;
+
+/// The features of this area the runner can start.
+#[must_use]
+pub fn features() -> Vec<RunnableFeature> {
+    vec![
+        RunnableFeature::Operation(show::FEATURE),
+        RunnableFeature::Read(page::reads::DATABASES_READ),
+        RunnableFeature::Read(list::LIST),
+        RunnableFeature::Read(list_roles::LIST_ROLES),
+        RunnableFeature::Read(signed_in::SIGNED_IN),
+        RunnableFeature::Operation(create::CREATE),
+        RunnableFeature::Operation(change_password::CHANGE_PASSWORD),
+        RunnableFeature::Operation(grant_role::GRANT_ROLE),
+        RunnableFeature::Operation(revoke_role::REVOKE_ROLE),
+        RunnableFeature::Operation(delete::DELETE),
+        RunnableFeature::Operation(create_role::CREATE_ROLE),
+        RunnableFeature::Operation(edit_role::EDIT_ROLE),
+        RunnableFeature::Operation(delete_role::DELETE_ROLE),
+    ]
+}
 
 #[cfg(test)]
 pub(crate) mod testing {
@@ -233,5 +259,33 @@ pub(crate) mod testing {
                 EngineRequest::Redis(_) => panic!("Expected a request to MongoDB"),
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lists_the_operations_and_the_reads_of_the_area_as_the_runner_starts_them() {
+        let ids: Vec<&str> = features().iter().map(RunnableFeature::id).collect();
+        assert_eq!(
+            ids,
+            [
+                "user.show",
+                "user.show:databases",
+                "user.list",
+                "user.list-roles",
+                "user.signed-in",
+                "user.create",
+                "user.change-password",
+                "user.grant-role",
+                "user.revoke-role",
+                "user.delete",
+                "user.create-role",
+                "user.edit-role",
+                "user.delete-role",
+            ]
+        );
     }
 }

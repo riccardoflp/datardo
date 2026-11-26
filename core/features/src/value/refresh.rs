@@ -68,5 +68,48 @@ mod tests {
             assert_eq!(plan.title, "Discard your changes to orders:42?");
             assert_eq!(to_json(&plan.danger), json!({ "kind": "confirm", "text": "", "button": "Discard" }));
         }
+
+        // From `test/unit/value/window.test.ts`.
+
+        /// The state of the context of `value.refresh`, with Cache local current and the tab of `user:7` in db2
+        /// active.
+        fn in_key_tab() -> datardo_shared::state::AppState {
+            use crate::connection::testing::from_json;
+            use datardo_shared::state::tabs::Tab;
+            let mut state = (*key_context("value.refresh").state).clone();
+            let connection = state.connections.saved[0].saved.id.clone();
+            let tab: Tab = from_json(json!({
+                "id": "t1",
+                // `separator`, which the TypeScript leaves out under a cast, is required here.
+                "shows": { "kind": "key", "connection": connection.as_str(), "database": 2, "key": "user:7", "separator": ":" },
+                "lastActive": 1,
+                "loaded": true,
+            }));
+            state.nav = datardo_shared::state::initial_state().nav;
+            state.nav.current = Some(connection);
+            state.tabs = datardo_shared::state::initial_state().tabs;
+            state.tabs.active = Some(tab.id.clone());
+            state.tabs.tabs = vec![tab];
+            state
+        }
+
+        #[test]
+        fn is_offered_in_a_key_tab_on_the_key_the_tab_shows_and_not_elsewhere() {
+            use crate::connection::testing::assert_match;
+            use crate::palette::run_command::{offered_commands, target_now};
+            use crate::value::commands::commands;
+            use datardo_shared::feature::Platform;
+            use datardo_shared::json::Bytes;
+            let state = in_key_tab();
+            let ids = |state: &datardo_shared::state::AppState| -> Vec<String> {
+                offered_commands(&commands(), state, Platform::Windows).into_iter().map(|entry| entry.id).collect()
+            };
+            assert!(ids(&state).iter().any(|id| id == "value.refresh"));
+            assert_match(
+                &target_now(&state, "value.refresh"),
+                &json!({ "kind": "key", "database": 2, "key": to_json(&Bytes(utf8("user:7"))) }),
+            );
+            assert!(!ids(&datardo_shared::state::initial_state()).iter().any(|id| id == "value.refresh"));
+        }
     }
 }
