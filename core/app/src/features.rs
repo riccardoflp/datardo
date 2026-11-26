@@ -1,6 +1,7 @@
 //! The features the runner starts: those of the registry of `datardo_features`, then, until their areas list them
 //! there, the features of the areas this application carries out that are ported but not listed yet (connections,
-//! playground), and `tab.open`, which every page that opens a tab starts and whose feature is not ported yet.
+//! playground, scheduled tasks), and `tab.open`, which every page that opens a tab starts and whose feature is not
+//! ported yet.
 //! A feature the registry has is always the registry's: this list only fills what it lacks, and goes once it has them.
 
 use crate::tab_rules::{is_saved, step_name, target_key};
@@ -8,6 +9,7 @@ use crate::tabs::{draft_of, read_memory, read_tab_shows};
 use datardo_features::connection as c;
 use datardo_features::playground as p;
 use datardo_features::tab::text as tab_text;
+use datardo_features::task as t;
 use datardo_runner::ports::{Catalog, Features};
 use datardo_shared::connection::ConnectionStateName;
 use datardo_shared::feature::{
@@ -122,6 +124,13 @@ fn unlisted() -> Vec<RunnableFeature> {
         Operation(p::stop::STOP),
         Read(p::target::DATABASES_READ),
         Operation(p::target::TARGET),
+        Operation(t::cancel::CANCEL),
+        Operation(t::delete::DELETE),
+        Operation(t::enable::ENABLE),
+        Operation(t::missed::MISSED),
+        Operation(t::retention::RETENTION),
+        Operation(t::run::RUN),
+        Operation(t::show::OPEN),
     ]
 }
 
