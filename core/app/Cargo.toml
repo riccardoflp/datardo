@@ -16,6 +16,11 @@ path = "src/lib.rs"
 name = "datardo"
 path = "src/main.rs"
 
+[features]
+# D82: `datardo --test-bridge` runs the core with no window, behind an HTTP server that the UI tests' page reaches
+# (`src/test_bridge`). Off by default: the installers never have it.
+test-bridge = ["dep:zeroize"]
+
 [build-dependencies]
 tauri-build.workspace = true
 
@@ -41,6 +46,8 @@ tempfile.workspace = true
 base64.workspace = true
 # The fingerprints of the undo history (`undo.keep`): the SHA-1 of BSON bytes and of dumps.
 sha1.workspace = true
+# The key the test bridge is given as the keychain's.
+zeroize = { workspace = true, optional = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }

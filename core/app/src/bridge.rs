@@ -38,12 +38,17 @@ pub async fn state(bridge: State<'_, Bridge>) -> Result<Json, String> {
 /// None, as for [`state`].
 #[tauri::command]
 pub async fn start(bridge: State<'_, Bridge>, intent: Json) -> Result<IntentResult, String> {
+    Ok(start_from_json(bridge.0.as_ref(), intent).await)
+}
+
+/// What `start` does with the intent the window sent, whichever bridge carried it: Tauri's, or the test bridge's.
+pub async fn start_from_json(core: &dyn Core, intent: Json) -> IntentResult {
     match serde_json::from_value::<Intent>(intent) {
-        Ok(intent) => Ok(bridge.0.start(intent).await),
-        Err(error) => Ok(IntentResult::Failed {
+        Ok(intent) => core.start(intent).await,
+        Err(error) => IntentResult::Failed {
             message: "Datardo could not read what was started.".to_owned(),
             details: Some(error.to_string()),
-        }),
+        },
     }
 }
 

@@ -60,6 +60,8 @@ pub mod task_store;
 pub mod task_writer;
 pub mod tasks;
 pub mod tauri_shell;
+#[cfg(feature = "test-bridge")]
+pub mod test_bridge;
 pub mod transfer_export;
 pub mod transfer_feeds;
 pub mod transfer_files;

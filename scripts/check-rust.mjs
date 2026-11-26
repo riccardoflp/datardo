@@ -48,6 +48,29 @@ run('rustfmt', 'cargo', ['fmt', '--all', '--check']);
 crateLayers();
 cargoDeny();
 run('clippy', 'cargo', ['clippy', '--workspace', '--all-targets', '--locked', '--', '-D', 'warnings']);
+// The test bridge the UI tests start (D82), which the installers never build.
+run('clippy of the test bridge', 'cargo', [
+  'clippy',
+  '-p',
+  'datardo',
+  '--all-targets',
+  '--locked',
+  '--features',
+  'test-bridge',
+  '--',
+  '-D',
+  'warnings',
+]);
 run('unit tests of the crates', 'cargo', ['test', '--workspace', '--lib', '--bins', '--locked']);
+run('unit tests of the test bridge', 'cargo', [
+  'test',
+  '-p',
+  'datardo',
+  '--lib',
+  '--locked',
+  '--features',
+  'test-bridge',
+  'test_bridge::',
+]);
 run('tests of the shared types', 'cargo', ['test', '-p', 'datardo-shared', '--tests', '--locked']);
 process.stdout.write('\nEvery check of the Rust core passed.\n');

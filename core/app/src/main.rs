@@ -18,6 +18,12 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
     match lock_data_folder(&folder) {
+        #[cfg(feature = "test-bridge")]
+        Ok(Locked::Held(held))
+            if std::env::args_os().nth(1).is_some_and(|argument| argument == datardo::test_bridge::ARGUMENT) =>
+        {
+            datardo::test_bridge::run(folder, held)
+        }
         Ok(Locked::Held(held)) => datardo::app::run(folder, held),
         Ok(Locked::Taken) => {
             // Another Datardo runs on this data folder: it shows its window, and this one ends without one.
