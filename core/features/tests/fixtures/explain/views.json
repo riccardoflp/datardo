@@ -1,0 +1,4625 @@
+[
+  {
+    "name": "find-collscan",
+    "output": {
+      "explainVersion": "1",
+      "queryPlanner": {
+        "namespace": "explain-record.orders",
+        "parsedQuery": {
+          "status": {
+            "$eq": "paid"
+          }
+        },
+        "indexFilterSet": false,
+        "queryHash": "F7CB0027",
+        "planCacheShapeHash": "F7CB0027",
+        "planCacheKey": "05441C6E",
+        "optimizationTimeMillis": {
+          "$numberInt": "0"
+        },
+        "maxIndexedOrSolutionsReached": false,
+        "maxIndexedAndSolutionsReached": false,
+        "maxScansToExplodeReached": false,
+        "prunedSimilarIndexes": false,
+        "winningPlan": {
+          "isCached": false,
+          "stage": "COLLSCAN",
+          "filter": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "direction": "forward"
+        },
+        "rejectedPlans": []
+      },
+      "executionStats": {
+        "executionSuccess": true,
+        "nReturned": {
+          "$numberInt": "3"
+        },
+        "executionTimeMillis": {
+          "$numberInt": "0"
+        },
+        "totalKeysExamined": {
+          "$numberInt": "0"
+        },
+        "totalDocsExamined": {
+          "$numberInt": "1000"
+        },
+        "executionStages": {
+          "isCached": false,
+          "stage": "COLLSCAN",
+          "filter": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "nReturned": {
+            "$numberInt": "3"
+          },
+          "executionTimeMillisEstimate": {
+            "$numberInt": "0"
+          },
+          "works": {
+            "$numberInt": "1001"
+          },
+          "advanced": {
+            "$numberInt": "3"
+          },
+          "needTime": {
+            "$numberInt": "997"
+          },
+          "needYield": {
+            "$numberInt": "0"
+          },
+          "saveState": {
+            "$numberInt": "0"
+          },
+          "restoreState": {
+            "$numberInt": "0"
+          },
+          "isEOF": {
+            "$numberInt": "1"
+          },
+          "direction": "forward",
+          "docsExamined": {
+            "$numberInt": "1000"
+          }
+        }
+      },
+      "queryShapeHash": "7E74E22CAF4053CBCAD7AA734E58EB10CB0E5F400ED82C9ED962FD71A41AA615",
+      "command": {
+        "find": "orders",
+        "filter": {
+          "status": "paid"
+        },
+        "$db": "explain-record"
+      },
+      "serverInfo": {
+        "host": "recorder",
+        "port": {
+          "$numberInt": "53474"
+        },
+        "version": "8.2.5",
+        "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+      },
+      "serverParameters": {
+        "internalQueryFacetBufferSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFacetMaxOutputDocSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceGroupMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryMaxBlockingSortMemoryUsageBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryProhibitBlockingMergeOnMongoS": {
+          "$numberInt": "0"
+        },
+        "internalQueryMaxAddToSetBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFrameworkControl": "trySbeRestricted",
+        "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+          "$numberInt": "1"
+        }
+      },
+      "ok": {
+        "$numberInt": "1"
+      },
+      "$clusterTime": {
+        "clusterTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        },
+        "signature": {
+          "hash": {
+            "$binary": {
+              "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+              "subType": "00"
+            }
+          },
+          "keyId": {
+            "$numberInt": "0"
+          }
+        }
+      },
+      "operationTime": {
+        "$timestamp": {
+          "t": 1795050902,
+          "i": 18
+        }
+      }
+    },
+    "args": {
+      "mode": "find",
+      "query": {
+        "filter": "{ status: \"paid\" }"
+      }
+    },
+    "overrides": {},
+    "result": {
+      "kind": "find",
+      "output": {
+        "explainVersion": "1",
+        "queryPlanner": {
+          "namespace": "explain-record.orders",
+          "parsedQuery": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "indexFilterSet": false,
+          "queryHash": "F7CB0027",
+          "planCacheShapeHash": "F7CB0027",
+          "planCacheKey": "05441C6E",
+          "optimizationTimeMillis": {
+            "$numberInt": "0"
+          },
+          "maxIndexedOrSolutionsReached": false,
+          "maxIndexedAndSolutionsReached": false,
+          "maxScansToExplodeReached": false,
+          "prunedSimilarIndexes": false,
+          "winningPlan": {
+            "isCached": false,
+            "stage": "COLLSCAN",
+            "filter": {
+              "status": {
+                "$eq": "paid"
+              }
+            },
+            "direction": "forward"
+          },
+          "rejectedPlans": []
+        },
+        "executionStats": {
+          "executionSuccess": true,
+          "nReturned": {
+            "$numberInt": "3"
+          },
+          "executionTimeMillis": {
+            "$numberInt": "0"
+          },
+          "totalKeysExamined": {
+            "$numberInt": "0"
+          },
+          "totalDocsExamined": {
+            "$numberInt": "1000"
+          },
+          "executionStages": {
+            "isCached": false,
+            "stage": "COLLSCAN",
+            "filter": {
+              "status": {
+                "$eq": "paid"
+              }
+            },
+            "nReturned": {
+              "$numberInt": "3"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "0"
+            },
+            "works": {
+              "$numberInt": "1001"
+            },
+            "advanced": {
+              "$numberInt": "3"
+            },
+            "needTime": {
+              "$numberInt": "997"
+            },
+            "needYield": {
+              "$numberInt": "0"
+            },
+            "saveState": {
+              "$numberInt": "0"
+            },
+            "restoreState": {
+              "$numberInt": "0"
+            },
+            "isEOF": {
+              "$numberInt": "1"
+            },
+            "direction": "forward",
+            "docsExamined": {
+              "$numberInt": "1000"
+            }
+          }
+        },
+        "queryShapeHash": "7E74E22CAF4053CBCAD7AA734E58EB10CB0E5F400ED82C9ED962FD71A41AA615",
+        "command": {
+          "find": "orders",
+          "filter": {
+            "status": "paid"
+          },
+          "$db": "explain-record"
+        },
+        "serverInfo": {
+          "host": "recorder",
+          "port": {
+            "$numberInt": "53474"
+          },
+          "version": "8.2.5",
+          "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+        },
+        "serverParameters": {
+          "internalQueryFacetBufferSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFacetMaxOutputDocSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceGroupMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryMaxBlockingSortMemoryUsageBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryProhibitBlockingMergeOnMongoS": {
+            "$numberInt": "0"
+          },
+          "internalQueryMaxAddToSetBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFrameworkControl": "trySbeRestricted",
+          "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+            "$numberInt": "1"
+          }
+        },
+        "ok": {
+          "$numberInt": "1"
+        },
+        "$clusterTime": {
+          "clusterTime": {
+            "$timestamp": {
+              "t": 1795050902,
+              "i": 18
+            }
+          },
+          "signature": {
+            "hash": {
+              "$binary": {
+                "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                "subType": "00"
+              }
+            },
+            "keyId": {
+              "$numberInt": "0"
+            }
+          }
+        },
+        "operationTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        }
+      },
+      "summary": {
+        "tree": {
+          "stage": "COLLSCAN",
+          "details": [
+            {
+              "name": "filter",
+              "value": {
+                "status": {
+                  "$eq": "paid"
+                }
+              }
+            },
+            {
+              "name": "direction",
+              "value": "forward"
+            }
+          ],
+          "children": [],
+          "returned": 3,
+          "docsExamined": 1000,
+          "milliseconds": 0
+        },
+        "indexes": [],
+        "collscan": true,
+        "inMemorySort": false,
+        "numbers": {
+          "returned": 3,
+          "keysExamined": 0,
+          "docsExamined": 1000,
+          "milliseconds": 0
+        },
+        "rejectedPlans": 0,
+        "stagesAfterQuery": []
+      },
+      "suggestion": [
+        {
+          "field": "status",
+          "direction": 1
+        }
+      ]
+    },
+    "view": {
+      "title": "Explain · find",
+      "raw": {
+        "label": "Raw",
+        "enabled": true,
+        "element": "explain.raw@toolbar"
+      },
+      "summary": {
+        "verdict": [
+          {
+            "text": "COLLSCAN",
+            "tone": "warning",
+            "icon": "warning",
+            "hint": "Every document of the collection is read: no index is used for the filter"
+          }
+        ],
+        "numbers": [
+          {
+            "value": "3",
+            "name": "returned"
+          },
+          {
+            "value": "0",
+            "name": "keys examined"
+          },
+          {
+            "value": "1,000",
+            "name": "documents examined"
+          },
+          {
+            "value": "0 ms",
+            "name": "time"
+          }
+        ],
+        "note": "333 documents examined for each one returned.",
+        "suggestion": {
+          "label": "Suggested index:",
+          "keys": "{ status: 1 }",
+          "hint": "Equality fields first, then the sort, then range fields (ESR rule)",
+          "create": {
+            "label": "Create…",
+            "hint": "Open the index dialog with this index ready to create",
+            "feature": "index.create",
+            "keys": [
+              {
+                "field": "status",
+                "direction": 1
+              }
+            ]
+          }
+        },
+        "winningPlan": {
+          "title": "Winning plan",
+          "rows": [
+            {
+              "depth": 0,
+              "stage": "COLLSCAN",
+              "tone": "warning",
+              "icon": "warning",
+              "counts": "3 out · 1,000 docs",
+              "details": "filter: { status: { $eq: \"paid\" } }  direction: \"forward\""
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "find-collscan read-only",
+    "output": {
+      "explainVersion": "1",
+      "queryPlanner": {
+        "namespace": "explain-record.orders",
+        "parsedQuery": {
+          "status": {
+            "$eq": "paid"
+          }
+        },
+        "indexFilterSet": false,
+        "queryHash": "F7CB0027",
+        "planCacheShapeHash": "F7CB0027",
+        "planCacheKey": "05441C6E",
+        "optimizationTimeMillis": {
+          "$numberInt": "0"
+        },
+        "maxIndexedOrSolutionsReached": false,
+        "maxIndexedAndSolutionsReached": false,
+        "maxScansToExplodeReached": false,
+        "prunedSimilarIndexes": false,
+        "winningPlan": {
+          "isCached": false,
+          "stage": "COLLSCAN",
+          "filter": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "direction": "forward"
+        },
+        "rejectedPlans": []
+      },
+      "executionStats": {
+        "executionSuccess": true,
+        "nReturned": {
+          "$numberInt": "3"
+        },
+        "executionTimeMillis": {
+          "$numberInt": "0"
+        },
+        "totalKeysExamined": {
+          "$numberInt": "0"
+        },
+        "totalDocsExamined": {
+          "$numberInt": "1000"
+        },
+        "executionStages": {
+          "isCached": false,
+          "stage": "COLLSCAN",
+          "filter": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "nReturned": {
+            "$numberInt": "3"
+          },
+          "executionTimeMillisEstimate": {
+            "$numberInt": "0"
+          },
+          "works": {
+            "$numberInt": "1001"
+          },
+          "advanced": {
+            "$numberInt": "3"
+          },
+          "needTime": {
+            "$numberInt": "997"
+          },
+          "needYield": {
+            "$numberInt": "0"
+          },
+          "saveState": {
+            "$numberInt": "0"
+          },
+          "restoreState": {
+            "$numberInt": "0"
+          },
+          "isEOF": {
+            "$numberInt": "1"
+          },
+          "direction": "forward",
+          "docsExamined": {
+            "$numberInt": "1000"
+          }
+        }
+      },
+      "queryShapeHash": "7E74E22CAF4053CBCAD7AA734E58EB10CB0E5F400ED82C9ED962FD71A41AA615",
+      "command": {
+        "find": "orders",
+        "filter": {
+          "status": "paid"
+        },
+        "$db": "explain-record"
+      },
+      "serverInfo": {
+        "host": "recorder",
+        "port": {
+          "$numberInt": "53474"
+        },
+        "version": "8.2.5",
+        "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+      },
+      "serverParameters": {
+        "internalQueryFacetBufferSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFacetMaxOutputDocSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceGroupMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryMaxBlockingSortMemoryUsageBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryProhibitBlockingMergeOnMongoS": {
+          "$numberInt": "0"
+        },
+        "internalQueryMaxAddToSetBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFrameworkControl": "trySbeRestricted",
+        "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+          "$numberInt": "1"
+        }
+      },
+      "ok": {
+        "$numberInt": "1"
+      },
+      "$clusterTime": {
+        "clusterTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        },
+        "signature": {
+          "hash": {
+            "$binary": {
+              "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+              "subType": "00"
+            }
+          },
+          "keyId": {
+            "$numberInt": "0"
+          }
+        }
+      },
+      "operationTime": {
+        "$timestamp": {
+          "t": 1795050902,
+          "i": 18
+        }
+      }
+    },
+    "args": {
+      "mode": "find",
+      "query": {
+        "filter": "{ status: \"paid\" }"
+      }
+    },
+    "overrides": {
+      "readOnly": true
+    },
+    "result": {
+      "kind": "find",
+      "output": {
+        "explainVersion": "1",
+        "queryPlanner": {
+          "namespace": "explain-record.orders",
+          "parsedQuery": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "indexFilterSet": false,
+          "queryHash": "F7CB0027",
+          "planCacheShapeHash": "F7CB0027",
+          "planCacheKey": "05441C6E",
+          "optimizationTimeMillis": {
+            "$numberInt": "0"
+          },
+          "maxIndexedOrSolutionsReached": false,
+          "maxIndexedAndSolutionsReached": false,
+          "maxScansToExplodeReached": false,
+          "prunedSimilarIndexes": false,
+          "winningPlan": {
+            "isCached": false,
+            "stage": "COLLSCAN",
+            "filter": {
+              "status": {
+                "$eq": "paid"
+              }
+            },
+            "direction": "forward"
+          },
+          "rejectedPlans": []
+        },
+        "executionStats": {
+          "executionSuccess": true,
+          "nReturned": {
+            "$numberInt": "3"
+          },
+          "executionTimeMillis": {
+            "$numberInt": "0"
+          },
+          "totalKeysExamined": {
+            "$numberInt": "0"
+          },
+          "totalDocsExamined": {
+            "$numberInt": "1000"
+          },
+          "executionStages": {
+            "isCached": false,
+            "stage": "COLLSCAN",
+            "filter": {
+              "status": {
+                "$eq": "paid"
+              }
+            },
+            "nReturned": {
+              "$numberInt": "3"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "0"
+            },
+            "works": {
+              "$numberInt": "1001"
+            },
+            "advanced": {
+              "$numberInt": "3"
+            },
+            "needTime": {
+              "$numberInt": "997"
+            },
+            "needYield": {
+              "$numberInt": "0"
+            },
+            "saveState": {
+              "$numberInt": "0"
+            },
+            "restoreState": {
+              "$numberInt": "0"
+            },
+            "isEOF": {
+              "$numberInt": "1"
+            },
+            "direction": "forward",
+            "docsExamined": {
+              "$numberInt": "1000"
+            }
+          }
+        },
+        "queryShapeHash": "7E74E22CAF4053CBCAD7AA734E58EB10CB0E5F400ED82C9ED962FD71A41AA615",
+        "command": {
+          "find": "orders",
+          "filter": {
+            "status": "paid"
+          },
+          "$db": "explain-record"
+        },
+        "serverInfo": {
+          "host": "recorder",
+          "port": {
+            "$numberInt": "53474"
+          },
+          "version": "8.2.5",
+          "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+        },
+        "serverParameters": {
+          "internalQueryFacetBufferSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFacetMaxOutputDocSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceGroupMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryMaxBlockingSortMemoryUsageBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryProhibitBlockingMergeOnMongoS": {
+            "$numberInt": "0"
+          },
+          "internalQueryMaxAddToSetBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFrameworkControl": "trySbeRestricted",
+          "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+            "$numberInt": "1"
+          }
+        },
+        "ok": {
+          "$numberInt": "1"
+        },
+        "$clusterTime": {
+          "clusterTime": {
+            "$timestamp": {
+              "t": 1795050902,
+              "i": 18
+            }
+          },
+          "signature": {
+            "hash": {
+              "$binary": {
+                "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                "subType": "00"
+              }
+            },
+            "keyId": {
+              "$numberInt": "0"
+            }
+          }
+        },
+        "operationTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        }
+      },
+      "summary": {
+        "tree": {
+          "stage": "COLLSCAN",
+          "details": [
+            {
+              "name": "filter",
+              "value": {
+                "status": {
+                  "$eq": "paid"
+                }
+              }
+            },
+            {
+              "name": "direction",
+              "value": "forward"
+            }
+          ],
+          "children": [],
+          "returned": 3,
+          "docsExamined": 1000,
+          "milliseconds": 0
+        },
+        "indexes": [],
+        "collscan": true,
+        "inMemorySort": false,
+        "numbers": {
+          "returned": 3,
+          "keysExamined": 0,
+          "docsExamined": 1000,
+          "milliseconds": 0
+        },
+        "rejectedPlans": 0,
+        "stagesAfterQuery": []
+      },
+      "suggestion": [
+        {
+          "field": "status",
+          "direction": 1
+        }
+      ]
+    },
+    "view": {
+      "title": "Explain · find",
+      "raw": {
+        "label": "Raw",
+        "enabled": true,
+        "element": "explain.raw@toolbar"
+      },
+      "summary": {
+        "verdict": [
+          {
+            "text": "COLLSCAN",
+            "tone": "warning",
+            "icon": "warning",
+            "hint": "Every document of the collection is read: no index is used for the filter"
+          }
+        ],
+        "numbers": [
+          {
+            "value": "3",
+            "name": "returned"
+          },
+          {
+            "value": "0",
+            "name": "keys examined"
+          },
+          {
+            "value": "1,000",
+            "name": "documents examined"
+          },
+          {
+            "value": "0 ms",
+            "name": "time"
+          }
+        ],
+        "note": "333 documents examined for each one returned.",
+        "suggestion": {
+          "label": "Suggested index:",
+          "keys": "{ status: 1 }",
+          "hint": "Equality fields first, then the sort, then range fields (ESR rule)"
+        },
+        "winningPlan": {
+          "title": "Winning plan",
+          "rows": [
+            {
+              "depth": 0,
+              "stage": "COLLSCAN",
+              "tone": "warning",
+              "icon": "warning",
+              "counts": "3 out · 1,000 docs",
+              "details": "filter: { status: { $eq: \"paid\" } }  direction: \"forward\""
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "find-collscan raw",
+    "output": {
+      "explainVersion": "1",
+      "queryPlanner": {
+        "namespace": "explain-record.orders",
+        "parsedQuery": {
+          "status": {
+            "$eq": "paid"
+          }
+        },
+        "indexFilterSet": false,
+        "queryHash": "F7CB0027",
+        "planCacheShapeHash": "F7CB0027",
+        "planCacheKey": "05441C6E",
+        "optimizationTimeMillis": {
+          "$numberInt": "0"
+        },
+        "maxIndexedOrSolutionsReached": false,
+        "maxIndexedAndSolutionsReached": false,
+        "maxScansToExplodeReached": false,
+        "prunedSimilarIndexes": false,
+        "winningPlan": {
+          "isCached": false,
+          "stage": "COLLSCAN",
+          "filter": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "direction": "forward"
+        },
+        "rejectedPlans": []
+      },
+      "executionStats": {
+        "executionSuccess": true,
+        "nReturned": {
+          "$numberInt": "3"
+        },
+        "executionTimeMillis": {
+          "$numberInt": "0"
+        },
+        "totalKeysExamined": {
+          "$numberInt": "0"
+        },
+        "totalDocsExamined": {
+          "$numberInt": "1000"
+        },
+        "executionStages": {
+          "isCached": false,
+          "stage": "COLLSCAN",
+          "filter": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "nReturned": {
+            "$numberInt": "3"
+          },
+          "executionTimeMillisEstimate": {
+            "$numberInt": "0"
+          },
+          "works": {
+            "$numberInt": "1001"
+          },
+          "advanced": {
+            "$numberInt": "3"
+          },
+          "needTime": {
+            "$numberInt": "997"
+          },
+          "needYield": {
+            "$numberInt": "0"
+          },
+          "saveState": {
+            "$numberInt": "0"
+          },
+          "restoreState": {
+            "$numberInt": "0"
+          },
+          "isEOF": {
+            "$numberInt": "1"
+          },
+          "direction": "forward",
+          "docsExamined": {
+            "$numberInt": "1000"
+          }
+        }
+      },
+      "queryShapeHash": "7E74E22CAF4053CBCAD7AA734E58EB10CB0E5F400ED82C9ED962FD71A41AA615",
+      "command": {
+        "find": "orders",
+        "filter": {
+          "status": "paid"
+        },
+        "$db": "explain-record"
+      },
+      "serverInfo": {
+        "host": "recorder",
+        "port": {
+          "$numberInt": "53474"
+        },
+        "version": "8.2.5",
+        "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+      },
+      "serverParameters": {
+        "internalQueryFacetBufferSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFacetMaxOutputDocSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceGroupMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryMaxBlockingSortMemoryUsageBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryProhibitBlockingMergeOnMongoS": {
+          "$numberInt": "0"
+        },
+        "internalQueryMaxAddToSetBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFrameworkControl": "trySbeRestricted",
+        "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+          "$numberInt": "1"
+        }
+      },
+      "ok": {
+        "$numberInt": "1"
+      },
+      "$clusterTime": {
+        "clusterTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        },
+        "signature": {
+          "hash": {
+            "$binary": {
+              "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+              "subType": "00"
+            }
+          },
+          "keyId": {
+            "$numberInt": "0"
+          }
+        }
+      },
+      "operationTime": {
+        "$timestamp": {
+          "t": 1795050902,
+          "i": 18
+        }
+      }
+    },
+    "args": {
+      "mode": "find",
+      "query": {
+        "filter": "{ status: \"paid\" }"
+      }
+    },
+    "overrides": {
+      "raw": true
+    },
+    "result": {
+      "kind": "find",
+      "output": {
+        "explainVersion": "1",
+        "queryPlanner": {
+          "namespace": "explain-record.orders",
+          "parsedQuery": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "indexFilterSet": false,
+          "queryHash": "F7CB0027",
+          "planCacheShapeHash": "F7CB0027",
+          "planCacheKey": "05441C6E",
+          "optimizationTimeMillis": {
+            "$numberInt": "0"
+          },
+          "maxIndexedOrSolutionsReached": false,
+          "maxIndexedAndSolutionsReached": false,
+          "maxScansToExplodeReached": false,
+          "prunedSimilarIndexes": false,
+          "winningPlan": {
+            "isCached": false,
+            "stage": "COLLSCAN",
+            "filter": {
+              "status": {
+                "$eq": "paid"
+              }
+            },
+            "direction": "forward"
+          },
+          "rejectedPlans": []
+        },
+        "executionStats": {
+          "executionSuccess": true,
+          "nReturned": {
+            "$numberInt": "3"
+          },
+          "executionTimeMillis": {
+            "$numberInt": "0"
+          },
+          "totalKeysExamined": {
+            "$numberInt": "0"
+          },
+          "totalDocsExamined": {
+            "$numberInt": "1000"
+          },
+          "executionStages": {
+            "isCached": false,
+            "stage": "COLLSCAN",
+            "filter": {
+              "status": {
+                "$eq": "paid"
+              }
+            },
+            "nReturned": {
+              "$numberInt": "3"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "0"
+            },
+            "works": {
+              "$numberInt": "1001"
+            },
+            "advanced": {
+              "$numberInt": "3"
+            },
+            "needTime": {
+              "$numberInt": "997"
+            },
+            "needYield": {
+              "$numberInt": "0"
+            },
+            "saveState": {
+              "$numberInt": "0"
+            },
+            "restoreState": {
+              "$numberInt": "0"
+            },
+            "isEOF": {
+              "$numberInt": "1"
+            },
+            "direction": "forward",
+            "docsExamined": {
+              "$numberInt": "1000"
+            }
+          }
+        },
+        "queryShapeHash": "7E74E22CAF4053CBCAD7AA734E58EB10CB0E5F400ED82C9ED962FD71A41AA615",
+        "command": {
+          "find": "orders",
+          "filter": {
+            "status": "paid"
+          },
+          "$db": "explain-record"
+        },
+        "serverInfo": {
+          "host": "recorder",
+          "port": {
+            "$numberInt": "53474"
+          },
+          "version": "8.2.5",
+          "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+        },
+        "serverParameters": {
+          "internalQueryFacetBufferSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFacetMaxOutputDocSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceGroupMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryMaxBlockingSortMemoryUsageBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryProhibitBlockingMergeOnMongoS": {
+            "$numberInt": "0"
+          },
+          "internalQueryMaxAddToSetBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFrameworkControl": "trySbeRestricted",
+          "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+            "$numberInt": "1"
+          }
+        },
+        "ok": {
+          "$numberInt": "1"
+        },
+        "$clusterTime": {
+          "clusterTime": {
+            "$timestamp": {
+              "t": 1795050902,
+              "i": 18
+            }
+          },
+          "signature": {
+            "hash": {
+              "$binary": {
+                "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                "subType": "00"
+              }
+            },
+            "keyId": {
+              "$numberInt": "0"
+            }
+          }
+        },
+        "operationTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        }
+      },
+      "summary": {
+        "tree": {
+          "stage": "COLLSCAN",
+          "details": [
+            {
+              "name": "filter",
+              "value": {
+                "status": {
+                  "$eq": "paid"
+                }
+              }
+            },
+            {
+              "name": "direction",
+              "value": "forward"
+            }
+          ],
+          "children": [],
+          "returned": 3,
+          "docsExamined": 1000,
+          "milliseconds": 0
+        },
+        "indexes": [],
+        "collscan": true,
+        "inMemorySort": false,
+        "numbers": {
+          "returned": 3,
+          "keysExamined": 0,
+          "docsExamined": 1000,
+          "milliseconds": 0
+        },
+        "rejectedPlans": 0,
+        "stagesAfterQuery": []
+      },
+      "suggestion": [
+        {
+          "field": "status",
+          "direction": 1
+        }
+      ]
+    },
+    "view": {
+      "title": "Explain · find",
+      "raw": {
+        "label": "Summary",
+        "enabled": true,
+        "element": "explain.raw@toolbar"
+      },
+      "output": {
+        "rows": [
+          {
+            "kind": "open",
+            "depth": 0,
+            "path": "[]",
+            "bracket": "{",
+            "folded": false,
+            "size": "10 fields",
+            "next": [
+              "[]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 1,
+            "key": "explainVersion",
+            "text": "\"1\"",
+            "type": "string"
+          },
+          {
+            "kind": "open",
+            "depth": 1,
+            "key": "queryPlanner",
+            "path": "[\"queryPlanner\"]",
+            "bracket": "{",
+            "folded": false,
+            "size": "13 fields",
+            "next": [
+              "[\"queryPlanner\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "namespace",
+            "text": "\"explain-record.orders\"",
+            "type": "string"
+          },
+          {
+            "kind": "open",
+            "depth": 2,
+            "key": "parsedQuery",
+            "path": "[\"queryPlanner\",\"parsedQuery\"]",
+            "bracket": "{",
+            "folded": false,
+            "size": "1 field",
+            "next": [
+              "[\"queryPlanner\",\"parsedQuery\"]"
+            ]
+          },
+          {
+            "kind": "open",
+            "depth": 3,
+            "key": "status",
+            "path": "[\"queryPlanner\",\"parsedQuery\",\"status\"]",
+            "bracket": "{",
+            "folded": true,
+            "size": "1 field",
+            "next": [
+              "[\"queryPlanner\",\"parsedQuery\",\"status\"]"
+            ]
+          },
+          {
+            "kind": "close",
+            "depth": 2,
+            "bracket": "}"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "indexFilterSet",
+            "text": "false",
+            "type": "bool"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "queryHash",
+            "text": "\"F7CB0027\"",
+            "type": "string"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "planCacheShapeHash",
+            "text": "\"F7CB0027\"",
+            "type": "string"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "planCacheKey",
+            "text": "\"05441C6E\"",
+            "type": "string"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "optimizationTimeMillis",
+            "text": "0",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "maxIndexedOrSolutionsReached",
+            "text": "false",
+            "type": "bool"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "maxIndexedAndSolutionsReached",
+            "text": "false",
+            "type": "bool"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "maxScansToExplodeReached",
+            "text": "false",
+            "type": "bool"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "prunedSimilarIndexes",
+            "text": "false",
+            "type": "bool"
+          },
+          {
+            "kind": "open",
+            "depth": 2,
+            "key": "winningPlan",
+            "path": "[\"queryPlanner\",\"winningPlan\"]",
+            "bracket": "{",
+            "folded": false,
+            "size": "4 fields",
+            "next": [
+              "[\"queryPlanner\",\"winningPlan\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "isCached",
+            "text": "false",
+            "type": "bool"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "stage",
+            "text": "\"COLLSCAN\"",
+            "type": "string"
+          },
+          {
+            "kind": "open",
+            "depth": 3,
+            "key": "filter",
+            "path": "[\"queryPlanner\",\"winningPlan\",\"filter\"]",
+            "bracket": "{",
+            "folded": true,
+            "size": "1 field",
+            "next": [
+              "[\"queryPlanner\",\"winningPlan\",\"filter\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "direction",
+            "text": "\"forward\"",
+            "type": "string"
+          },
+          {
+            "kind": "close",
+            "depth": 2,
+            "bracket": "}"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "rejectedPlans",
+            "text": "[]",
+            "type": "array"
+          },
+          {
+            "kind": "close",
+            "depth": 1,
+            "bracket": "}"
+          },
+          {
+            "kind": "open",
+            "depth": 1,
+            "key": "executionStats",
+            "path": "[\"executionStats\"]",
+            "bracket": "{",
+            "folded": false,
+            "size": "6 fields",
+            "next": [
+              "[\"executionStats\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "executionSuccess",
+            "text": "true",
+            "type": "bool"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "nReturned",
+            "text": "3",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "executionTimeMillis",
+            "text": "0",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "totalKeysExamined",
+            "text": "0",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "totalDocsExamined",
+            "text": "1000",
+            "type": "int"
+          },
+          {
+            "kind": "open",
+            "depth": 2,
+            "key": "executionStages",
+            "path": "[\"executionStats\",\"executionStages\"]",
+            "bracket": "{",
+            "folded": false,
+            "size": "14 fields",
+            "next": [
+              "[\"executionStats\",\"executionStages\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "isCached",
+            "text": "false",
+            "type": "bool"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "stage",
+            "text": "\"COLLSCAN\"",
+            "type": "string"
+          },
+          {
+            "kind": "open",
+            "depth": 3,
+            "key": "filter",
+            "path": "[\"executionStats\",\"executionStages\",\"filter\"]",
+            "bracket": "{",
+            "folded": true,
+            "size": "1 field",
+            "next": [
+              "[\"executionStats\",\"executionStages\",\"filter\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "nReturned",
+            "text": "3",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "executionTimeMillisEstimate",
+            "text": "0",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "works",
+            "text": "1001",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "advanced",
+            "text": "3",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "needTime",
+            "text": "997",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "needYield",
+            "text": "0",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "saveState",
+            "text": "0",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "restoreState",
+            "text": "0",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "isEOF",
+            "text": "1",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "direction",
+            "text": "\"forward\"",
+            "type": "string"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "docsExamined",
+            "text": "1000",
+            "type": "int"
+          },
+          {
+            "kind": "close",
+            "depth": 2,
+            "bracket": "}"
+          },
+          {
+            "kind": "close",
+            "depth": 1,
+            "bracket": "}"
+          },
+          {
+            "kind": "value",
+            "depth": 1,
+            "key": "queryShapeHash",
+            "text": "\"7E74E22CAF4053CBCAD7AA734E58EB10CB0E5F400ED82C9ED962FD71A41AA615\"",
+            "type": "string"
+          },
+          {
+            "kind": "open",
+            "depth": 1,
+            "key": "command",
+            "path": "[\"command\"]",
+            "bracket": "{",
+            "folded": false,
+            "size": "3 fields",
+            "next": [
+              "[\"command\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "find",
+            "text": "\"orders\"",
+            "type": "string"
+          },
+          {
+            "kind": "open",
+            "depth": 2,
+            "key": "filter",
+            "path": "[\"command\",\"filter\"]",
+            "bracket": "{",
+            "folded": false,
+            "size": "1 field",
+            "next": [
+              "[\"command\",\"filter\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "status",
+            "text": "\"paid\"",
+            "type": "string"
+          },
+          {
+            "kind": "close",
+            "depth": 2,
+            "bracket": "}"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "$db",
+            "text": "\"explain-record\"",
+            "type": "string"
+          },
+          {
+            "kind": "close",
+            "depth": 1,
+            "bracket": "}"
+          },
+          {
+            "kind": "open",
+            "depth": 1,
+            "key": "serverInfo",
+            "path": "[\"serverInfo\"]",
+            "bracket": "{",
+            "folded": false,
+            "size": "4 fields",
+            "next": [
+              "[\"serverInfo\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "host",
+            "text": "\"recorder\"",
+            "type": "string"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "port",
+            "text": "53474",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "version",
+            "text": "\"8.2.5\"",
+            "type": "string"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "gitVersion",
+            "text": "\"a471a13094434666c48a1f75451f2efa49f8f5df\"",
+            "type": "string"
+          },
+          {
+            "kind": "close",
+            "depth": 1,
+            "bracket": "}"
+          },
+          {
+            "kind": "open",
+            "depth": 1,
+            "key": "serverParameters",
+            "path": "[\"serverParameters\"]",
+            "bracket": "{",
+            "folded": false,
+            "size": "10 fields",
+            "next": [
+              "[\"serverParameters\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "internalQueryFacetBufferSizeBytes",
+            "text": "104857600",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "internalQueryFacetMaxOutputDocSizeBytes",
+            "text": "104857600",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "internalLookupStageIntermediateDocumentMaxSizeBytes",
+            "text": "104857600",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "internalDocumentSourceGroupMaxMemoryBytes",
+            "text": "104857600",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "internalQueryMaxBlockingSortMemoryUsageBytes",
+            "text": "104857600",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "internalQueryProhibitBlockingMergeOnMongoS",
+            "text": "0",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "internalQueryMaxAddToSetBytes",
+            "text": "104857600",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "internalDocumentSourceSetWindowFieldsMaxMemoryBytes",
+            "text": "104857600",
+            "type": "int"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "internalQueryFrameworkControl",
+            "text": "\"trySbeRestricted\"",
+            "type": "string"
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "internalQueryPlannerIgnoreIndexWithCollationForRegex",
+            "text": "1",
+            "type": "int"
+          },
+          {
+            "kind": "close",
+            "depth": 1,
+            "bracket": "}"
+          },
+          {
+            "kind": "value",
+            "depth": 1,
+            "key": "ok",
+            "text": "1",
+            "type": "int"
+          },
+          {
+            "kind": "open",
+            "depth": 1,
+            "key": "$clusterTime",
+            "path": "[\"$clusterTime\"]",
+            "bracket": "{",
+            "folded": false,
+            "size": "2 fields",
+            "next": [
+              "[\"$clusterTime\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 2,
+            "key": "clusterTime",
+            "text": "Timestamp({ t: 1795050902, i: 18 })",
+            "type": "timestamp"
+          },
+          {
+            "kind": "open",
+            "depth": 2,
+            "key": "signature",
+            "path": "[\"$clusterTime\",\"signature\"]",
+            "bracket": "{",
+            "folded": false,
+            "size": "2 fields",
+            "next": [
+              "[\"$clusterTime\",\"signature\"]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "hash",
+            "text": "BinData(0, \"AAAAAAAAAAAAAAAAAAAAAAAAAAA=\")",
+            "type": "binData"
+          },
+          {
+            "kind": "value",
+            "depth": 3,
+            "key": "keyId",
+            "text": "0",
+            "type": "int"
+          },
+          {
+            "kind": "close",
+            "depth": 2,
+            "bracket": "}"
+          },
+          {
+            "kind": "close",
+            "depth": 1,
+            "bracket": "}"
+          },
+          {
+            "kind": "value",
+            "depth": 1,
+            "key": "operationTime",
+            "text": "Timestamp({ t: 1795050902, i: 18 })",
+            "type": "timestamp"
+          },
+          {
+            "kind": "close",
+            "depth": 0,
+            "bracket": "}"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "find-ixscan",
+    "output": {
+      "explainVersion": "1",
+      "queryPlanner": {
+        "namespace": "explain-record.sorted",
+        "parsedQuery": {
+          "status": {
+            "$eq": "paid"
+          }
+        },
+        "indexFilterSet": false,
+        "queryHash": "F7CB0027",
+        "planCacheShapeHash": "F7CB0027",
+        "planCacheKey": "F1FC435E",
+        "optimizationTimeMillis": {
+          "$numberInt": "0"
+        },
+        "maxIndexedOrSolutionsReached": false,
+        "maxIndexedAndSolutionsReached": false,
+        "maxScansToExplodeReached": false,
+        "prunedSimilarIndexes": false,
+        "winningPlan": {
+          "isCached": false,
+          "stage": "FETCH",
+          "inputStage": {
+            "stage": "IXSCAN",
+            "keyPattern": {
+              "status": {
+                "$numberInt": "1"
+              }
+            },
+            "indexName": "status_1",
+            "isMultiKey": false,
+            "multiKeyPaths": {
+              "status": []
+            },
+            "isUnique": false,
+            "isSparse": false,
+            "isPartial": false,
+            "indexVersion": {
+              "$numberInt": "2"
+            },
+            "direction": "forward",
+            "indexBounds": {
+              "status": [
+                "[\"paid\", \"paid\"]"
+              ]
+            }
+          }
+        },
+        "rejectedPlans": []
+      },
+      "executionStats": {
+        "executionSuccess": true,
+        "nReturned": {
+          "$numberInt": "120"
+        },
+        "executionTimeMillis": {
+          "$numberInt": "0"
+        },
+        "totalKeysExamined": {
+          "$numberInt": "120"
+        },
+        "totalDocsExamined": {
+          "$numberInt": "120"
+        },
+        "executionStages": {
+          "isCached": false,
+          "stage": "FETCH",
+          "nReturned": {
+            "$numberInt": "120"
+          },
+          "executionTimeMillisEstimate": {
+            "$numberInt": "0"
+          },
+          "works": {
+            "$numberInt": "121"
+          },
+          "advanced": {
+            "$numberInt": "120"
+          },
+          "needTime": {
+            "$numberInt": "0"
+          },
+          "needYield": {
+            "$numberInt": "0"
+          },
+          "saveState": {
+            "$numberInt": "0"
+          },
+          "restoreState": {
+            "$numberInt": "0"
+          },
+          "isEOF": {
+            "$numberInt": "1"
+          },
+          "docsExamined": {
+            "$numberInt": "120"
+          },
+          "alreadyHasObj": {
+            "$numberInt": "0"
+          },
+          "inputStage": {
+            "stage": "IXSCAN",
+            "nReturned": {
+              "$numberInt": "120"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "0"
+            },
+            "works": {
+              "$numberInt": "121"
+            },
+            "advanced": {
+              "$numberInt": "120"
+            },
+            "needTime": {
+              "$numberInt": "0"
+            },
+            "needYield": {
+              "$numberInt": "0"
+            },
+            "saveState": {
+              "$numberInt": "0"
+            },
+            "restoreState": {
+              "$numberInt": "0"
+            },
+            "isEOF": {
+              "$numberInt": "1"
+            },
+            "keyPattern": {
+              "status": {
+                "$numberInt": "1"
+              }
+            },
+            "indexName": "status_1",
+            "isMultiKey": false,
+            "multiKeyPaths": {
+              "status": []
+            },
+            "isUnique": false,
+            "isSparse": false,
+            "isPartial": false,
+            "indexVersion": {
+              "$numberInt": "2"
+            },
+            "direction": "forward",
+            "indexBounds": {
+              "status": [
+                "[\"paid\", \"paid\"]"
+              ]
+            },
+            "keysExamined": {
+              "$numberInt": "120"
+            },
+            "seeks": {
+              "$numberInt": "1"
+            },
+            "dupsTested": {
+              "$numberInt": "0"
+            },
+            "dupsDropped": {
+              "$numberInt": "0"
+            }
+          }
+        }
+      },
+      "queryShapeHash": "C87613036B11B178BC31A43BF3A3A0EB6C9E1927BE00D5EA6BF8FB9D4059F68C",
+      "command": {
+        "find": "sorted",
+        "filter": {
+          "status": "paid"
+        },
+        "$db": "explain-record"
+      },
+      "serverInfo": {
+        "host": "recorder",
+        "port": {
+          "$numberInt": "53474"
+        },
+        "version": "8.2.5",
+        "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+      },
+      "serverParameters": {
+        "internalQueryFacetBufferSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFacetMaxOutputDocSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceGroupMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryMaxBlockingSortMemoryUsageBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryProhibitBlockingMergeOnMongoS": {
+          "$numberInt": "0"
+        },
+        "internalQueryMaxAddToSetBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFrameworkControl": "trySbeRestricted",
+        "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+          "$numberInt": "1"
+        }
+      },
+      "ok": {
+        "$numberInt": "1"
+      },
+      "$clusterTime": {
+        "clusterTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        },
+        "signature": {
+          "hash": {
+            "$binary": {
+              "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+              "subType": "00"
+            }
+          },
+          "keyId": {
+            "$numberInt": "0"
+          }
+        }
+      },
+      "operationTime": {
+        "$timestamp": {
+          "t": 1795050902,
+          "i": 18
+        }
+      }
+    },
+    "args": {
+      "mode": "find",
+      "query": {
+        "filter": "{ status: \"paid\" }"
+      }
+    },
+    "overrides": {},
+    "result": {
+      "kind": "find",
+      "output": {
+        "explainVersion": "1",
+        "queryPlanner": {
+          "namespace": "explain-record.sorted",
+          "parsedQuery": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "indexFilterSet": false,
+          "queryHash": "F7CB0027",
+          "planCacheShapeHash": "F7CB0027",
+          "planCacheKey": "F1FC435E",
+          "optimizationTimeMillis": {
+            "$numberInt": "0"
+          },
+          "maxIndexedOrSolutionsReached": false,
+          "maxIndexedAndSolutionsReached": false,
+          "maxScansToExplodeReached": false,
+          "prunedSimilarIndexes": false,
+          "winningPlan": {
+            "isCached": false,
+            "stage": "FETCH",
+            "inputStage": {
+              "stage": "IXSCAN",
+              "keyPattern": {
+                "status": {
+                  "$numberInt": "1"
+                }
+              },
+              "indexName": "status_1",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "status": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": {
+                "$numberInt": "2"
+              },
+              "direction": "forward",
+              "indexBounds": {
+                "status": [
+                  "[\"paid\", \"paid\"]"
+                ]
+              }
+            }
+          },
+          "rejectedPlans": []
+        },
+        "executionStats": {
+          "executionSuccess": true,
+          "nReturned": {
+            "$numberInt": "120"
+          },
+          "executionTimeMillis": {
+            "$numberInt": "0"
+          },
+          "totalKeysExamined": {
+            "$numberInt": "120"
+          },
+          "totalDocsExamined": {
+            "$numberInt": "120"
+          },
+          "executionStages": {
+            "isCached": false,
+            "stage": "FETCH",
+            "nReturned": {
+              "$numberInt": "120"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "0"
+            },
+            "works": {
+              "$numberInt": "121"
+            },
+            "advanced": {
+              "$numberInt": "120"
+            },
+            "needTime": {
+              "$numberInt": "0"
+            },
+            "needYield": {
+              "$numberInt": "0"
+            },
+            "saveState": {
+              "$numberInt": "0"
+            },
+            "restoreState": {
+              "$numberInt": "0"
+            },
+            "isEOF": {
+              "$numberInt": "1"
+            },
+            "docsExamined": {
+              "$numberInt": "120"
+            },
+            "alreadyHasObj": {
+              "$numberInt": "0"
+            },
+            "inputStage": {
+              "stage": "IXSCAN",
+              "nReturned": {
+                "$numberInt": "120"
+              },
+              "executionTimeMillisEstimate": {
+                "$numberInt": "0"
+              },
+              "works": {
+                "$numberInt": "121"
+              },
+              "advanced": {
+                "$numberInt": "120"
+              },
+              "needTime": {
+                "$numberInt": "0"
+              },
+              "needYield": {
+                "$numberInt": "0"
+              },
+              "saveState": {
+                "$numberInt": "0"
+              },
+              "restoreState": {
+                "$numberInt": "0"
+              },
+              "isEOF": {
+                "$numberInt": "1"
+              },
+              "keyPattern": {
+                "status": {
+                  "$numberInt": "1"
+                }
+              },
+              "indexName": "status_1",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "status": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": {
+                "$numberInt": "2"
+              },
+              "direction": "forward",
+              "indexBounds": {
+                "status": [
+                  "[\"paid\", \"paid\"]"
+                ]
+              },
+              "keysExamined": {
+                "$numberInt": "120"
+              },
+              "seeks": {
+                "$numberInt": "1"
+              },
+              "dupsTested": {
+                "$numberInt": "0"
+              },
+              "dupsDropped": {
+                "$numberInt": "0"
+              }
+            }
+          }
+        },
+        "queryShapeHash": "C87613036B11B178BC31A43BF3A3A0EB6C9E1927BE00D5EA6BF8FB9D4059F68C",
+        "command": {
+          "find": "sorted",
+          "filter": {
+            "status": "paid"
+          },
+          "$db": "explain-record"
+        },
+        "serverInfo": {
+          "host": "recorder",
+          "port": {
+            "$numberInt": "53474"
+          },
+          "version": "8.2.5",
+          "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+        },
+        "serverParameters": {
+          "internalQueryFacetBufferSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFacetMaxOutputDocSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceGroupMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryMaxBlockingSortMemoryUsageBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryProhibitBlockingMergeOnMongoS": {
+            "$numberInt": "0"
+          },
+          "internalQueryMaxAddToSetBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFrameworkControl": "trySbeRestricted",
+          "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+            "$numberInt": "1"
+          }
+        },
+        "ok": {
+          "$numberInt": "1"
+        },
+        "$clusterTime": {
+          "clusterTime": {
+            "$timestamp": {
+              "t": 1795050902,
+              "i": 18
+            }
+          },
+          "signature": {
+            "hash": {
+              "$binary": {
+                "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                "subType": "00"
+              }
+            },
+            "keyId": {
+              "$numberInt": "0"
+            }
+          }
+        },
+        "operationTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        }
+      },
+      "summary": {
+        "tree": {
+          "stage": "FETCH",
+          "details": [],
+          "children": [
+            {
+              "stage": "IXSCAN",
+              "details": [
+                {
+                  "name": "indexName",
+                  "value": "status_1"
+                },
+                {
+                  "name": "keyPattern",
+                  "value": {
+                    "status": {
+                      "$numberInt": "1"
+                    }
+                  }
+                },
+                {
+                  "name": "indexBounds",
+                  "value": {
+                    "status": [
+                      "[\"paid\", \"paid\"]"
+                    ]
+                  }
+                },
+                {
+                  "name": "direction",
+                  "value": "forward"
+                },
+                {
+                  "name": "isMultiKey",
+                  "value": false
+                }
+              ],
+              "children": [],
+              "returned": 120,
+              "keysExamined": 120,
+              "milliseconds": 0
+            }
+          ],
+          "returned": 120,
+          "docsExamined": 120,
+          "milliseconds": 0
+        },
+        "indexes": [
+          "status_1"
+        ],
+        "collscan": false,
+        "inMemorySort": false,
+        "numbers": {
+          "returned": 120,
+          "keysExamined": 120,
+          "docsExamined": 120,
+          "milliseconds": 0
+        },
+        "rejectedPlans": 0,
+        "stagesAfterQuery": []
+      }
+    },
+    "view": {
+      "title": "Explain · find",
+      "raw": {
+        "label": "Raw",
+        "enabled": true,
+        "element": "explain.raw@toolbar"
+      },
+      "summary": {
+        "verdict": [
+          {
+            "text": "index status_1",
+            "tone": "good",
+            "icon": "check"
+          }
+        ],
+        "numbers": [
+          {
+            "value": "120",
+            "name": "returned"
+          },
+          {
+            "value": "120",
+            "name": "keys examined"
+          },
+          {
+            "value": "120",
+            "name": "documents examined"
+          },
+          {
+            "value": "0 ms",
+            "name": "time"
+          }
+        ],
+        "winningPlan": {
+          "title": "Winning plan",
+          "rows": [
+            {
+              "depth": 0,
+              "stage": "FETCH",
+              "tone": "plain",
+              "counts": "120 out · 120 docs",
+              "details": ""
+            },
+            {
+              "depth": 1,
+              "stage": "└ IXSCAN",
+              "tone": "good",
+              "icon": "check",
+              "counts": "120 out · 120 keys",
+              "details": "indexName: \"status_1\"  keyPattern: { status: 1 }  indexBounds: { status: [\"[\\\"paid\\\", \\\"paid\\\"]\"] }  direction: \"forward\"  isMultiKey: false"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "find-ixscan-sort",
+    "output": {
+      "explainVersion": "1",
+      "queryPlanner": {
+        "namespace": "explain-record.sorted",
+        "parsedQuery": {
+          "status": {
+            "$eq": "paid"
+          }
+        },
+        "indexFilterSet": false,
+        "queryHash": "AE6117E6",
+        "planCacheShapeHash": "AE6117E6",
+        "planCacheKey": "D251E834",
+        "optimizationTimeMillis": {
+          "$numberInt": "2"
+        },
+        "maxIndexedOrSolutionsReached": false,
+        "maxIndexedAndSolutionsReached": false,
+        "maxScansToExplodeReached": false,
+        "prunedSimilarIndexes": false,
+        "winningPlan": {
+          "isCached": false,
+          "stage": "SORT",
+          "sortPattern": {
+            "createdAt": {
+              "$numberInt": "-1"
+            }
+          },
+          "memLimit": {
+            "$numberInt": "104857600"
+          },
+          "type": "simple",
+          "inputStage": {
+            "stage": "FETCH",
+            "inputStage": {
+              "stage": "IXSCAN",
+              "keyPattern": {
+                "status": {
+                  "$numberInt": "1"
+                }
+              },
+              "indexName": "status_1",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "status": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": {
+                "$numberInt": "2"
+              },
+              "direction": "forward",
+              "indexBounds": {
+                "status": [
+                  "[\"paid\", \"paid\"]"
+                ]
+              }
+            }
+          }
+        },
+        "rejectedPlans": [
+          {
+            "isCached": false,
+            "stage": "FETCH",
+            "filter": {
+              "status": {
+                "$eq": "paid"
+              }
+            },
+            "inputStage": {
+              "stage": "IXSCAN",
+              "keyPattern": {
+                "createdAt": {
+                  "$numberInt": "-1"
+                }
+              },
+              "indexName": "createdAt_-1",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "createdAt": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": {
+                "$numberInt": "2"
+              },
+              "direction": "forward",
+              "indexBounds": {
+                "createdAt": [
+                  "[MaxKey, MinKey]"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "executionStats": {
+        "executionSuccess": true,
+        "nReturned": {
+          "$numberInt": "120"
+        },
+        "executionTimeMillis": {
+          "$numberInt": "3"
+        },
+        "totalKeysExamined": {
+          "$numberInt": "120"
+        },
+        "totalDocsExamined": {
+          "$numberInt": "120"
+        },
+        "executionStages": {
+          "isCached": false,
+          "stage": "SORT",
+          "nReturned": {
+            "$numberInt": "120"
+          },
+          "executionTimeMillisEstimate": {
+            "$numberInt": "1"
+          },
+          "works": {
+            "$numberInt": "242"
+          },
+          "advanced": {
+            "$numberInt": "120"
+          },
+          "needTime": {
+            "$numberInt": "121"
+          },
+          "needYield": {
+            "$numberInt": "0"
+          },
+          "saveState": {
+            "$numberInt": "0"
+          },
+          "restoreState": {
+            "$numberInt": "0"
+          },
+          "isEOF": {
+            "$numberInt": "1"
+          },
+          "sortPattern": {
+            "createdAt": {
+              "$numberInt": "-1"
+            }
+          },
+          "memLimit": {
+            "$numberInt": "104857600"
+          },
+          "type": "simple",
+          "totalDataSizeSorted": {
+            "$numberInt": "11880"
+          },
+          "usedDisk": false,
+          "spills": {
+            "$numberInt": "0"
+          },
+          "spilledRecords": {
+            "$numberInt": "0"
+          },
+          "spilledBytes": {
+            "$numberInt": "0"
+          },
+          "spilledDataStorageSize": {
+            "$numberInt": "0"
+          },
+          "inputStage": {
+            "stage": "FETCH",
+            "nReturned": {
+              "$numberInt": "120"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "0"
+            },
+            "works": {
+              "$numberInt": "121"
+            },
+            "advanced": {
+              "$numberInt": "120"
+            },
+            "needTime": {
+              "$numberInt": "0"
+            },
+            "needYield": {
+              "$numberInt": "0"
+            },
+            "saveState": {
+              "$numberInt": "0"
+            },
+            "restoreState": {
+              "$numberInt": "0"
+            },
+            "isEOF": {
+              "$numberInt": "1"
+            },
+            "docsExamined": {
+              "$numberInt": "120"
+            },
+            "alreadyHasObj": {
+              "$numberInt": "0"
+            },
+            "inputStage": {
+              "stage": "IXSCAN",
+              "nReturned": {
+                "$numberInt": "120"
+              },
+              "executionTimeMillisEstimate": {
+                "$numberInt": "0"
+              },
+              "works": {
+                "$numberInt": "121"
+              },
+              "advanced": {
+                "$numberInt": "120"
+              },
+              "needTime": {
+                "$numberInt": "0"
+              },
+              "needYield": {
+                "$numberInt": "0"
+              },
+              "saveState": {
+                "$numberInt": "0"
+              },
+              "restoreState": {
+                "$numberInt": "0"
+              },
+              "isEOF": {
+                "$numberInt": "1"
+              },
+              "keyPattern": {
+                "status": {
+                  "$numberInt": "1"
+                }
+              },
+              "indexName": "status_1",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "status": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": {
+                "$numberInt": "2"
+              },
+              "direction": "forward",
+              "indexBounds": {
+                "status": [
+                  "[\"paid\", \"paid\"]"
+                ]
+              },
+              "keysExamined": {
+                "$numberInt": "120"
+              },
+              "seeks": {
+                "$numberInt": "1"
+              },
+              "dupsTested": {
+                "$numberInt": "0"
+              },
+              "dupsDropped": {
+                "$numberInt": "0"
+              }
+            }
+          }
+        }
+      },
+      "queryShapeHash": "F6DF855E3405D730FC3405CD4801D0561B8E32EDE2B32A46D98906ADC3454437",
+      "command": {
+        "find": "sorted",
+        "filter": {
+          "status": "paid"
+        },
+        "sort": {
+          "createdAt": {
+            "$numberInt": "-1"
+          }
+        },
+        "$db": "explain-record"
+      },
+      "serverInfo": {
+        "host": "recorder",
+        "port": {
+          "$numberInt": "53474"
+        },
+        "version": "8.2.5",
+        "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+      },
+      "serverParameters": {
+        "internalQueryFacetBufferSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFacetMaxOutputDocSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceGroupMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryMaxBlockingSortMemoryUsageBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryProhibitBlockingMergeOnMongoS": {
+          "$numberInt": "0"
+        },
+        "internalQueryMaxAddToSetBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFrameworkControl": "trySbeRestricted",
+        "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+          "$numberInt": "1"
+        }
+      },
+      "ok": {
+        "$numberInt": "1"
+      },
+      "$clusterTime": {
+        "clusterTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        },
+        "signature": {
+          "hash": {
+            "$binary": {
+              "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+              "subType": "00"
+            }
+          },
+          "keyId": {
+            "$numberInt": "0"
+          }
+        }
+      },
+      "operationTime": {
+        "$timestamp": {
+          "t": 1795050902,
+          "i": 18
+        }
+      }
+    },
+    "args": {
+      "mode": "find",
+      "query": {
+        "filter": "{ status: \"paid\" }",
+        "sort": "{ createdAt: -1 }"
+      }
+    },
+    "overrides": {},
+    "result": {
+      "kind": "find",
+      "output": {
+        "explainVersion": "1",
+        "queryPlanner": {
+          "namespace": "explain-record.sorted",
+          "parsedQuery": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "indexFilterSet": false,
+          "queryHash": "AE6117E6",
+          "planCacheShapeHash": "AE6117E6",
+          "planCacheKey": "D251E834",
+          "optimizationTimeMillis": {
+            "$numberInt": "2"
+          },
+          "maxIndexedOrSolutionsReached": false,
+          "maxIndexedAndSolutionsReached": false,
+          "maxScansToExplodeReached": false,
+          "prunedSimilarIndexes": false,
+          "winningPlan": {
+            "isCached": false,
+            "stage": "SORT",
+            "sortPattern": {
+              "createdAt": {
+                "$numberInt": "-1"
+              }
+            },
+            "memLimit": {
+              "$numberInt": "104857600"
+            },
+            "type": "simple",
+            "inputStage": {
+              "stage": "FETCH",
+              "inputStage": {
+                "stage": "IXSCAN",
+                "keyPattern": {
+                  "status": {
+                    "$numberInt": "1"
+                  }
+                },
+                "indexName": "status_1",
+                "isMultiKey": false,
+                "multiKeyPaths": {
+                  "status": []
+                },
+                "isUnique": false,
+                "isSparse": false,
+                "isPartial": false,
+                "indexVersion": {
+                  "$numberInt": "2"
+                },
+                "direction": "forward",
+                "indexBounds": {
+                  "status": [
+                    "[\"paid\", \"paid\"]"
+                  ]
+                }
+              }
+            }
+          },
+          "rejectedPlans": [
+            {
+              "isCached": false,
+              "stage": "FETCH",
+              "filter": {
+                "status": {
+                  "$eq": "paid"
+                }
+              },
+              "inputStage": {
+                "stage": "IXSCAN",
+                "keyPattern": {
+                  "createdAt": {
+                    "$numberInt": "-1"
+                  }
+                },
+                "indexName": "createdAt_-1",
+                "isMultiKey": false,
+                "multiKeyPaths": {
+                  "createdAt": []
+                },
+                "isUnique": false,
+                "isSparse": false,
+                "isPartial": false,
+                "indexVersion": {
+                  "$numberInt": "2"
+                },
+                "direction": "forward",
+                "indexBounds": {
+                  "createdAt": [
+                    "[MaxKey, MinKey]"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "executionStats": {
+          "executionSuccess": true,
+          "nReturned": {
+            "$numberInt": "120"
+          },
+          "executionTimeMillis": {
+            "$numberInt": "3"
+          },
+          "totalKeysExamined": {
+            "$numberInt": "120"
+          },
+          "totalDocsExamined": {
+            "$numberInt": "120"
+          },
+          "executionStages": {
+            "isCached": false,
+            "stage": "SORT",
+            "nReturned": {
+              "$numberInt": "120"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "1"
+            },
+            "works": {
+              "$numberInt": "242"
+            },
+            "advanced": {
+              "$numberInt": "120"
+            },
+            "needTime": {
+              "$numberInt": "121"
+            },
+            "needYield": {
+              "$numberInt": "0"
+            },
+            "saveState": {
+              "$numberInt": "0"
+            },
+            "restoreState": {
+              "$numberInt": "0"
+            },
+            "isEOF": {
+              "$numberInt": "1"
+            },
+            "sortPattern": {
+              "createdAt": {
+                "$numberInt": "-1"
+              }
+            },
+            "memLimit": {
+              "$numberInt": "104857600"
+            },
+            "type": "simple",
+            "totalDataSizeSorted": {
+              "$numberInt": "11880"
+            },
+            "usedDisk": false,
+            "spills": {
+              "$numberInt": "0"
+            },
+            "spilledRecords": {
+              "$numberInt": "0"
+            },
+            "spilledBytes": {
+              "$numberInt": "0"
+            },
+            "spilledDataStorageSize": {
+              "$numberInt": "0"
+            },
+            "inputStage": {
+              "stage": "FETCH",
+              "nReturned": {
+                "$numberInt": "120"
+              },
+              "executionTimeMillisEstimate": {
+                "$numberInt": "0"
+              },
+              "works": {
+                "$numberInt": "121"
+              },
+              "advanced": {
+                "$numberInt": "120"
+              },
+              "needTime": {
+                "$numberInt": "0"
+              },
+              "needYield": {
+                "$numberInt": "0"
+              },
+              "saveState": {
+                "$numberInt": "0"
+              },
+              "restoreState": {
+                "$numberInt": "0"
+              },
+              "isEOF": {
+                "$numberInt": "1"
+              },
+              "docsExamined": {
+                "$numberInt": "120"
+              },
+              "alreadyHasObj": {
+                "$numberInt": "0"
+              },
+              "inputStage": {
+                "stage": "IXSCAN",
+                "nReturned": {
+                  "$numberInt": "120"
+                },
+                "executionTimeMillisEstimate": {
+                  "$numberInt": "0"
+                },
+                "works": {
+                  "$numberInt": "121"
+                },
+                "advanced": {
+                  "$numberInt": "120"
+                },
+                "needTime": {
+                  "$numberInt": "0"
+                },
+                "needYield": {
+                  "$numberInt": "0"
+                },
+                "saveState": {
+                  "$numberInt": "0"
+                },
+                "restoreState": {
+                  "$numberInt": "0"
+                },
+                "isEOF": {
+                  "$numberInt": "1"
+                },
+                "keyPattern": {
+                  "status": {
+                    "$numberInt": "1"
+                  }
+                },
+                "indexName": "status_1",
+                "isMultiKey": false,
+                "multiKeyPaths": {
+                  "status": []
+                },
+                "isUnique": false,
+                "isSparse": false,
+                "isPartial": false,
+                "indexVersion": {
+                  "$numberInt": "2"
+                },
+                "direction": "forward",
+                "indexBounds": {
+                  "status": [
+                    "[\"paid\", \"paid\"]"
+                  ]
+                },
+                "keysExamined": {
+                  "$numberInt": "120"
+                },
+                "seeks": {
+                  "$numberInt": "1"
+                },
+                "dupsTested": {
+                  "$numberInt": "0"
+                },
+                "dupsDropped": {
+                  "$numberInt": "0"
+                }
+              }
+            }
+          }
+        },
+        "queryShapeHash": "F6DF855E3405D730FC3405CD4801D0561B8E32EDE2B32A46D98906ADC3454437",
+        "command": {
+          "find": "sorted",
+          "filter": {
+            "status": "paid"
+          },
+          "sort": {
+            "createdAt": {
+              "$numberInt": "-1"
+            }
+          },
+          "$db": "explain-record"
+        },
+        "serverInfo": {
+          "host": "recorder",
+          "port": {
+            "$numberInt": "53474"
+          },
+          "version": "8.2.5",
+          "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+        },
+        "serverParameters": {
+          "internalQueryFacetBufferSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFacetMaxOutputDocSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceGroupMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryMaxBlockingSortMemoryUsageBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryProhibitBlockingMergeOnMongoS": {
+            "$numberInt": "0"
+          },
+          "internalQueryMaxAddToSetBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFrameworkControl": "trySbeRestricted",
+          "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+            "$numberInt": "1"
+          }
+        },
+        "ok": {
+          "$numberInt": "1"
+        },
+        "$clusterTime": {
+          "clusterTime": {
+            "$timestamp": {
+              "t": 1795050902,
+              "i": 18
+            }
+          },
+          "signature": {
+            "hash": {
+              "$binary": {
+                "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                "subType": "00"
+              }
+            },
+            "keyId": {
+              "$numberInt": "0"
+            }
+          }
+        },
+        "operationTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        }
+      },
+      "summary": {
+        "tree": {
+          "stage": "SORT",
+          "details": [
+            {
+              "name": "sortPattern",
+              "value": {
+                "createdAt": {
+                  "$numberInt": "-1"
+                }
+              }
+            }
+          ],
+          "children": [
+            {
+              "stage": "FETCH",
+              "details": [],
+              "children": [
+                {
+                  "stage": "IXSCAN",
+                  "details": [
+                    {
+                      "name": "indexName",
+                      "value": "status_1"
+                    },
+                    {
+                      "name": "keyPattern",
+                      "value": {
+                        "status": {
+                          "$numberInt": "1"
+                        }
+                      }
+                    },
+                    {
+                      "name": "indexBounds",
+                      "value": {
+                        "status": [
+                          "[\"paid\", \"paid\"]"
+                        ]
+                      }
+                    },
+                    {
+                      "name": "direction",
+                      "value": "forward"
+                    },
+                    {
+                      "name": "isMultiKey",
+                      "value": false
+                    }
+                  ],
+                  "children": [],
+                  "returned": 120,
+                  "keysExamined": 120,
+                  "milliseconds": 0
+                }
+              ],
+              "returned": 120,
+              "docsExamined": 120,
+              "milliseconds": 0
+            }
+          ],
+          "returned": 120,
+          "milliseconds": 1
+        },
+        "indexes": [
+          "status_1"
+        ],
+        "collscan": false,
+        "inMemorySort": true,
+        "numbers": {
+          "returned": 120,
+          "keysExamined": 120,
+          "docsExamined": 120,
+          "milliseconds": 3
+        },
+        "rejectedPlans": 1,
+        "stagesAfterQuery": []
+      },
+      "suggestion": [
+        {
+          "field": "status",
+          "direction": 1
+        },
+        {
+          "field": "createdAt",
+          "direction": -1
+        }
+      ]
+    },
+    "view": {
+      "title": "Explain · find",
+      "raw": {
+        "label": "Raw",
+        "enabled": true,
+        "element": "explain.raw@toolbar"
+      },
+      "summary": {
+        "verdict": [
+          {
+            "text": "index status_1",
+            "tone": "good",
+            "icon": "check"
+          },
+          {
+            "text": "in-memory sort",
+            "tone": "warning",
+            "icon": "warning",
+            "hint": "No index provides the sort order: results are sorted in memory (limited to 100 MB unless spilling to disk)"
+          },
+          {
+            "text": "1 rejected plan",
+            "tone": "plain"
+          }
+        ],
+        "numbers": [
+          {
+            "value": "120",
+            "name": "returned"
+          },
+          {
+            "value": "120",
+            "name": "keys examined"
+          },
+          {
+            "value": "120",
+            "name": "documents examined"
+          },
+          {
+            "value": "3 ms",
+            "name": "time"
+          }
+        ],
+        "suggestion": {
+          "label": "Suggested index:",
+          "keys": "{ status: 1, createdAt: -1 }",
+          "hint": "Equality fields first, then the sort, then range fields (ESR rule)",
+          "create": {
+            "label": "Create…",
+            "hint": "Open the index dialog with this index ready to create",
+            "feature": "index.create",
+            "keys": [
+              {
+                "field": "status",
+                "direction": 1
+              },
+              {
+                "field": "createdAt",
+                "direction": -1
+              }
+            ]
+          }
+        },
+        "winningPlan": {
+          "title": "Winning plan",
+          "rows": [
+            {
+              "depth": 0,
+              "stage": "SORT",
+              "tone": "warning",
+              "icon": "warning",
+              "counts": "120 out",
+              "details": "sortPattern: { createdAt: -1 }"
+            },
+            {
+              "depth": 1,
+              "stage": "└ FETCH",
+              "tone": "plain",
+              "counts": "120 out · 120 docs",
+              "details": ""
+            },
+            {
+              "depth": 2,
+              "stage": "└ IXSCAN",
+              "tone": "good",
+              "icon": "check",
+              "counts": "120 out · 120 keys",
+              "details": "indexName: \"status_1\"  keyPattern: { status: 1 }  indexBounds: { status: [\"[\\\"paid\\\", \\\"paid\\\"]\"] }  direction: \"forward\"  isMultiKey: false"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "find without index",
+    "output": {
+      "queryPlanner": {
+        "winningPlan": {
+          "stage": "COLLSCAN",
+          "filter": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "direction": "forward"
+        },
+        "rejectedPlans": []
+      },
+      "executionStats": {
+        "nReturned": {
+          "$numberInt": "3"
+        },
+        "executionTimeMillis": {
+          "$numberInt": "7"
+        },
+        "totalKeysExamined": {
+          "$numberInt": "0"
+        },
+        "totalDocsExamined": {
+          "$numberInt": "1000"
+        },
+        "executionStages": {
+          "stage": "COLLSCAN",
+          "filter": {
+            "status": {
+              "$eq": "paid"
+            }
+          },
+          "nReturned": {
+            "$numberInt": "3"
+          },
+          "executionTimeMillisEstimate": {
+            "$numberInt": "5"
+          },
+          "direction": "forward",
+          "docsExamined": {
+            "$numberInt": "1000"
+          }
+        }
+      }
+    },
+    "args": {
+      "mode": "find",
+      "query": {
+        "filter": "{ status: \"paid\" }"
+      }
+    },
+    "overrides": {},
+    "result": {
+      "kind": "find",
+      "output": {
+        "queryPlanner": {
+          "winningPlan": {
+            "stage": "COLLSCAN",
+            "filter": {
+              "status": {
+                "$eq": "paid"
+              }
+            },
+            "direction": "forward"
+          },
+          "rejectedPlans": []
+        },
+        "executionStats": {
+          "nReturned": {
+            "$numberInt": "3"
+          },
+          "executionTimeMillis": {
+            "$numberInt": "7"
+          },
+          "totalKeysExamined": {
+            "$numberInt": "0"
+          },
+          "totalDocsExamined": {
+            "$numberInt": "1000"
+          },
+          "executionStages": {
+            "stage": "COLLSCAN",
+            "filter": {
+              "status": {
+                "$eq": "paid"
+              }
+            },
+            "nReturned": {
+              "$numberInt": "3"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "5"
+            },
+            "direction": "forward",
+            "docsExamined": {
+              "$numberInt": "1000"
+            }
+          }
+        }
+      },
+      "summary": {
+        "tree": {
+          "stage": "COLLSCAN",
+          "details": [
+            {
+              "name": "filter",
+              "value": {
+                "status": {
+                  "$eq": "paid"
+                }
+              }
+            },
+            {
+              "name": "direction",
+              "value": "forward"
+            }
+          ],
+          "children": [],
+          "returned": 3,
+          "docsExamined": 1000,
+          "milliseconds": 5
+        },
+        "indexes": [],
+        "collscan": true,
+        "inMemorySort": false,
+        "numbers": {
+          "returned": 3,
+          "keysExamined": 0,
+          "docsExamined": 1000,
+          "milliseconds": 7
+        },
+        "rejectedPlans": 0,
+        "stagesAfterQuery": []
+      },
+      "suggestion": [
+        {
+          "field": "status",
+          "direction": 1
+        }
+      ]
+    },
+    "view": {
+      "title": "Explain · find",
+      "raw": {
+        "label": "Raw",
+        "enabled": true,
+        "element": "explain.raw@toolbar"
+      },
+      "summary": {
+        "verdict": [
+          {
+            "text": "COLLSCAN",
+            "tone": "warning",
+            "icon": "warning",
+            "hint": "Every document of the collection is read: no index is used for the filter"
+          }
+        ],
+        "numbers": [
+          {
+            "value": "3",
+            "name": "returned"
+          },
+          {
+            "value": "0",
+            "name": "keys examined"
+          },
+          {
+            "value": "1,000",
+            "name": "documents examined"
+          },
+          {
+            "value": "7 ms",
+            "name": "time"
+          }
+        ],
+        "note": "333 documents examined for each one returned.",
+        "suggestion": {
+          "label": "Suggested index:",
+          "keys": "{ status: 1 }",
+          "hint": "Equality fields first, then the sort, then range fields (ESR rule)",
+          "create": {
+            "label": "Create…",
+            "hint": "Open the index dialog with this index ready to create",
+            "feature": "index.create",
+            "keys": [
+              {
+                "field": "status",
+                "direction": 1
+              }
+            ]
+          }
+        },
+        "winningPlan": {
+          "title": "Winning plan",
+          "rows": [
+            {
+              "depth": 0,
+              "stage": "COLLSCAN",
+              "tone": "warning",
+              "icon": "warning",
+              "counts": "3 out · 1,000 docs",
+              "details": "filter: { status: { $eq: \"paid\" } }  direction: \"forward\""
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "find sorted in memory",
+    "output": {
+      "queryPlanner": {
+        "winningPlan": {
+          "stage": "SORT"
+        },
+        "rejectedPlans": [
+          {
+            "stage": "FETCH"
+          }
+        ]
+      },
+      "executionStats": {
+        "nReturned": {
+          "$numberInt": "120"
+        },
+        "executionTimeMillis": {
+          "$numberInt": "4"
+        },
+        "totalKeysExamined": {
+          "$numberInt": "120"
+        },
+        "totalDocsExamined": {
+          "$numberInt": "120"
+        },
+        "executionStages": {
+          "stage": "SORT",
+          "nReturned": {
+            "$numberInt": "120"
+          },
+          "sortPattern": {
+            "createdAt": {
+              "$numberInt": "-1"
+            }
+          },
+          "inputStage": {
+            "stage": "FETCH",
+            "nReturned": {
+              "$numberInt": "120"
+            },
+            "docsExamined": {
+              "$numberInt": "120"
+            },
+            "inputStage": {
+              "stage": "IXSCAN",
+              "nReturned": {
+                "$numberInt": "120"
+              },
+              "keysExamined": {
+                "$numberInt": "120"
+              },
+              "direction": "forward",
+              "isMultiKey": false,
+              "indexBounds": {
+                "status": [
+                  "[\"paid\", \"paid\"]"
+                ]
+              },
+              "keyPattern": {
+                "status": {
+                  "$numberInt": "1"
+                }
+              },
+              "indexName": "status_1"
+            }
+          }
+        }
+      }
+    },
+    "args": {
+      "mode": "find",
+      "query": {
+        "filter": "{ status: \"paid\" }",
+        "sort": "{ createdAt: -1 }"
+      }
+    },
+    "overrides": {},
+    "result": {
+      "kind": "find",
+      "output": {
+        "queryPlanner": {
+          "winningPlan": {
+            "stage": "SORT"
+          },
+          "rejectedPlans": [
+            {
+              "stage": "FETCH"
+            }
+          ]
+        },
+        "executionStats": {
+          "nReturned": {
+            "$numberInt": "120"
+          },
+          "executionTimeMillis": {
+            "$numberInt": "4"
+          },
+          "totalKeysExamined": {
+            "$numberInt": "120"
+          },
+          "totalDocsExamined": {
+            "$numberInt": "120"
+          },
+          "executionStages": {
+            "stage": "SORT",
+            "nReturned": {
+              "$numberInt": "120"
+            },
+            "sortPattern": {
+              "createdAt": {
+                "$numberInt": "-1"
+              }
+            },
+            "inputStage": {
+              "stage": "FETCH",
+              "nReturned": {
+                "$numberInt": "120"
+              },
+              "docsExamined": {
+                "$numberInt": "120"
+              },
+              "inputStage": {
+                "stage": "IXSCAN",
+                "nReturned": {
+                  "$numberInt": "120"
+                },
+                "keysExamined": {
+                  "$numberInt": "120"
+                },
+                "direction": "forward",
+                "isMultiKey": false,
+                "indexBounds": {
+                  "status": [
+                    "[\"paid\", \"paid\"]"
+                  ]
+                },
+                "keyPattern": {
+                  "status": {
+                    "$numberInt": "1"
+                  }
+                },
+                "indexName": "status_1"
+              }
+            }
+          }
+        }
+      },
+      "summary": {
+        "tree": {
+          "stage": "SORT",
+          "details": [
+            {
+              "name": "sortPattern",
+              "value": {
+                "createdAt": {
+                  "$numberInt": "-1"
+                }
+              }
+            }
+          ],
+          "children": [
+            {
+              "stage": "FETCH",
+              "details": [],
+              "children": [
+                {
+                  "stage": "IXSCAN",
+                  "details": [
+                    {
+                      "name": "indexName",
+                      "value": "status_1"
+                    },
+                    {
+                      "name": "keyPattern",
+                      "value": {
+                        "status": {
+                          "$numberInt": "1"
+                        }
+                      }
+                    },
+                    {
+                      "name": "indexBounds",
+                      "value": {
+                        "status": [
+                          "[\"paid\", \"paid\"]"
+                        ]
+                      }
+                    },
+                    {
+                      "name": "direction",
+                      "value": "forward"
+                    },
+                    {
+                      "name": "isMultiKey",
+                      "value": false
+                    }
+                  ],
+                  "children": [],
+                  "returned": 120,
+                  "keysExamined": 120
+                }
+              ],
+              "returned": 120,
+              "docsExamined": 120
+            }
+          ],
+          "returned": 120
+        },
+        "indexes": [
+          "status_1"
+        ],
+        "collscan": false,
+        "inMemorySort": true,
+        "numbers": {
+          "returned": 120,
+          "keysExamined": 120,
+          "docsExamined": 120,
+          "milliseconds": 4
+        },
+        "rejectedPlans": 1,
+        "stagesAfterQuery": []
+      },
+      "suggestion": [
+        {
+          "field": "status",
+          "direction": 1
+        },
+        {
+          "field": "createdAt",
+          "direction": -1
+        }
+      ]
+    },
+    "view": {
+      "title": "Explain · find",
+      "raw": {
+        "label": "Raw",
+        "enabled": true,
+        "element": "explain.raw@toolbar"
+      },
+      "summary": {
+        "verdict": [
+          {
+            "text": "index status_1",
+            "tone": "good",
+            "icon": "check"
+          },
+          {
+            "text": "in-memory sort",
+            "tone": "warning",
+            "icon": "warning",
+            "hint": "No index provides the sort order: results are sorted in memory (limited to 100 MB unless spilling to disk)"
+          },
+          {
+            "text": "1 rejected plan",
+            "tone": "plain"
+          }
+        ],
+        "numbers": [
+          {
+            "value": "120",
+            "name": "returned"
+          },
+          {
+            "value": "120",
+            "name": "keys examined"
+          },
+          {
+            "value": "120",
+            "name": "documents examined"
+          },
+          {
+            "value": "4 ms",
+            "name": "time"
+          }
+        ],
+        "suggestion": {
+          "label": "Suggested index:",
+          "keys": "{ status: 1, createdAt: -1 }",
+          "hint": "Equality fields first, then the sort, then range fields (ESR rule)",
+          "create": {
+            "label": "Create…",
+            "hint": "Open the index dialog with this index ready to create",
+            "feature": "index.create",
+            "keys": [
+              {
+                "field": "status",
+                "direction": 1
+              },
+              {
+                "field": "createdAt",
+                "direction": -1
+              }
+            ]
+          }
+        },
+        "winningPlan": {
+          "title": "Winning plan",
+          "rows": [
+            {
+              "depth": 0,
+              "stage": "SORT",
+              "tone": "warning",
+              "icon": "warning",
+              "counts": "120 out",
+              "details": "sortPattern: { createdAt: -1 }"
+            },
+            {
+              "depth": 1,
+              "stage": "└ FETCH",
+              "tone": "plain",
+              "counts": "120 out · 120 docs",
+              "details": ""
+            },
+            {
+              "depth": 2,
+              "stage": "└ IXSCAN",
+              "tone": "good",
+              "icon": "check",
+              "counts": "120 out · 120 keys",
+              "details": "indexName: \"status_1\"  keyPattern: { status: 1 }  indexBounds: { status: [\"[\\\"paid\\\", \\\"paid\\\"]\"] }  direction: \"forward\"  isMultiKey: false"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "aggregate-cursor",
+    "output": {
+      "explainVersion": "1",
+      "stages": [
+        {
+          "$cursor": {
+            "queryPlanner": {
+              "namespace": "explain-record.orders",
+              "parsedQuery": {
+                "status": {
+                  "$eq": "paid"
+                }
+              },
+              "indexFilterSet": false,
+              "queryHash": "F7CB0027",
+              "planCacheShapeHash": "F7CB0027",
+              "planCacheKey": "05441C6E",
+              "optimizationTimeMillis": {
+                "$numberInt": "0"
+              },
+              "maxIndexedOrSolutionsReached": false,
+              "maxIndexedAndSolutionsReached": false,
+              "maxScansToExplodeReached": false,
+              "prunedSimilarIndexes": false,
+              "winningPlan": {
+                "isCached": false,
+                "stage": "COLLSCAN",
+                "filter": {
+                  "status": {
+                    "$eq": "paid"
+                  }
+                },
+                "direction": "forward"
+              },
+              "rejectedPlans": []
+            },
+            "executionStats": {
+              "executionSuccess": true,
+              "nReturned": {
+                "$numberInt": "3"
+              },
+              "executionTimeMillis": {
+                "$numberInt": "1"
+              },
+              "totalKeysExamined": {
+                "$numberInt": "0"
+              },
+              "totalDocsExamined": {
+                "$numberInt": "1000"
+              },
+              "executionStages": {
+                "isCached": false,
+                "stage": "COLLSCAN",
+                "filter": {
+                  "status": {
+                    "$eq": "paid"
+                  }
+                },
+                "nReturned": {
+                  "$numberInt": "3"
+                },
+                "executionTimeMillisEstimate": {
+                  "$numberInt": "0"
+                },
+                "works": {
+                  "$numberInt": "1001"
+                },
+                "advanced": {
+                  "$numberInt": "3"
+                },
+                "needTime": {
+                  "$numberInt": "997"
+                },
+                "needYield": {
+                  "$numberInt": "0"
+                },
+                "saveState": {
+                  "$numberInt": "2"
+                },
+                "restoreState": {
+                  "$numberInt": "1"
+                },
+                "isEOF": {
+                  "$numberInt": "1"
+                },
+                "direction": "forward",
+                "docsExamined": {
+                  "$numberInt": "1000"
+                }
+              }
+            }
+          },
+          "nReturned": {
+            "$numberInt": "3"
+          },
+          "executionTimeMillisEstimate": {
+            "$numberInt": "1"
+          }
+        },
+        {
+          "$addFields": {
+            "doubled": {
+              "$multiply": [
+                "$total",
+                {
+                  "$const": {
+                    "$numberInt": "2"
+                  }
+                }
+              ]
+            }
+          },
+          "nReturned": {
+            "$numberInt": "3"
+          },
+          "executionTimeMillisEstimate": {
+            "$numberInt": "1"
+          }
+        },
+        {
+          "$sort": {
+            "sortKey": {
+              "doubled": {
+                "$numberInt": "-1"
+              }
+            }
+          },
+          "totalDataSizeSortedBytesEstimate": {
+            "$numberInt": "864"
+          },
+          "usedDisk": false,
+          "spills": {
+            "$numberInt": "0"
+          },
+          "spilledDataStorageSize": {
+            "$numberInt": "0"
+          },
+          "nReturned": {
+            "$numberInt": "3"
+          },
+          "executionTimeMillisEstimate": {
+            "$numberInt": "1"
+          }
+        }
+      ],
+      "queryShapeHash": "837F6C0FF5A9D45E85C6B11EA3E54A26E29660D95081380448CED12D5E5D94F4",
+      "serverInfo": {
+        "host": "recorder",
+        "port": {
+          "$numberInt": "53474"
+        },
+        "version": "8.2.5",
+        "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+      },
+      "serverParameters": {
+        "internalQueryFacetBufferSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFacetMaxOutputDocSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceGroupMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryMaxBlockingSortMemoryUsageBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryProhibitBlockingMergeOnMongoS": {
+          "$numberInt": "0"
+        },
+        "internalQueryMaxAddToSetBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+          "$numberInt": "104857600"
+        },
+        "internalQueryFrameworkControl": "trySbeRestricted",
+        "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+          "$numberInt": "1"
+        }
+      },
+      "command": {
+        "aggregate": "orders",
+        "pipeline": [
+          {
+            "$match": {
+              "status": "paid"
+            }
+          },
+          {
+            "$addFields": {
+              "doubled": {
+                "$multiply": [
+                  "$total",
+                  {
+                    "$numberInt": "2"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "$sort": {
+              "doubled": {
+                "$numberInt": "-1"
+              }
+            }
+          }
+        ],
+        "cursor": {},
+        "allowDiskUse": true,
+        "$db": "explain-record"
+      },
+      "ok": {
+        "$numberInt": "1"
+      },
+      "$clusterTime": {
+        "clusterTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        },
+        "signature": {
+          "hash": {
+            "$binary": {
+              "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+              "subType": "00"
+            }
+          },
+          "keyId": {
+            "$numberInt": "0"
+          }
+        }
+      },
+      "operationTime": {
+        "$timestamp": {
+          "t": 1795050902,
+          "i": 18
+        }
+      }
+    },
+    "args": {
+      "mode": "aggregate"
+    },
+    "overrides": {},
+    "result": {
+      "kind": "pipeline",
+      "output": {
+        "explainVersion": "1",
+        "stages": [
+          {
+            "$cursor": {
+              "queryPlanner": {
+                "namespace": "explain-record.orders",
+                "parsedQuery": {
+                  "status": {
+                    "$eq": "paid"
+                  }
+                },
+                "indexFilterSet": false,
+                "queryHash": "F7CB0027",
+                "planCacheShapeHash": "F7CB0027",
+                "planCacheKey": "05441C6E",
+                "optimizationTimeMillis": {
+                  "$numberInt": "0"
+                },
+                "maxIndexedOrSolutionsReached": false,
+                "maxIndexedAndSolutionsReached": false,
+                "maxScansToExplodeReached": false,
+                "prunedSimilarIndexes": false,
+                "winningPlan": {
+                  "isCached": false,
+                  "stage": "COLLSCAN",
+                  "filter": {
+                    "status": {
+                      "$eq": "paid"
+                    }
+                  },
+                  "direction": "forward"
+                },
+                "rejectedPlans": []
+              },
+              "executionStats": {
+                "executionSuccess": true,
+                "nReturned": {
+                  "$numberInt": "3"
+                },
+                "executionTimeMillis": {
+                  "$numberInt": "1"
+                },
+                "totalKeysExamined": {
+                  "$numberInt": "0"
+                },
+                "totalDocsExamined": {
+                  "$numberInt": "1000"
+                },
+                "executionStages": {
+                  "isCached": false,
+                  "stage": "COLLSCAN",
+                  "filter": {
+                    "status": {
+                      "$eq": "paid"
+                    }
+                  },
+                  "nReturned": {
+                    "$numberInt": "3"
+                  },
+                  "executionTimeMillisEstimate": {
+                    "$numberInt": "0"
+                  },
+                  "works": {
+                    "$numberInt": "1001"
+                  },
+                  "advanced": {
+                    "$numberInt": "3"
+                  },
+                  "needTime": {
+                    "$numberInt": "997"
+                  },
+                  "needYield": {
+                    "$numberInt": "0"
+                  },
+                  "saveState": {
+                    "$numberInt": "2"
+                  },
+                  "restoreState": {
+                    "$numberInt": "1"
+                  },
+                  "isEOF": {
+                    "$numberInt": "1"
+                  },
+                  "direction": "forward",
+                  "docsExamined": {
+                    "$numberInt": "1000"
+                  }
+                }
+              }
+            },
+            "nReturned": {
+              "$numberInt": "3"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "1"
+            }
+          },
+          {
+            "$addFields": {
+              "doubled": {
+                "$multiply": [
+                  "$total",
+                  {
+                    "$const": {
+                      "$numberInt": "2"
+                    }
+                  }
+                ]
+              }
+            },
+            "nReturned": {
+              "$numberInt": "3"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "1"
+            }
+          },
+          {
+            "$sort": {
+              "sortKey": {
+                "doubled": {
+                  "$numberInt": "-1"
+                }
+              }
+            },
+            "totalDataSizeSortedBytesEstimate": {
+              "$numberInt": "864"
+            },
+            "usedDisk": false,
+            "spills": {
+              "$numberInt": "0"
+            },
+            "spilledDataStorageSize": {
+              "$numberInt": "0"
+            },
+            "nReturned": {
+              "$numberInt": "3"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "1"
+            }
+          }
+        ],
+        "queryShapeHash": "837F6C0FF5A9D45E85C6B11EA3E54A26E29660D95081380448CED12D5E5D94F4",
+        "serverInfo": {
+          "host": "recorder",
+          "port": {
+            "$numberInt": "53474"
+          },
+          "version": "8.2.5",
+          "gitVersion": "a471a13094434666c48a1f75451f2efa49f8f5df"
+        },
+        "serverParameters": {
+          "internalQueryFacetBufferSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFacetMaxOutputDocSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceGroupMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryMaxBlockingSortMemoryUsageBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryProhibitBlockingMergeOnMongoS": {
+            "$numberInt": "0"
+          },
+          "internalQueryMaxAddToSetBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+            "$numberInt": "104857600"
+          },
+          "internalQueryFrameworkControl": "trySbeRestricted",
+          "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+            "$numberInt": "1"
+          }
+        },
+        "command": {
+          "aggregate": "orders",
+          "pipeline": [
+            {
+              "$match": {
+                "status": "paid"
+              }
+            },
+            {
+              "$addFields": {
+                "doubled": {
+                  "$multiply": [
+                    "$total",
+                    {
+                      "$numberInt": "2"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "$sort": {
+                "doubled": {
+                  "$numberInt": "-1"
+                }
+              }
+            }
+          ],
+          "cursor": {},
+          "allowDiskUse": true,
+          "$db": "explain-record"
+        },
+        "ok": {
+          "$numberInt": "1"
+        },
+        "$clusterTime": {
+          "clusterTime": {
+            "$timestamp": {
+              "t": 1795050902,
+              "i": 18
+            }
+          },
+          "signature": {
+            "hash": {
+              "$binary": {
+                "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                "subType": "00"
+              }
+            },
+            "keyId": {
+              "$numberInt": "0"
+            }
+          }
+        },
+        "operationTime": {
+          "$timestamp": {
+            "t": 1795050902,
+            "i": 18
+          }
+        }
+      },
+      "summary": {
+        "tree": {
+          "stage": "COLLSCAN",
+          "details": [
+            {
+              "name": "filter",
+              "value": {
+                "status": {
+                  "$eq": "paid"
+                }
+              }
+            },
+            {
+              "name": "direction",
+              "value": "forward"
+            }
+          ],
+          "children": [],
+          "returned": 3,
+          "docsExamined": 1000,
+          "milliseconds": 0
+        },
+        "indexes": [],
+        "collscan": true,
+        "inMemorySort": false,
+        "numbers": {
+          "returned": 3,
+          "keysExamined": 0,
+          "docsExamined": 1000,
+          "milliseconds": 1
+        },
+        "rejectedPlans": 0,
+        "stagesAfterQuery": [
+          {
+            "name": "$addFields",
+            "returned": 3,
+            "milliseconds": 1
+          },
+          {
+            "name": "$sort",
+            "returned": 3,
+            "milliseconds": 1
+          }
+        ]
+      }
+    },
+    "view": {
+      "title": "Explain · pipeline",
+      "raw": {
+        "label": "Raw",
+        "enabled": true,
+        "element": "explain.raw@toolbar"
+      },
+      "summary": {
+        "verdict": [
+          {
+            "text": "COLLSCAN",
+            "tone": "warning",
+            "icon": "warning",
+            "hint": "Every document of the collection is read: no index is used for the filter"
+          }
+        ],
+        "numbers": [
+          {
+            "value": "3",
+            "name": "returned"
+          },
+          {
+            "value": "0",
+            "name": "keys examined"
+          },
+          {
+            "value": "1,000",
+            "name": "documents examined"
+          },
+          {
+            "value": "1 ms",
+            "name": "time"
+          }
+        ],
+        "note": "333 documents examined for each one returned.",
+        "winningPlan": {
+          "title": "Winning plan",
+          "rows": [
+            {
+              "depth": 0,
+              "stage": "COLLSCAN",
+              "tone": "warning",
+              "icon": "warning",
+              "counts": "3 out · 1,000 docs",
+              "details": "filter: { status: { $eq: \"paid\" } }  direction: \"forward\""
+            }
+          ]
+        },
+        "stagesAfterQuery": {
+          "title": "Pipeline stages after the query",
+          "rows": [
+            {
+              "name": "$addFields",
+              "counts": "3 out · ~1 ms"
+            },
+            {
+              "name": "$sort",
+              "counts": "3 out · ~1 ms"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "nothing recognized raw",
+    "output": {
+      "something": "else",
+      "ok": 1
+    },
+    "args": {
+      "mode": "find",
+      "query": {
+        "filter": "{ status: \"paid\" }"
+      }
+    },
+    "overrides": {
+      "raw": true
+    },
+    "result": {
+      "kind": "find",
+      "output": {
+        "something": "else",
+        "ok": 1
+      },
+      "summary": {
+        "indexes": [],
+        "collscan": false,
+        "inMemorySort": false,
+        "numbers": {},
+        "rejectedPlans": 0,
+        "stagesAfterQuery": []
+      }
+    },
+    "view": {
+      "title": "Explain · find",
+      "raw": {
+        "label": "Summary",
+        "enabled": true,
+        "element": "explain.raw@toolbar"
+      },
+      "output": {
+        "rows": [
+          {
+            "kind": "open",
+            "depth": 0,
+            "path": "[]",
+            "bracket": "{",
+            "folded": false,
+            "size": "2 fields",
+            "next": [
+              "[]"
+            ]
+          },
+          {
+            "kind": "value",
+            "depth": 1,
+            "key": "something",
+            "text": "\"else\"",
+            "type": "string"
+          },
+          {
+            "kind": "value",
+            "depth": 1,
+            "key": "ok",
+            "text": "1",
+            "type": "int"
+          },
+          {
+            "kind": "close",
+            "depth": 0,
+            "bracket": "}"
+          }
+        ]
+      }
+    }
+  }
+]
