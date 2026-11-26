@@ -22,9 +22,9 @@ A change that needs to break a rule changes this page first, in its own commit, 
   recorded there, in the same commit. *Source: project choice.* *Enforced: `scripts/crate-layers.mjs` compares the
   crates each crate uses with D79's list; `scripts/own-checks.mjs` compares `dependencies` with D22's.*
 - **R1.2** Every dependency, direct or not, has a license of the allowed list of D22, comes from crates.io or the npm
-  registry, and is pinned by `Cargo.lock` or `package-lock.json`. The licenses of
-  [Q149](decisions.md#open-questions) are allowed in `deny.toml` until the author answers it. The notices of what is
-  built in are shipped. *Source: the SPDX license list; project choice for the list.* *Enforced: `cargo deny check
+  registry, and is pinned by `Cargo.lock` or `package-lock.json`; the crates may also have the licenses
+  [D81](decisions.md#d81--the-licenses-the-crates-of-tauri-and-of-the-drivers-bring) adds, for every crate or only for
+  the crates it names. The notices of what is built in are shipped. *Source: the SPDX license list; project choice for the list.* *Enforced: `cargo deny check
   licenses` (`deny.toml`); license-checker `--onlyAllow`; `--locked` and `npm ci`.*
 - **R1.3** Crates use only the crates of the project the [architecture](architecture.md#who-may-use-whom) allows:
   `shared` none; `features` only `shared`; `engines` only `shared`; `storage` only `shared`; `runner` `shared` and
