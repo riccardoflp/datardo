@@ -1,0 +1,2069 @@
+[
+  {
+    "value": {
+      "2": "two",
+      "10": "ten",
+      "b": 1,
+      "01": "zero one",
+      "a-b": true,
+      "$in": [1, 2],
+      "_x$": null,
+      "é": "accent"
+    },
+    "written": {
+      "mongosh": {
+        "text": "{\n  \"2\": \"two\",\n  \"10\": \"ten\",\n  b: 1,\n  \"01\": \"zero one\",\n  \"a-b\": true,\n  $in: [1, 2],\n  _x$: null,\n  \"é\": \"accent\"\n}",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{\n  \"2\": \"two\",\n  \"10\": \"ten\",\n  b: 1,\n  \"01\": \"zero one\",\n  \"a-b\": true,\n  $in: [1, 2],\n  _x$: null,\n  \"é\": \"accent\"\n}",
+        "needs": []
+      },
+      "python": {
+        "text": "{\n    \"2\": \"two\",\n    \"10\": \"ten\",\n    \"b\": 1,\n    \"01\": \"zero one\",\n    \"a-b\": True,\n    \"$in\": [1, 2],\n    \"_x$\": None,\n    \"é\": \"accent\"\n}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"2\", \"two\")\n    .append(\"10\", \"ten\")\n    .append(\"b\", 1)\n    .append(\"01\", \"zero one\")\n    .append(\"a-b\", true)\n    .append(\"$in\", Arrays.asList(1, 2))\n    .append(\"_x$\", null)\n    .append(\"é\", \"accent\")",
+        "needs": ["java.util.Arrays"]
+      },
+      "csharp": {
+        "text": "new BsonDocument\n{\n    { \"2\", \"two\" },\n    { \"10\", \"ten\" },\n    { \"b\", 1 },\n    { \"01\", \"zero one\" },\n    { \"a-b\", true },\n    { \"$in\", new BsonArray { 1, 2 } },\n    { \"_x$\", BsonNull.Value },\n    { \"é\", \"accent\" }\n}",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{\n\t{Key: \"2\", Value: \"two\"},\n\t{Key: \"10\", Value: \"ten\"},\n\t{Key: \"b\", Value: 1},\n\t{Key: \"01\", Value: \"zero one\"},\n\t{Key: \"a-b\", Value: true},\n\t{Key: \"$in\", Value: bson.A{1, 2}},\n\t{Key: \"_x$\", Value: nil},\n\t{Key: \"é\", Value: \"accent\"},\n}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "text": "tab\there \"quoted\" back\\slash\nline \u0001   é 😀",
+      "empty": ""
+    },
+    "written": {
+      "mongosh": {
+        "text": "{ text: \"tab\\there \\\"quoted\\\" back\\\\slash\\nline \\u0001   é 😀\", empty: \"\" }",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{ text: \"tab\\there \\\"quoted\\\" back\\\\slash\\nline \\u0001   é 😀\", empty: \"\" }",
+        "needs": []
+      },
+      "python": {
+        "text": "{\"text\": \"tab\\there \\\"quoted\\\" back\\\\slash\\nline \\u0001   é 😀\", \"empty\": \"\"}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"text\", \"tab\\there \\\"quoted\\\" back\\\\slash\\nline \\u0001   é 😀\")\n    .append(\"empty\", \"\")",
+        "needs": []
+      },
+      "csharp": {
+        "text": "new BsonDocument\n{\n    { \"text\", \"tab\\there \\\"quoted\\\" back\\\\slash\\nline \\u0001   é 😀\" },\n    { \"empty\", \"\" }\n}",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{\n\t{Key: \"text\", Value: \"tab\\there \\\"quoted\\\" back\\\\slash\\nline \\u0001   é 😀\"},\n\t{Key: \"empty\", Value: \"\"},\n}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "n": 0.1,
+      "big": 1e21,
+      "small": 1e-7,
+      "negative": -5,
+      "huge": 150000000000000000000,
+      "three": 3000000000,
+      "max": 9007199254740992
+    },
+    "written": {
+      "mongosh": {
+        "text": "{\n  n: 0.1,\n  big: 1e+21,\n  small: 1e-7,\n  negative: -5,\n  huge: 150000000000000000000,\n  three: 3000000000,\n  max: 9007199254740992\n}",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{\n  n: 0.1,\n  big: 1e+21,\n  small: 1e-7,\n  negative: -5,\n  huge: 150000000000000000000,\n  three: 3000000000,\n  max: 9007199254740992\n}",
+        "needs": []
+      },
+      "python": {
+        "text": "{\n    \"n\": 0.1,\n    \"big\": 1e+21,\n    \"small\": 1e-7,\n    \"negative\": -5,\n    \"huge\": 150000000000000000000,\n    \"three\": 3000000000,\n    \"max\": 9007199254740992\n}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"n\", 0.1)\n    .append(\"big\", 1e+21)\n    .append(\"small\", 1e-7)\n    .append(\"negative\", -5)\n    .append(\"huge\", 150000000000000000000)\n    .append(\"three\", 3000000000L)\n    .append(\"max\", 9007199254740992)",
+        "needs": []
+      },
+      "csharp": {
+        "text": "new BsonDocument\n{\n    { \"n\", 0.1 },\n    { \"big\", 1e+21 },\n    { \"small\", 1e-7 },\n    { \"negative\", -5 },\n    { \"huge\", 150000000000000000000 },\n    { \"three\", 3000000000L },\n    { \"max\", 9007199254740992 }\n}",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{\n\t{Key: \"n\", Value: 0.1},\n\t{Key: \"big\", Value: 1e+21},\n\t{Key: \"small\", Value: 1e-7},\n\t{Key: \"negative\", Value: -5},\n\t{Key: \"huge\", Value: 150000000000000000000},\n\t{Key: \"three\", Value: 3000000000},\n\t{Key: \"max\", Value: 9007199254740992},\n}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$numberDouble": "-0"
+    },
+    "written": {
+      "mongosh": {
+        "text": "0",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "0",
+        "needs": []
+      },
+      "python": {
+        "text": "0",
+        "needs": []
+      },
+      "java": {
+        "text": "0",
+        "needs": []
+      },
+      "csharp": {
+        "text": "0",
+        "needs": []
+      },
+      "go": {
+        "text": "0",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$numberDouble": "1e300"
+    },
+    "written": {
+      "mongosh": {
+        "text": "1e+300",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "1e+300",
+        "needs": []
+      },
+      "python": {
+        "text": "1e+300",
+        "needs": []
+      },
+      "java": {
+        "text": "1e+300",
+        "needs": []
+      },
+      "csharp": {
+        "text": "1e+300",
+        "needs": []
+      },
+      "go": {
+        "text": "1e+300",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$numberDouble": "-3000000000"
+    },
+    "written": {
+      "mongosh": {
+        "text": "-3000000000",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "-3000000000",
+        "needs": []
+      },
+      "python": {
+        "text": "-3000000000",
+        "needs": []
+      },
+      "java": {
+        "text": "-3000000000L",
+        "needs": []
+      },
+      "csharp": {
+        "text": "-3000000000L",
+        "needs": []
+      },
+      "go": {
+        "text": "-3000000000",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$numberInt": "-2147483648"
+    },
+    "written": {
+      "mongosh": {
+        "text": "-2147483648",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "-2147483648",
+        "needs": []
+      },
+      "python": {
+        "text": "-2147483648",
+        "needs": []
+      },
+      "java": {
+        "text": "-2147483648L",
+        "needs": []
+      },
+      "csharp": {
+        "text": "-2147483648L",
+        "needs": []
+      },
+      "go": {
+        "text": "-2147483648",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$numberDouble": "not a number"
+    },
+    "written": {
+      "mongosh": {
+        "text": "NaN",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "NaN",
+        "needs": []
+      },
+      "python": {
+        "text": "float(\"nan\")",
+        "needs": []
+      },
+      "java": {
+        "text": "Double.NaN",
+        "needs": []
+      },
+      "csharp": {
+        "text": "double.NaN",
+        "needs": []
+      },
+      "go": {
+        "text": "math.NaN()",
+        "needs": ["import \"math\""]
+      }
+    }
+  },
+  {
+    "value": {
+      "$regularExpression": {
+        "pattern": "a/b\\/c\\d",
+        "options": "ims"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "/a\\/b\\/c\\d/ims",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "/a\\/b\\/c\\d/ims",
+        "needs": []
+      },
+      "python": {
+        "text": "Regex(\"a/b\\\\/c\\\\d\", \"ims\")",
+        "needs": ["from bson.regex import Regex"]
+      },
+      "java": {
+        "text": "new BsonRegularExpression(\"a/b\\\\/c\\\\d\", \"ims\")",
+        "needs": ["org.bson.BsonRegularExpression"]
+      },
+      "csharp": {
+        "text": "new BsonRegularExpression(\"a/b\\\\/c\\\\d\", \"ims\")",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Regex{Pattern: \"a/b\\\\/c\\\\d\", Options: \"ims\"}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$regularExpression": {
+        "pattern": "",
+        "options": ""
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "//",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new BSONRegExp(\"\", \"\")",
+        "needs": ["BSONRegExp"]
+      },
+      "python": {
+        "text": "Regex(\"\", \"\")",
+        "needs": ["from bson.regex import Regex"]
+      },
+      "java": {
+        "text": "new BsonRegularExpression(\"\", \"\")",
+        "needs": ["org.bson.BsonRegularExpression"]
+      },
+      "csharp": {
+        "text": "new BsonRegularExpression(\"\", \"\")",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Regex{Pattern: \"\", Options: \"\"}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$regularExpression": {
+        "pattern": "x",
+        "options": "gu"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "/x/gu",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new BSONRegExp(\"x\", \"gu\")",
+        "needs": ["BSONRegExp"]
+      },
+      "python": {
+        "text": "Regex(\"x\", \"gu\")",
+        "needs": ["from bson.regex import Regex"]
+      },
+      "java": {
+        "text": "new BsonRegularExpression(\"x\", \"gu\")",
+        "needs": ["org.bson.BsonRegularExpression"]
+      },
+      "csharp": {
+        "text": "new BsonRegularExpression(\"x\", \"gu\")",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Regex{Pattern: \"x\", Options: \"gu\"}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$binary": {
+        "base64": "AAECAwQFBgcICQoLDA0ODw==",
+        "subType": "04"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "UUID(\"00010203-0405-0607-0809-0a0b0c0d0e0f\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new UUID(\"00010203-0405-0607-0809-0a0b0c0d0e0f\")",
+        "needs": ["UUID"]
+      },
+      "python": {
+        "text": "Binary.from_uuid(UUID(\"00010203-0405-0607-0809-0a0b0c0d0e0f\"))",
+        "needs": ["from bson.binary import Binary", "from uuid import UUID"]
+      },
+      "java": {
+        "text": "new BsonBinary(UUID.fromString(\"00010203-0405-0607-0809-0a0b0c0d0e0f\"))",
+        "needs": ["java.util.UUID", "org.bson.BsonBinary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Guid.Parse(\"00010203-0405-0607-0809-0a0b0c0d0e0f\"), GuidRepresentation.Standard)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0x04, Data: []byte{0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$binary": {
+        "base64": "AQID",
+        "subType": "04"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "BinData(4, \"AQID\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Binary(Buffer.from(\"AQID\", \"base64\"), 0x04)",
+        "needs": ["Binary"]
+      },
+      "python": {
+        "text": "Binary(base64.b64decode(\"AQID\"), 4)",
+        "needs": ["from bson.binary import Binary", "import base64"]
+      },
+      "java": {
+        "text": "new Binary((byte) 0x04, Base64.getDecoder().decode(\"AQID\"))",
+        "needs": ["java.util.Base64", "org.bson.types.Binary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Convert.FromBase64String(\"AQID\"), (BsonBinarySubType)0x04)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0x04, Data: []byte{0x01, 0x02, 0x03}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$binary": {
+        "base64": "AQID",
+        "subType": "80"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "BinData(128, \"AQID\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Binary(Buffer.from(\"AQID\", \"base64\"), 0x80)",
+        "needs": ["Binary"]
+      },
+      "python": {
+        "text": "Binary(base64.b64decode(\"AQID\"), 128)",
+        "needs": ["from bson.binary import Binary", "import base64"]
+      },
+      "java": {
+        "text": "new Binary((byte) 0x80, Base64.getDecoder().decode(\"AQID\"))",
+        "needs": ["java.util.Base64", "org.bson.types.Binary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Convert.FromBase64String(\"AQID\"), (BsonBinarySubType)0x80)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0x80, Data: []byte{0x01, 0x02, 0x03}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$binary": {
+        "base64": "AQID",
+        "subType": ""
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "BinData(NaN, \"AQID\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Binary(Buffer.from(\"AQID\", \"base64\"), 0xNaN)",
+        "needs": ["Binary"]
+      },
+      "python": {
+        "text": "Binary(base64.b64decode(\"AQID\"), NaN)",
+        "needs": ["from bson.binary import Binary", "import base64"]
+      },
+      "java": {
+        "text": "new Binary((byte) 0xNaN, Base64.getDecoder().decode(\"AQID\"))",
+        "needs": ["java.util.Base64", "org.bson.types.Binary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Convert.FromBase64String(\"AQID\"), (BsonBinarySubType)0xNaN)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0xNaN, Data: []byte{0x01, 0x02, 0x03}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$binary": {
+        "base64": "AQID",
+        "subType": "zz"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "BinData(NaN, \"AQID\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Binary(Buffer.from(\"AQID\", \"base64\"), 0xNaN)",
+        "needs": ["Binary"]
+      },
+      "python": {
+        "text": "Binary(base64.b64decode(\"AQID\"), NaN)",
+        "needs": ["from bson.binary import Binary", "import base64"]
+      },
+      "java": {
+        "text": "new Binary((byte) 0xNaN, Base64.getDecoder().decode(\"AQID\"))",
+        "needs": ["java.util.Base64", "org.bson.types.Binary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Convert.FromBase64String(\"AQID\"), (BsonBinarySubType)0xNaN)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0xNaN, Data: []byte{0x01, 0x02, 0x03}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$binary": {
+        "base64": "AQID",
+        "subType": "-1"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "BinData(-1, \"AQID\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Binary(Buffer.from(\"AQID\", \"base64\"), 0x-1)",
+        "needs": ["Binary"]
+      },
+      "python": {
+        "text": "Binary(base64.b64decode(\"AQID\"), -1)",
+        "needs": ["from bson.binary import Binary", "import base64"]
+      },
+      "java": {
+        "text": "new Binary((byte) 0x-1, Base64.getDecoder().decode(\"AQID\"))",
+        "needs": ["java.util.Base64", "org.bson.types.Binary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Convert.FromBase64String(\"AQID\"), (BsonBinarySubType)0x-1)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0x-1, Data: []byte{0x01, 0x02, 0x03}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$binary": {
+        "base64": "AQID",
+        "subType": "100"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "BinData(256, \"AQID\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Binary(Buffer.from(\"AQID\", \"base64\"), 0x100)",
+        "needs": ["Binary"]
+      },
+      "python": {
+        "text": "Binary(base64.b64decode(\"AQID\"), 256)",
+        "needs": ["from bson.binary import Binary", "import base64"]
+      },
+      "java": {
+        "text": "new Binary((byte) 0x100, Base64.getDecoder().decode(\"AQID\"))",
+        "needs": ["java.util.Base64", "org.bson.types.Binary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Convert.FromBase64String(\"AQID\"), (BsonBinarySubType)0x100)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0x100, Data: []byte{0x01, 0x02, 0x03}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$binary": {
+        "base64": "AQID"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "BinData(0, \"AQID\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Binary(Buffer.from(\"AQID\", \"base64\"), 0x00)",
+        "needs": ["Binary"]
+      },
+      "python": {
+        "text": "Binary(base64.b64decode(\"AQID\"), 0)",
+        "needs": ["from bson.binary import Binary", "import base64"]
+      },
+      "java": {
+        "text": "new Binary((byte) 0x00, Base64.getDecoder().decode(\"AQID\"))",
+        "needs": ["java.util.Base64", "org.bson.types.Binary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Convert.FromBase64String(\"AQID\"), (BsonBinarySubType)0x00)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0x00, Data: []byte{0x01, 0x02, 0x03}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$binary": {
+        "base64": "",
+        "subType": "05"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "BinData(5, \"\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Binary(Buffer.from(\"\", \"base64\"), 0x05)",
+        "needs": ["Binary"]
+      },
+      "python": {
+        "text": "Binary(base64.b64decode(\"\"), 5)",
+        "needs": ["from bson.binary import Binary", "import base64"]
+      },
+      "java": {
+        "text": "new Binary((byte) 0x05, Base64.getDecoder().decode(\"\"))",
+        "needs": ["java.util.Base64", "org.bson.types.Binary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Convert.FromBase64String(\"\"), (BsonBinarySubType)0x05)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0x05, Data: []byte{}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$uuid": "3b241101-e2bb-4255-8caf-4136c566a962"
+    },
+    "written": {
+      "mongosh": {
+        "text": "UUID(\"3b241101-e2bb-4255-8caf-4136c566a962\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new UUID(\"3b241101-e2bb-4255-8caf-4136c566a962\")",
+        "needs": ["UUID"]
+      },
+      "python": {
+        "text": "Binary.from_uuid(UUID(\"3b241101-e2bb-4255-8caf-4136c566a962\"))",
+        "needs": ["from bson.binary import Binary", "from uuid import UUID"]
+      },
+      "java": {
+        "text": "new BsonBinary(UUID.fromString(\"3b241101-e2bb-4255-8caf-4136c566a962\"))",
+        "needs": ["java.util.UUID", "org.bson.BsonBinary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Guid.Parse(\"3b241101-e2bb-4255-8caf-4136c566a962\"), GuidRepresentation.Standard)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0x04, Data: []byte{0x3b, 0x24, 0x11, 0x01, 0xe2, 0xbb, 0x42, 0x55, 0x8c, 0xaf, 0x41, 0x36, 0xc5, 0x66, 0xa9, 0x62}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$uuid": "abc"
+    },
+    "written": {
+      "mongosh": {
+        "text": "UUID(\"abc\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new UUID(\"abc\")",
+        "needs": ["UUID"]
+      },
+      "python": {
+        "text": "Binary.from_uuid(UUID(\"abc\"))",
+        "needs": ["from bson.binary import Binary", "from uuid import UUID"]
+      },
+      "java": {
+        "text": "new BsonBinary(UUID.fromString(\"abc\"))",
+        "needs": ["java.util.UUID", "org.bson.BsonBinary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Guid.Parse(\"abc\"), GuidRepresentation.Standard)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0x04, Data: []byte{0xab}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$uuid": "zz12-3"
+    },
+    "written": {
+      "mongosh": {
+        "text": "UUID(\"zz12-3\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new UUID(\"zz12-3\")",
+        "needs": ["UUID"]
+      },
+      "python": {
+        "text": "Binary.from_uuid(UUID(\"zz12-3\"))",
+        "needs": ["from bson.binary import Binary", "from uuid import UUID"]
+      },
+      "java": {
+        "text": "new BsonBinary(UUID.fromString(\"zz12-3\"))",
+        "needs": ["java.util.UUID", "org.bson.BsonBinary"]
+      },
+      "csharp": {
+        "text": "new BsonBinaryData(Guid.Parse(\"zz12-3\"), GuidRepresentation.Standard)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Binary{Subtype: 0x04, Data: []byte{0xNaN, 0x12}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$date": "2024-03-01T10:20:30.456Z"
+    },
+    "written": {
+      "mongosh": {
+        "text": "ISODate(\"2024-03-01T10:20:30.456Z\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Date(\"2024-03-01T10:20:30.456Z\")",
+        "needs": []
+      },
+      "python": {
+        "text": "datetime(2024, 3, 1, 10, 20, 30, 456000, tzinfo=timezone.utc)",
+        "needs": ["from datetime import datetime, timezone"]
+      },
+      "java": {
+        "text": "Date.from(Instant.parse(\"2024-03-01T10:20:30.456Z\"))",
+        "needs": ["java.time.Instant", "java.util.Date"]
+      },
+      "csharp": {
+        "text": "new DateTime(2024, 3, 1, 10, 20, 30, DateTimeKind.Utc).AddMilliseconds(456)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.NewDateTimeFromTime(time.Date(2024, time.March, 1, 10, 20, 30, 456000000, time.UTC))",
+        "needs": ["import \"time\""]
+      }
+    }
+  },
+  {
+    "value": {
+      "$date": "2024-03-01T10:20:30.456+05:30"
+    },
+    "written": {
+      "mongosh": {
+        "text": "ISODate(\"2024-03-01T04:50:30.456Z\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Date(\"2024-03-01T04:50:30.456Z\")",
+        "needs": []
+      },
+      "python": {
+        "text": "datetime(2024, 3, 1, 4, 50, 30, 456000, tzinfo=timezone.utc)",
+        "needs": ["from datetime import datetime, timezone"]
+      },
+      "java": {
+        "text": "Date.from(Instant.parse(\"2024-03-01T04:50:30.456Z\"))",
+        "needs": ["java.time.Instant", "java.util.Date"]
+      },
+      "csharp": {
+        "text": "new DateTime(2024, 3, 1, 4, 50, 30, DateTimeKind.Utc).AddMilliseconds(456)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.NewDateTimeFromTime(time.Date(2024, time.March, 1, 4, 50, 30, 456000000, time.UTC))",
+        "needs": ["import \"time\""]
+      }
+    }
+  },
+  {
+    "value": {
+      "$date": {
+        "$numberLong": "-62198755200000"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "ISODate(\"-000001-01-01T00:00:00.000Z\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Date(\"-000001-01-01T00:00:00.000Z\")",
+        "needs": []
+      },
+      "python": {
+        "text": "datetime(-1, 1, 1, tzinfo=timezone.utc)",
+        "needs": ["from datetime import datetime, timezone"]
+      },
+      "java": {
+        "text": "Date.from(Instant.parse(\"-000001-01-01T00:00:00.000Z\"))",
+        "needs": ["java.time.Instant", "java.util.Date"]
+      },
+      "csharp": {
+        "text": "new DateTime(-1, 1, 1, 0, 0, 0, DateTimeKind.Utc)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.NewDateTimeFromTime(time.Date(-1, time.January, 1, 0, 0, 0, 0, time.UTC))",
+        "needs": ["import \"time\""]
+      }
+    }
+  },
+  {
+    "value": {
+      "$date": {
+        "$numberLong": "253402300800000"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "ISODate(\"+010000-01-01T00:00:00.000Z\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Date(\"+010000-01-01T00:00:00.000Z\")",
+        "needs": []
+      },
+      "python": {
+        "text": "datetime(10000, 1, 1, tzinfo=timezone.utc)",
+        "needs": ["from datetime import datetime, timezone"]
+      },
+      "java": {
+        "text": "Date.from(Instant.parse(\"+010000-01-01T00:00:00.000Z\"))",
+        "needs": ["java.time.Instant", "java.util.Date"]
+      },
+      "csharp": {
+        "text": "new DateTime(10000, 1, 1, 0, 0, 0, DateTimeKind.Utc)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.NewDateTimeFromTime(time.Date(10000, time.January, 1, 0, 0, 0, 0, time.UTC))",
+        "needs": ["import \"time\""]
+      }
+    }
+  },
+  {
+    "value": {
+      "$date": {
+        "$numberLong": "8640000000000001"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "{ $date: NumberLong(\"8640000000000001\") }",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{ $date: Long.fromString(\"8640000000000001\") }",
+        "needs": ["Long"]
+      },
+      "python": {
+        "text": "{\"$date\": Int64(8640000000000001)}",
+        "needs": ["from bson.int64 import Int64"]
+      },
+      "java": {
+        "text": "new Document(\"$date\", 8640000000000001L)",
+        "needs": []
+      },
+      "csharp": {
+        "text": "new BsonDocument(\"$date\", 8640000000000001L)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{{Key: \"$date\", Value: int64(8640000000000001)}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$date": {
+        "$numberLong": "-1"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "ISODate(\"1969-12-31T23:59:59.999Z\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Date(\"1969-12-31T23:59:59.999Z\")",
+        "needs": []
+      },
+      "python": {
+        "text": "datetime(1969, 12, 31, 23, 59, 59, 999000, tzinfo=timezone.utc)",
+        "needs": ["from datetime import datetime, timezone"]
+      },
+      "java": {
+        "text": "Date.from(Instant.parse(\"1969-12-31T23:59:59.999Z\"))",
+        "needs": ["java.time.Instant", "java.util.Date"]
+      },
+      "csharp": {
+        "text": "new DateTime(1969, 12, 31, 23, 59, 59, DateTimeKind.Utc).AddMilliseconds(999)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.NewDateTimeFromTime(time.Date(1969, time.December, 31, 23, 59, 59, 999000000, time.UTC))",
+        "needs": ["import \"time\""]
+      }
+    }
+  },
+  {
+    "value": {
+      "$date": 1700000000000
+    },
+    "written": {
+      "mongosh": {
+        "text": "ISODate(\"2023-11-14T22:13:20.000Z\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Date(\"2023-11-14T22:13:20.000Z\")",
+        "needs": []
+      },
+      "python": {
+        "text": "datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)",
+        "needs": ["from datetime import datetime, timezone"]
+      },
+      "java": {
+        "text": "Date.from(Instant.parse(\"2023-11-14T22:13:20.000Z\"))",
+        "needs": ["java.time.Instant", "java.util.Date"]
+      },
+      "csharp": {
+        "text": "new DateTime(2023, 11, 14, 22, 13, 20, DateTimeKind.Utc)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.NewDateTimeFromTime(time.Date(2023, time.November, 14, 22, 13, 20, 0, time.UTC))",
+        "needs": ["import \"time\""]
+      }
+    }
+  },
+  {
+    "value": {
+      "$date": "nonsense"
+    },
+    "written": {
+      "mongosh": {
+        "text": "{ $date: \"nonsense\" }",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{ $date: \"nonsense\" }",
+        "needs": []
+      },
+      "python": {
+        "text": "{\"$date\": \"nonsense\"}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"$date\", \"nonsense\")",
+        "needs": []
+      },
+      "csharp": {
+        "text": "new BsonDocument(\"$date\", \"nonsense\")",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{{Key: \"$date\", Value: \"nonsense\"}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$timestamp": {
+        "t": 0,
+        "i": 0
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "Timestamp({ t: 0, i: 0 })",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Timestamp({ t: 0, i: 0 })",
+        "needs": ["Timestamp"]
+      },
+      "python": {
+        "text": "Timestamp(0, 0)",
+        "needs": ["from bson.timestamp import Timestamp"]
+      },
+      "java": {
+        "text": "new BsonTimestamp(0, 0)",
+        "needs": ["org.bson.BsonTimestamp"]
+      },
+      "csharp": {
+        "text": "new BsonTimestamp(0, 0)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Timestamp{T: 0, I: 0}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$timestamp": {}
+    },
+    "written": {
+      "mongosh": {
+        "text": "Timestamp({ t: NaN, i: NaN })",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Timestamp({ t: NaN, i: NaN })",
+        "needs": ["Timestamp"]
+      },
+      "python": {
+        "text": "Timestamp(NaN, NaN)",
+        "needs": ["from bson.timestamp import Timestamp"]
+      },
+      "java": {
+        "text": "new BsonTimestamp(NaN, NaN)",
+        "needs": ["org.bson.BsonTimestamp"]
+      },
+      "csharp": {
+        "text": "new BsonTimestamp(NaN, NaN)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Timestamp{T: NaN, I: NaN}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$code": "function () { return \"x\"; }"
+    },
+    "written": {
+      "mongosh": {
+        "text": "Code(\"function () { return \\\"x\\\"; }\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Code(\"function () { return \\\"x\\\"; }\")",
+        "needs": ["Code"]
+      },
+      "python": {
+        "text": "Code(\"function () { return \\\"x\\\"; }\")",
+        "needs": ["from bson.code import Code"]
+      },
+      "java": {
+        "text": "new Code(\"function () { return \\\"x\\\"; }\")",
+        "needs": ["org.bson.types.Code"]
+      },
+      "csharp": {
+        "text": "new BsonJavaScript(\"function () { return \\\"x\\\"; }\")",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.JavaScript(\"function () { return \\\"x\\\"; }\")",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$code": "x",
+      "$scope": {
+        "a": 1
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "Code(\"x\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new Code(\"x\")",
+        "needs": ["Code"]
+      },
+      "python": {
+        "text": "Code(\"x\")",
+        "needs": ["from bson.code import Code"]
+      },
+      "java": {
+        "text": "new Code(\"x\")",
+        "needs": ["org.bson.types.Code"]
+      },
+      "csharp": {
+        "text": "new BsonJavaScript(\"x\")",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.JavaScript(\"x\")",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$symbol": "sym"
+    },
+    "written": {
+      "mongosh": {
+        "text": "\"sym\"",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "\"sym\"",
+        "needs": []
+      },
+      "python": {
+        "text": "\"sym\"",
+        "needs": []
+      },
+      "java": {
+        "text": "\"sym\"",
+        "needs": []
+      },
+      "csharp": {
+        "text": "\"sym\"",
+        "needs": []
+      },
+      "go": {
+        "text": "\"sym\"",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$undefined": true
+    },
+    "written": {
+      "mongosh": {
+        "text": "undefined",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "undefined",
+        "needs": []
+      },
+      "python": {
+        "text": "None",
+        "needs": []
+      },
+      "java": {
+        "text": "new BsonUndefined()",
+        "needs": ["org.bson.BsonUndefined"]
+      },
+      "csharp": {
+        "text": "BsonUndefined.Value",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.Undefined{}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$minKey": 1,
+      "extra": 2
+    },
+    "written": {
+      "mongosh": {
+        "text": "{ $minKey: 1, extra: 2 }",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{ $minKey: 1, extra: 2 }",
+        "needs": []
+      },
+      "python": {
+        "text": "{\"$minKey\": 1, \"extra\": 2}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"$minKey\", 1).append(\"extra\", 2)",
+        "needs": []
+      },
+      "csharp": {
+        "text": "new BsonDocument { { \"$minKey\", 1 }, { \"extra\", 2 } }",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{{Key: \"$minKey\", Value: 1}, {Key: \"extra\", Value: 2}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$oid": 42
+    },
+    "written": {
+      "mongosh": {
+        "text": "ObjectId(\"42\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "new ObjectId(\"42\")",
+        "needs": ["ObjectId"]
+      },
+      "python": {
+        "text": "ObjectId(\"42\")",
+        "needs": ["from bson import ObjectId"]
+      },
+      "java": {
+        "text": "new ObjectId(\"42\")",
+        "needs": ["org.bson.types.ObjectId"]
+      },
+      "csharp": {
+        "text": "new ObjectId(\"42\")",
+        "needs": []
+      },
+      "go": {
+        "text": "objectID(\"42\")",
+        "needs": ["objectID"]
+      }
+    }
+  },
+  {
+    "value": {
+      "$numberLong": "-9223372036854775808"
+    },
+    "written": {
+      "mongosh": {
+        "text": "NumberLong(\"-9223372036854775808\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "Long.fromString(\"-9223372036854775808\")",
+        "needs": ["Long"]
+      },
+      "python": {
+        "text": "Int64(-9223372036854775808)",
+        "needs": ["from bson.int64 import Int64"]
+      },
+      "java": {
+        "text": "-9223372036854775808L",
+        "needs": []
+      },
+      "csharp": {
+        "text": "-9223372036854775808L",
+        "needs": []
+      },
+      "go": {
+        "text": "int64(-9223372036854775808)",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$numberDecimal": "1E+400"
+    },
+    "written": {
+      "mongosh": {
+        "text": "NumberDecimal(\"1E+400\")",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "Decimal128.fromString(\"1E+400\")",
+        "needs": ["Decimal128"]
+      },
+      "python": {
+        "text": "Decimal128(\"1E+400\")",
+        "needs": ["from bson.decimal128 import Decimal128"]
+      },
+      "java": {
+        "text": "Decimal128.parse(\"1E+400\")",
+        "needs": ["org.bson.types.Decimal128"]
+      },
+      "csharp": {
+        "text": "Decimal128.Parse(\"1E+400\")",
+        "needs": []
+      },
+      "go": {
+        "text": "decimal128(\"1E+400\")",
+        "needs": ["decimal128"]
+      }
+    }
+  },
+  {
+    "value": {
+      "$unknown": 1
+    },
+    "written": {
+      "mongosh": {
+        "text": "{ $unknown: 1 }",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{ $unknown: 1 }",
+        "needs": []
+      },
+      "python": {
+        "text": "{\"$unknown\": 1}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"$unknown\", 1)",
+        "needs": []
+      },
+      "csharp": {
+        "text": "new BsonDocument(\"$unknown\", 1)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{{Key: \"$unknown\", Value: 1}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": [],
+    "written": {
+      "mongosh": {
+        "text": "[]",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "[]",
+        "needs": []
+      },
+      "python": {
+        "text": "[]",
+        "needs": []
+      },
+      "java": {
+        "text": "Arrays.asList()",
+        "needs": ["java.util.Arrays"]
+      },
+      "csharp": {
+        "text": "new BsonArray()",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.A{}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": [[], [[]], {}, [{}]],
+    "written": {
+      "mongosh": {
+        "text": "[[], [[]], {}, [{}]]",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "[[], [[]], {}, [{}]]",
+        "needs": []
+      },
+      "python": {
+        "text": "[[], [[]], {}, [{}]]",
+        "needs": []
+      },
+      "java": {
+        "text": "Arrays.asList(\n    Arrays.asList(),\n    Arrays.asList(Arrays.asList()),\n    new Document(),\n    Arrays.asList(new Document())\n)",
+        "needs": ["java.util.Arrays"]
+      },
+      "csharp": {
+        "text": "new BsonArray\n{\n    new BsonArray(),\n    new BsonArray { new BsonArray() },\n    new BsonDocument(),\n    new BsonArray { new BsonDocument() }\n}",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.A{bson.A{}, bson.A{bson.A{}}, bson.D{}, bson.A{bson.D{}}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": [
+      {
+        "$numberInt": "1"
+      },
+      [
+        {
+          "$numberInt": "2"
+        },
+        [
+          {
+            "$numberInt": "3"
+          },
+          [
+            {
+              "$numberInt": "4"
+            },
+            {
+              "deep": {
+                "deeper": {
+                  "deepest": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                }
+              }
+            }
+          ]
+        ]
+      ]
+    ],
+    "written": {
+      "mongosh": {
+        "text": "[\n  1,\n  [\n    2,\n    [\n      3,\n      [\n        4,\n        {\n          deep: {\n            deeper: {\n              deepest: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n            }\n          }\n        }\n      ]\n    ]\n  ]\n]",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "[\n  1,\n  [\n    2,\n    [\n      3,\n      [\n        4,\n        {\n          deep: {\n            deeper: {\n              deepest: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n            }\n          }\n        }\n      ]\n    ]\n  ]\n]",
+        "needs": []
+      },
+      "python": {
+        "text": "[\n    1,\n    [\n        2,\n        [\n            3,\n            [\n                4,\n                {\n                    \"deep\": {\n                        \"deeper\": {\n                            \"deepest\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n                        }\n                    }\n                }\n            ]\n        ]\n    ]\n]",
+        "needs": []
+      },
+      "java": {
+        "text": "Arrays.asList(\n    1,\n    Arrays.asList(\n        2,\n        Arrays.asList(\n            3,\n            Arrays.asList(\n                4,\n                new Document(\"deep\", new Document(\"deeper\", new Document(\"deepest\", \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\")))\n            )\n        )\n    )\n)",
+        "needs": ["java.util.Arrays"]
+      },
+      "csharp": {
+        "text": "new BsonArray\n{\n    1,\n    new BsonArray\n    {\n        2,\n        new BsonArray\n        {\n            3,\n            new BsonArray\n            {\n                4,\n                new BsonDocument(\"deep\", new BsonDocument(\"deeper\", new BsonDocument(\"deepest\", \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\")))\n            }\n        }\n    }\n}",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.A{\n\t1,\n\tbson.A{\n\t\t2,\n\t\tbson.A{\n\t\t\t3,\n\t\t\tbson.A{\n\t\t\t\t4,\n\t\t\t\tbson.D{\n\t\t\t\t\t{Key: \"deep\", Value: bson.D{\n\t\t\t\t\t\t{Key: \"deeper\", Value: bson.D{\n\t\t\t\t\t\t\t{Key: \"deepest\", Value: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},\n\t\t\t\t\t\t}},\n\t\t\t\t\t}},\n\t\t\t\t},\n\t\t\t},\n\t\t},\n\t},\n}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "long": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "list": [
+        {
+          "$numberInt": "0"
+        },
+        {
+          "$numberInt": "1"
+        },
+        {
+          "$numberInt": "2"
+        },
+        {
+          "$numberInt": "3"
+        },
+        {
+          "$numberInt": "4"
+        },
+        {
+          "$numberInt": "5"
+        },
+        {
+          "$numberInt": "6"
+        },
+        {
+          "$numberInt": "7"
+        },
+        {
+          "$numberInt": "8"
+        },
+        {
+          "$numberInt": "9"
+        },
+        {
+          "$numberInt": "10"
+        },
+        {
+          "$numberInt": "11"
+        },
+        {
+          "$numberInt": "12"
+        },
+        {
+          "$numberInt": "13"
+        },
+        {
+          "$numberInt": "14"
+        },
+        {
+          "$numberInt": "15"
+        },
+        {
+          "$numberInt": "16"
+        },
+        {
+          "$numberInt": "17"
+        },
+        {
+          "$numberInt": "18"
+        },
+        {
+          "$numberInt": "19"
+        },
+        {
+          "$numberInt": "20"
+        },
+        {
+          "$numberInt": "21"
+        },
+        {
+          "$numberInt": "22"
+        },
+        {
+          "$numberInt": "23"
+        },
+        {
+          "$numberInt": "24"
+        },
+        {
+          "$numberInt": "25"
+        },
+        {
+          "$numberInt": "26"
+        },
+        {
+          "$numberInt": "27"
+        },
+        {
+          "$numberInt": "28"
+        },
+        {
+          "$numberInt": "29"
+        }
+      ]
+    },
+    "written": {
+      "mongosh": {
+        "text": "{\n  long: \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\",\n  list: [\n    0,\n    1,\n    2,\n    3,\n    4,\n    5,\n    6,\n    7,\n    8,\n    9,\n    10,\n    11,\n    12,\n    13,\n    14,\n    15,\n    16,\n    17,\n    18,\n    19,\n    20,\n    21,\n    22,\n    23,\n    24,\n    25,\n    26,\n    27,\n    28,\n    29\n  ]\n}",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{\n  long: \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\",\n  list: [\n    0,\n    1,\n    2,\n    3,\n    4,\n    5,\n    6,\n    7,\n    8,\n    9,\n    10,\n    11,\n    12,\n    13,\n    14,\n    15,\n    16,\n    17,\n    18,\n    19,\n    20,\n    21,\n    22,\n    23,\n    24,\n    25,\n    26,\n    27,\n    28,\n    29\n  ]\n}",
+        "needs": []
+      },
+      "python": {
+        "text": "{\n    \"long\": \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\",\n    \"list\": [\n        0,\n        1,\n        2,\n        3,\n        4,\n        5,\n        6,\n        7,\n        8,\n        9,\n        10,\n        11,\n        12,\n        13,\n        14,\n        15,\n        16,\n        17,\n        18,\n        19,\n        20,\n        21,\n        22,\n        23,\n        24,\n        25,\n        26,\n        27,\n        28,\n        29\n    ]\n}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"long\", \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\")\n    .append(\"list\", Arrays.asList(\n        0,\n        1,\n        2,\n        3,\n        4,\n        5,\n        6,\n        7,\n        8,\n        9,\n        10,\n        11,\n        12,\n        13,\n        14,\n        15,\n        16,\n        17,\n        18,\n        19,\n        20,\n        21,\n        22,\n        23,\n        24,\n        25,\n        26,\n        27,\n        28,\n        29\n    ))",
+        "needs": ["java.util.Arrays"]
+      },
+      "csharp": {
+        "text": "new BsonDocument\n{\n    { \"long\", \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\" },\n    { \"list\", new BsonArray\n    {\n        0,\n        1,\n        2,\n        3,\n        4,\n        5,\n        6,\n        7,\n        8,\n        9,\n        10,\n        11,\n        12,\n        13,\n        14,\n        15,\n        16,\n        17,\n        18,\n        19,\n        20,\n        21,\n        22,\n        23,\n        24,\n        25,\n        26,\n        27,\n        28,\n        29\n    } }\n}",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{\n\t{Key: \"long\", Value: \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"},\n\t{Key: \"list\", Value: bson.A{\n\t\t0,\n\t\t1,\n\t\t2,\n\t\t3,\n\t\t4,\n\t\t5,\n\t\t6,\n\t\t7,\n\t\t8,\n\t\t9,\n\t\t10,\n\t\t11,\n\t\t12,\n\t\t13,\n\t\t14,\n\t\t15,\n\t\t16,\n\t\t17,\n\t\t18,\n\t\t19,\n\t\t20,\n\t\t21,\n\t\t22,\n\t\t23,\n\t\t24,\n\t\t25,\n\t\t26,\n\t\t27,\n\t\t28,\n\t\t29,\n\t}},\n}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "a": {
+        "b": {
+          "c": {
+            "d": {
+              "e": {
+                "f": {
+                  "g": {
+                    "h": "nested and long enough to break the lines at last"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "{\n  a: {\n    b: {\n      c: {\n        d: {\n          e: {\n            f: { g: { h: \"nested and long enough to break the lines at last\" } }\n          }\n        }\n      }\n    }\n  }\n}",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{\n  a: {\n    b: {\n      c: {\n        d: {\n          e: {\n            f: { g: { h: \"nested and long enough to break the lines at last\" } }\n          }\n        }\n      }\n    }\n  }\n}",
+        "needs": []
+      },
+      "python": {
+        "text": "{\n    \"a\": {\n        \"b\": {\n            \"c\": {\n                \"d\": {\n                    \"e\": {\n                        \"f\": {\n                            \"g\": {\n                                \"h\": \"nested and long enough to break the lines at last\"\n                            }\n                        }\n                    }\n                }\n            }\n        }\n    }\n}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"a\", new Document(\"b\", new Document(\"c\", new Document(\"d\", new Document(\"e\", new Document(\"f\", new Document(\"g\", new Document(\"h\", \"nested and long enough to break the lines at last\"))))))))",
+        "needs": []
+      },
+      "csharp": {
+        "text": "new BsonDocument(\"a\", new BsonDocument(\"b\", new BsonDocument(\"c\", new BsonDocument(\"d\", new BsonDocument(\"e\", new BsonDocument(\"f\", new BsonDocument(\"g\", new BsonDocument(\"h\", \"nested and long enough to break the lines at last\"))))))))",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{\n\t{Key: \"a\", Value: bson.D{\n\t\t{Key: \"b\", Value: bson.D{\n\t\t\t{Key: \"c\", Value: bson.D{\n\t\t\t\t{Key: \"d\", Value: bson.D{\n\t\t\t\t\t{Key: \"e\", Value: bson.D{\n\t\t\t\t\t\t{Key: \"f\", Value: bson.D{\n\t\t\t\t\t\t\t{Key: \"g\", Value: bson.D{\n\t\t\t\t\t\t\t\t{Key: \"h\", Value: \"nested and long enough to break the lines at last\"},\n\t\t\t\t\t\t\t}},\n\t\t\t\t\t\t}},\n\t\t\t\t\t}},\n\t\t\t\t}},\n\t\t\t}},\n\t\t}},\n\t}},\n}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": "a plain string",
+    "written": {
+      "mongosh": {
+        "text": "\"a plain string\"",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "\"a plain string\"",
+        "needs": []
+      },
+      "python": {
+        "text": "\"a plain string\"",
+        "needs": []
+      },
+      "java": {
+        "text": "\"a plain string\"",
+        "needs": []
+      },
+      "csharp": {
+        "text": "\"a plain string\"",
+        "needs": []
+      },
+      "go": {
+        "text": "\"a plain string\"",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": true,
+    "written": {
+      "mongosh": {
+        "text": "true",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "true",
+        "needs": []
+      },
+      "python": {
+        "text": "True",
+        "needs": []
+      },
+      "java": {
+        "text": "true",
+        "needs": []
+      },
+      "csharp": {
+        "text": "true",
+        "needs": []
+      },
+      "go": {
+        "text": "true",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": null,
+    "written": {
+      "mongosh": {
+        "text": "null",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "null",
+        "needs": []
+      },
+      "python": {
+        "text": "None",
+        "needs": []
+      },
+      "java": {
+        "text": "null",
+        "needs": []
+      },
+      "csharp": {
+        "text": "BsonNull.Value",
+        "needs": []
+      },
+      "go": {
+        "text": "nil",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": 12.5,
+    "written": {
+      "mongosh": {
+        "text": "12.5",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "12.5",
+        "needs": []
+      },
+      "python": {
+        "text": "12.5",
+        "needs": []
+      },
+      "java": {
+        "text": "12.5",
+        "needs": []
+      },
+      "csharp": {
+        "text": "12.5",
+        "needs": []
+      },
+      "go": {
+        "text": "12.5",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "id": {
+        "$oid": "65f1c0de9a1b2c3d4e5f6a7b"
+      },
+      "at": {
+        "$date": {
+          "$numberLong": "1709288430123"
+        }
+      },
+      "long": {
+        "$numberLong": "9007199254740993"
+      },
+      "decimal": {
+        "$numberDecimal": "0.10"
+      },
+      "int": {
+        "$numberInt": "42"
+      },
+      "double": {
+        "$numberDouble": "2.5"
+      },
+      "big": {
+        "$numberDouble": "3000000000"
+      },
+      "regex": {
+        "$regularExpression": {
+          "pattern": "^ma",
+          "options": "i"
+        }
+      },
+      "uuid": {
+        "$binary": {
+          "base64": "OyQRAeK7QlWMr0E2xWapYg==",
+          "subType": "04"
+        }
+      },
+      "binary": {
+        "$binary": {
+          "base64": "AQID",
+          "subType": "00"
+        }
+      },
+      "timestamp": {
+        "$timestamp": {
+          "t": 1700000000,
+          "i": 1
+        }
+      },
+      "min": {
+        "$minKey": 1
+      },
+      "max": {
+        "$maxKey": 1
+      },
+      "none": null,
+      "yes": true,
+      "nan": {
+        "$numberDouble": "NaN"
+      },
+      "list": [
+        {
+          "$numberInt": "1"
+        },
+        "a"
+      ],
+      "empty": {}
+    },
+    "written": {
+      "mongosh": {
+        "text": "{\n  id: ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\"),\n  at: ISODate(\"2024-03-01T10:20:30.123Z\"),\n  long: NumberLong(\"9007199254740993\"),\n  decimal: NumberDecimal(\"0.10\"),\n  int: 42,\n  double: 2.5,\n  big: 3000000000,\n  regex: /^ma/i,\n  uuid: UUID(\"3b241101-e2bb-4255-8caf-4136c566a962\"),\n  binary: BinData(0, \"AQID\"),\n  timestamp: Timestamp({ t: 1700000000, i: 1 }),\n  min: MinKey(),\n  max: MaxKey(),\n  none: null,\n  yes: true,\n  nan: NaN,\n  list: [1, \"a\"],\n  empty: {}\n}",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{\n  id: new ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\"),\n  at: new Date(\"2024-03-01T10:20:30.123Z\"),\n  long: Long.fromString(\"9007199254740993\"),\n  decimal: Decimal128.fromString(\"0.10\"),\n  int: 42,\n  double: 2.5,\n  big: 3000000000,\n  regex: /^ma/i,\n  uuid: new UUID(\"3b241101-e2bb-4255-8caf-4136c566a962\"),\n  binary: new Binary(Buffer.from(\"AQID\", \"base64\"), 0x00),\n  timestamp: new Timestamp({ t: 1700000000, i: 1 }),\n  min: new MinKey(),\n  max: new MaxKey(),\n  none: null,\n  yes: true,\n  nan: NaN,\n  list: [1, \"a\"],\n  empty: {}\n}",
+        "needs": ["Binary", "Decimal128", "Long", "MaxKey", "MinKey", "ObjectId", "Timestamp", "UUID"]
+      },
+      "python": {
+        "text": "{\n    \"id\": ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\"),\n    \"at\": datetime(2024, 3, 1, 10, 20, 30, 123000, tzinfo=timezone.utc),\n    \"long\": Int64(9007199254740993),\n    \"decimal\": Decimal128(\"0.10\"),\n    \"int\": 42,\n    \"double\": 2.5,\n    \"big\": 3000000000,\n    \"regex\": Regex(\"^ma\", \"i\"),\n    \"uuid\": Binary.from_uuid(UUID(\"3b241101-e2bb-4255-8caf-4136c566a962\")),\n    \"binary\": Binary(base64.b64decode(\"AQID\"), 0),\n    \"timestamp\": Timestamp(1700000000, 1),\n    \"min\": MinKey(),\n    \"max\": MaxKey(),\n    \"none\": None,\n    \"yes\": True,\n    \"nan\": float(\"nan\"),\n    \"list\": [1, \"a\"],\n    \"empty\": {}\n}",
+        "needs": [
+          "from bson import ObjectId",
+          "from bson.binary import Binary",
+          "from bson.decimal128 import Decimal128",
+          "from bson.int64 import Int64",
+          "from bson.max_key import MaxKey",
+          "from bson.min_key import MinKey",
+          "from bson.regex import Regex",
+          "from bson.timestamp import Timestamp",
+          "from datetime import datetime, timezone",
+          "from uuid import UUID",
+          "import base64"
+        ]
+      },
+      "java": {
+        "text": "new Document(\"id\", new ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\"))\n    .append(\"at\", Date.from(Instant.parse(\"2024-03-01T10:20:30.123Z\")))\n    .append(\"long\", 9007199254740993L)\n    .append(\"decimal\", Decimal128.parse(\"0.10\"))\n    .append(\"int\", 42)\n    .append(\"double\", 2.5)\n    .append(\"big\", 3000000000L)\n    .append(\"regex\", new BsonRegularExpression(\"^ma\", \"i\"))\n    .append(\"uuid\", new BsonBinary(UUID.fromString(\"3b241101-e2bb-4255-8caf-4136c566a962\")))\n    .append(\"binary\", new Binary((byte) 0x00, Base64.getDecoder().decode(\"AQID\")))\n    .append(\"timestamp\", new BsonTimestamp(1700000000, 1))\n    .append(\"min\", new MinKey())\n    .append(\"max\", new MaxKey())\n    .append(\"none\", null)\n    .append(\"yes\", true)\n    .append(\"nan\", Double.NaN)\n    .append(\"list\", Arrays.asList(1, \"a\"))\n    .append(\"empty\", new Document())",
+        "needs": [
+          "java.time.Instant",
+          "java.util.Arrays",
+          "java.util.Base64",
+          "java.util.Date",
+          "java.util.UUID",
+          "org.bson.BsonBinary",
+          "org.bson.BsonRegularExpression",
+          "org.bson.BsonTimestamp",
+          "org.bson.types.Binary",
+          "org.bson.types.Decimal128",
+          "org.bson.types.MaxKey",
+          "org.bson.types.MinKey",
+          "org.bson.types.ObjectId"
+        ]
+      },
+      "csharp": {
+        "text": "new BsonDocument\n{\n    { \"id\", new ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\") },\n    { \"at\", new DateTime(2024, 3, 1, 10, 20, 30, DateTimeKind.Utc).AddMilliseconds(123) },\n    { \"long\", 9007199254740993L },\n    { \"decimal\", Decimal128.Parse(\"0.10\") },\n    { \"int\", 42 },\n    { \"double\", 2.5 },\n    { \"big\", 3000000000L },\n    { \"regex\", new BsonRegularExpression(\"^ma\", \"i\") },\n    { \"uuid\", new BsonBinaryData(Guid.Parse(\"3b241101-e2bb-4255-8caf-4136c566a962\"), GuidRepresentation.Standard) },\n    { \"binary\", new BsonBinaryData(Convert.FromBase64String(\"AQID\"), (BsonBinarySubType)0x00) },\n    { \"timestamp\", new BsonTimestamp(1700000000, 1) },\n    { \"min\", BsonMinKey.Value },\n    { \"max\", BsonMaxKey.Value },\n    { \"none\", BsonNull.Value },\n    { \"yes\", true },\n    { \"nan\", double.NaN },\n    { \"list\", new BsonArray { 1, \"a\" } },\n    { \"empty\", new BsonDocument() }\n}",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{\n\t{Key: \"id\", Value: objectID(\"65f1c0de9a1b2c3d4e5f6a7b\")},\n\t{Key: \"at\", Value: bson.NewDateTimeFromTime(time.Date(2024, time.March, 1, 10, 20, 30, 123000000, time.UTC))},\n\t{Key: \"long\", Value: int64(9007199254740993)},\n\t{Key: \"decimal\", Value: decimal128(\"0.10\")},\n\t{Key: \"int\", Value: 42},\n\t{Key: \"double\", Value: 2.5},\n\t{Key: \"big\", Value: 3000000000},\n\t{Key: \"regex\", Value: bson.Regex{Pattern: \"^ma\", Options: \"i\"}},\n\t{Key: \"uuid\", Value: bson.Binary{Subtype: 0x04, Data: []byte{0x3b, 0x24, 0x11, 0x01, 0xe2, 0xbb, 0x42, 0x55, 0x8c, 0xaf, 0x41, 0x36, 0xc5, 0x66, 0xa9, 0x62}}},\n\t{Key: \"binary\", Value: bson.Binary{Subtype: 0x00, Data: []byte{0x01, 0x02, 0x03}}},\n\t{Key: \"timestamp\", Value: bson.Timestamp{T: 1700000000, I: 1}},\n\t{Key: \"min\", Value: bson.MinKey{}},\n\t{Key: \"max\", Value: bson.MaxKey{}},\n\t{Key: \"none\", Value: nil},\n\t{Key: \"yes\", Value: true},\n\t{Key: \"nan\", Value: math.NaN()},\n\t{Key: \"list\", Value: bson.A{1, \"a\"}},\n\t{Key: \"empty\", Value: bson.D{}},\n}",
+        "needs": ["import \"math\"", "import \"time\"", "decimal128", "objectID"]
+      }
+    }
+  },
+  {
+    "value": {
+      "status": "paid",
+      "customer": {
+        "$oid": "65f1c0de9a1b2c3d4e5f6a7b"
+      },
+      "createdAt": {
+        "$gte": {
+          "$date": {
+            "$numberLong": "1704067200000"
+          }
+        }
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "{\n  status: \"paid\",\n  customer: ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\"),\n  createdAt: { $gte: ISODate(\"2024-01-01T00:00:00.000Z\") }\n}",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{\n  status: \"paid\",\n  customer: new ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\"),\n  createdAt: { $gte: new Date(\"2024-01-01T00:00:00.000Z\") }\n}",
+        "needs": ["ObjectId"]
+      },
+      "python": {
+        "text": "{\n    \"status\": \"paid\",\n    \"customer\": ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\"),\n    \"createdAt\": {\"$gte\": datetime(2024, 1, 1, tzinfo=timezone.utc)}\n}",
+        "needs": ["from bson import ObjectId", "from datetime import datetime, timezone"]
+      },
+      "java": {
+        "text": "new Document(\"status\", \"paid\")\n    .append(\"customer\", new ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\"))\n    .append(\"createdAt\", new Document(\"$gte\", Date.from(Instant.parse(\"2024-01-01T00:00:00.000Z\"))))",
+        "needs": ["java.time.Instant", "java.util.Date", "org.bson.types.ObjectId"]
+      },
+      "csharp": {
+        "text": "new BsonDocument\n{\n    { \"status\", \"paid\" },\n    { \"customer\", new ObjectId(\"65f1c0de9a1b2c3d4e5f6a7b\") },\n    { \"createdAt\", new BsonDocument(\"$gte\", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)) }\n}",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{\n\t{Key: \"status\", Value: \"paid\"},\n\t{Key: \"customer\", Value: objectID(\"65f1c0de9a1b2c3d4e5f6a7b\")},\n\t{Key: \"createdAt\", Value: bson.D{\n\t\t{Key: \"$gte\", Value: bson.NewDateTimeFromTime(time.Date(2024, time.January, 1, 0, 0, 0, 0, time.UTC))},\n\t}},\n}",
+        "needs": ["import \"time\"", "objectID"]
+      }
+    }
+  },
+  {
+    "value": {
+      "$match": {
+        "status": "paid"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "{ $match: { status: \"paid\" } }",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{ $match: { status: \"paid\" } }",
+        "needs": []
+      },
+      "python": {
+        "text": "{\"$match\": {\"status\": \"paid\"}}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"$match\", new Document(\"status\", \"paid\"))",
+        "needs": []
+      },
+      "csharp": {
+        "text": "new BsonDocument(\"$match\", new BsonDocument(\"status\", \"paid\"))",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{{Key: \"$match\", Value: bson.D{{Key: \"status\", Value: \"paid\"}}}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$group": {
+        "_id": "$customer",
+        "total": {
+          "$sum": "$total"
+        },
+        "orders": {
+          "$sum": {
+            "$numberInt": "1"
+          }
+        }
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "{ $group: { _id: \"$customer\", total: { $sum: \"$total\" }, orders: { $sum: 1 } } }",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{ $group: { _id: \"$customer\", total: { $sum: \"$total\" }, orders: { $sum: 1 } } }",
+        "needs": []
+      },
+      "python": {
+        "text": "{\n    \"$group\": {\"_id\": \"$customer\", \"total\": {\"$sum\": \"$total\"}, \"orders\": {\"$sum\": 1}}\n}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"$group\", new Document(\"_id\", \"$customer\")\n        .append(\"total\", new Document(\"$sum\", \"$total\"))\n        .append(\"orders\", new Document(\"$sum\", 1)))",
+        "needs": []
+      },
+      "csharp": {
+        "text": "new BsonDocument(\"$group\", new BsonDocument\n{\n    { \"_id\", \"$customer\" },\n    { \"total\", new BsonDocument(\"$sum\", \"$total\") },\n    { \"orders\", new BsonDocument(\"$sum\", 1) }\n})",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{\n\t{Key: \"$group\", Value: bson.D{\n\t\t{Key: \"_id\", Value: \"$customer\"},\n\t\t{Key: \"total\", Value: bson.D{{Key: \"$sum\", Value: \"$total\"}}},\n\t\t{Key: \"orders\", Value: bson.D{{Key: \"$sum\", Value: 1}}},\n\t}},\n}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$sort": {
+        "total": {
+          "$numberInt": "-1"
+        }
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "{ $sort: { total: -1 } }",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{ $sort: { total: -1 } }",
+        "needs": []
+      },
+      "python": {
+        "text": "{\"$sort\": {\"total\": -1}}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"$sort\", new Document(\"total\", -1))",
+        "needs": []
+      },
+      "csharp": {
+        "text": "new BsonDocument(\"$sort\", new BsonDocument(\"total\", -1))",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{{Key: \"$sort\", Value: bson.D{{Key: \"total\", Value: -1}}}}",
+        "needs": []
+      }
+    }
+  },
+  {
+    "value": {
+      "$limit": {
+        "$numberInt": "10"
+      }
+    },
+    "written": {
+      "mongosh": {
+        "text": "{ $limit: 10 }",
+        "needs": []
+      },
+      "nodejs": {
+        "text": "{ $limit: 10 }",
+        "needs": []
+      },
+      "python": {
+        "text": "{\"$limit\": 10}",
+        "needs": []
+      },
+      "java": {
+        "text": "new Document(\"$limit\", 10)",
+        "needs": []
+      },
+      "csharp": {
+        "text": "new BsonDocument(\"$limit\", 10)",
+        "needs": []
+      },
+      "go": {
+        "text": "bson.D{{Key: \"$limit\", Value: 10}}",
+        "needs": []
+      }
+    }
+  }
+]

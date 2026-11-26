@@ -1,0 +1,96 @@
+[
+  {
+    "name": "stream watch",
+    "read": {
+      "kind": "engine",
+      "requests": [
+        {
+          "connection": "c-local",
+          "request": {
+            "engine": "mongodb",
+            "database": "shop",
+            "collection": "orders",
+            "method": "watch",
+            "arguments": [
+              [],
+              {
+                "maxAwaitTimeMS": {
+                  "$numberInt": "1000"
+                },
+                "fullDocument": "updateLookup",
+                "fullDocumentBeforeChange": "whenAvailable"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "stream build info",
+    "read": {
+      "kind": "engine",
+      "requests": [
+        {
+          "connection": "c-local",
+          "request": {
+            "engine": "mongodb",
+            "database": "admin",
+            "method": "runCommand",
+            "arguments": [
+              {
+                "buildInfo": {
+                  "$numberInt": "1"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "stream deployment after",
+    "read": {
+      "kind": "engine",
+      "requests": [
+        {
+          "connection": "c-local",
+          "request": {
+            "engine": "mongodb",
+            "database": "admin",
+            "method": "watch",
+            "arguments": [
+              [],
+              {
+                "maxAwaitTimeMS": {
+                  "$numberInt": "1000"
+                },
+                "fullDocumentBeforeChange": "whenAvailable",
+                "startAfter": {
+                  "_data": "inv"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "stream page",
+    "read": {
+      "kind": "app",
+      "action": "watch.open-stream",
+      "args": {
+        "tab": "t-watch",
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders",
+        "filter": "",
+        "fullDocument": true,
+        "nextNumber": 1
+      }
+    }
+  }
+]
