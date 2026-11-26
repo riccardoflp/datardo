@@ -1,9 +1,13 @@
-//! Creating, renaming and dropping databases and collections (`src/features/manage`).
+//! Ported from `src/features/manage/index.ts`
+//! Creating, renaming and dropping databases and collections (`src/features/manage`). Derivations and views are not
+//! listed in [`features`].
 
 pub mod commands;
 pub mod create_collection;
 pub mod create_database;
 pub mod definition;
+pub mod drop_collection;
+pub mod drop_database;
 pub mod edit_validation;
 pub mod edit_view;
 pub mod generate_json_schema;
@@ -15,6 +19,27 @@ pub mod text;
 pub mod types;
 pub mod validation;
 
+use datardo_shared::feature::RunnableFeature;
+
+/// The Operations and the Reads of the manage area, as the runner starts them.
+#[must_use]
+pub fn features() -> Vec<RunnableFeature> {
+    vec![
+        RunnableFeature::Operation(create_database::FEATURE),
+        RunnableFeature::Operation(create_collection::FEATURE),
+        RunnableFeature::Operation(rename_collection::FEATURE),
+        RunnableFeature::Operation(drop_collection::FEATURE),
+        RunnableFeature::Operation(drop_database::FEATURE),
+        RunnableFeature::Read(read_options::FEATURE),
+        RunnableFeature::Operation(definition::FEATURE),
+        RunnableFeature::Operation(edit_view::FEATURE),
+        RunnableFeature::Operation(validation::FEATURE),
+        RunnableFeature::Operation(edit_validation::FEATURE),
+        RunnableFeature::Read(reads::index_names::FEATURE),
+        RunnableFeature::Read(reads::sample::FEATURE),
+    ]
+}
+
 #[cfg(test)]
 pub(crate) mod testing {
     //! What the unit tests of the manage area build their contexts from (`test/unit/manage/harness.ts`): the
@@ -23,9 +48,12 @@ pub(crate) mod testing {
 
     use super::generate_json_schema::{SampleField, SampleSummary, SampleType};
     use crate::connection::testing::{context_of, from_json, mongo_connection, state_of as connections_state};
-    use datardo_shared::feature::{Answers, Context};
+    use crate::table::format_scopes::with_collection_rules;
+    use crate::table::types::TableCollection;
+    use datardo_shared::feature::{Answers, Context, Decided, Outcome};
+    use datardo_shared::formatting_rules::{FormatRule, no_formatting};
     use datardo_shared::js::js_keys;
-    use datardo_shared::json::{Json, JsonObject};
+    use datardo_shared::json::{Json, JsonObject, to_json};
     use datardo_shared::state::AppState;
     use datardo_shared::state::tabs::Tab;
     use datardo_shared::target::Target;
@@ -79,6 +107,59 @@ pub(crate) mod testing {
             answers.extend(more);
         }
         answers
+    }
+
+    /// The plan of an outcome that runs; fails the test otherwise.
+    #[track_caller]
+    pub(crate) fn plan_of(outcome: Decided<Outcome>) -> Json {
+        let outcome = to_json(&outcome.unwrap_or_else(|failure| panic!("failed: {failure}")));
+        assert_eq!(outcome["kind"], "run", "Expected a plan, got {outcome}.");
+        outcome["plan"].clone()
+    }
+
+    /// The read an outcome asks for; fails the test otherwise.
+    #[track_caller]
+    pub(crate) fn read_of(outcome: Decided<Outcome>) -> Json {
+        let outcome = to_json(&outcome.unwrap_or_else(|failure| panic!("failed: {failure}")));
+        assert_eq!(outcome["kind"], "read", "Expected a read, got {outcome}.");
+        outcome["need"].clone()
+    }
+
+    /// The texts of the steps of a plan.
+    pub(crate) fn step_texts(plan: &Json) -> Vec<String> {
+        plan["steps"]
+            .as_array()
+            .map(|steps| steps.iter().map(|step| step["text"].as_str().unwrap_or_default().to_owned()).collect())
+            .unwrap_or_default()
+    }
+
+    /// `{ id: 'r1', condition: '{ status: "failed" }', color: 'red' }`, the rule of `forget-formatting.test.ts`.
+    pub(crate) fn failed_rule() -> FormatRule {
+        from_json(json!({ "id": "r1", "condition": "{ status: \"failed\" }", "color": "red" }))
+    }
+
+    /// The state with Local alone and the rules of `forget-formatting.test.ts` (`stateWithRules`): on shop.orders,
+    /// shop.fs.files, shop.logs and crm.users of Local, and on shop.orders of Staging.
+    pub(crate) fn state_with_rules() -> AppState {
+        let kept = [
+            ("c-local", "shop", "orders"),
+            ("c-local", "shop", "fs.files"),
+            ("c-local", "shop", "logs"),
+            ("c-local", "crm", "users"),
+            ("c-staging", "shop", "orders"),
+        ]
+        .into_iter()
+        .fold(no_formatting(), |each, (connection, database, collection)| {
+            let place = TableCollection {
+                connection: connection.to_owned(),
+                database: database.to_owned(),
+                collection: collection.to_owned(),
+            };
+            with_collection_rules(&each, &place, vec![failed_rule()])
+        });
+        let mut state = connections_state(&[mongo_connection(&json!({}))]);
+        state.table.formatting.kept = kept;
+        state
     }
 
     /// What `tree.list-collections` gives for these entries.
