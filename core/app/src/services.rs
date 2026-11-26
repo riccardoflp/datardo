@@ -82,6 +82,8 @@ pub struct Services {
     pub playgrounds: PlaygroundHost,
     /// The files the file steps of this session wrote, by path, with their writer (`src/main/opened-files.ts`).
     pub written: Mutex<Vec<(PathBuf, String)>>,
+    /// The MCP server, once its area has started (`src/main/mcp/index.ts`).
+    pub mcp: OnceLock<Arc<crate::mcp::McpHost>>,
     /// The scheduled tasks, once their area has started (`src/main/tasks.ts`).
     pub tasks: OnceLock<Arc<crate::task_host::TaskHost>>,
     /// The folder last chosen in each area (`backup`, `transfer`), until Datardo quits
@@ -186,6 +188,7 @@ impl Services {
                 connection_states: crate::connection_states::ConnectionStates::default(),
                 playgrounds: PlaygroundHost::default(),
                 written: Mutex::new(Vec::new()),
+                mcp: OnceLock::new(),
                 tasks: OnceLock::new(),
                 last_folders: Mutex::new(std::collections::HashMap::new()),
                 gridfs_copies: Mutex::new(None),

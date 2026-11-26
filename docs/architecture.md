@@ -85,7 +85,9 @@ flowchart TB
   assistant([AI assistant]) -->|HTTP, bearer token| mcp
 ```
 
-The MCP server is not ported yet: until it is, it is the Electron application's (`src/main/mcp`).
+The MCP server is the core's (`core/app/src/mcp`): HTTP/1.1 on tokio, written by hand, each request checked and each
+message answered by the pure functions of `core/features/src/mcp`, as the Electron application's (`src/main/mcp`)
+did with Node's `http` module, so that an MCP client sees the same server.
 
 Levels 1 and 2 change rarely: update them in the commit that adds an external system or a running piece. Level 3 is
 the crates below; level 4 is the code.
@@ -266,6 +268,6 @@ how far it went. Work in progress is part of the app's state, so the status line
 | A stored file, its version, a migration | `core/storage/src/`, and [data.md](data.md) |
 | A command, its title, its key | `core/features/src/<area>/commands.rs` |
 | A setting | `resources/settings.schema.json`, and [features/settings.md](features/settings.md) |
-| A tool of the MCP server | `core/features/src/mcp/`; served by `src/main/mcp/` until its host is ported |
+| A tool of the MCP server | `core/features/src/mcp/`; served by `core/app/src/mcp/` |
 | The messages between the window and the core | `core/shared/src/bridge.rs`, `core/app/src/bridge.rs`, `src/ui/bridge/` |
 | A crate, its dependencies | `Cargo.toml`, the crate's `Cargo.toml`, [D79](decisions.md#d79--the-crates-of-the-core) |
