@@ -109,3 +109,127 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 
 /// The feature, as the runner starts it.
 pub const FEATURE: OperationFeature = OperationFeature { id: "saved-query.run", plan };
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests {
+    mod saved_query_run {
+        use super::super::*;
+        use crate::connection::testing::{assert_json, assert_match, from_json};
+        use crate::saved_query::testing::{
+            answers_with, answers_with_more, app_args, app_state, context_on, context_on_local, find, in_folder,
+            list_json, paid, pipeline, plan_of, step_texts,
+        };
+        use crate::saved_query::types::{SavedQuery, saved_ref};
+        use datardo_shared::state::AppState;
+        use datardo_shared::state::tabs::Tab;
+        use serde_json::json;
+
+        fn with_tabs(tabs: Vec<Tab>, active: Option<&str>) -> AppState {
+            let mut state = app_state();
+            state.tabs.tabs = tabs;
+            if let Some(active) = active {
+                state.tabs.active = Some(TabId::from(active));
+            }
+            state
+        }
+
+        fn collection_tab(id: &str, collection: &str) -> Tab {
+            from_json(json!({
+                "id": id,
+                "shows": { "kind": "collection", "connection": "c-local", "database": "shop", "collection": collection },
+                "lastActive": 1,
+                "loaded": true,
+            }))
+        }
+
+        fn paid_this_month() -> QueryText {
+            find("{ status: \"paid\" }", "{ createdAt: -1 }", "")
+        }
+
+        fn on_t1() -> Context {
+            context_on("saved-query.run", "c-local", with_tabs(vec![collection_tab("t1", "orders")], Some("t1")))
+        }
+
+        #[test]
+        fn replaces_the_filter_the_sort_and_the_projection_of_the_tab_with_the_three_texts_as_saved_and_runs_the_first_page()
+         {
+            let outcome = plan(
+                &on_t1(),
+                &answers_with(&json!({ "query": query_json(&paid_this_month()), "name": "Paid this month" })),
+            )
+            .unwrap();
+            assert_eq!(step_texts(&outcome), ["set the query of orders to \"Paid this month\""]);
+            assert_eq!(
+                app_args(&outcome, "saved-query.load"),
+                json!({
+                    "connection": "c-local",
+                    "database": "shop",
+                    "collection": "orders",
+                    "tab": "t1",
+                    "query": { "kind": "find", "filter": "{ status: \"paid\" }", "sort": "{ createdAt: -1 }", "projection": "" },
+                })
+            );
+            // The window shows the query in the tab and runs its first page, as its run button does (`query.run`).
+            assert!(plan_of(&outcome).after.is_empty());
+        }
+
+        #[test]
+        fn switches_to_the_pipeline_editor_with_its_stages_disabled_ones_disabled_and_runs_the_whole_pipeline() {
+            let stages = pipeline(&[("$match", "{}", true), ("$sort", "{ a: 1 }", false)]);
+            let outcome = plan(&on_t1(), &answers_with(&json!({ "query": query_json(&stages) }))).unwrap();
+            assert_eq!(step_texts(&outcome), ["set the query of orders to aggregate $match"]);
+            // The window switches the tab to Aggregate with the whole pipeline shown, and runs it (`aggregate.run`).
+            assert_eq!(app_args(&outcome, "saved-query.load")["query"], query_json(&stages));
+        }
+
+        #[test]
+        fn leaves_aggregate_run_to_hand_a_pipeline_ending_with_out_to_aggregate_write_output_and_writes_nothing_itself()
+        {
+            let out = pipeline(&[("$out", "\"copy\"", true)]);
+            let outcome =
+                plan(&context_on_local("saved-query.run"), &answers_with(&json!({ "query": query_json(&out) })))
+                    .unwrap();
+            assert!(plan_of(&outcome).steps.iter().all(|step| matches!(step, Step::App(_))));
+            assert!(plan_of(&outcome).after.is_empty());
+        }
+
+        #[test]
+        fn opens_a_tab_of_shop_orders_when_none_is_open_from_go_to() {
+            let context =
+                context_on("saved-query.run", "c-local", with_tabs(vec![collection_tab("t2", "sales")], Some("t2")));
+            let outcome = plan(&context, &answers_with(&json!({ "query": query_json(&paid_this_month()) }))).unwrap();
+            // With no tab named, the main process opens the tab of shop.orders and loads the query there.
+            assert_eq!(app_args(&outcome, "saved-query.load").get("tab"), None);
+            assert_match(
+                &app_args(&outcome, "saved-query.load"),
+                &json!({ "database": "shop", "collection": "orders" }),
+            );
+        }
+
+        #[test]
+        fn fills_a_filter_that_is_not_valid_mongosh_as_it_is_query_run_marks_it_as_invalid_and_sends_nothing() {
+            let outcome = plan(
+                &context_on_local("saved-query.run"),
+                &answers_with(&json!({ "query": query_json(&find("{ a: ", "", "")) })),
+            )
+            .unwrap();
+            assert_match(&app_args(&outcome, "saved-query.load")["query"], &json!({ "filter": "{ a: " }));
+        }
+
+        #[test]
+        fn reads_the_query_of_a_pin_of_a_file_in_the_folder_from_the_list_and_runs_nothing_when_the_file_is_gone() {
+            let file = SavedQuery::Folder(in_folder("Paid", "paid.json", paid()));
+            let args = json!({ "saved": saved_ref(&file) });
+            let context = context_on_local("saved-query.run");
+            assert_match(
+                &plan(&context, &answers_with(&args)).unwrap(),
+                &json!({ "kind": "read", "need": { "key": "list" } }),
+            );
+            let listed = answers_with_more(&args, &json!({ "list": list_json(vec![file], vec![]) }));
+            assert_eq!(step_texts(&plan(&context, &listed).unwrap()), ["set the query of orders to \"Paid\""]);
+            let gone = answers_with_more(&args, &json!({ "list": list_json(vec![], vec![]) }));
+            assert_json(&plan_of(&plan(&context, &gone).unwrap()).steps, &json!([]));
+        }
+    }
+}

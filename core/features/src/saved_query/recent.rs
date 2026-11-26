@@ -128,3 +128,163 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 
 /// The feature, as the runner starts it.
 pub const FEATURE: OperationFeature = OperationFeature { id: "saved-query.recent", plan };
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests {
+    mod saved_query_recent {
+        use super::super::*;
+        use crate::connection::testing::{assert_json, assert_match};
+        use crate::saved_query::testing::{
+            answers_with, answers_with_more, app_args, context_on_local, find, list_json, now, paid, pipeline, plan_of,
+            query_args, step_texts,
+        };
+        use crate::saved_query::types::query_json;
+        use datardo_shared::json::js_number;
+        use serde_json::json;
+
+        fn recent_after(outcome: &Outcome) -> Json {
+            app_args(outcome, "saved-query.set-recent").get("recent").cloned().unwrap_or(Json::Null)
+        }
+
+        fn recent(query: &QueryText, at: f64) -> Json {
+            json!({ "query": query_json(query), "at": js_number(at) })
+        }
+
+        fn planned(answers: &Answers) -> Outcome {
+            plan(&context_on_local("saved-query.recent"), answers).unwrap()
+        }
+
+        #[test]
+        fn reads_the_queries_of_the_collection_then_puts_the_query_that_ran_first_on_local_shop_orders_only() {
+            let answers = answers_with(&query_args(&paid()));
+            assert_json(
+                &planned(&answers),
+                &json!({
+                    "kind": "read",
+                    "need": {
+                        "key": "list",
+                        "read": "saved-query.list",
+                        "args": { "connection": "c-local", "database": "shop", "collection": "orders" },
+                    },
+                }),
+            );
+            let outcome =
+                planned(&answers_with_more(&query_args(&paid()), &json!({ "list": list_json(vec![], vec![]) })));
+            assert_eq!(step_texts(&outcome), ["add the query to the recent queries of Local / shop / orders"]);
+            assert_match(
+                &app_args(&outcome, "saved-query.set-recent"),
+                &json!({ "connection": "c-local", "database": "shop", "collection": "orders" }),
+            );
+            assert_eq!(recent_after(&outcome), json!([recent(&paid(), now())]));
+            assert_json(&plan_of(&outcome).danger, &json!({ "kind": "none" }));
+        }
+
+        #[test]
+        fn keeps_one_recent_query_when_status_paid_runs_after_status_paid_the_new_text_first() {
+            let list = list_json(
+                vec![],
+                vec![
+                    RecentQuery { query: paid(), at: now() - 5000.0 },
+                    RecentQuery { query: find("{ a: 1 }", "", ""), at: now() - 9000.0 },
+                ],
+            );
+            let again = find("{status:'paid'}", "", "");
+            let outcome = planned(&answers_with_more(&query_args(&again), &json!({ "list": list })));
+            assert_eq!(
+                recent_after(&outcome),
+                json!([recent(&again, now()), recent(&find("{ a: 1 }", "", ""), now() - 9000.0)])
+            );
+        }
+
+        #[test]
+        fn adds_a_second_recent_query_when_the_same_filter_runs_with_another_sort() {
+            let list = list_json(vec![], vec![RecentQuery { query: paid(), at: now() - 5000.0 }]);
+            let outcome = planned(&answers_with_more(
+                &query_args(&find("{ status: \"paid\" }", "{ a: -1 }", "")),
+                &json!({ "list": list }),
+            ));
+            assert_eq!(recent_after(&outcome).as_array().map(Vec::len), Some(2));
+        }
+
+        #[test]
+        fn keeps_50_a_51st_that_is_new_drops_the_one_that_ran_longest_ago() {
+            let fifty: Vec<RecentQuery> = (0..50)
+                .map(|index| RecentQuery {
+                    query: find(&format!("{{ n: {index} }}"), "", ""),
+                    at: now() - f64::from(index) - 1.0,
+                })
+                .collect();
+            let outcome =
+                planned(&answers_with_more(&query_args(&paid()), &json!({ "list": list_json(vec![], fifty) })));
+            let after = recent_after(&outcome);
+            let after = after.as_array().unwrap();
+            assert_eq!(after.len(), 50);
+            assert_eq!(after[0]["query"], query_json(&paid()));
+            assert!(
+                !after.iter().any(|each| each["query"]["kind"] == "find" && each["query"]["filter"] == "{ n: 49 }")
+            );
+        }
+
+        #[test]
+        fn adds_neither_a_find_with_everything_empty_nor_a_pipeline_whose_stages_are_all_disabled() {
+            for query in [find("  ", "", "\n"), pipeline(&[("$match", "{}", false), ("$sort", "{ a: 1 }", false)])] {
+                let outcome =
+                    planned(&answers_with_more(&query_args(&query), &json!({ "list": list_json(vec![], vec![]) })));
+                assert!(plan_of(&outcome).steps.is_empty());
+            }
+        }
+
+        #[test]
+        fn keeps_a_pipeline_with_its_disabled_stage_still_disabled_and_its_names_trimmed_bodies_as_typed() {
+            let query = pipeline(&[(" $match ", "{ a: 1 } ", true), ("$sort", "{ a: 1 }", false)]);
+            let outcome =
+                planned(&answers_with_more(&query_args(&query), &json!({ "list": list_json(vec![], vec![]) })));
+            assert_eq!(
+                recent_after(&outcome)[0]["query"],
+                query_json(&pipeline(&[("$match", "{ a: 1 } ", true), ("$sort", "{ a: 1 }", false)]))
+            );
+        }
+
+        #[test]
+        fn keeps_a_find_without_the_spaces_around_its_texts() {
+            let outcome = planned(&answers_with_more(
+                &query_args(&find("  { a: 1 }\n", " { b: 1 } ", "")),
+                &json!({ "list": list_json(vec![], vec![]) }),
+            ));
+            assert_eq!(recent_after(&outcome)[0]["query"], query_json(&find("{ a: 1 }", "{ b: 1 }", "")));
+        }
+
+        #[test]
+        fn is_on_the_connection_it_ran_on_only() {
+            let mut args = query_args(&paid());
+            args["connection"] = json!("c-prod");
+            let outcome = planned(&answers_with_more(&args, &json!({ "list": list_json(vec![], vec![]) })));
+            assert_eq!(step_texts(&outcome), ["add the query to the recent queries of Production / shop / orders"]);
+        }
+
+        #[test]
+        fn compares_queries_by_their_values_a_find_and_a_pipeline_are_never_the_same() {
+            let one = |filter: &str| find(filter, "", "");
+            let stages = |stages: &[(&str, &str, bool)]| pipeline(stages);
+            assert!(same_query(&find("{a:1}", "{ b: -1 }", ""), &find("{ \"a\": 1 }", "{'b':-1}", "")));
+            assert!(!same_query(&one("{ a: 1, b: 2 }"), &one("{ b: 2, a: 1 }")));
+            assert!(same_query(&one("{ a: "), &one(" { a: ")));
+            assert!(!same_query(&one("{ a: "), &one("{ b: ")));
+            assert!(!same_query(&one("{}"), &stages(&[("$match", "{}", true)])));
+            assert!(same_query(&stages(&[("$match", "{a:1}", true)]), &stages(&[(" $match", "{ a: 1 }", true)])));
+            assert!(!same_query(&stages(&[("$match", "{a:1}", true)]), &stages(&[("$match", "{a:1}", false)])));
+            assert!(!same_query(
+                &stages(&[("$match", "{a:1}", true)]),
+                &stages(&[("$match", "{a:1}", true), ("$limit", "1", true)])
+            ));
+        }
+
+        #[test]
+        fn moves_a_query_that_was_there_to_the_front_instead_of_keeping_it_twice() {
+            let older = RecentQuery { query: paid(), at: 1.0 };
+            let moved = with_recent(&[older], RecentQuery { query: find("{status:\"paid\"}", "", ""), at: 2.0 });
+            assert_json(&moved, &json!([recent(&find("{status:\"paid\"}", "", ""), 2.0)]));
+        }
+    }
+}

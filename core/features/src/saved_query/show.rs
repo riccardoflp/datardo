@@ -437,3 +437,208 @@ pub fn view(state: &ShowState<'_>) -> QueriesListView {
         }),
     }
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests {
+    mod saved_query_show {
+        use super::super::*;
+        use crate::connection::testing::{assert_json, assert_match};
+        use crate::saved_query::testing::{find, in_folder, list_of, mine, now, paid, pipeline};
+        use crate::saved_query::types::{FolderSavedQuery, MySavedQuery};
+        use serde_json::json;
+
+        fn shown(queries: Option<&CollectionQueries>, search: &str) -> QueriesListView {
+            let place = ShowWhere {
+                connection: "c-local".to_owned(),
+                database: "shop".to_owned(),
+                collection: "orders".to_owned(),
+            };
+            view(&ShowState { place: &place, queries, search, now: now(), zone: &LocalZone::UTC })
+        }
+
+        fn saved_names(list: &QueriesListView) -> Vec<String> {
+            list.saved
+                .as_ref()
+                .map(|saved| saved.items.iter().map(|each| each.name.clone()).collect())
+                .unwrap_or_default()
+        }
+
+        #[test]
+        fn shows_queries_you_run_on_this_collection_appear_here_on_a_collection_where_nothing_was_run_or_saved() {
+            let list = shown(Some(&list_of(vec![], vec![])), "");
+            assert_eq!(list.message.as_deref(), Some("Queries you run on this collection appear here."));
+            assert!(list.saved.is_none());
+            assert!(list.recent.is_none());
+            assert_eq!(list.search.label, "Search queries");
+            assert_json(&list.save_current, &json!({ "label": "Save current", "element": "saved-query.save@list" }));
+        }
+
+        #[test]
+        fn keeps_the_items_whose_name_description_filter_sort_projection_or_pipeline_text_holds_the_search_ignoring_case()
+         {
+            let queries = list_of(
+                vec![
+                    SavedQuery::Me(mine("Paid", paid())),
+                    SavedQuery::Me(MySavedQuery {
+                        description: Some("Over ONE hundred".to_owned()),
+                        ..mine("Big", find("{}", "", ""))
+                    }),
+                    SavedQuery::Folder(in_folder(
+                        "Stages",
+                        "s.json",
+                        pipeline(&[("$group", "{ _id: \"$city\" }", true)]),
+                    )),
+                ],
+                vec![RecentQuery { query: find("{ a: 1 }", "{ createdAt: -1 }", ""), at: now() }],
+            );
+            assert_eq!(saved_names(&shown(Some(&queries), "one")), ["Big"]);
+            assert_eq!(saved_names(&shown(Some(&queries), "CITY")), ["Stages"]);
+            assert_eq!(shown(Some(&queries), "createdat").recent.map(|recent| recent.items.len()), Some(1));
+            assert!(shown(Some(&queries), "createdat").saved.is_none());
+            assert_eq!(
+                shown(Some(&queries), "nothing like it").message.as_deref(),
+                Some("No queries match your search.")
+            );
+        }
+
+        #[test]
+        fn writes_a_find_on_one_line_with_its_sort_and_its_projection() {
+            assert_eq!(
+                query_line(&find("{ status: \"paid\" }", "{ createdAt: -1 }", "")),
+                "{ status: \"paid\" } sort { createdAt: -1 }"
+            );
+            assert_eq!(query_line(&find("", "", "{ total: 1 }")), "{} project { total: 1 }");
+            assert_eq!(query_line(&find("{\n  a:   1\n}", "", "")), "{ a: 1 }");
+        }
+
+        #[test]
+        fn writes_a_pipeline_of_match_a_disabled_sort_and_group_as_aggregate_match_group() {
+            assert_eq!(
+                query_line(&pipeline(&[
+                    ("$match", "{}", true),
+                    ("$sort", "{ a: 1 }", false),
+                    ("$group", "{ _id: 1 }", true)
+                ])),
+                "aggregate $match → $group"
+            );
+            assert_eq!(query_line(&pipeline(&[("$match", "{}", false)])), "aggregate empty pipeline");
+        }
+
+        #[test]
+        fn shows_just_now_5m_ago_3h_ago_2d_ago_then_the_date() {
+            let zone = LocalZone::UTC;
+            assert_eq!(time_text(now() - 30_000.0, now(), &zone), "just now");
+            assert_eq!(time_text(now() - 5.0 * 60_000.0, now(), &zone), "5m ago");
+            assert_eq!(time_text(now() - 3.0 * 3_600_000.0, now(), &zone), "3h ago");
+            assert_eq!(time_text(now() - 2.0 * 86_400_000.0, now(), &zone), "2d ago");
+            let date = time_text(now() - 30.0 * 86_400_000.0, now(), &zone);
+            assert!(date == "2026-10-18" || date == "2026-10-19", "{date}");
+        }
+
+        #[test]
+        fn tags_a_query_in_the_folder_folder_with_no_time_and_one_for_me_me_with_its_time() {
+            let shared = FolderSavedQuery {
+                connection: Some("Production".to_owned()),
+                ..in_folder("Shared", "shared.json", find("{}", "", ""))
+            };
+            let list = shown(
+                Some(&list_of(vec![SavedQuery::Me(mine("Paid", paid())), SavedQuery::Folder(shared)], vec![])),
+                "",
+            );
+            let items = list.saved.map(|saved| saved.items).unwrap_or_default();
+            assert_match(
+                &items[0],
+                &json!({ "name": "Paid", "tag": { "label": "Me", "tooltip": ["Saved for you, in Datardo"] }, "time": "1m ago" }),
+            );
+            assert_match(
+                &items[1],
+                &json!({
+                    "name": "Shared",
+                    "tag": {
+                        "label": "Folder",
+                        "tooltip": ["In the folder: shop/orders/shared.json", "Only on the connection Production"],
+                    },
+                }),
+            );
+            assert_eq!(items[1].time, None);
+        }
+
+        #[test]
+        fn runs_the_query_of_an_item_saved_query_run_with_the_item_as_it_is_listed() {
+            let list = shown(
+                Some(&list_of(
+                    vec![SavedQuery::Me(mine("Paid", paid()))],
+                    vec![RecentQuery { query: find("{ a: 1 }", "", ""), at: now() }],
+                )),
+                "",
+            );
+            assert_match(
+                &list.saved.as_ref().unwrap().items[0].run,
+                &json!({
+                    "element": "saved-query.run@list",
+                    "feature": "saved-query.run",
+                    "args": {
+                        "connection": "c-local",
+                        "database": "shop",
+                        "collection": "orders",
+                        "name": "Paid",
+                        "query": { "filter": "{ status: \"paid\" }" },
+                    },
+                }),
+            );
+            assert_match(
+                &list.recent.as_ref().unwrap().items[0].run,
+                &json!({ "element": "saved-query.run@list", "args": { "query": { "filter": "{ a: 1 }" } } }),
+            );
+        }
+
+        #[test]
+        fn gives_the_menu_rename_move_to_the_folder_pin_and_delete_for_me_and_move_to_my_queries_and_reveal_file_in_the_folder()
+         {
+            let list = shown(
+                Some(&list_of(
+                    vec![SavedQuery::Me(mine("A", paid())), SavedQuery::Folder(in_folder("B", "b.json", paid()))],
+                    vec![],
+                )),
+                "",
+            );
+            let items = list.saved.map(|saved| saved.items).unwrap_or_default();
+            let labels = |item: &SavedItemView| item.menu.iter().map(|each| each.label.clone()).collect::<Vec<_>>();
+            assert_eq!(labels(&items[0]), ["Rename…", "Move to the folder", "Pin", "Delete"]);
+            assert_eq!(labels(&items[1]), ["Rename…", "Move to my queries", "Reveal file", "Pin", "Delete"]);
+            assert_eq!(
+                items[0].menu[1].tooltip.as_deref(),
+                Some("Save it as a file in the folder, shared through git")
+            );
+            assert_eq!(
+                items[1].menu[1].tooltip.as_deref(),
+                Some("Keep it only for you and delete its file from the folder")
+            );
+        }
+
+        #[test]
+        fn shows_saved_only_with_saved_queries_and_recent_only_with_recent_ones() {
+            let only_recent =
+                shown(Some(&list_of(vec![], vec![RecentQuery { query: find("{ a: 1 }", "", ""), at: now() }])), "");
+            assert!(only_recent.saved.is_none());
+            assert_match(
+                &only_recent.recent,
+                &json!({ "title": "Recent", "clear": { "label": "Clear", "element": "saved-query.clear-recent@list" } }),
+            );
+            assert_match(
+                &only_recent.recent.as_ref().unwrap().items[0],
+                &json!({
+                    "save": { "label": "Save with a name", "element": "saved-query.save@list" },
+                    "remove": { "label": "Remove from history", "element": "saved-query.remove-recent@list" },
+                }),
+            );
+            assert!(shown(Some(&list_of(vec![SavedQuery::Me(mine("Paid", paid()))], vec![])), "").recent.is_none());
+        }
+
+        #[test]
+        fn shows_the_list_loading_until_the_queries_are_read() {
+            assert!(shown(None, "").loading);
+        }
+    }
+}

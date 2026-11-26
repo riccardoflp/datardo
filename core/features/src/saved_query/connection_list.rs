@@ -209,3 +209,154 @@ pub fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
 
 /// The feature, as the runner starts it.
 pub const FEATURE: ReadFeature = ReadFeature { id: "saved-query.connection-list", request, parse, after: None };
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests {
+    mod saved_query_connection_list {
+        use super::super::*;
+        use crate::connection::testing::assert_json;
+        use crate::saved_query::file_format::query_file_text;
+        use crate::saved_query::testing::{REPO_FOLDER, app_state, context_on, find, mine, paid};
+        use crate::saved_query::types::{FolderSavedQuery, MySavedQuery, QueryFile, mine_json};
+        use datardo_shared::ids::ConnectionId;
+        use datardo_shared::js::{json_text, utf16_length};
+        use serde_json::json;
+
+        fn file_of(name: &str, more: &Json) -> String {
+            let mut fields = json!({ "name": name, "database": "shop", "collection": "orders", "filter": "{}" });
+            if let (Some(fields), Some(more)) = (fields.as_object_mut(), more.as_object()) {
+                for (key, value) in more {
+                    fields.insert(key.clone(), value.clone());
+                }
+            }
+            json_text(&fields)
+        }
+
+        fn reading(files: &[(&str, String)]) -> Json {
+            json!({
+                "folder": REPO_FOLDER,
+                "files": files
+                    .iter()
+                    .map(|(file, text)| json!({ "file": file, "text": text, "size": utf16_length(text) }))
+                    .collect::<Vec<_>>(),
+            })
+        }
+
+        fn folder() -> Json {
+            let paid_this_month = query_file_text(&QueryFile {
+                name: "Paid this month".to_owned(),
+                description: None,
+                connection: None,
+                database: "shop".to_owned(),
+                collection: "orders".to_owned(),
+                query: paid(),
+            });
+            reading(&[
+                ("shop/orders/paid-this-month.json", paid_this_month),
+                ("shop/orders/prod.json", file_of("Prod only", &json!({ "connection": "Production" }))),
+                (
+                    "shop/archive/old.json",
+                    json_text(&json!({ "name": "Old", "database": "shop", "collection": "archive" })),
+                ),
+                ("logs/x.json", json_text(&json!({ "name": "Logs", "database": "logs", "collection": "x" }))),
+            ])
+        }
+
+        fn databases() -> Json {
+            json!([{ "name": "shop", "collections": ["orders"] }, { "name": "logs" }])
+        }
+
+        fn parsed(reply: Json) -> ConnectionQueries {
+            connection_queries(&[Reply::App(reply)])
+        }
+
+        #[test]
+        fn finds_paid_this_month_by_paid_on_local_as_shop_orders_folder() {
+            let result =
+                parsed(json!({ "connectionName": "Local", "mine": [], "folder": folder(), "databases": databases() }));
+            let found: Vec<[&str; 3]> = result
+                .items
+                .iter()
+                .filter(|each| is_found(each, "paid"))
+                .map(|each| [each.title.as_str(), each.context.as_str(), each.line.as_str()])
+                .collect();
+            assert_eq!(found, [["Paid this month", "shop.orders · Folder", "{ status: \"paid\" }"]]);
+        }
+
+        #[test]
+        fn does_not_find_a_file_for_production_nor_one_for_a_collection_local_does_not_have_a_database_not_read_yet_lists_its_files()
+         {
+            let result =
+                parsed(json!({ "connectionName": "Local", "mine": [], "folder": folder(), "databases": databases() }));
+            assert_eq!(
+                result.items.iter().map(|each| each.title.as_str()).collect::<Vec<_>>(),
+                ["Logs", "Paid this month"]
+            );
+        }
+
+        #[test]
+        fn lists_the_queries_for_me_of_the_connection_given_found_by_name_description_or_collection() {
+            let big = MySavedQuery { description: Some("Over 100".to_owned()), ..mine("Big", find("{}", "", "")) };
+            let result = parsed(json!({ "connectionName": "Local", "mine": [mine_json(&big)], "folder": null }));
+            let item = result.items.first().unwrap();
+            assert_eq!(item.context, "shop.orders · Me");
+            assert!(is_found(item, "over"));
+            assert!(is_found(item, "ORDERS"));
+            assert!(!is_found(item, "sales"));
+        }
+
+        #[test]
+        fn asks_for_the_saved_queries_of_the_current_connection_and_lists_none_when_there_are_none() {
+            let mut state = app_state();
+            state.nav.current = Some(ConnectionId::from("c-prod"));
+            let context = context_on("saved-query.connection-list", "c-local", state);
+            let start = (FEATURE.request)(&context, &Json::Null).unwrap();
+            let ReadStart::Request(request) = start else { panic!("not a request: {start:?}") };
+            assert_json(
+                &request,
+                &json!({
+                    "kind": "app",
+                    "action": "saved-query.connection-list",
+                    "args": { "connection": "c-prod", "queriesFolder": REPO_FOLDER },
+                }),
+            );
+            assert!(parsed(json!({ "connectionName": "Local", "mine": [], "folder": null })).items.is_empty());
+        }
+
+        #[test]
+        fn pins_a_query_for_me_with_the_query_itself_and_one_in_the_folder_with_the_path_of_its_file() {
+            assert_eq!(
+                pin_of(&SavedQuery::Me(mine("Paid", paid()))),
+                json!({
+                    "kind": "saved-query",
+                    "place": "me",
+                    "database": "shop",
+                    "collection": "orders",
+                    "name": "Paid",
+                    "query": { "kind": "find", "filter": "{ status: \"paid\" }", "sort": "", "projection": "" },
+                })
+            );
+            let file = FolderSavedQuery {
+                name: "P".to_owned(),
+                description: None,
+                connection: None,
+                database: "shop".to_owned(),
+                collection: "orders".to_owned(),
+                query: find("{}", "", ""),
+                file: "shop/orders/p.json".to_owned(),
+            };
+            assert_eq!(
+                pin_of(&SavedQuery::Folder(file)),
+                json!({
+                    "kind": "saved-query",
+                    "place": "folder",
+                    "database": "shop",
+                    "collection": "orders",
+                    "name": "P",
+                    "file": "shop/orders/p.json",
+                })
+            );
+        }
+    }
+}

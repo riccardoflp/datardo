@@ -284,3 +284,227 @@ pub fn list_text(queries: &CollectionQueries) -> String {
 
 /// The feature, as the runner starts it.
 pub const FEATURE: ReadFeature = ReadFeature { id: "saved-query.list", request, parse, after: None };
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests {
+    mod saved_query_list {
+        use super::super::*;
+        use crate::connection::testing::{assert_json, assert_match};
+        use crate::saved_query::testing::{REPO_FOLDER, context_on_local, mine, paid};
+        use crate::saved_query::types::mine_json;
+        use datardo_shared::js::{json_text, utf16_length};
+
+        fn file_of(name: &str, more: &Json) -> String {
+            let mut fields = json!({ "name": name, "database": "shop", "collection": "orders", "filter": "{}" });
+            if let (Some(fields), Some(more)) = (fields.as_object_mut(), more.as_object()) {
+                for (key, value) in more {
+                    fields.insert(key.clone(), value.clone());
+                }
+            }
+            json_text(&fields)
+        }
+
+        fn reading(files: &[(&str, String)]) -> Json {
+            json!({
+                "folder": REPO_FOLDER,
+                "files": files
+                    .iter()
+                    .map(|(file, text)| json!({ "file": file, "text": text, "size": utf16_length(text) }))
+                    .collect::<Vec<_>>(),
+            })
+        }
+
+        fn names_of(saved: &[SavedQuery]) -> Vec<String> {
+            saved
+                .iter()
+                .map(|each| match each {
+                    SavedQuery::Me(query) => format!("{} (me)", query.name),
+                    SavedQuery::Folder(query) => format!("{} ({})", query.name, query.file),
+                })
+                .collect()
+        }
+
+        fn args() -> Json {
+            json!({ "connection": "c-local", "database": "shop", "collection": "orders" })
+        }
+
+        fn parsed(reply: Json, args: &Json) -> CollectionQueries {
+            collection_queries(&[Reply::App(reply)], args)
+        }
+
+        fn request_json(args: &Json) -> Json {
+            match request(&context_on_local("saved-query.list"), args).unwrap() {
+                ReadStart::Request(request) => to_json(&request),
+                ReadStart::Outcome(outcome) => panic!("not a request: {outcome:?}"),
+            }
+        }
+
+        #[test]
+        fn asks_datardo_for_the_queries_of_the_collection_with_the_queries_folder_of_the_connection() {
+            assert_json(
+                &request_json(&args()),
+                &json!({
+                    "kind": "app",
+                    "action": "saved-query.list",
+                    "args": {
+                        "connection": "c-local",
+                        "database": "shop",
+                        "collection": "orders",
+                        "queriesFolder": REPO_FOLDER,
+                    },
+                }),
+            );
+            let on_bare = json!({ "connection": "c-bare", "database": "shop", "collection": "orders" });
+            assert_match(&request_json(&on_bare), &json!({ "args": { "queriesFolder": null } }));
+        }
+
+        #[test]
+        fn puts_a_2_a_10_b_the_file_for_local_b_the_other_file_b_for_me_in_this_order_on_local() {
+            let folder = reading(&[
+                ("shop/orders/b.json", file_of("b", &json!({}))),
+                ("shop/orders/b-2.json", file_of("b", &json!({ "connection": "Local" }))),
+            ]);
+            let mines: Vec<Json> = ["b", "A 10", "a 2"].iter().map(|name| mine_json(&mine(name, paid()))).collect();
+            let result =
+                parsed(json!({ "connectionName": "Local", "mine": mines, "recent": [], "folder": folder }), &args());
+            assert_eq!(
+                names_of(&result.saved),
+                ["a 2 (me)", "A 10 (me)", "b (shop/orders/b-2.json)", "b (shop/orders/b.json)", "b (me)"]
+            );
+        }
+
+        #[test]
+        fn lists_a_file_for_production_on_the_connection_named_production_and_on_no_other() {
+            let folder = reading(&[("shop/orders/p.json", file_of("P", &json!({ "connection": "production" })))]);
+            let on = |connection_name: &str| {
+                parsed(
+                    json!({ "connectionName": connection_name, "mine": [], "recent": [], "folder": folder }),
+                    &args(),
+                )
+                .saved
+                .len()
+            };
+            assert_eq!(on("Production"), 1);
+            assert_eq!(on(" production "), 1);
+            assert_eq!(on("Local"), 0);
+        }
+
+        #[test]
+        fn lists_a_file_of_shop_orders_lying_in_the_folder_misc_on_shop_orders() {
+            let folder = reading(&[("misc/whatever.json", file_of("Elsewhere", &json!({})))]);
+            let reply = json!({ "connectionName": "Local", "mine": [], "recent": [], "folder": folder });
+            let result = parsed(reply.clone(), &args());
+            assert_match(
+                &result.saved,
+                &json!([{ "name": "Elsewhere", "place": "folder", "file": "misc/whatever.json" }]),
+            );
+            let other = json!({ "connection": "c-local", "database": "shop", "collection": "other" });
+            assert_json(&parsed(reply, &other).saved, &json!([]));
+        }
+
+        #[test]
+        fn lists_the_queries_for_me_of_the_collection_only_as_the_main_process_gives_those_of_the_connection() {
+            let other = mine_json(&MySavedQuery { collection: "sales".to_owned(), ..mine("Other", paid()) });
+            let result = parsed(
+                json!({
+                    "connectionName": "Local",
+                    "mine": [mine_json(&mine("Paid", paid())), other],
+                    "recent": [],
+                    "folder": null,
+                }),
+                &args(),
+            );
+            assert_eq!(names_of(&result.saved), ["Paid (me)"]);
+        }
+
+        #[test]
+        fn lists_only_the_queries_for_me_on_a_connection_without_a_queries_folder() {
+            let result = parsed(
+                json!({
+                    "connectionName": "Bare",
+                    "mine": [mine_json(&mine("Paid", paid()))],
+                    "recent": [],
+                    "folder": null,
+                }),
+                &args(),
+            );
+            assert_eq!(result.saved.len(), 1);
+            assert_eq!(result.queries_folder, None);
+        }
+
+        #[test]
+        fn gives_the_recent_queries_newest_first_at_most_50() {
+            let recent: Vec<Json> = (0..60)
+                .map(|index| {
+                    json!({
+                        "query": { "kind": "find", "filter": format!("{{ n: {index} }}"), "sort": "", "projection": "" },
+                        "at": index,
+                    })
+                })
+                .collect();
+            let result =
+                parsed(json!({ "connectionName": "Local", "mine": [], "recent": recent, "folder": null }), &args());
+            assert_eq!(result.recent.len(), 50);
+            assert_eq!(result.recent.first().map(|each| each.at), Some(59.0));
+        }
+
+        #[test]
+        fn lists_the_folder_mongoster_0_8_0_wrote() {
+            // What `readQueriesFolder` gives for the folder Mongoster 0.8.0 wrote: its files, in order of name.
+            let folder = reading(&[
+                (
+                    "misc/mine.json",
+                    include_str!("../../../../test/fixtures/saved-query/mongoster-0.8.0/misc/mine.json").to_owned(),
+                ),
+                (
+                    "shop/orders/all.json",
+                    include_str!("../../../../test/fixtures/saved-query/mongoster-0.8.0/shop/orders/all.json")
+                        .to_owned(),
+                ),
+                (
+                    "shop/orders/paid-this-month.json",
+                    include_str!(
+                        "../../../../test/fixtures/saved-query/mongoster-0.8.0/shop/orders/paid-this-month.json"
+                    )
+                    .to_owned(),
+                ),
+                (
+                    "shop/orders/totals-by-customer.json",
+                    include_str!(
+                        "../../../../test/fixtures/saved-query/mongoster-0.8.0/shop/orders/totals-by-customer.json"
+                    )
+                    .to_owned(),
+                ),
+            ]);
+            let names = |connection_name: &str| -> Vec<String> {
+                parsed(
+                    json!({ "connectionName": connection_name, "mine": [], "recent": [], "folder": folder }),
+                    &args(),
+                )
+                .saved
+                .iter()
+                .map(|each| each.name().to_owned())
+                .collect()
+            };
+            assert_eq!(names("Production"), ["All", "Mine", "Paid this month", "Totals by customer"]);
+            assert_eq!(names("Local"), ["All", "Mine", "Paid this month"]);
+        }
+
+        #[test]
+        fn answers_list_saved_queries_with_no_saved_or_recent_queries_for_shop_orders_on_local_when_there_are_none() {
+            let none = parsed(json!({ "connectionName": "Local", "mine": [], "recent": [], "folder": null }), &args());
+            assert_eq!(list_text(&none), "No saved or recent queries for shop.orders on Local.");
+            let some = parsed(
+                json!({
+                    "connectionName": "Local",
+                    "mine": [mine_json(&mine("Paid", paid()))],
+                    "recent": [],
+                    "folder": null,
+                }),
+                &args(),
+            );
+            assert_eq!(list_text(&some), "Saved:\n- Paid (Me): { status: \"paid\" }");
+        }
+    }
+}

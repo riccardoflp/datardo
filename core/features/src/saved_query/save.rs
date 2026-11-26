@@ -387,3 +387,375 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 
 /// The feature, as the runner starts it.
 pub const FEATURE: OperationFeature = OperationFeature { id: "saved-query.save", plan };
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests {
+    mod saved_query_save {
+        use super::super::*;
+        use crate::connection::testing::{assert_json, assert_match, merged, mongo_connection, state_of};
+        use crate::saved_query::read_folder::folder_queries_of_replies;
+        use crate::saved_query::testing::{
+            REPO_FOLDER, answers_with, answers_with_more, app_args, app_state, context_on, context_on_local,
+            file_steps, find, in_folder, list_json, mine, now, paid, pipeline, plan_of, query_args, question_of,
+            step_texts, written_text,
+        };
+        use datardo_shared::feature::Reply;
+        use datardo_shared::json::{js_number, to_json};
+
+        /// The answers of a save started with `args`, once the list is read, with the answers of `more`.
+        fn saving(args: &Json, more: &Json) -> Answers {
+            answers_with_more(args, &merged(json!({ "list": list_json(vec![], vec![]) }), more))
+        }
+
+        fn planned(answers: &Answers) -> Outcome {
+            plan(&context_on_local("saved-query.save"), answers).unwrap()
+        }
+
+        fn first_field(question: &Question) -> Json {
+            question.fields.first().map(to_json).unwrap_or(Json::Null)
+        }
+
+        fn after_holds(outcome: &Outcome, expected: &Json) -> bool {
+            to_json(&plan_of(outcome).after).as_array().is_some_and(|after| after.contains(expected))
+        }
+
+        fn written_json(outcome: &Outcome, index: usize) -> Json {
+            serde_json::from_str(&written_text(file_steps(outcome).get(index).copied())).unwrap()
+        }
+
+        fn with(args: &Json, more: &Json) -> Json {
+            merged(args.clone(), more)
+        }
+
+        #[test]
+        fn saves_paid_for_me_on_local_one_app_step_listed_on_shop_orders_of_local_only() {
+            let context = context_on_local("saved-query.save");
+            assert_match(
+                &plan(&context, &answers_with(&query_args(&paid()))).unwrap(),
+                &json!({ "kind": "read", "need": { "key": "list" } }),
+            );
+            let outcome = plan(&context, &saving(&query_args(&paid()), &json!({}))).unwrap();
+            let name = question_of(&outcome);
+            assert_match(
+                name,
+                &json!({ "title": "Save query", "fields": [{ "key": "name", "label": "Name for this orders query" }] }),
+            );
+            assert_match(&first_field(name), &json!({ "rules": [{ "kind": "not-empty", "message": "Enter a name" }] }));
+            assert_eq!(first_field(name).get("default"), None);
+            let outcome = plan(&context, &saving(&query_args(&paid()), &json!({ "name": "Paid" }))).unwrap();
+            assert_match(
+                &first_field(question_of(&outcome)),
+                &json!({
+                    "kind": "pick-one",
+                    "key": "place",
+                    "default": "me",
+                    "choices": [
+                        { "value": "me", "label": "For me", "description": "kept by Datardo, on Local only" },
+                        {
+                            "value": "folder",
+                            "label": "In the folder",
+                            "description": format!(
+                                "a file in {REPO_FOLDER}, shared through git, on every connection with this folder and shop.orders"
+                            ),
+                        },
+                    ],
+                }),
+            );
+            let outcome =
+                plan(&context, &saving(&query_args(&paid()), &json!({ "name": "Paid", "place": "me" }))).unwrap();
+            assert_eq!(step_texts(&outcome), ["save the query \"Paid\" of shop.orders for me on Local"]);
+            assert_eq!(
+                app_args(&outcome, "saved-query.set-mine"),
+                json!({
+                    "connection": "c-local",
+                    "database": "shop",
+                    "collection": "orders",
+                    "queries": [{
+                        "name": "Paid",
+                        "database": "shop",
+                        "collection": "orders",
+                        "query": { "kind": "find", "filter": "{ status: \"paid\" }", "sort": "", "projection": "" },
+                        "at": js_number(now()),
+                    }],
+                })
+            );
+            assert_json(&plan_of(&outcome).danger, &json!({ "kind": "none" }));
+        }
+
+        #[test]
+        fn writes_paid_in_the_folder_as_shop_orders_paid_json_with_the_content_of_saved_query_file_format() {
+            let outcome = planned(&saving(&query_args(&paid()), &json!({ "name": "Paid", "place": "folder" })));
+            assert_eq!(step_texts(&outcome), [format!("write {REPO_FOLDER}\\shop\\orders\\paid.json")]);
+            let step = file_steps(&outcome).first().copied();
+            assert_match(
+                &step,
+                &json!({ "action": "write", "path": format!("{REPO_FOLDER}\\shop\\orders\\paid.json") }),
+            );
+            assert_match(
+                &step.and_then(|step| step.content.as_ref()),
+                &json!({
+                    "writer": "saved-query.file",
+                    "args": { "queriesFolder": REPO_FOLDER, "file": "shop/orders/paid.json" },
+                }),
+            );
+            assert_eq!(
+                written_text(step),
+                query_file_text(&QueryFile {
+                    name: "Paid".to_owned(),
+                    description: None,
+                    connection: None,
+                    database: "shop".to_owned(),
+                    collection: "orders".to_owned(),
+                    query: paid(),
+                })
+            );
+            assert!(after_holds(
+                &outcome,
+                &json!({ "kind": "notify", "level": "success", "text": "Saved shop/orders/paid.json" })
+            ));
+            assert_json(&plan_of(&outcome).danger, &json!({ "kind": "none" }));
+        }
+
+        #[test]
+        fn replaces_paid_for_me_without_a_question_when_it_is_saved_again_with_another_filter() {
+            let list =
+                list_json(vec![SavedQuery::Me(mine("Paid", paid())), SavedQuery::Me(mine("Other", paid()))], vec![]);
+            let outcome = planned(&saving(
+                &query_args(&find("{ total: 1 }", "", "")),
+                &json!({ "list": list, "name": "Paid", "place": "me" }),
+            ));
+            let queries = app_args(&outcome, "saved-query.set-mine")["queries"].clone();
+            let names: Vec<&str> =
+                queries.as_array().unwrap().iter().filter_map(|each| each["name"].as_str()).collect();
+            assert_eq!(names, ["Paid", "Other"]);
+            assert_match(&queries[0]["query"], &json!({ "filter": "{ total: 1 }" }));
+            assert_json(&plan_of(&outcome).danger, &json!({ "kind": "none" }));
+        }
+
+        #[test]
+        fn asks_to_replace_paid_in_the_folder_saved_again_with_another_filter_and_overwrites_the_same_file() {
+            let kept =
+                FolderSavedQuery { description: Some("Kept".to_owned()), ..in_folder("Paid", "paid.json", paid()) };
+            let list = list_json(vec![SavedQuery::Folder(kept)], vec![]);
+            let outcome = planned(&saving(
+                &query_args(&find("{ total: 1 }", "", "")),
+                &json!({ "list": list, "name": "Paid", "place": "folder" }),
+            ));
+            assert_match(
+                plan_of(&outcome),
+                &json!({
+                    "title": "The folder already has a query of orders named \"Paid\". Replace it?",
+                    "danger": {
+                        "kind": "confirm",
+                        "text": "Its file shop/orders/paid.json is overwritten.",
+                        "button": "Replace",
+                    },
+                }),
+            );
+            assert_eq!(step_texts(&outcome), [format!("write {REPO_FOLDER}\\shop\\orders\\paid.json")]);
+            assert_match(&written_json(&outcome, 0), &json!({ "description": "Kept", "filter": "{ total: 1 }" }));
+        }
+
+        #[test]
+        fn writes_again_a_query_equal_to_the_file_of_its_name_without_asking_and_offers_in_the_folder_first_next_time()
+        {
+            let list = list_json(vec![SavedQuery::Folder(in_folder("Paid", "paid.json", paid()))], vec![]);
+            let outcome = planned(&saving(
+                &query_args(&find("{status:'paid'}", "", "")),
+                &json!({ "list": list, "name": "Paid", "place": "folder" }),
+            ));
+            assert_json(&plan_of(&outcome).danger, &json!({ "kind": "none" }));
+            assert!(after_holds(
+                &outcome,
+                &json!({ "kind": "remember", "key": "saved-query.save", "value": "folder" })
+            ));
+            let mut remembered = app_state();
+            remembered.runner.remembered.insert("saved-query.save", json!("folder"));
+            let outcome = plan(
+                &context_on("saved-query.save", "c-local", remembered),
+                &saving(&query_args(&paid()), &json!({ "name": "Next" })),
+            )
+            .unwrap();
+            assert_match(
+                &first_field(question_of(&outcome)),
+                &json!({ "default": "folder", "choices": [{ "value": "folder" }, { "value": "me" }] }),
+            );
+        }
+
+        #[test]
+        fn writes_a_new_file_beside_a_file_of_that_name_which_names_a_connection() {
+            let named =
+                FolderSavedQuery { connection: Some("Local".to_owned()), ..in_folder("Paid", "paid.json", paid()) };
+            let list = list_json(vec![SavedQuery::Folder(named)], vec![]);
+            let outcome = planned(&saving(
+                &query_args(&find("{ total: 1 }", "", "")),
+                &json!({ "list": list, "name": "Paid", "place": "folder" }),
+            ));
+            assert_json(&plan_of(&outcome).danger, &json!({ "kind": "none" }));
+            assert_eq!(
+                file_steps(&outcome).first().map(|step| step.path.clone()),
+                Some(format!("{REPO_FOLDER}\\shop\\orders\\paid-2.json"))
+            );
+            assert!(!written_text(file_steps(&outcome).first().copied()).contains("connection"));
+        }
+
+        #[test]
+        fn saves_nothing_with_an_empty_filter_sort_and_projection_or_a_pipeline_of_no_stages() {
+            assert_json(
+                &planned(&answers_with(&query_args(&find(" ", "", "")))),
+                &json!({
+                    "kind": "refuse",
+                    "code": "saved-query.save/empty",
+                    "message": "Nothing to save: filter, sort and projection are empty.",
+                }),
+            );
+            assert_json(
+                &planned(&answers_with(&query_args(&pipeline(&[])))),
+                &json!({
+                    "kind": "refuse",
+                    "code": "saved-query.save/empty",
+                    "message": "Nothing to save: the pipeline has no stages.",
+                }),
+            );
+        }
+
+        #[test]
+        fn refuses_a_text_of_the_pipeline_that_does_not_parse() {
+            let editor = json!({
+                "stages": [{ "name": "$match", "body": "{}", "enabled": true }],
+                "text": { "value": "[ { $match: " },
+            });
+            let outcome = planned(&answers_with(&json!({ "pipeline": editor })));
+            assert_match(&outcome, &json!({ "kind": "refuse", "code": "saved-query.save/invalid-text" }));
+        }
+
+        #[test]
+        fn saves_every_stage_of_the_pipeline_editor_disabled_ones_included() {
+            let stages = json!([
+                { "name": "$match", "body": "{}", "enabled": true },
+                { "name": "$sort", "body": "{ a: 1 }", "enabled": false },
+            ]);
+            let outcome = planned(&saving(
+                &json!({ "pipeline": { "stages": stages.clone() } }),
+                &json!({ "name": "P", "place": "me" }),
+            ));
+            assert_eq!(
+                app_args(&outcome, "saved-query.set-mine")["queries"][0]["query"],
+                json!({ "kind": "pipeline", "stages": stages })
+            );
+        }
+
+        #[test]
+        fn starts_save_with_a_name_on_a_recent_query_empty_or_with_the_name_of_the_saved_query_equal_to_it() {
+            let empty = planned(&saving(&query_args(&paid()), &json!({})));
+            assert_eq!(first_field(question_of(&empty)).get("default"), None);
+            let list = list_json(vec![SavedQuery::Me(mine("Paid", paid()))], vec![]);
+            let equal = planned(&saving(&query_args(&find("{status:'paid'}", "", "")), &json!({ "list": list })));
+            assert_match(&first_field(question_of(&equal)), &json!({ "default": "Paid" }));
+        }
+
+        #[test]
+        fn asks_the_name_and_not_where_for_save_query_in_the_folder() {
+            let args = with(&query_args(&paid()), &json!({ "place": "folder" }));
+            let name = planned(&saving(&args, &json!({})));
+            assert_eq!(question_of(&name).title, "Save query in the folder");
+            let outcome = planned(&saving(&args, &json!({ "name": "Paid" })));
+            assert_eq!(step_texts(&outcome), [format!("write {REPO_FOLDER}\\shop\\orders\\paid.json")]);
+        }
+
+        #[test]
+        fn saves_on_a_read_only_connection_for_me_and_in_the_folder() {
+            let read_only = mongo_connection(&json!({ "readOnly": true, "queriesFolder": REPO_FOLDER }));
+            let context = context_on("saved-query.save", "c-local", state_of(&[read_only]));
+            for place in ["me", "folder"] {
+                let outcome =
+                    plan(&context, &saving(&query_args(&paid()), &json!({ "name": "Paid", "place": place }))).unwrap();
+                assert_eq!(plan_of(&outcome).steps.len(), 1);
+            }
+        }
+
+        #[test]
+        fn asks_the_queries_folder_of_a_connection_without_one_reads_it_then_saves_the_connection_and_writes_the_file()
+        {
+            let context = context_on("saved-query.save", "c-bare", app_state());
+            let args = with(&query_args(&paid()), &json!({ "connection": "c-bare" }));
+            let planned = |more: &Json| plan(&context, &saving(&args, more)).unwrap();
+            let where_ = planned(&json!({ "name": "Paid" }));
+            assert_match(
+                &first_field(question_of(&where_)),
+                &json!({ "choices": [{ "value": "me" }, { "value": "folder", "description": "a file in a folder you choose" }] }),
+            );
+            let folder_question = planned(&json!({ "name": "Paid", "place": "folder" }));
+            assert_match(
+                question_of(&folder_question),
+                &json!({
+                    "title": "Queries folder of Bare",
+                    "text": "Choose the queries folder of Bare. Saved queries are written there as files, one per query, to be shared and versioned with git.",
+                    "button": "Choose folder…",
+                    "fields": [],
+                    "key": "saved-query.choose-folder",
+                }),
+            );
+            // **Choose folder…** opens the system's folder dialog, titled as the question, starting in the home folder.
+            assert_json(
+                &planned(&json!({ "name": "Paid", "place": "folder", "saved-query.choose-folder": true })),
+                &json!({
+                    "kind": "read",
+                    "need": {
+                        "key": "folder",
+                        "read": "saved-query.choose-folder:dialog",
+                        "args": { "title": "Queries folder of Bare", "start": null },
+                    },
+                }),
+            );
+            // The dialog closed without a folder: nothing is saved.
+            let closed = planned(
+                &json!({ "name": "Paid", "place": "folder", "saved-query.choose-folder": true, "folder": null }),
+            );
+            assert!(plan_of(&closed).steps.is_empty());
+            let chosen_answers = json!({ "name": "Paid", "place": "folder", "folder": "D:\\team\\queries" });
+            assert_json(
+                &planned(&chosen_answers),
+                &json!({
+                    "kind": "read",
+                    "need": {
+                        "key": "chosen",
+                        "read": "saved-query.read-folder",
+                        "args": { "connection": "c-bare", "queriesFolder": "D:\\team\\queries" },
+                    },
+                }),
+            );
+            let taken = folder_queries_of_replies(
+                &[Reply::App(json!({
+                    "folder": "D:\\team\\queries",
+                    "files": [{ "file": "shop/orders/paid.json", "size": 2, "text": "{" }],
+                }))],
+                &Json::Null,
+            );
+            let outcome = planned(&merged(chosen_answers, &json!({ "chosen": to_json(&taken) })));
+            assert_eq!(
+                step_texts(&outcome),
+                ["save the connection Bare", "write D:\\team\\queries\\shop\\orders\\paid-2.json"]
+            );
+            assert!(after_holds(
+                &outcome,
+                &json!({ "kind": "notify", "level": "info", "text": "Queries saved in the folder go to D:\\team\\queries." })
+            ));
+        }
+
+        #[test]
+        fn writes_nothing_secret_not_the_connection_string_not_the_name_of_the_connection() {
+            let outcome = plan(
+                &context_on("saved-query.save", "c-prod", app_state()),
+                &saving(
+                    &with(&query_args(&paid()), &json!({ "connection": "c-prod" })),
+                    &json!({ "name": "Paid", "place": "folder" }),
+                ),
+            )
+            .unwrap();
+            let text = written_text(file_steps(&outcome).first().copied());
+            assert!(["Production", "mongodb:", "c-prod"].iter().all(|secret| !text.contains(secret)), "{text}");
+        }
+    }
+}
