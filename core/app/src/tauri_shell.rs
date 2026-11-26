@@ -1,18 +1,27 @@
 //! The window and the system around it as Tauri gives them: the window's buttons, its place, the displays, the file
-//! dialogs (`tauri-plugin-dialog`), the file manager and the browser (`tauri-plugin-opener`), and the clipboard
-//! (`tauri-plugin-clipboard-manager`). Ported from what `src/main/window-host.ts` and the actions asked of Electron.
+//! dialogs (`tauri-plugin-dialog`), the file manager and the browser (`tauri-plugin-opener`), the clipboard
+//! (`tauri-plugin-clipboard-manager`), the tray icon (`tray.rs`), the system's notifications
+//! (`tauri-plugin-notification`) and the user's folders. Ported from what `src/main/window-host.ts` and the actions
+//! asked of Electron.
 //!
 //! Places are in logical pixels, as Electron gave them: `window.json` keeps what Electron wrote.
 
-use crate::shell::{Choosing, FileDialog, Shell, WindowAct};
+use crate::shell::{Choosing, FileDialog, Shell, WindowAct, folder_in_home};
 use crate::stores::lock;
+use crate::tray::{Starter, TRAY};
 use datardo_features::window::placement::{Placement, Rectangle};
+use datardo_features::window::tray::TrayView;
 use datardo_runner::ports::PortFuture;
+use datardo_shared::bridge::Intent;
+use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::{Arc, Mutex, Once, OnceLock};
+use tauri::tray::TrayIcon;
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, WebviewWindow};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 
 /// The label of Datardo's one window.
@@ -24,13 +33,73 @@ pub struct TauriShell {
     /// The place the window had when it was last neither maximized, full screen nor minimized: what is saved while it
     /// is maximized, as Electron's `getNormalBounds`.
     normal: Mutex<Option<Placement>>,
+    /// What starts the intents of the tray's menu and of a click on a notification, once the core runs.
+    starter: Arc<OnceLock<Starter>>,
+    /// The tray icon, while it is shown.
+    tray: Mutex<Option<TrayIcon>>,
+    /// What each entry of the tray's menu starts, by its identifier.
+    tray_entries: Mutex<HashMap<String, Vec<Intent>>>,
+    /// What a click on each notification of the system shown starts, by its identifier.
+    clicks: Arc<Mutex<HashMap<i32, Vec<Intent>>>>,
+    /// The identifier of the next notification.
+    next_notification: AtomicI32,
+    /// The clicks on the notifications are listened to from the first one that starts something.
+    listening: Once,
 }
 
 impl TauriShell {
     /// The shell of the application's window.
     #[must_use]
     pub fn new(app: AppHandle) -> Self {
-        Self { app, normal: Mutex::new(None) }
+        Self {
+            app,
+            normal: Mutex::new(None),
+            starter: Arc::new(OnceLock::new()),
+            tray: Mutex::new(None),
+            tray_entries: Mutex::new(HashMap::new()),
+            clicks: Arc::new(Mutex::new(HashMap::new())),
+            next_notification: AtomicI32::new(1),
+            listening: Once::new(),
+        }
+    }
+
+    /// Gives the shell what starts the intents of the tray's menu and of the notifications, once the core runs.
+    pub fn set_starter(&self, starter: Starter) {
+        let _ = self.starter.set(starter);
+    }
+
+    fn start(&self, intents: Vec<Intent>) {
+        if let Some(start) = self.starter.get() {
+            start(intents);
+        }
+    }
+
+    /// An entry of the tray's menu was chosen: what it starts is started (the application's menu events).
+    pub fn tray_menu(&self, id: &str) {
+        let intents = lock(&self.tray_entries).get(id).cloned();
+        if let Some(intents) = intents {
+            self.start(intents);
+        }
+    }
+
+    /// Starts what a click on a notification starts, from the first notification that starts something on.
+    fn listen_to_clicks(&self) {
+        let (clicks, starter) = (Arc::clone(&self.clicks), Arc::clone(&self.starter));
+        let app = self.app.clone();
+        self.listening.call_once(move || {
+            let _ = app.notification().on_action(move |performed| {
+                if performed.action_id() != "tap" {
+                    return;
+                }
+                let Some(id) = performed.notification().map(tauri_plugin_notification::ActiveNotification::id) else {
+                    return;
+                };
+                let intents = lock(&clicks).remove(&id);
+                if let (Some(intents), Some(start)) = (intents, starter.get()) {
+                    start(intents);
+                }
+            });
+        });
     }
 
     fn window(&self) -> Option<WebviewWindow> {
@@ -88,7 +157,11 @@ impl Shell for TauriShell {
                 }
             }
             WindowAct::FullScreen(on) => window.set_fullscreen(on),
-            WindowAct::Show => window.unminimize().and_then(|()| window.show()),
+            WindowAct::Show => {
+                // Shown again from the tray, the window takes its icon away.
+                self.hide_tray();
+                window.unminimize().and_then(|()| window.show())
+            }
             WindowAct::Focus => window.set_focus(),
             WindowAct::Hide => window.hide(),
         };
@@ -126,6 +199,7 @@ impl Shell for TauriShell {
     }
 
     fn exit(&self) {
+        self.hide_tray();
         self.app.exit(0);
     }
 
@@ -208,5 +282,54 @@ impl Shell for TauriShell {
 
     fn is_hidden(&self) -> bool {
         self.window().is_none_or(|window| !window.is_visible().unwrap_or(false))
+    }
+
+    fn notify_system(&self, text: &str, click: Vec<Intent>) {
+        let id = self.next_notification.fetch_add(1, Ordering::SeqCst);
+        if !click.is_empty() {
+            lock(&self.clicks).insert(id, click);
+            self.listen_to_clicks();
+        }
+        // A system that shows no notification shows none: nothing else says it.
+        let _ = self.app.notification().builder().id(id).title("Datardo").body(text).show();
+    }
+
+    fn show_tray(&self, shown: TrayView) -> Result<(), String> {
+        let mut tray = lock(&self.tray);
+        if tray.is_some() {
+            return Ok(());
+        }
+        let starter = Arc::clone(&self.starter);
+        let start: Starter = Arc::new(move |intents| {
+            if let Some(start) = starter.get() {
+                start(intents);
+            }
+        });
+        // On Linux the tray needs the system's AppIndicator library, whose crate panics when the system has none: a
+        // desktop without a tray then shows no icon, as Electron showed none there (Q22), and Datardo goes on.
+        let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            crate::tray::build(&self.app, &shown, crate::core::platform(), start)
+        }));
+        let Ok(built) = built else { return Ok(()) };
+        let icon = built.map_err(|error| error.to_string())?;
+        *lock(&self.tray_entries) = crate::tray::entry_intents(&shown);
+        *tray = Some(icon);
+        Ok(())
+    }
+
+    fn hide_tray(&self) {
+        if lock(&self.tray).take().is_some() {
+            // The application keeps the icon too: it goes once both let it go.
+            let _ = self.app.remove_tray_by_id(TRAY);
+            lock(&self.tray_entries).clear();
+        }
+    }
+
+    fn documents(&self) -> Option<PathBuf> {
+        self.app.path().document_dir().ok().or_else(|| folder_in_home(self.home(), "Documents"))
+    }
+
+    fn pictures(&self) -> Option<PathBuf> {
+        self.app.path().picture_dir().ok().or_else(|| folder_in_home(self.home(), "Pictures"))
     }
 }

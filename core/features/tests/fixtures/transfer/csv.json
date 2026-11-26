@@ -1,0 +1,1258 @@
+{
+  "cells": [
+    {
+      "value": "null",
+      "cell": ""
+    },
+    {
+      "value": "\"plain\"",
+      "cell": "plain"
+    },
+    {
+      "value": "\"\"",
+      "cell": ""
+    },
+    {
+      "value": "\" padded \"",
+      "cell": " padded "
+    },
+    {
+      "value": "\"say \\\"hi\\\"\"",
+      "cell": "say \"hi\""
+    },
+    {
+      "value": "\"a,b\"",
+      "cell": "a,b"
+    },
+    {
+      "value": "\"two\\nlines\"",
+      "cell": "two\nlines"
+    },
+    {
+      "value": "\"cr\\rhere\"",
+      "cell": "cr\rhere"
+    },
+    {
+      "value": "\"tab\\t\"",
+      "cell": "tab\t"
+    },
+    {
+      "value": "\" nbsp\"",
+      "cell": " nbsp"
+    },
+    {
+      "value": "\"ünïcødé 😀 中文\"",
+      "cell": "ünïcødé 😀 中文"
+    },
+    {
+      "value": "0",
+      "cell": "0"
+    },
+    {
+      "value": "42",
+      "cell": "42"
+    },
+    {
+      "value": "-7",
+      "cell": "-7"
+    },
+    {
+      "value": "1.5",
+      "cell": "1.5"
+    },
+    {
+      "value": "0.1",
+      "cell": "0.1"
+    },
+    {
+      "value": "1e+21",
+      "cell": "1e+21"
+    },
+    {
+      "value": "1e-7",
+      "cell": "1e-7"
+    },
+    {
+      "value": "123456789012345680000",
+      "cell": "123456789012345680000"
+    },
+    {
+      "value": "true",
+      "cell": "true"
+    },
+    {
+      "value": "false",
+      "cell": "false"
+    },
+    {
+      "value": "[]",
+      "cell": "[]"
+    },
+    {
+      "value": "[1,\"x\",null,{\"a\":1}]",
+      "cell": "[1,\"x\",null,{\"a\":1}]"
+    },
+    {
+      "value": "{}",
+      "cell": "{}"
+    },
+    {
+      "value": "{\"a\":1,\"b\":{\"c\":[true]}}",
+      "cell": "{\"a\":1,\"b\":{\"c\":[true]}}"
+    },
+    {
+      "value": "{\"2\":\"two\",\"b\":1,\"a\":3}",
+      "cell": "{\"2\":\"two\",\"b\":1,\"a\":3}"
+    },
+    {
+      "value": "{\"$oid\":\"64b000000000000000000001\"}",
+      "cell": "64b000000000000000000001"
+    },
+    {
+      "value": "{\"$numberInt\":\"42\"}",
+      "cell": "42"
+    },
+    {
+      "value": "{\"$numberLong\":\"9007199254740993\"}",
+      "cell": "9007199254740993"
+    },
+    {
+      "value": "{\"$numberDouble\":\"42.0\"}",
+      "cell": "42.0"
+    },
+    {
+      "value": "{\"$numberDouble\":\"NaN\"}",
+      "cell": "NaN"
+    },
+    {
+      "value": "{\"$numberDouble\":\"-Infinity\"}",
+      "cell": "-Infinity"
+    },
+    {
+      "value": "{\"$numberDecimal\":\"1.50\"}",
+      "cell": "1.50"
+    },
+    {
+      "value": "{\"$date\":\"2024-01-02T03:04:05.000Z\"}",
+      "cell": "2024-01-02T03:04:05.000Z"
+    },
+    {
+      "value": "{\"$date\":{\"$numberLong\":\"0\"}}",
+      "cell": "1970-01-01T00:00:00.000Z"
+    },
+    {
+      "value": "{\"$date\":{\"$numberLong\":\"-1\"}}",
+      "cell": "1969-12-31T23:59:59.999Z"
+    },
+    {
+      "value": "{\"$date\":{\"$numberLong\":\"1704067200123\"}}",
+      "cell": "2024-01-01T00:00:00.123Z"
+    },
+    {
+      "value": "{\"$date\":{\"$numberLong\":\"253402300800000\"}}",
+      "cell": "+010000-01-01T00:00:00.000Z"
+    },
+    {
+      "value": "{\"$date\":{\"$numberLong\":\"-62198755200001\"}}",
+      "cell": "-000002-12-31T23:59:59.999Z"
+    },
+    {
+      "value": "{\"$date\":{\"$numberLong\":\"8640000000000000\"}}",
+      "cell": "+275760-09-13T00:00:00.000Z"
+    },
+    {
+      "value": "{\"$date\":{\"$numberLong\":\"8640000000000001\"}}",
+      "cell": "{\"$date\":{\"$numberLong\":\"8640000000000001\"}}"
+    },
+    {
+      "value": "{\"$date\":{\"$numberLong\":\"-8640000000000000\"}}",
+      "cell": "-271821-04-20T00:00:00.000Z"
+    },
+    {
+      "value": "{\"$date\":{\"$numberLong\":\"abc\"}}",
+      "cell": "{\"$date\":{\"$numberLong\":\"abc\"}}"
+    },
+    {
+      "value": "{\"$date\":12}",
+      "cell": "{\"$date\":12}"
+    },
+    {
+      "value": "{\"$binary\":{\"base64\":\"AQID\",\"subType\":\"00\"}}",
+      "cell": "{\"$binary\":{\"base64\":\"AQID\",\"subType\":\"00\"}}"
+    },
+    {
+      "value": "{\"$uuid\":\"00112233-4455-6677-8899-aabbccddeeff\"}",
+      "cell": "{\"$uuid\":\"00112233-4455-6677-8899-aabbccddeeff\"}"
+    },
+    {
+      "value": "{\"$regularExpression\":{\"pattern\":\"^a\\\"b\",\"options\":\"i\"}}",
+      "cell": "{\"$regularExpression\":{\"pattern\":\"^a\\\"b\",\"options\":\"i\"}}"
+    },
+    {
+      "value": "{\"$timestamp\":{\"t\":1,\"i\":2}}",
+      "cell": "{\"$timestamp\":{\"t\":1,\"i\":2}}"
+    },
+    {
+      "value": "{\"$minKey\":1}",
+      "cell": "{\"$minKey\":1}"
+    },
+    {
+      "value": "{\"$maxKey\":1}",
+      "cell": "{\"$maxKey\":1}"
+    },
+    {
+      "value": "{\"$symbol\":\"sym\"}",
+      "cell": "{\"$symbol\":\"sym\"}"
+    },
+    {
+      "value": "{\"$code\":\"function () { return \\\"x\\\"; }\"}",
+      "cell": "{\"$code\":\"function () { return \\\"x\\\"; }\"}"
+    },
+    {
+      "value": "{\"$code\":\"x\",\"$scope\":{\"y\":1}}",
+      "cell": "{\"$code\":\"x\",\"$scope\":{\"y\":1}}"
+    },
+    {
+      "value": "{\"$undefined\":true}",
+      "cell": "{\"$undefined\":true}"
+    },
+    {
+      "value": "{\"$dbPointer\":{\"$ref\":\"c\",\"$id\":{\"$oid\":\"64b000000000000000000001\"}}}",
+      "cell": "{\"$dbPointer\":{\"$ref\":\"c\",\"$id\":{\"$oid\":\"64b000000000000000000001\"}}}"
+    },
+    {
+      "value": "{\"$oid\":{\"nested\":true}}",
+      "cell": "[object Object]"
+    },
+    {
+      "value": "{\"$numberInt\":null}",
+      "cell": "null"
+    },
+    {
+      "value": "{\"$oid\":\"a\",\"extra\":1}",
+      "cell": "{\"$oid\":\"a\",\"extra\":1}"
+    }
+  ],
+  "csvTexts": [
+    {
+      "table": [
+        ["a", "b"],
+        ["1", "x,y"]
+      ],
+      "text": "a,b\r\n1,\"x,y\"\r\n"
+    },
+    {
+      "table": [[" padded"], ["padded "], ["in side"]],
+      "text": "\" padded\"\r\n\"padded \"\r\nin side\r\n"
+    },
+    {
+      "table": [["say \"hi\"", "\"", "\"\""]],
+      "text": "\"say \"\"hi\"\"\",\"\"\"\",\"\"\"\"\"\"\r\n"
+    },
+    {
+      "table": [["line\nbreak", "cr\rhere", "crlf\r\nhere"]],
+      "text": "\"line\nbreak\",\"cr\rhere\",\"crlf\r\nhere\"\r\n"
+    },
+    {
+      "table": [["\ttab", "nbsp ", " sep", "ü", "😀"]],
+      "text": "\"\ttab\",\"nbsp \",\" sep\",ü,😀\r\n"
+    },
+    {
+      "table": [[""], ["", ""], []],
+      "text": "\r\n,\r\n\r\n"
+    },
+    {
+      "table": [["=1+2", "-3", "@x"]],
+      "text": "=1+2,-3,@x\r\n"
+    }
+  ],
+  "csvWriteTables": [
+    {
+      "documents": [
+        {
+          "_id": 1,
+          "name": "a",
+          "address": {
+            "city": "Rome",
+            "geo": {
+              "lat": 41.9
+            }
+          },
+          "items": [
+            {
+              "sku": "x",
+              "qty": 1
+            },
+            {
+              "sku": "y"
+            }
+          ]
+        },
+        {
+          "_id": 2,
+          "name": "b, \"quoted\"",
+          "items": []
+        },
+        {
+          "_id": 3,
+          "address": "not a document",
+          "items": [
+            "scalar",
+            {
+              "sku": "z"
+            },
+            null
+          ],
+          "tags": [
+            {
+              "name": "t1"
+            }
+          ]
+        },
+        {
+          "_id": 4,
+          "items": {
+            "sku": "single"
+          },
+          "tags": [
+            {
+              "name": "t1"
+            },
+            {
+              "name": "t2"
+            },
+            {
+              "name": "t3"
+            }
+          ]
+        },
+        {
+          "_id": {
+            "$oid": "64b000000000000000000001"
+          },
+          "at": {
+            "$date": {
+              "$numberLong": "0"
+            }
+          },
+          "items": [
+            [1, 2],
+            {
+              "qty": 3
+            }
+          ]
+        },
+        {
+          "name": "no id",
+          "address": {
+            "geo": {
+              "lat": {
+                "$numberDouble": "1.5"
+              }
+            }
+          },
+          "items": "text"
+        },
+        {
+          "$oid": "64b000000000000000000009"
+        }
+      ],
+      "columns": [
+        {
+          "path": ["_id"],
+          "key": "_id",
+          "array": false
+        },
+        {
+          "path": ["name"],
+          "key": "name",
+          "array": false
+        },
+        {
+          "path": ["address"],
+          "key": "address",
+          "array": false,
+          "children": [
+            {
+              "path": ["address", "city"],
+              "key": "address.city",
+              "array": false
+            },
+            {
+              "path": ["address", "geo"],
+              "key": "address.geo",
+              "array": false,
+              "children": [
+                {
+                  "path": ["address", "geo", "lat"],
+                  "key": "address.geo.lat",
+                  "array": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": ["items"],
+          "key": "items",
+          "array": true,
+          "children": [
+            {
+              "path": ["items", "sku"],
+              "key": "items.sku",
+              "array": false
+            },
+            {
+              "path": ["items", "qty"],
+              "key": "items.qty",
+              "array": false
+            }
+          ]
+        },
+        {
+          "path": ["tags"],
+          "key": "tags",
+          "array": true,
+          "children": [
+            {
+              "path": ["tags", "name"],
+              "key": "tags.name",
+              "array": false
+            }
+          ]
+        }
+      ],
+      "table": [
+        ["_id", "name", "address.city", "address.geo.lat", "items.sku", "items.qty", "tags.name"],
+        ["1", "a", "Rome", "41.9", "x", "1", ""],
+        ["1", "a", "Rome", "41.9", "y", "", ""],
+        ["2", "b, \"quoted\"", "", "", "", "", ""],
+        ["3", "", "not a document", "", "scalar", "", "t1"],
+        ["3", "", "not a document", "", "z", "", ""],
+        ["3", "", "not a document", "", "", "", ""],
+        ["4", "", "", "", "single", "", "t1"],
+        ["4", "", "", "", "single", "", "t2"],
+        ["4", "", "", "", "single", "", "t3"],
+        ["64b000000000000000000001", "", "", "", "[1,2]", "", ""],
+        ["64b000000000000000000001", "", "", "", "", "3", ""],
+        ["", "no id", "", "1.5", "text", "", ""],
+        ["", "", "", "", "", "", ""]
+      ]
+    },
+    {
+      "documents": [
+        {
+          "b": 1,
+          "_id": 1
+        },
+        {
+          "2": "two",
+          "c": "x",
+          "_id": 2,
+          "b": [
+            1,
+            {
+              "a": 1
+            }
+          ]
+        },
+        {
+          "d": null
+        },
+        {}
+      ],
+      "columns": [
+        {
+          "path": ["_id"],
+          "key": "_id",
+          "array": false
+        },
+        {
+          "path": ["b"],
+          "key": "b",
+          "array": false
+        },
+        {
+          "path": ["2"],
+          "key": "2",
+          "array": false
+        },
+        {
+          "path": ["c"],
+          "key": "c",
+          "array": false
+        },
+        {
+          "path": ["d"],
+          "key": "d",
+          "array": false
+        }
+      ],
+      "table": [
+        ["_id", "b", "2", "c", "d"],
+        ["1", "1", "", "", ""],
+        ["2", "[1,{\"a\":1}]", "two", "x", ""],
+        ["", "", "", "", ""],
+        ["", "", "", "", ""]
+      ]
+    },
+    {
+      "documents": [
+        {
+          "_id": 1,
+          "name": "a",
+          "address": {
+            "city": "Rome",
+            "geo": {
+              "lat": 41.9
+            }
+          },
+          "items": [
+            {
+              "sku": "x",
+              "qty": 1
+            },
+            {
+              "sku": "y"
+            }
+          ]
+        },
+        {
+          "_id": 2,
+          "name": "b, \"quoted\"",
+          "items": []
+        },
+        {
+          "_id": 3,
+          "address": "not a document",
+          "items": [
+            "scalar",
+            {
+              "sku": "z"
+            },
+            null
+          ],
+          "tags": [
+            {
+              "name": "t1"
+            }
+          ]
+        },
+        {
+          "_id": 4,
+          "items": {
+            "sku": "single"
+          },
+          "tags": [
+            {
+              "name": "t1"
+            },
+            {
+              "name": "t2"
+            },
+            {
+              "name": "t3"
+            }
+          ]
+        },
+        {
+          "_id": {
+            "$oid": "64b000000000000000000001"
+          },
+          "at": {
+            "$date": {
+              "$numberLong": "0"
+            }
+          },
+          "items": [
+            [1, 2],
+            {
+              "qty": 3
+            }
+          ]
+        },
+        {
+          "name": "no id",
+          "address": {
+            "geo": {
+              "lat": {
+                "$numberDouble": "1.5"
+              }
+            }
+          },
+          "items": "text"
+        },
+        {
+          "$oid": "64b000000000000000000009"
+        }
+      ],
+      "columns": [
+        {
+          "path": ["items"],
+          "key": "items",
+          "array": true,
+          "children": []
+        },
+        {
+          "path": ["name"],
+          "key": "name",
+          "array": false
+        }
+      ],
+      "table": [["name"], ["a"], ["a"], ["b, \"quoted\""], [""], [""], [""], [""], [""], [""], ["no id"], [""]]
+    },
+    {
+      "documents": [
+        {
+          "_id": 1,
+          "name": "a",
+          "address": {
+            "city": "Rome",
+            "geo": {
+              "lat": 41.9
+            }
+          },
+          "items": [
+            {
+              "sku": "x",
+              "qty": 1
+            },
+            {
+              "sku": "y"
+            }
+          ]
+        },
+        {
+          "_id": 2,
+          "name": "b, \"quoted\"",
+          "items": []
+        },
+        {
+          "_id": 3,
+          "address": "not a document",
+          "items": [
+            "scalar",
+            {
+              "sku": "z"
+            },
+            null
+          ],
+          "tags": [
+            {
+              "name": "t1"
+            }
+          ]
+        },
+        {
+          "_id": 4,
+          "items": {
+            "sku": "single"
+          },
+          "tags": [
+            {
+              "name": "t1"
+            },
+            {
+              "name": "t2"
+            },
+            {
+              "name": "t3"
+            }
+          ]
+        },
+        {
+          "_id": {
+            "$oid": "64b000000000000000000001"
+          },
+          "at": {
+            "$date": {
+              "$numberLong": "0"
+            }
+          },
+          "items": [
+            [1, 2],
+            {
+              "qty": 3
+            }
+          ]
+        },
+        {
+          "name": "no id",
+          "address": {
+            "geo": {
+              "lat": {
+                "$numberDouble": "1.5"
+              }
+            }
+          },
+          "items": "text"
+        },
+        {
+          "$oid": "64b000000000000000000009"
+        }
+      ],
+      "columns": [
+        {
+          "path": ["address"],
+          "key": "address",
+          "array": false,
+          "children": []
+        },
+        {
+          "path": ["name"],
+          "key": "name",
+          "array": false
+        }
+      ],
+      "table": [["name"], ["a"], ["b, \"quoted\""], [""], [""], [""], ["no id"], [""]]
+    },
+    {
+      "documents": [
+        {
+          "a": {
+            "b": [
+              {
+                "c": 1
+              },
+              {
+                "c": 2
+              }
+            ]
+          }
+        }
+      ],
+      "columns": [
+        {
+          "path": ["a"],
+          "key": "a",
+          "array": false,
+          "children": [
+            {
+              "path": ["a", "b"],
+              "key": "a.b",
+              "array": true,
+              "children": [
+                {
+                  "path": ["a", "b", "c"],
+                  "key": "a.b.c",
+                  "array": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "table": [["a.b.c"], ["1"], ["2"]]
+    }
+  ],
+  "parsed": [
+    {
+      "text": "",
+      "json": "[]"
+    },
+    {
+      "text": "\n\n",
+      "json": "[]"
+    },
+    {
+      "text": "a",
+      "json": "[[\"a\"]]"
+    },
+    {
+      "text": "a,b\n1,2",
+      "json": "[[\"a\",\"b\"],[\"1\",\"2\"]]"
+    },
+    {
+      "text": "a,b\r1,2\r",
+      "json": "[[\"a\",\"b\"],[\"1\",\"2\"]]"
+    },
+    {
+      "text": "﻿a,b\r\n1,2\r\n\r\n",
+      "json": "[[\"a\",\"b\"],[\"1\",\"2\"]]"
+    },
+    {
+      "text": "a,b\r\n,\r\n",
+      "json": "[[\"a\",\"b\"],[\"\",\"\"]]"
+    },
+    {
+      "text": ",",
+      "json": "[[\"\",\"\"]]"
+    },
+    {
+      "text": "\"a \"\"quoted\"\" word\"",
+      "json": "[[\"a \\\"quoted\\\" word\"]]"
+    },
+    {
+      "text": "a\"b,c",
+      "json": "[[\"a\\\"b\",\"c\"]]"
+    },
+    {
+      "text": "\"open",
+      "error": "Unterminated quoted field"
+    },
+    {
+      "text": "\"a,b\",\"c\r\nd\"\r\n\"e\"",
+      "json": "[[\"a,b\",\"c\\r\\nd\"],[\"e\"]]"
+    },
+    {
+      "text": "\"x\"y,z",
+      "json": "[[\"xy\",\"z\"]]"
+    },
+    {
+      "text": "\"\",\"\" ,\"\n\"",
+      "json": "[[\"\",\" \",\"\\n\"]]"
+    },
+    {
+      "text": " a , b ",
+      "json": "[[\" a \",\" b \"]]"
+    },
+    {
+      "text": "ü,😀\n中,文",
+      "json": "[[\"ü\",\"😀\"],[\"中\",\"文\"]]"
+    },
+    {
+      "text": "\"a\"\r",
+      "json": "[[\"a\"]]"
+    },
+    {
+      "text": "a,\"",
+      "error": "Unterminated quoted field"
+    },
+    {
+      "text": "﻿",
+      "json": "[]"
+    },
+    {
+      "text": "﻿﻿a",
+      "json": "[[\"﻿a\"]]"
+    },
+    {
+      "text": "a,,\n,,\n",
+      "json": "[[\"a\",\"\",\"\"],[\"\",\"\",\"\"]]"
+    },
+    {
+      "text": "x\r\r\ny",
+      "json": "[[\"x\"],[\"y\"]]"
+    }
+  ],
+  "cellReads": [
+    {
+      "raw": "0",
+      "key": "v",
+      "value": "0",
+      "canonical": {
+        "json": "{\"$numberInt\":\"0\"}"
+      }
+    },
+    {
+      "raw": "-0",
+      "key": "v",
+      "value": "0",
+      "canonical": {
+        "json": "{\"$numberInt\":\"0\"}"
+      }
+    },
+    {
+      "raw": "00123",
+      "key": "v",
+      "value": "\"00123\"",
+      "canonical": {
+        "json": "\"00123\""
+      }
+    },
+    {
+      "raw": "123",
+      "key": "v",
+      "value": "123",
+      "canonical": {
+        "json": "{\"$numberInt\":\"123\"}"
+      }
+    },
+    {
+      "raw": "-123",
+      "key": "v",
+      "value": "-123",
+      "canonical": {
+        "json": "{\"$numberInt\":\"-123\"}"
+      }
+    },
+    {
+      "raw": "+5",
+      "key": "v",
+      "value": "\"+5\"",
+      "canonical": {
+        "json": "\"+5\""
+      }
+    },
+    {
+      "raw": "9007199254740991",
+      "key": "v",
+      "value": "9007199254740991",
+      "canonical": {
+        "json": "{\"$numberLong\":\"9007199254740991\"}"
+      }
+    },
+    {
+      "raw": "9007199254740992",
+      "key": "v",
+      "value": "{\"$numberLong\":\"9007199254740992\"}",
+      "canonical": {
+        "json": "{\"$numberLong\":\"9007199254740992\"}"
+      }
+    },
+    {
+      "raw": "-9007199254740993",
+      "key": "v",
+      "value": "{\"$numberLong\":\"-9007199254740993\"}",
+      "canonical": {
+        "json": "{\"$numberLong\":\"-9007199254740993\"}"
+      }
+    },
+    {
+      "raw": "12345678901234567890",
+      "key": "v",
+      "value": "{\"$numberLong\":\"12345678901234567890\"}",
+      "canonical": {
+        "json": "{\"$numberLong\":\"12345678901234567890\"}"
+      }
+    },
+    {
+      "raw": "1e3",
+      "key": "v",
+      "value": "1000",
+      "canonical": {
+        "json": "{\"$numberInt\":\"1000\"}"
+      }
+    },
+    {
+      "raw": "1E-3",
+      "key": "v",
+      "value": "0.001",
+      "canonical": {
+        "json": "{\"$numberDouble\":\"0.001\"}"
+      }
+    },
+    {
+      "raw": "1.5",
+      "key": "v",
+      "value": "1.5",
+      "canonical": {
+        "json": "{\"$numberDouble\":\"1.5\"}"
+      }
+    },
+    {
+      "raw": ".5",
+      "key": "v",
+      "value": "0.5",
+      "canonical": {
+        "json": "{\"$numberDouble\":\"0.5\"}"
+      }
+    },
+    {
+      "raw": "-.5e+2",
+      "key": "v",
+      "value": "-50",
+      "canonical": {
+        "json": "{\"$numberInt\":\"-50\"}"
+      }
+    },
+    {
+      "raw": "5.",
+      "key": "v",
+      "value": "\"5.\"",
+      "canonical": {
+        "json": "\"5.\""
+      }
+    },
+    {
+      "raw": "01.5",
+      "key": "v",
+      "value": "\"01.5\"",
+      "canonical": {
+        "json": "\"01.5\""
+      }
+    },
+    {
+      "raw": "0.10",
+      "key": "v",
+      "value": "0.1",
+      "canonical": {
+        "json": "{\"$numberDouble\":\"0.1\"}"
+      }
+    },
+    {
+      "raw": "1e400",
+      "key": "v",
+      "value": "null",
+      "canonical": {
+        "json": "{\"$numberDouble\":\"Infinity\"}"
+      }
+    },
+    {
+      "raw": "1.7976931348623157e308",
+      "key": "v",
+      "value": "1.7976931348623157e+308",
+      "canonical": {
+        "json": "{\"$numberDouble\":\"1.7976931348623157e+308\"}"
+      }
+    },
+    {
+      "raw": "true",
+      "key": "v",
+      "value": "true",
+      "canonical": {
+        "json": "true"
+      }
+    },
+    {
+      "raw": "True",
+      "key": "v",
+      "value": "\"True\"",
+      "canonical": {
+        "json": "\"True\""
+      }
+    },
+    {
+      "raw": "false",
+      "key": "v",
+      "value": "false",
+      "canonical": {
+        "json": "false"
+      }
+    },
+    {
+      "raw": "null",
+      "key": "v",
+      "value": "null",
+      "canonical": {
+        "json": "null"
+      }
+    },
+    {
+      "raw": "NULL",
+      "key": "v",
+      "value": "\"NULL\"",
+      "canonical": {
+        "json": "\"NULL\""
+      }
+    },
+    {
+      "raw": "2024-01-02",
+      "key": "v",
+      "value": "\"2024-01-02\"",
+      "canonical": {
+        "json": "\"2024-01-02\""
+      }
+    },
+    {
+      "raw": "2024-01-02T03:04:05Z",
+      "key": "v",
+      "value": "{\"$date\":\"2024-01-02T03:04:05Z\"}",
+      "canonical": {
+        "json": "{\"$date\":{\"$numberLong\":\"1704164645000\"}}"
+      }
+    },
+    {
+      "raw": "2024-01-02T03:04:05.678Z",
+      "key": "v",
+      "value": "{\"$date\":\"2024-01-02T03:04:05.678Z\"}",
+      "canonical": {
+        "json": "{\"$date\":{\"$numberLong\":\"1704164645678\"}}"
+      }
+    },
+    {
+      "raw": "2024-01-02T03:04:05+01:00",
+      "key": "v",
+      "value": "\"2024-01-02T03:04:05+01:00\"",
+      "canonical": {
+        "json": "\"2024-01-02T03:04:05+01:00\""
+      }
+    },
+    {
+      "raw": "2024-13-45T99:99:99Z",
+      "key": "v",
+      "value": "{\"$date\":\"2024-13-45T99:99:99Z\"}",
+      "canonical": {
+        "error": "Invalid date 2024-13-45T99:99:99Z"
+      }
+    },
+    {
+      "raw": "64b000000000000000000001",
+      "key": "ref",
+      "value": "\"64b000000000000000000001\"",
+      "canonical": {
+        "json": "\"64b000000000000000000001\""
+      }
+    },
+    {
+      "raw": "64b000000000000000000001",
+      "key": "_id",
+      "value": "{\"$oid\":\"64b000000000000000000001\"}",
+      "canonical": {
+        "json": "{\"$oid\":\"64b000000000000000000001\"}"
+      }
+    },
+    {
+      "raw": "64B00000000000000000000A",
+      "key": "_id",
+      "value": "{\"$oid\":\"64B00000000000000000000A\"}",
+      "canonical": {
+        "json": "{\"$oid\":\"64B00000000000000000000A\"}"
+      }
+    },
+    {
+      "raw": "64b00000000000000000000",
+      "key": "_id",
+      "value": "\"64b00000000000000000000\"",
+      "canonical": {
+        "json": "\"64b00000000000000000000\""
+      }
+    },
+    {
+      "raw": "{nope",
+      "key": "v",
+      "value": "\"{nope\"",
+      "canonical": {
+        "json": "\"{nope\""
+      }
+    },
+    {
+      "raw": "{\"a\":1,\"b\":[1,2.5,\"x\"]}",
+      "key": "v",
+      "value": "{\"a\":1,\"b\":[1,2.5,\"x\"]}",
+      "canonical": {
+        "json": "{\"a\":{\"$numberInt\":\"1\"},\"b\":[{\"$numberInt\":\"1\"},{\"$numberDouble\":\"2.5\"},\"x\"]}"
+      }
+    },
+    {
+      "raw": "[1,2]",
+      "key": "v",
+      "value": "[1,2]",
+      "canonical": {
+        "json": "[{\"$numberInt\":\"1\"},{\"$numberInt\":\"2\"}]"
+      }
+    },
+    {
+      "raw": "[1,2",
+      "key": "v",
+      "value": "\"[1,2\"",
+      "canonical": {
+        "json": "\"[1,2\""
+      }
+    },
+    {
+      "raw": "{\"$oid\":\"64b000000000000000000001\"}",
+      "key": "v",
+      "value": "{\"$oid\":\"64b000000000000000000001\"}",
+      "canonical": {
+        "json": "{\"$oid\":\"64b000000000000000000001\"}"
+      }
+    },
+    {
+      "raw": " 12",
+      "key": "v",
+      "value": "\" 12\"",
+      "canonical": {
+        "json": "\" 12\""
+      }
+    },
+    {
+      "raw": "12 ",
+      "key": "v",
+      "value": "\"12 \"",
+      "canonical": {
+        "json": "\"12 \""
+      }
+    },
+    {
+      "raw": "text",
+      "key": "v",
+      "value": "\"text\"",
+      "canonical": {
+        "json": "\"text\""
+      }
+    },
+    {
+      "raw": "ünïcødé",
+      "key": "v",
+      "value": "\"ünïcødé\"",
+      "canonical": {
+        "json": "\"ünïcødé\""
+      }
+    }
+  ],
+  "documentReads": [
+    {
+      "rows": [],
+      "json": "[]"
+    },
+    {
+      "rows": [[]],
+      "json": "[]"
+    },
+    {
+      "rows": [["a"]],
+      "json": "[]"
+    },
+    {
+      "rows": [
+        ["a.b", "a.c", "d"],
+        ["1", "", "x"]
+      ],
+      "json": "[{\"a\":{\"b\":1},\"d\":\"x\"}]"
+    },
+    {
+      "rows": [
+        [" a.b ", "a", "a.c"],
+        ["1", "2", "3"]
+      ],
+      "json": "[{\"a\":{\"c\":3}}]"
+    },
+    {
+      "rows": [
+        ["a", "a.b"],
+        ["1", "2"]
+      ],
+      "json": "[{\"a\":{\"b\":2}}]"
+    },
+    {
+      "rows": [
+        ["a.b", "a"],
+        ["1", "2"]
+      ],
+      "json": "[{\"a\":2}]"
+    },
+    {
+      "rows": [
+        ["a", "b"],
+        ["1", "2", "3"]
+      ],
+      "error": "Row 2 has 3 fields, the header has 2"
+    },
+    {
+      "rows": [["a", "b"], ["1"], ["1", "2"], ["1", "2", "3"]],
+      "error": "Row 4 has 3 fields, the header has 2"
+    },
+    {
+      "rows": [
+        ["x..y", "", "."],
+        ["1", "2", "3"]
+      ],
+      "json": "[{\"x\":{\"\":{\"y\":1}},\"\":{\"\":3}}]"
+    },
+    {
+      "rows": [
+        ["2", "b", "1"],
+        ["x", "y", "z"]
+      ],
+      "json": "[{\"1\":\"z\",\"2\":\"x\",\"b\":\"y\"}]"
+    },
+    {
+      "rows": [
+        ["_id", "ref"],
+        ["64b000000000000000000001", "64b000000000000000000001"]
+      ],
+      "json": "[{\"_id\":{\"$oid\":\"64b000000000000000000001\"},\"ref\":\"64b000000000000000000001\"}]"
+    }
+  ]
+}

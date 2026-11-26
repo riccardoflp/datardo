@@ -1,0 +1,186 @@
+{
+  "pieces": {
+    "jsonl": "{\"_id\":{\"$oid\":\"64b000000000000000000001\"},\"i\":{\"$numberInt\":\"42\"},\"neg\":{\"$numberInt\":\"-7\"},\"d\":{\"$numberDouble\":\"42.0\"},\"half\":{\"$numberDouble\":\"1.5\"},\"nan\":{\"$numberDouble\":\"NaN\"},\"inf\":{\"$numberDouble\":\"Infinity\"},\"negZero\":{\"$numberDouble\":\"-0.0\"},\"tiny\":{\"$numberDouble\":\"1e-7\"},\"huge\":{\"$numberDouble\":\"1e+21\"},\"l\":{\"$numberLong\":\"7\"},\"bigL\":{\"$numberLong\":\"9007199254740993\"},\"safeL\":{\"$numberLong\":\"-9007199254740991\"},\"m\":{\"$numberDecimal\":\"1.50\"},\"at\":{\"$date\":{\"$numberLong\":\"0\"}},\"before\":{\"$date\":{\"$numberLong\":\"-1\"}},\"y9999\":{\"$date\":{\"$numberLong\":\"253402300799999\"}},\"y10000\":{\"$date\":{\"$numberLong\":\"253402300800000\"}},\"far\":{\"$date\":{\"$numberLong\":\"8640000000000001\"}},\"textDate\":{\"$date\":\"2024-01-01T00:00:00Z\"},\"bin\":{\"$binary\":{\"base64\":\"AQID\",\"subType\":\"00\"}},\"re\":{\"$regularExpression\":{\"pattern\":\"^a\",\"options\":\"i\"}},\"ts\":{\"$timestamp\":{\"t\":1,\"i\":2}},\"min\":{\"$minKey\":1},\"code\":{\"$code\":\"x\",\"$scope\":{\"y\":{\"$numberInt\":\"1\"}}},\"nested\":{\"1\":[],\"2\":\"two\",\"a\":[{\"$numberInt\":\"1\"},{\"b\":{\"$numberLong\":\"2\"}}]},\"text\":\"say \\\"hi\\\", \\n ü 😀  \",\"empty\":{},\"list\":[],\"nothing\":null,\"yes\":true}\n{\"_id\":{\"$numberInt\":\"2\"},\"name\":\"second\"}\n",
+    "jsonFirst": "[\n  {\n    \"_id\": {\n      \"$oid\": \"64b000000000000000000001\"\n    },\n    \"i\": 42,\n    \"neg\": -7,\n    \"d\": 42,\n    \"half\": 1.5,\n    \"nan\": {\n      \"$numberDouble\": \"NaN\"\n    },\n    \"inf\": {\n      \"$numberDouble\": \"Infinity\"\n    },\n    \"negZero\": 0,\n    \"tiny\": 1e-7,\n    \"huge\": 1e+21,\n    \"l\": 7,\n    \"bigL\": {\n      \"$numberLong\": \"9007199254740993\"\n    },\n    \"safeL\": -9007199254740991,\n    \"m\": {\n      \"$numberDecimal\": \"1.50\"\n    },\n    \"at\": {\n      \"$date\": \"1970-01-01T00:00:00.000Z\"\n    },\n    \"before\": {\n      \"$date\": {\n        \"$numberLong\": \"-1\"\n      }\n    },\n    \"y9999\": {\n      \"$date\": \"9999-12-31T23:59:59.999Z\"\n    },\n    \"y10000\": {\n      \"$date\": {\n        \"$numberLong\": \"253402300800000\"\n      }\n    },\n    \"far\": {\n      \"$date\": {\n        \"$numberLong\": \"8640000000000001\"\n      }\n    },\n    \"textDate\": {\n      \"$date\": \"2024-01-01T00:00:00Z\"\n    },\n    \"bin\": {\n      \"$binary\": {\n        \"base64\": \"AQID\",\n        \"subType\": \"00\"\n      }\n    },\n    \"re\": {\n      \"$regularExpression\": {\n        \"pattern\": \"^a\",\n        \"options\": \"i\"\n      }\n    },\n    \"ts\": {\n      \"$timestamp\": {\n        \"t\": 1,\n        \"i\": 2\n      }\n    },\n    \"min\": {\n      \"$minKey\": 1\n    },\n    \"code\": {\n      \"$code\": \"x\",\n      \"$scope\": {\n        \"y\": {\n          \"$numberInt\": \"1\"\n        }\n      }\n    },\n    \"nested\": {\n      \"1\": [],\n      \"2\": \"two\",\n      \"a\": [\n        1,\n        {\n          \"b\": 2\n        }\n      ]\n    },\n    \"text\": \"say \\\"hi\\\", \\n ü 😀  \",\n    \"empty\": {},\n    \"list\": [],\n    \"nothing\": null,\n    \"yes\": true\n  },\n  {\n    \"_id\": 2,\n    \"name\": \"second\"\n  }",
+    "jsonLater": ",\n  {\n    \"_id\": {\n      \"$oid\": \"64b000000000000000000001\"\n    },\n    \"i\": 42,\n    \"neg\": -7,\n    \"d\": 42,\n    \"half\": 1.5,\n    \"nan\": {\n      \"$numberDouble\": \"NaN\"\n    },\n    \"inf\": {\n      \"$numberDouble\": \"Infinity\"\n    },\n    \"negZero\": 0,\n    \"tiny\": 1e-7,\n    \"huge\": 1e+21,\n    \"l\": 7,\n    \"bigL\": {\n      \"$numberLong\": \"9007199254740993\"\n    },\n    \"safeL\": -9007199254740991,\n    \"m\": {\n      \"$numberDecimal\": \"1.50\"\n    },\n    \"at\": {\n      \"$date\": \"1970-01-01T00:00:00.000Z\"\n    },\n    \"before\": {\n      \"$date\": {\n        \"$numberLong\": \"-1\"\n      }\n    },\n    \"y9999\": {\n      \"$date\": \"9999-12-31T23:59:59.999Z\"\n    },\n    \"y10000\": {\n      \"$date\": {\n        \"$numberLong\": \"253402300800000\"\n      }\n    },\n    \"far\": {\n      \"$date\": {\n        \"$numberLong\": \"8640000000000001\"\n      }\n    },\n    \"textDate\": {\n      \"$date\": \"2024-01-01T00:00:00Z\"\n    },\n    \"bin\": {\n      \"$binary\": {\n        \"base64\": \"AQID\",\n        \"subType\": \"00\"\n      }\n    },\n    \"re\": {\n      \"$regularExpression\": {\n        \"pattern\": \"^a\",\n        \"options\": \"i\"\n      }\n    },\n    \"ts\": {\n      \"$timestamp\": {\n        \"t\": 1,\n        \"i\": 2\n      }\n    },\n    \"min\": {\n      \"$minKey\": 1\n    },\n    \"code\": {\n      \"$code\": \"x\",\n      \"$scope\": {\n        \"y\": {\n          \"$numberInt\": \"1\"\n        }\n      }\n    },\n    \"nested\": {\n      \"1\": [],\n      \"2\": \"two\",\n      \"a\": [\n        1,\n        {\n          \"b\": 2\n        }\n      ]\n    },\n    \"text\": \"say \\\"hi\\\", \\n ü 😀  \",\n    \"empty\": {},\n    \"list\": [],\n    \"nothing\": null,\n    \"yes\": true\n  },\n  {\n    \"_id\": 2,\n    \"name\": \"second\"\n  }",
+    "jsonOne": "[\n  {\n    \"a\": 1\n  }\n]\n",
+    "endJson0": "[]\n",
+    "endJson3": "\n]\n",
+    "endJsonl": "",
+    "relaxed": "[{\"_id\":{\"$oid\":\"64b000000000000000000001\"},\"i\":42,\"neg\":-7,\"d\":42,\"half\":1.5,\"nan\":{\"$numberDouble\":\"NaN\"},\"inf\":{\"$numberDouble\":\"Infinity\"},\"negZero\":0,\"tiny\":1e-7,\"huge\":1e+21,\"l\":7,\"bigL\":{\"$numberLong\":\"9007199254740993\"},\"safeL\":-9007199254740991,\"m\":{\"$numberDecimal\":\"1.50\"},\"at\":{\"$date\":\"1970-01-01T00:00:00.000Z\"},\"before\":{\"$date\":{\"$numberLong\":\"-1\"}},\"y9999\":{\"$date\":\"9999-12-31T23:59:59.999Z\"},\"y10000\":{\"$date\":{\"$numberLong\":\"253402300800000\"}},\"far\":{\"$date\":{\"$numberLong\":\"8640000000000001\"}},\"textDate\":{\"$date\":\"2024-01-01T00:00:00Z\"},\"bin\":{\"$binary\":{\"base64\":\"AQID\",\"subType\":\"00\"}},\"re\":{\"$regularExpression\":{\"pattern\":\"^a\",\"options\":\"i\"}},\"ts\":{\"$timestamp\":{\"t\":1,\"i\":2}},\"min\":{\"$minKey\":1},\"code\":{\"$code\":\"x\",\"$scope\":{\"y\":{\"$numberInt\":\"1\"}}},\"nested\":{\"1\":[],\"2\":\"two\",\"a\":[1,{\"b\":2}]},\"text\":\"say \\\"hi\\\", \\n ü 😀  \",\"empty\":{},\"list\":[],\"nothing\":null,\"yes\":true},{\"_id\":2,\"name\":\"second\"}]",
+    "csvPlain": "﻿_id,i,neg,d,half,nan,inf,negZero,tiny,huge,l,bigL,safeL,m,at,before,y9999,y10000,far,textDate,bin,re,ts,min,code,nested,text,empty,list,nothing,yes,name\r\n64b000000000000000000001,42,-7,42,1.5,NaN,Infinity,0,1e-7,1e+21,7,9007199254740993,-9007199254740991,1.50,1970-01-01T00:00:00.000Z,1969-12-31T23:59:59.999Z,9999-12-31T23:59:59.999Z,+010000-01-01T00:00:00.000Z,\"{\"\"$date\"\":{\"\"$numberLong\"\":\"\"8640000000000001\"\"}}\",2024-01-01T00:00:00Z,\"{\"\"$binary\"\":{\"\"base64\"\":\"\"AQID\"\",\"\"subType\"\":\"\"00\"\"}}\",\"{\"\"$regularExpression\"\":{\"\"pattern\"\":\"\"^a\"\",\"\"options\"\":\"\"i\"\"}}\",\"{\"\"$timestamp\"\":{\"\"t\"\":1,\"\"i\"\":2}}\",\"{\"\"$minKey\"\":1}\",\"{\"\"$code\"\":\"\"x\"\",\"\"$scope\"\":{\"\"y\"\":{\"\"$numberInt\"\":\"\"1\"\"}}}\",\"{\"\"1\"\":[],\"\"2\"\":\"\"two\"\",\"\"a\"\":[1,{\"\"b\"\":2}]}\",\"say \"\"hi\"\", \n ü 😀  \",{},[],,true,\r\n2,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,second\r\n",
+    "csvColumns": "﻿name,nested.a.b,at\r\n,1,1970-01-01T00:00:00.000Z\r\n,2,1970-01-01T00:00:00.000Z\r\nsecond,,\r\n",
+    "csvNone": "﻿\r\n",
+    "csvNotObjects": "﻿a\r\n1\r\n"
+  },
+  "requests": [
+    {
+      "args": {
+        "task": null,
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders",
+        "format": "jsonl",
+        "filter": "",
+        "projection": "",
+        "batchSize": 1000
+      },
+      "json": "{\"engine\":\"mongodb\",\"database\":\"shop\",\"collection\":\"orders\",\"method\":\"find\",\"arguments\":[{},{}]}"
+    },
+    {
+      "args": {
+        "task": null,
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders",
+        "format": "jsonl",
+        "filter": "{ status: \"active\", n: 1.5 }",
+        "projection": "{ _id: 0 }",
+        "batchSize": 1000,
+        "sort": "{ at: -1 }",
+        "skip": 100,
+        "limit": 50
+      },
+      "json": "{\"engine\":\"mongodb\",\"database\":\"shop\",\"collection\":\"orders\",\"method\":\"find\",\"arguments\":[{\"status\":\"active\",\"n\":{\"$numberDouble\":\"1.5\"}},{\"projection\":{\"_id\":{\"$numberInt\":\"0\"}},\"sort\":{\"at\":{\"$numberInt\":\"-1\"}},\"skip\":{\"$numberInt\":\"100\"},\"limit\":{\"$numberInt\":\"50\"}}]}"
+    },
+    {
+      "args": {
+        "task": null,
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders",
+        "format": "jsonl",
+        "filter": "  ",
+        "projection": "",
+        "batchSize": 1000,
+        "sort": "",
+        "ids": [
+          {
+            "$oid": "64b000000000000000000001"
+          },
+          {
+            "$numberInt": "7"
+          }
+        ]
+      },
+      "json": "{\"engine\":\"mongodb\",\"database\":\"shop\",\"collection\":\"orders\",\"method\":\"find\",\"arguments\":[{\"_id\":{\"$in\":[{\"$oid\":\"64b000000000000000000001\"},{\"$numberInt\":\"7\"}]}},{}]}"
+    },
+    {
+      "args": {
+        "task": null,
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders",
+        "format": "jsonl",
+        "filter": "",
+        "projection": "",
+        "batchSize": 1000,
+        "pipeline": ["{ $match: { a: 1 } }", "{ $project: { b: 1 } }"],
+        "ids": [
+          {
+            "$numberInt": "7"
+          }
+        ],
+        "skip": 0,
+        "limit": 10
+      },
+      "json": "{\"engine\":\"mongodb\",\"database\":\"shop\",\"collection\":\"orders\",\"method\":\"aggregate\",\"arguments\":[[{\"$match\":{\"a\":{\"$numberInt\":\"1\"}}},{\"$project\":{\"b\":{\"$numberInt\":\"1\"}}},{\"$match\":{\"_id\":{\"$in\":[{\"$numberInt\":\"7\"}]}}},{\"$skip\":{\"$numberInt\":\"0\"}},{\"$limit\":{\"$numberInt\":\"10\"}}],{\"allowDiskUse\":true}]}"
+    },
+    {
+      "args": {
+        "task": null,
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders",
+        "format": "jsonl",
+        "filter": "{ ignored: 1 }",
+        "projection": "",
+        "batchSize": 1000,
+        "pipeline": []
+      },
+      "json": "{\"engine\":\"mongodb\",\"database\":\"shop\",\"collection\":\"orders\",\"method\":\"aggregate\",\"arguments\":[[],{\"allowDiskUse\":true}]}"
+    },
+    {
+      "args": {
+        "task": null,
+        "connection": "c-local",
+        "database": null,
+        "collection": null,
+        "format": "jsonl",
+        "filter": "{ when: ISODate(\"2024-01-01\") }",
+        "projection": "",
+        "batchSize": 1000
+      },
+      "json": "{\"engine\":\"mongodb\",\"database\":\"\",\"collection\":\"\",\"method\":\"find\",\"arguments\":[{\"when\":{\"$date\":{\"$numberLong\":\"1704067200000\"}}},{}]}"
+    },
+    {
+      "args": {
+        "task": null,
+        "connection": "c-local",
+        "database": "shop",
+        "collection": "orders",
+        "format": "jsonl",
+        "filter": "{ status: ",
+        "projection": "",
+        "batchSize": 1000
+      },
+      "error": "Expected a name at position 11"
+    }
+  ],
+  "messages": [
+    "{\"kind\":\"notify\",\"level\":\"success\",\"text\":\"Exported 1,200 documents to orders.jsonl.\",\"actions\":[{\"label\":\"Open\",\"feature\":\"transfer.export\",\"target\":{\"kind\":\"collection\",\"connection\":\"c-local\",\"database\":\"shop\",\"collection\":\"orders\"},\"args\":{\"open\":\"D:\\\\out\\\\orders.jsonl\"}},{\"label\":\"Reveal\",\"feature\":\"transfer.export\",\"target\":{\"kind\":\"collection\",\"connection\":\"c-local\",\"database\":\"shop\",\"collection\":\"orders\"},\"args\":{\"reveal\":\"D:\\\\out\\\\orders.jsonl\"}}]}",
+    "{\"kind\":\"notify\",\"level\":\"success\",\"text\":\"Exported 1 document to b.csv.\",\"actions\":[{\"label\":\"Open\",\"feature\":\"transfer.export\",\"target\":{\"kind\":\"collection\",\"connection\":\"c-local\",\"database\":\"\",\"collection\":\"\"},\"args\":{\"open\":\"/tmp/a/b.csv\"}},{\"label\":\"Reveal\",\"feature\":\"transfer.export\",\"target\":{\"kind\":\"collection\",\"connection\":\"c-local\",\"database\":\"\",\"collection\":\"\"},\"args\":{\"reveal\":\"/tmp/a/b.csv\"}}]}",
+    "{\"kind\":\"notify\",\"level\":\"success\",\"text\":\"Exported 0 documents to .\",\"actions\":[{\"label\":\"Open\",\"feature\":\"transfer.export\",\"target\":{\"kind\":\"collection\",\"connection\":\"c-local\",\"database\":\"shop\",\"collection\":\"orders\"},\"args\":{\"open\":\"trailing/\"}},{\"label\":\"Reveal\",\"feature\":\"transfer.export\",\"target\":{\"kind\":\"collection\",\"connection\":\"c-local\",\"database\":\"shop\",\"collection\":\"orders\"},\"args\":{\"reveal\":\"trailing/\"}}]}",
+    "{\"kind\":\"notify\",\"level\":\"info\",\"text\":\"Export cancelled.\"}",
+    "{\"kind\":\"notify\",\"level\":\"error\",\"text\":\"Export failed: disk full\"}"
+  ],
+  "stages": [
+    {
+      "stage": null
+    },
+    {
+      "pipeline": [],
+      "stage": null
+    },
+    {
+      "pipeline": ["{ $match: {} }"],
+      "stage": null
+    },
+    {
+      "pipeline": ["{ $out: \"x\" }"],
+      "stage": "$out"
+    },
+    {
+      "pipeline": ["{ $match: {} }", "  {\"$merge\": { into: \"x\" } }"],
+      "stage": "$merge"
+    },
+    {
+      "pipeline": ["{ '$out' : 'x' }"],
+      "stage": "$out"
+    },
+    {
+      "pipeline": ["{\n\t$merge\n:1}"],
+      "stage": "$merge"
+    },
+    {
+      "pipeline": ["{ $outx: 1 }"],
+      "stage": null
+    },
+    {
+      "pipeline": ["{ $merger: 1 }"],
+      "stage": null
+    },
+    {
+      "pipeline": ["[{ $out: 1 }]"],
+      "stage": null
+    },
+    {
+      "pipeline": ["{ \"$out': 1 }"],
+      "stage": "$out"
+    },
+    {
+      "pipeline": ["{ $out: 1 }"],
+      "stage": "$out"
+    }
+  ]
+}

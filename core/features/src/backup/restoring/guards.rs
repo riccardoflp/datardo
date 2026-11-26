@@ -186,8 +186,8 @@ mod tests {
         value.as_object().cloned().unwrap_or_default()
     }
 
-    // The other tests of `test/unit/backup/restore-guards.test.ts` run the plan of `backup.restore`, which is not ported
-    // yet: they come with it.
+    // The other tests of `test/unit/backup/restore-guards.test.ts` run the plan of `backup.restore`: they are those of
+    // `backup/restore.rs`.
     mod backup_restore {
         use super::*;
 

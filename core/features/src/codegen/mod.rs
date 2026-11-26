@@ -1,5 +1,10 @@
-//! The code of a query in other languages (`src/features/codegen`).
+//! Ported from `src/features/codegen/index.ts`
+//! The code of a query in other languages (`src/features/codegen`). The Operations of the area, as the runner starts
+//! them, are in [`features`]. Derivations and views are not listed: the code is written in the window, and nothing is
+//! read from a deployment.
 
+pub mod commands;
+pub mod copy;
 pub mod csharp;
 pub mod go;
 pub mod java;
@@ -7,9 +12,18 @@ pub mod layout;
 pub mod mongosh;
 pub mod nodejs;
 pub mod python;
+pub mod show;
 pub mod source;
 pub mod text;
 pub mod types;
+
+use datardo_shared::feature::RunnableFeature;
+
+/// The features of this area the runner can start.
+#[must_use]
+pub fn features() -> Vec<RunnableFeature> {
+    vec![RunnableFeature::Operation(show::SHOW), RunnableFeature::Operation(copy::COPY)]
+}
 
 /// The two queries the worked examples of the languages use, on `shop.orders` (codegen.md, `codegen.source`), as
 /// `query.parse` gives them: canonical Extended JSON (`test/unit/codegen/queries.ts`); and the fixture of the

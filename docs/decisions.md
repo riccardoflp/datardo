@@ -836,7 +836,10 @@ the undo history; `aes-gcm` for the secret storage, and `aes`, `cbc`, `pbkdf2`, 
 Electron's `safeStorage` once (Q148); `sha2`, `getrandom`, `zeroize` and `tempfile` beside them (`sha1` also gives the undo history its fingerprints, as Node's `crypto` did); `pkcs8` for
 encrypted client keys of TLS; `tauri-plugin-dialog`, `tauri-plugin-opener` and `tauri-plugin-clipboard-manager`
 for the dialogs, opening links and files, and the clipboard, used by the core only (the page gets none of their
-permissions). All are MIT or Apache-2.0.
+permissions); `tauri`'s feature `tray-icon` for the icon in the system's tray (`window.tray`), and
+`tauri-plugin-notification` for the system's notifications (`task.notify`, `runner.notify`), used by the core only as
+well. All are MIT or Apache-2.0 (`tauri-plugin-notification` and what it brings, `notify-rust`, `zbus`,
+`mac-notification-sys` and `tauri-winrt-notification`, checked with `cargo metadata`).
 
 ## Open questions
 

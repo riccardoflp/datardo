@@ -1,0 +1,803 @@
+{
+  "copy-done": {
+    "feature": "transfer.copy-collection",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-staging",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 100,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 2,
+        "failed": []
+      },
+      "ended": "done",
+      "recorded": 1
+    },
+    "after": [
+      {
+        "kind": "notify",
+        "level": "success",
+        "text": "Copied 100 documents and 2 indexes to Staging › shop.orders in 1.5 s.",
+        "actions": [
+          {
+            "label": "Open",
+            "feature": "tab.open",
+            "target": {
+              "kind": "collection",
+              "connection": "c-staging",
+              "database": "shop",
+              "collection": "orders"
+            },
+            "args": {
+              "shows": {
+                "kind": "collection",
+                "connection": "c-staging",
+                "database": "shop",
+                "collection": "orders"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "copy-warned": {
+    "feature": "transfer.copy-collection",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-staging",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 98,
+          "duplicates": 0,
+          "failed": 2,
+          "firstOtherError": "too big",
+          "firstError": "too big"
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": [
+          {
+            "index": "at_1",
+            "on": "orders",
+            "error": "bad key"
+          }
+        ]
+      },
+      "ended": "done",
+      "recorded": 1,
+      "notRecorded": "too many documents"
+    },
+    "after": [
+      {
+        "kind": "notify",
+        "level": "warning",
+        "text": "Copied 98 documents to Staging › shop.orders in 1.5 s. 2 failed: too big. Index not created — at_1: bad key. It can't be undone: too many documents, too many for the undo history.",
+        "actions": [
+          {
+            "label": "Open",
+            "feature": "tab.open",
+            "target": {
+              "kind": "collection",
+              "connection": "c-staging",
+              "database": "shop",
+              "collection": "orders"
+            },
+            "args": {
+              "shows": {
+                "kind": "collection",
+                "connection": "c-staging",
+                "database": "shop",
+                "collection": "orders"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "copy-cancelled": {
+    "feature": "transfer.copy-collection",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-staging",
+      "collection": "orders",
+      "total": 1000
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 400,
+          "inserted": 400,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "cancelled",
+      "recorded": 1
+    },
+    "after": [
+      {
+        "kind": "refresh",
+        "connection": "c-staging"
+      },
+      {
+        "kind": "notify",
+        "level": "info",
+        "text": "Copy cancelled after 400 of 1,000 documents; those stay in Staging › shop.orders."
+      }
+    ]
+  },
+  "copy-failed": {
+    "feature": "transfer.copy-collection",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-staging",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 10,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "failed",
+      "recorded": 1,
+      "error": "not primary"
+    },
+    "after": [
+      {
+        "kind": "refresh",
+        "connection": "c-staging"
+      },
+      {
+        "kind": "notify",
+        "level": "error",
+        "text": "Copy failed: not primary"
+      }
+    ]
+  },
+  "import-done": {
+    "feature": "transfer.import",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-local",
+      "collection": "orders",
+      "total": 100
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 100,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "done",
+      "recorded": 1
+    },
+    "after": [
+      {
+        "kind": "notify",
+        "level": "success",
+        "text": "Imported 100 of 100 documents into orders."
+      }
+    ]
+  },
+  "import-warned": {
+    "feature": "transfer.import",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-local",
+      "collection": "orders",
+      "total": 100
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 97,
+          "duplicates": 3,
+          "failed": 0,
+          "firstError": "E11000 duplicate key"
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "done",
+      "recorded": 1
+    },
+    "after": [
+      {
+        "kind": "notify",
+        "level": "warning",
+        "text": "Imported 97 of 100 documents into orders. 3 failed: E11000 duplicate key."
+      }
+    ]
+  },
+  "import-cancelled": {
+    "feature": "transfer.import",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-local",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 40,
+          "inserted": 40,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "cancelled",
+      "recorded": 1
+    },
+    "after": [
+      {
+        "kind": "refresh",
+        "connection": "c-local"
+      },
+      {
+        "kind": "notify",
+        "level": "info",
+        "text": "Imported 40 of 40 documents into orders."
+      }
+    ]
+  },
+  "import-failed": {
+    "feature": "transfer.import",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-local",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 100,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "failed",
+      "recorded": 1,
+      "error": "not primary"
+    },
+    "after": [
+      {
+        "kind": "refresh",
+        "connection": "c-local"
+      },
+      {
+        "kind": "notify",
+        "level": "error",
+        "text": "Import failed: not primary"
+      }
+    ]
+  },
+  "generate-here": {
+    "feature": "transfer.generate",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-local",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 100,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "done",
+      "recorded": 1
+    },
+    "after": [
+      {
+        "kind": "notify",
+        "level": "success",
+        "text": "Inserted 100 generated documents into shop.orders in 1.5 s.",
+        "actions": [
+          {
+            "label": "Open",
+            "feature": "tab.open",
+            "target": {
+              "kind": "collection",
+              "connection": "c-local",
+              "database": "shop",
+              "collection": "orders"
+            },
+            "args": {
+              "shows": {
+                "kind": "collection",
+                "connection": "c-local",
+                "database": "shop",
+                "collection": "orders"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "generate-there": {
+    "feature": "transfer.generate",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-staging",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 100,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "done",
+      "recorded": 1
+    },
+    "after": [
+      {
+        "kind": "notify",
+        "level": "success",
+        "text": "Inserted 100 generated documents into Staging › shop.orders in 1.5 s.",
+        "actions": [
+          {
+            "label": "Open",
+            "feature": "tab.open",
+            "target": {
+              "kind": "collection",
+              "connection": "c-staging",
+              "database": "shop",
+              "collection": "orders"
+            },
+            "args": {
+              "shows": {
+                "kind": "collection",
+                "connection": "c-staging",
+                "database": "shop",
+                "collection": "orders"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "generate-refused": {
+    "feature": "transfer.generate",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-local",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 95,
+          "duplicates": 5,
+          "failed": 0,
+          "firstError": "E11000 duplicate key"
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "done",
+      "recorded": 1
+    },
+    "after": [
+      {
+        "kind": "notify",
+        "level": "warning",
+        "text": "Inserted 95 generated documents into shop.orders in 1.5 s. 5 failed: E11000 duplicate key.",
+        "actions": [
+          {
+            "label": "Open",
+            "feature": "tab.open",
+            "target": {
+              "kind": "collection",
+              "connection": "c-local",
+              "database": "shop",
+              "collection": "orders"
+            },
+            "args": {
+              "shows": {
+                "kind": "collection",
+                "connection": "c-local",
+                "database": "shop",
+                "collection": "orders"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "generate-cancelled": {
+    "feature": "transfer.generate",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-local",
+      "collection": "orders",
+      "total": 1000
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 300,
+          "inserted": 300,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "cancelled",
+      "recorded": 1
+    },
+    "after": [
+      {
+        "kind": "refresh",
+        "connection": "c-local"
+      },
+      {
+        "kind": "notify",
+        "level": "info",
+        "text": "Generation cancelled after 300 of 1,000 documents; those stay in shop.orders."
+      }
+    ]
+  },
+  "generate-failed": {
+    "feature": "transfer.generate",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-local",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 300,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "failed",
+      "recorded": 1,
+      "error": "disk full"
+    },
+    "after": [
+      {
+        "kind": "refresh",
+        "connection": "c-local"
+      },
+      {
+        "kind": "notify",
+        "level": "error",
+        "text": "Generating documents failed after 300 inserted: disk full"
+      }
+    ]
+  },
+  "restore-done": {
+    "feature": "backup.restore",
+    "target": {
+      "kind": "database",
+      "connection": "c-local",
+      "database": "shop"
+    },
+    "into": {
+      "connection": "c-local",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 100,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "done",
+      "recorded": 1
+    },
+    "after": [
+      {
+        "kind": "notify",
+        "level": "success",
+        "text": "Restored 100 documents and 0 indexes in 1 collection into Local › shop in 1.5 s."
+      }
+    ]
+  },
+  "restore-cancelled": {
+    "feature": "backup.restore",
+    "target": {
+      "kind": "database",
+      "connection": "c-local",
+      "database": "shop"
+    },
+    "into": {
+      "connection": "c-local",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 100,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "cancelled",
+      "recorded": 1
+    },
+    "after": [
+      {
+        "kind": "refresh",
+        "connection": "c-local"
+      },
+      {
+        "kind": "notify",
+        "level": "info",
+        "text": "Restore into Local › shop cancelled after 100 documents and 0 indexes in 1 collection; those stay."
+      }
+    ]
+  },
+  "restore-warned": {
+    "feature": "backup.restore",
+    "target": {
+      "kind": "database",
+      "connection": "c-local",
+      "database": "shop"
+    },
+    "into": {
+      "connection": "c-local",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 90,
+          "duplicates": 5,
+          "failed": 5,
+          "firstOtherError": "validation failed"
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "done",
+      "recorded": 2
+    },
+    "after": [
+      {
+        "kind": "notify",
+        "level": "warning",
+        "text": "Restored 90 documents and 0 indexes in 1 collection into Local › shop in 1.5 s. 5 skipped (their _id already existed). 5 failed: validation failed. Undo from the Undo history, one operation per collection."
+      }
+    ]
+  },
+  "other": {
+    "feature": "document.insert",
+    "target": {
+      "kind": "collection",
+      "connection": "c-local",
+      "database": "shop",
+      "collection": "orders"
+    },
+    "into": {
+      "connection": "c-staging",
+      "collection": "orders"
+    },
+    "totals": {
+      "milliseconds": 1500,
+      "steps": [
+        {
+          "database": "shop",
+          "collection": "orders",
+          "read": 100,
+          "inserted": 100,
+          "duplicates": 0,
+          "failed": 0
+        }
+      ],
+      "indexes": {
+        "created": 0,
+        "failed": []
+      },
+      "ended": "done",
+      "recorded": 1
+    },
+    "after": null
+  }
+}

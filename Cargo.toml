@@ -22,12 +22,15 @@ base64 = "0.22"
 # formatting (`table.match`), which match by UTF-16 code units without the flag `u`.
 regress = { version = "0.12", features = ["utf16"] }
 # D75: the application and its build.
-tauri = "2"
+# `tray-icon`: the icon in the system's tray while Datardo runs without its window (`window.tray`).
+tauri = { version = "2", features = ["tray-icon"] }
 tauri-build = "2"
-# The plugins of the application (`core/app`): the system's file dialogs, opening links and folders, the clipboard.
+# The plugins of the application (`core/app`): the system's file dialogs, opening links and folders, the clipboard,
+# the system's notifications.
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-clipboard-manager = "2"
+tauri-plugin-notification = "2"
 # D79: the core's asynchronous work; Tauri runs on the same runtime.
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"] }
 # D78: the playground's scripts.

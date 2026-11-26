@@ -4,3 +4,4 @@
 pub mod choose;
 pub mod guards;
 pub mod reads;
+pub mod summary;

@@ -217,11 +217,8 @@ async fn choose_file(services: Arc<Services>, args: Json) -> Result<Json, Thrown
     let mut dialog = FileDialog::new(Choosing::SaveFile, text::export::QUESTION);
     dialog.button = Some(text::export::BUTTON.to_owned());
     let name = text_field(&args, "name").unwrap_or("pubsub.jsonl");
-    // The documents folder, as Electron's `documents`, else the home folder.
-    let folder = services.shell.home().map(|home| {
-        let documents = home.join("Documents");
-        if documents.is_dir() { documents } else { home }
-    });
+    // The documents folder, as Electron's `app.getPath('documents')`.
+    let folder = services.shell.documents();
     dialog.default_path = Some(folder.map_or_else(|| name.into(), |folder| folder.join(name)));
     let chosen = services.shell.choose(dialog).await.filter(|path| !path.as_os_str().is_empty());
     Ok(chosen.map_or(Json::Null, |path| Json::from(path.to_string_lossy().into_owned())))
