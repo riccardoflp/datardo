@@ -9,8 +9,11 @@ never reads Mongoster's storage ([D20](decisions.md#d20--datardo-keeps-its-own-d
 ### The data folder
 
 `%APPDATA%\Datardo` on Windows, `~/Library/Application Support/Datardo` on macOS, `~/.config/Datardo` on Linux, or the
-folder the environment variable `DATARDO_DATA` names ([platform](platform.md)). Only `src/storage`, in the main
-process, reads and writes it.
+folder the environment variable `DATARDO_DATA` names ([platform](platform.md)); `./.data` of the sources when Datardo
+runs from them. The Tauri application opens the folder the Electron application made, with the same name
+([D77](decisions.md#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)). Only
+`datardo-storage` (`core/storage`), in the core, reads and writes its files; the application holds the lock and the
+socket of one instance.
 
 Every file below is JSON in UTF-8 with LF line endings, an object whose first field is `"version": 1`.
 
@@ -31,7 +34,7 @@ Every file below is JSON in UTF-8 with LF line endings, an object whose first fi
 | `undo/<id>.json.gz` | One operation: the gzip of canonical Extended JSON, the documents and the keys as they were, with the fingerprint of each after the write (`undo.record` gives the shape) | `undo.record`, once | Yes, one by one: that operation can no longer be undone, and the page says so |
 | `tasks/tasks.json` | The scheduled tasks | `task.show` and the cards of that area that change a task | **No**: the user's tasks |
 | `tasks/<id>.json` | The state of one task: the last scheduled time handled, its last 20 runs, the outputs it wrote | `task.run` | Losing it forgets the runs, and the outputs that retention would delete then stay |
-| `chromium/` | What Electron and Chromium keep for themselves (caches, the GPU's shader cache) | Electron | Yes: Datardo keeps nothing of its own there |
+| `chromium/` | What the Electron application's Chromium kept for itself (caches, the GPU's shader cache). The Tauri application reads only its `Local State` once, for the key of the old secrets (Q148), and leaves the rest; the system's web view keeps its own caches outside the data folder, under the application's identifier `dev.datardo.app` | Electron | Yes: Datardo keeps nothing of its own there |
 | `datardo.lock` | Nothing: an empty file the system holds locked for as long as a Datardo runs on the folder, so that it is one instance (`window.single-instance`); the lock goes with the process, even one that crashed (the Rust application, D77) | `window.single-instance`, at start | Yes: it is made again at the next start |
 | `datardo.socket` | Nothing: the local socket a second Datardo started on the same folder connects to, to wake the first and quit (macOS and Linux; a named pipe on Windows, not in the folder). One left by a Datardo that ended is removed by the next (the Rust application) | `window.single-instance`, at start | Yes: it is made again at the next start |
 
@@ -134,7 +137,8 @@ asks for its password again and says why.
 
 The rule for each one (R15.2):
 
-- the function is `src/storage/migrations/<file>/v<from>-to-v<to>.ts`, pure, from the old object to the new one;
+- the function is a `Migration` of `core/storage/src/<file>.rs`, pure, from the old object to the new one, which the
+  file's store gives for its old version (`store.rs` runs them in order);
 - a file recorded from the old version is added to `test/fixtures/stored/<file>/v<from>/` in the same commit, and a
   test reads it through the migrations and compares the result;
 - a row is added to the table above;
@@ -146,17 +150,20 @@ The rule for each one (R15.2):
 - **Atomically**: the whole file is written beside as `<name>.tmp`, flushed, then renamed over the old one. On Windows
   the rename is tried again for up to 1 second when another program (an antivirus, a backup) holds the file.
 - **By one writer**: Datardo is one instance
-  ([D19](decisions.md#d19--scheduled-tasks-run-inside-datardo-which-is-one-instance), `window.single-instance`), and only the main
-  process writes. Writes to one file are queued, so two changes never interleave. No file is locked to be written:
+  ([D19](decisions.md#d19--scheduled-tasks-run-inside-datardo-which-is-one-instance), `window.single-instance`), and only the core
+  writes, through the stores of `datardo-storage`. Writes to one file are queued, so two changes never interleave. No file is locked to be written:
   the one instance is what `datardo.lock` holds, a lock of the system on that one empty file, and `datardo.socket`
   only wakes it.
 - **Small files often, large files once**: a store is written a moment after its last change (300 ms), and at quit.
   An operation file of the undo history is written once, before its entry is added to the index, so that an entry
   never names a file that is not there yet.
+- **As TypeScript wrote it**: the Tauri application writes each file byte for byte as the Electron application did
+  (`JSON.stringify(value, null, 2)` and a line ending, the order of keys JavaScript keeps), so that either can read
+  what the other wrote.
 - **Never in clear text**: `secrets.json` holds only encrypted values; with no keychain it is not written.
 - **For the user only**: on macOS and Linux the files of the data folder are written with the mode `0600`, and the
   data folder and its folders (`state/`, `saved-queries/`, `undo/`, `tasks/`) are made with `0700`; at each start the
-  main process sets these modes again on what an older version made. `chromium/` is Electron's. On Windows the
+  core sets these modes again on what an older version made. `chromium/` is the Electron application's. On Windows the
   profile's permissions do it ([platform](platform.md#per-system), T25, R14.11).
 - **Temporary copies**: the copies `gridfs.open` hands to the system's programs are not in the data folder: they go
   in a folder with a random name made in the system's temporary folder at the first **Open** of a run (`0700`, files

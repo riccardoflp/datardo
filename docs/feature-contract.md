@@ -1,7 +1,8 @@
 # The feature contract
 
 How a feature of Datardo is shaped in the code, how it is described in a card, and the list of areas the catalog is
-split into. The cards are in [features/](features/README.md). The words are those of the [glossary](glossary.md).
+split into. The cards are in [features/](features/README.md). The words are those of the [glossary](glossary.md). In
+the code, the contract is the types of `datardo_shared::feature` (`core/shared/src/feature.rs`).
 
 ## Why
 
@@ -14,47 +15,61 @@ features are many, and a new engine adds features, not machinery.
 
 | Kind | What it is | Pure? |
 | --- | --- | --- |
-| **Read** | Asks a deployment, a file or Datardo's own data something and returns it. Changes nothing. Split into `request`, which builds what is sent, and `parse`, which turns the reply into data; both pure, so that `parse` is tested on recorded replies. | The two halves are. |
+| **Read** | Asks a deployment, a file or Datardo's own data something and returns it. Changes nothing. Split into `request`, which builds what is sent, and `parse`, which turns the replies into data; both pure, so that `parse` is tested on recorded replies. | The two halves are. |
 | **Operation** | Something the user does that changes something: a deployment, a file, Datardo's own data. Returns questions, then a plan of steps. Runs nothing itself. | Yes. |
 | **View** | A page, a section, a dialog or a part of one: what is shown, and which feature each control starts. Changes no state, runs nothing. | Yes, given its state. |
 | **Derivation** | Turns data into other data: a filter from the builder's rows, a schema from a sample, a script, a layout, the text of a value. | Yes. |
 
 A feature the user sees is usually one Operation or View plus the Reads and Derivations it uses; its card names them.
+Operations, Reads and the Derivations they use are Rust, in `datardo-features`; Views, and the Derivations only they
+use, are the TypeScript the window calls while it draws
+([D76](decisions.md#d76--every-feature-is-a-rust-function-the-window-draws)).
 
 ## How a feature runs
 
 A control, a command or a tool of the MCP server sends an **intent**: the identifier of a feature and what it was
-started on. The runner, in the main process, then calls the feature again and again, each time with what has been
-learned so far, and each time the feature says what it needs next:
+started on. The runner, in the core, then calls the feature again and again, each time with what has been learned
+so far, and each time the feature says what it needs next:
 
 - **ask** a question of the user: text with validation, pick one, pick many, a form. The answer comes back by key;
 - **read** something more, through a Read feature; the result comes back by key;
 - **refuse**, with a code and a message in words for the user;
 - **run** a plan.
 
-```ts
-/** Feature: document.delete */
-export function plan(context: Context, answers: Answers): Outcome;
+```rust
+//! Feature: document.delete. Deletes one document after a confirmation.
+pub const FEATURE: OperationFeature = OperationFeature { id: "document.delete", plan };
 
-type Outcome =
-  | { kind: 'ask'; question: Question }
-  | { kind: 'read'; read: FeatureId; args: unknown }
-  | { kind: 'refuse'; code: RefusalCode; message: string }
-  | { kind: 'run'; plan: Plan };
+pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome>;
 
-interface Plan {
-  title: string;                         // as the confirmation, the Log and the undo history show it
-  steps: Step[];                         // each exactly what the confirmation shows and the Log records
-  danger: 'none' | 'confirm' | 'destructive';
-  undo: { keeps: Kept } | { cannot: string };   // what to save before the steps, or why it cannot be undone
-  publishes: boolean;                    // MongoDB document writes: whether redis-oplog hears of them
-  after: After[];                        // refresh, select, open, copy, notify, offer a next step
+pub type Decided<T> = Result<T, Failure>;     // a Failure is an error shown as failed, not a refusal
+
+pub enum Outcome {                            // tagged by "kind" on the bridge
+    Ask { question: Question },
+    Read { need: ReadNeed },                  // the key of its result, the Read's identifier, its arguments
+    Refuse { code: RefusalCode, message: String },
+    Run { plan: Box<Plan> },
+}
+
+pub struct Plan {
+    pub title: String,                        // as the confirmation, the Log and the undo history show it
+    pub steps: Vec<Step>,                     // each exactly what the confirmation shows and the Log records
+    pub danger: Danger,                       // None | Confirm { text, button } | Destructive { text, button, name }
+    pub touches: Option<String>,              // how much it touches, as the confirmation says it: 3 documents
+    pub undo: Undo,                           // Keeps { keeps }: what to save first | Cannot { cannot }: why not
+    pub publishes: bool,                      // MongoDB document writes: whether redis-oplog hears of them
+    pub after: Vec<After>,                    // notify, refresh, start, copy, open, log, remember
 }
 ```
 
-`Context` is an immutable snapshot: the connection the feature was started on (its engine, name, read-only, what the
-server is and can do), the target (a database, a collection, documents, keys, a tab), the settings, the state Datardo
-last read, the current time and the platform. A feature never reads the clock, the environment, a global or a server.
+`refuse("document.delete/read-only", message)`, `ask(question)`, `need_read(key, read, args)` and `run(plan)` build
+the four outcomes. The answers so far are `Answers`, by key; the arguments the feature was started with are under
+`args` (`args_of(answers)`).
+
+`Context` is an immutable snapshot: the feature, who started it and from which place, the target (the connection, a
+database, a collection, documents, keys, a tab), the app's state as Datardo last knew it (the connections and what
+their servers are and can do, the settings), the current time (`now`), the local time zone (`zone`) and the platform.
+A feature never reads the clock, the environment, a global or a server.
 
 A **step** is the only way a feature changes anything. It is one of:
 
@@ -83,18 +98,29 @@ A step that fails stops the plan. A step may say otherwise, and its card says wh
 title, where a failure stops its group only. The confirmation shows all of it, and the runner never decides it by
 itself ([D31](decisions.md#d31--a-step-says-what-happens-when-it-fails)).
 
-A Read exports `request(context, args)` and `parse(reply)`. A View exports `view(state)`, which returns what is shown
-and, for each control, the intent it sends; a React component of the window draws it and nothing else. A Derivation
-exports one function named for what it returns.
+A Read is a `ReadFeature`: `request(&Context, &Json) -> Decided<ReadStart>` says what to send (requests to engines,
+or an app read of Datardo's own data) or gives an outcome instead, and `parse(&[Reply], &Json) -> Decided<Json>` turns
+the replies, in the order of the requests, into the result that crosses the bridge; `after` says what follows when
+the user, not another feature, started the read. A View exports `view(state)` in TypeScript, which returns what is
+shown and, for each control, the intent it sends; a React component of the window draws it and nothing else. A
+Derivation is one public function named for what it returns.
+
+What the TypeScript threw, a feature returns as `Err(Failure)`: the runner shows it as **failed**, with its details.
+A feature never panics (R12.1).
+
+Each area of `datardo-features` lists its Operations and Reads in its `features()`, and `registry.rs` gathers the
+areas: the runner starts a feature by its identifier, never by its name in the code.
 
 ## Identifiers
 
 `area.action`, lower case, words joined by `-`: `document.delete-many`, `key.set-expiry`. The identifier:
 
 - heads its card;
-- names its module, `src/features/<area>/<action>.ts`, and is written in the doc comment of its function (`/**
-  Feature: document.delete-many */`);
-- starts the name of each of its tests: `describe('document.delete-many', …)`;
+- names its module, `core/features/src/<area>/<action>.rs` with dashes as underscores (a View's,
+  `src/features/<area>/<action>.ts`), and starts its doc comment (`//! Feature: document.delete-many.`, `/** Feature:
+  document.delete-many */`);
+- names its tests: the module `mod document_delete_many` in Rust, `describe('document.delete-many', …)` in
+  TypeScript;
 - is the identifier of its **command**, when it can be started from Go to or with a key. A feature with several fixed
   variants registers one command per variant, as `area.action:variant` (`window.zoom:in`);
 - is carried by every control that starts it, with the place of the control: `data-feature="document.delete@row-menu"`;
@@ -163,7 +189,9 @@ What it is for, in one or two sentences, from the user's side.
 - **Kind**: Operation | Read | View | Derivation
 - **Engine**: MongoDB | Redis | Any
 - **Function**: `src/features/area/action.ts › plan(context, answers)` for an Operation; `› request(context, args)`
-  and `› parse(reply)` for a Read; `› view(state)` for a View; `› nameOfTheResult(input)` for a Derivation.
+  and `› parse(reply)` for a Read; `› view(state)` for a View; `› nameOfTheResult(input)` for a Derivation. The Rust
+  module of an Operation, a Read or a Derivation is the same path under `core/features/src`, with `.rs` and the names
+  in snake case; a card names the TypeScript file while it exists.
 - **Entry points**: where the user finds it, each control with its place: the context menu of a row (`@row-menu`), the
   toolbar (`@toolbar`). Then the key, if any (`Delete`), Go to with the title it has there (**Delete document**), and
   the tool of the MCP server, if any.
