@@ -2,7 +2,7 @@
  * `window.top-bar`: the strip at the top of the window, drawn from what `src/features/window/top-bar.ts` returns:
  * Datardo's icon and name, the **Go to** field (`palette.open`), the MCP state (`mcp.status`: its dot, and its tooltip
  * as the name) and, on Linux, the window's buttons. Its empty part drags
- * the window. It also names the window for the system (`window.title`), takes the window area's keys, and holds About.
+ * the window (`data-tauri-drag-region`, which Tauri reads on the element clicked itself). It also names the window for the system (`window.title`), takes the window area's keys, and holds About.
  */
 import '@vscode/codicons/dist/codicon.css';
 import { useEffect } from 'react';
@@ -28,12 +28,18 @@ export function TopBar(): React.JSX.Element {
     document.title = title;
   }, [title]);
   return (
-    <header className={styles['bar']} style={{ paddingLeft: bar.room.left, paddingRight: bar.room.right }}>
-      <div className={styles['start']}>
+    <header
+      className={styles['bar']}
+      style={{ paddingLeft: bar.room.left, paddingRight: bar.room.right }}
+      data-tauri-drag-region
+    >
+      <div className={styles['start']} data-tauri-drag-region>
         <AppIcon />
-        <span className={styles['name']}>{bar.name}</span>
+        <span className={styles['name']} data-tauri-drag-region>
+          {bar.name}
+        </span>
       </div>
-      <div className={styles['center']}>
+      <div className={styles['center']} data-tauri-drag-region>
         <GoTo
           field={bar.goTo}
           classes={{
@@ -44,7 +50,7 @@ export function TopBar(): React.JSX.Element {
           }}
         />
       </div>
-      <div className={styles['end']}>
+      <div className={styles['end']} data-tauri-drag-region>
         <button
           type="button"
           className={styles['mcp']}

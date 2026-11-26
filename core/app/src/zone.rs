@@ -17,7 +17,6 @@ const ZONEINFO: &str = "/usr/share/zoneinfo";
 /// the registry, as neither rules nor TZif files; this function gives UTC there, and the application passes the
 /// zone it reads from the system's own interface in its place.
 #[must_use]
-#[cfg_attr(not(test), expect(dead_code, reason = "the core behind `Core` takes it once the runner is plugged in"))]
 pub fn system_zone() -> LocalZone {
     #[cfg(unix)]
     {

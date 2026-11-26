@@ -1,44 +1,33 @@
-//! Datardo, the application (D75): one window without the system's frame, which the page draws itself (D5,
-//! `window.frame`), and the bridge between the page and the core (`bridge`). It wires the parts together and holds no
-//! feature's logic (architecture); what the core does is behind [`core::Core`].
+//! Datardo's program: the process of a playground's run when started with `--playground` (T6), and otherwise
+//! Datardo itself, one instance on its data folder (`window.single-instance`): a second one shows the first one's window
+//! and ends.
 
 // A window, not a console program, once built for a release.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod bridge;
-mod core;
-mod zone;
-
-use crate::bridge::Bridge;
-use crate::core::{Events, StubCore};
+use datardo::data_folder::{Locked, chosen_data_folder, lock_data_folder};
+use datardo_playground::{PLAYGROUND_ARGUMENT, run_child};
 use std::process::ExitCode;
-use std::sync::Arc;
-use tauri::Manager;
 
 fn main() -> ExitCode {
-    let run = tauri::Builder::default()
-        .setup(|app| {
-            let (events, received) = Events::channel();
-            let version = app.package_info().version.to_string();
-            app.manage(Bridge(Arc::new(StubCore::new(&version, events))));
-            tauri::async_runtime::spawn(bridge::forward_events(app.handle().clone(), received));
-            Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![
-            bridge::ping,
-            bridge::state,
-            bridge::start,
-            bridge::answer,
-            bridge::cancel,
-            bridge::dismiss,
-            bridge::clear_log,
-            bridge::export_log,
-        ])
-        .run(tauri::generate_context!());
-    match run {
-        Ok(()) => ExitCode::SUCCESS,
+    if std::env::args_os().nth(1).is_some_and(|argument| argument == PLAYGROUND_ARGUMENT) {
+        return run_child();
+    }
+    let Some(folder) = chosen_data_folder() else {
+        eprintln!("datardo: no folder for Datardo's data: neither the home folder nor DATARDO_DATA is known.");
+        return ExitCode::FAILURE;
+    };
+    match lock_data_folder(&folder) {
+        Ok(Locked::Held(held)) => datardo::app::run(folder, held),
+        Ok(Locked::Taken) => {
+            // Another Datardo runs on this data folder: it shows its window, and this one ends without one.
+            if !datardo::wake::wake(&folder) {
+                eprintln!("datardo: another Datardo holds {} and did not answer.", folder.display());
+            }
+            ExitCode::SUCCESS
+        }
         Err(error) => {
-            eprintln!("datardo: {error}");
+            eprintln!("datardo: the data folder {} cannot be used: {error}", folder.display());
             ExitCode::FAILURE
         }
     }
