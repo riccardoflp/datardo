@@ -89,6 +89,16 @@ pub trait Shell: Send + Sync {
     /// The system's reason.
     fn open_path(&self, path: &str) -> Result<(), String>;
 
+    /// Shows a file selected in its folder, in the system's file manager, which runs nothing (Electron's
+    /// `shell.showItemInFolder`). By default its folder is opened.
+    ///
+    /// # Errors
+    /// The system's reason.
+    fn reveal(&self, path: &std::path::Path) -> Result<(), String> {
+        let folder = path.parent().unwrap_or(path);
+        self.open_path(&folder.to_string_lossy())
+    }
+
     /// Opens a web link in the system's browser.
     ///
     /// # Errors

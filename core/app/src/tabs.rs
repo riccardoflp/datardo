@@ -2,8 +2,8 @@
 //! the active tab (its connection becomes current, its place is visited for **Back**); and `session.json` at version 1
 //! (data.md), read at start to restore the tabs (`tab.restore`), written 1 second after the last change of the tabs
 //! and at quit. The tabs of a connection that is no longer saved are closed and forgotten (`tab.connection-gone`).
-//! Ported from `src/main/tabs.ts` and the helpers of `src/main/actions/tab.ts`; the recent places of Go to
-//! (`palette.remember-place`) are not yet ported.
+//! Ported from `src/main/tabs.ts` and the helpers of `src/main/actions/tab.ts`; a tab of a connection made active
+//! becomes a recent place of Go to (`palette.remember-place`).
 
 use crate::areas::tell_how_found;
 use crate::services::Services;
@@ -254,7 +254,9 @@ fn dispatch_nav(services: &Services, nav: NavChange) {
     services.state.dispatch(AppEvent::Nav(NavEvent::Changed { nav }));
 }
 
-/// Makes the window follow the active tab when it changed: its connection becomes current, and its place is visited.
+/// Makes the window follow the active tab when it changed: its connection becomes current (a tab of the app leaves the
+/// current connection as it is), its place is visited, and a tab of a connection becomes a recent place
+/// (`palette.remember-place`).
 pub fn follow_active(services: &Services, before: Option<&TabId>, visiting: Visiting) {
     let state = services.state.get();
     let Some(active) = active_tab_of(&state.tabs) else { return };
@@ -263,6 +265,7 @@ pub fn follow_active(services: &Services, before: Option<&TabId>, visiting: Visi
     }
     let history = (visiting == Visiting::Visit).then(|| visit(&state.nav.history, place_of(&state, active)));
     dispatch_nav(services, NavChange { history, current: tab_connection_of(active).cloned(), ..NavChange::default() });
+    crate::actions::palette::remember_place(services, active);
 }
 
 /// Opens a tab, or makes the tab that shows the same thing active and gives it what came with the request.

@@ -133,6 +133,10 @@ impl Shell for TauriShell {
         self.app.opener().open_path(path, None::<&str>).map_err(|error| error.to_string())
     }
 
+    fn reveal(&self, path: &std::path::Path) -> Result<(), String> {
+        self.app.opener().reveal_item_in_dir(path).map_err(|error| error.to_string())
+    }
+
     fn open_link(&self, address: &str) -> Result<(), String> {
         self.app.opener().open_url(address, None::<&str>).map_err(|error| error.to_string())
     }

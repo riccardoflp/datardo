@@ -4,6 +4,7 @@
 //! saved queries) fail with *Not yet ported*.
 
 use crate::connections::{full_connection_string, option_secrets, saved_connections};
+use crate::saved_queries::{FileChange, QUERY_FILE_WRITER, query_file};
 use crate::services::Services;
 use datardo_features::connection::encryption::{FileCrypto, Sealed};
 use datardo_features::connection::text::transfer_text;
@@ -169,6 +170,19 @@ impl FileWriter for Files {
         _cancel: &'a CancellationToken,
         _progress: Progress,
     ) -> PortFuture<'a, Result<(), Thrown>> {
-        Box::pin(async move { self.carry_out(step) })
+        Box::pin(async move {
+            // The files of a queries folder, which the saved-query area writes, renames and deletes.
+            if let Some(content) = step.content.as_ref().filter(|content| content.writer == QUERY_FILE_WRITER) {
+                let services = self.0.upgrade().ok_or_else(|| Thrown::message("Datardo is quitting."))?;
+                let change = match step.action {
+                    FileAction::Write => Some(FileChange::Write),
+                    FileAction::Rename => Some(FileChange::Rename),
+                    FileAction::Delete => Some(FileChange::Delete),
+                    FileAction::CreateFolder => None,
+                };
+                return query_file(&services, change, &step.path, &content.args).await;
+            }
+            self.carry_out(step)
+        })
     }
 }

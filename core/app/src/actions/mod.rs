@@ -9,12 +9,22 @@
 pub mod connection;
 pub mod connection_organize;
 pub mod console;
+pub mod field;
+pub mod home;
+pub mod manage;
 pub mod nav;
+pub mod palette;
 pub mod playground;
 pub mod pubsub;
 pub mod runner;
+pub mod save_tab;
+pub mod saved_query;
 pub mod settings;
 pub mod tab;
+pub mod table;
+pub mod tree;
+pub mod undo;
+pub mod user;
 pub mod watch;
 pub mod window;
 
@@ -38,10 +48,20 @@ const AREAS: &[AreaActions] = &[
     connection::actions,
     connection_organize::actions,
     tab::actions,
+    palette::actions,
+    home::actions,
+    undo::actions,
+    table::actions,
     playground::actions,
+    save_tab::actions,
     console::actions,
+    saved_query::actions,
+    manage::actions,
+    field::actions,
     pubsub::actions,
     watch::actions,
+    user::actions,
+    tree::actions,
 ];
 
 /// An action from an asynchronous function of its arguments, its cancel and its progress.
