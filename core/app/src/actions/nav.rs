@@ -1,18 +1,19 @@
 //! The actions of the nav area the runner carries out for app steps and app reads: they change the nav state through
-//! the one reducer, and copy to the clipboard. Ported from `src/main/actions/nav.ts`; the pins
-//! (`nav.add-pin`, `nav.remove-pin`, `nav.move-pin`) come with `nav.pin`.
+//! the one reducer, and copy to the clipboard. Ported from `src/main/actions/nav.ts`, with the pins of `nav.pin`
+//! (`nav.add-pin`, `nav.remove-pin`, `nav.move-pin`).
 
 use super::{at_once, fields, text};
 use crate::areas::query_pane_width_of;
 use crate::services::Services;
-use crate::tab_rules::target_key;
 use crate::tabs::{Opening, Visiting, activate_tab, open_tab};
+use datardo_features::nav::pin::{with_pin, with_pin_moved, without_pin};
+use datardo_features::tab::same_target::target_key;
 use datardo_runner::Thrown;
 use datardo_runner::ports::{AppAction, StateHolder};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::Json;
 use datardo_shared::state::AppEvent;
-use datardo_shared::state::nav::{InspectorView, IslandWidths, NavChange, NavEvent, NavHistory};
+use datardo_shared::state::nav::{InspectorView, IslandWidths, NavChange, NavEvent, NavHistory, Pin};
 use datardo_shared::state::tabs::{TabSeed, TabShows};
 use std::sync::Arc;
 
@@ -32,6 +33,21 @@ fn app_page(page: &str) -> TabSeed {
         memory: None,
         draft: None,
     }
+}
+
+/// Changes the pins of the connection the arguments name (`{ connection, pin }`), through a pure function of
+/// `nav.pin`.
+fn change_pins(services: &Services, args: &Json, edit: impl FnOnce(&[Pin], &Pin) -> Vec<Pin>) -> Result<(), Thrown> {
+    let connection = text_field(args, "connection")?;
+    let pin: Pin = fields(args)
+        .get("pin")
+        .and_then(|pin| serde_json::from_value(pin.clone()).ok())
+        .ok_or_else(|| Thrown::message("The action needs a pin."))?;
+    let mut all = services.state.get().nav.pins.clone();
+    let edited = edit(all.get(connection).map_or(&[], Vec::as_slice), &pin);
+    all.insert(connection, edited);
+    change(services, NavChange { pins: Some(all), ..NavChange::default() });
+    Ok(())
 }
 
 /// Moves in the places visited, without adding to them, and shows the place (`nav.back`): its tab is made active, or
@@ -134,6 +150,15 @@ pub fn actions(services: &Arc<Services>) -> Vec<(&'static str, AppAction)> {
                 let current = ConnectionId::from(text_field(args, "connection")?);
                 change(services, NavChange { current: Some(current), ..NavChange::default() });
                 Ok(())
+            }),
+        ),
+        ("nav.add-pin", with(|services, args| change_pins(services, args, with_pin))),
+        ("nav.remove-pin", with(|services, args| change_pins(services, args, without_pin))),
+        (
+            "nav.move-pin",
+            with(|services, args| {
+                let to = fields(args).get("to").and_then(Json::as_f64).unwrap_or(0.0);
+                change_pins(services, args, |pins, pin| with_pin_moved(pins, pin, to))
             }),
         ),
         (

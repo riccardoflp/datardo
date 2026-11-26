@@ -1,10 +1,11 @@
 //! The file steps the runner carries out: a file the user chose, written with the content its writer builds. The
 //! writers run in the core, so what they read (the passwords of an export) never reaches the window. Ported from
 //! `src/main/files.ts`; the steps of a run of a scheduled task go to `task_writer.rs`, a backup to
-//! `transfer_steps.rs`, a GridFS download to `gridfs.rs`, and the writers of the areas not yet ported (exports, keys,
-//! charts, saved queries) fail with *Not yet ported*.
+//! `transfer_steps.rs`, a GridFS download to `gridfs.rs`, a file of a queries folder to `saved_queries.rs`, and the
+//! writers of the areas not yet ported (exports, keys, charts) fail with *Not yet ported*.
 
 use crate::connections::{full_connection_string, option_secrets, saved_connections};
+use crate::saved_queries::{FileChange, QUERY_FILE_WRITER, query_file};
 use crate::services::Services;
 use datardo_features::connection::encryption::{FileCrypto, Sealed};
 use datardo_features::connection::text::transfer_text;
@@ -180,6 +181,16 @@ impl FileWriter for Files {
     ) -> PortFuture<'a, Result<(), Thrown>> {
         Box::pin(async move {
             let services = self.0.upgrade().ok_or_else(|| Thrown::message("Datardo is quitting."))?;
+            // The files of a queries folder, which the saved-query area writes, renames and deletes.
+            if let Some(content) = step.content.as_ref().filter(|content| content.writer == QUERY_FILE_WRITER) {
+                let change = match step.action {
+                    FileAction::Write => Some(FileChange::Write),
+                    FileAction::Rename => Some(FileChange::Rename),
+                    FileAction::Delete => Some(FileChange::Delete),
+                    FileAction::CreateFolder => None,
+                };
+                return query_file(&services, change, &step.path, &content.args).await;
+            }
             // The steps of a run of a scheduled task, then the writers that read a deployment as they write.
             if let Some(host) = services.tasks.get()
                 && let Some(done) =

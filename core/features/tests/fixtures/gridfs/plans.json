@@ -1,0 +1,946 @@
+{
+  "upload-replace": {
+    "answers": {
+      "args": {
+        "connection": "c-local",
+        "database": "shop",
+        "bucket": "fs"
+      },
+      "files": [
+        {
+          "path": "C:\\Users\\ada\\logo.png",
+          "name": "logo.png",
+          "size": 734003,
+          "id": {
+            "$oid": "65f1c0ffee0000000000b001"
+          }
+        },
+        {
+          "path": "C:\\Users\\ada\\b.png",
+          "name": "b.png",
+          "size": 3670016,
+          "id": {
+            "$oid": "65f1c0ffee0000000000b004"
+          }
+        },
+        {
+          "path": "C:\\Users\\ada\\empty",
+          "name": "empty",
+          "size": 0,
+          "id": {
+            "$oid": "65f1c0ffee0000000000b003"
+          }
+        }
+      ],
+      "existing": {
+        "names": [
+          "logo.png"
+        ],
+        "empty": true
+      },
+      "existing-choice": "replace",
+      "replaced": [
+        {
+          "id": {
+            "$oid": "65f1c0ffee0000000000a2c1"
+          },
+          "filename": "logo.png"
+        }
+      ]
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Upload files to Local › shop › fs",
+        "steps": [
+          {
+            "kind": "app",
+            "action": "gridfs.check-files",
+            "args": {
+              "files": [
+                {
+                  "path": "C:\\Users\\ada\\logo.png",
+                  "size": 734003
+                },
+                {
+                  "path": "C:\\Users\\ada\\b.png",
+                  "size": 3670016
+                },
+                {
+                  "path": "C:\\Users\\ada\\empty",
+                  "size": 0
+                }
+              ]
+            },
+            "text": "check the files on the disk: logo.png, b.png, empty"
+          },
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "collection": "fs.files",
+              "method": "createIndex",
+              "arguments": [
+                {
+                  "filename": {
+                    "$numberInt": "1"
+                  },
+                  "uploadDate": {
+                    "$numberInt": "1"
+                  }
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getCollection(\"fs.files\").createIndex({ filename: 1, uploadDate: 1 })"
+          },
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "collection": "fs.chunks",
+              "method": "createIndex",
+              "arguments": [
+                {
+                  "files_id": {
+                    "$numberInt": "1"
+                  },
+                  "n": {
+                    "$numberInt": "1"
+                  }
+                },
+                {
+                  "unique": true
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getCollection(\"fs.chunks\").createIndex({ files_id: 1, n: 1 }, { unique: true })"
+          },
+          {
+            "kind": "app",
+            "action": "gridfs.write-chunks",
+            "args": {
+              "connection": "c-local",
+              "database": "shop",
+              "bucket": "fs",
+              "id": {
+                "$oid": "65f1c0ffee0000000000b001"
+              },
+              "path": "C:\\Users\\ada\\logo.png",
+              "size": 734003,
+              "chunkSize": 261120,
+              "where": "Local › shop › fs",
+              "files": [
+                {
+                  "name": "logo.png",
+                  "size": 734003
+                },
+                {
+                  "name": "b.png",
+                  "size": 3670016
+                },
+                {
+                  "name": "empty",
+                  "size": 0
+                }
+              ],
+              "index": 0,
+              "skipped": 0
+            },
+            "text": "db.getCollection(\"fs.chunks\").insertOne({ files_id: ObjectId(\"65f1c0ffee0000000000b001\"), n: 0, data: BinData(0, \"…\") }) ×3",
+            "group": "logo.png (ObjectId(\"65f1c0ffee0000000000b001\"))"
+          },
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "collection": "fs.files",
+              "method": "insertOne",
+              "arguments": [
+                {
+                  "_id": {
+                    "$oid": "65f1c0ffee0000000000b001"
+                  },
+                  "length": {
+                    "$numberLong": "734003"
+                  },
+                  "chunkSize": {
+                    "$numberInt": "261120"
+                  },
+                  "uploadDate": {
+                    "$date": {
+                      "$numberLong": "1795006931000"
+                    }
+                  },
+                  "filename": "logo.png",
+                  "metadata": {
+                    "contentType": "image/png"
+                  }
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getCollection(\"fs.files\").insertOne({ _id: ObjectId(\"65f1c0ffee0000000000b001\"), length: Long(\"734003\"), chunkSize: 261120, uploadDate: ISODate(\"2026-11-18T13:02:11.000Z\"), filename: \"logo.png\", metadata: { contentType: \"image/png\" } })",
+            "group": "logo.png (ObjectId(\"65f1c0ffee0000000000b001\"))"
+          },
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "collection": "fs.files",
+              "method": "deleteOne",
+              "arguments": [
+                {
+                  "_id": {
+                    "$oid": "65f1c0ffee0000000000a2c1"
+                  }
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getCollection(\"fs.files\").deleteOne({ _id: ObjectId(\"65f1c0ffee0000000000a2c1\") })",
+            "group": "logo.png (ObjectId(\"65f1c0ffee0000000000b001\"))"
+          },
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "collection": "fs.chunks",
+              "method": "deleteMany",
+              "arguments": [
+                {
+                  "files_id": {
+                    "$oid": "65f1c0ffee0000000000a2c1"
+                  }
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getCollection(\"fs.chunks\").deleteMany({ files_id: ObjectId(\"65f1c0ffee0000000000a2c1\") })",
+            "group": "logo.png (ObjectId(\"65f1c0ffee0000000000b001\"))"
+          },
+          {
+            "kind": "app",
+            "action": "gridfs.write-chunks",
+            "args": {
+              "connection": "c-local",
+              "database": "shop",
+              "bucket": "fs",
+              "id": {
+                "$oid": "65f1c0ffee0000000000b004"
+              },
+              "path": "C:\\Users\\ada\\b.png",
+              "size": 3670016,
+              "chunkSize": 261120,
+              "where": "Local › shop › fs",
+              "files": [
+                {
+                  "name": "logo.png",
+                  "size": 734003
+                },
+                {
+                  "name": "b.png",
+                  "size": 3670016
+                },
+                {
+                  "name": "empty",
+                  "size": 0
+                }
+              ],
+              "index": 1,
+              "skipped": 0
+            },
+            "text": "db.getCollection(\"fs.chunks\").insertOne({ files_id: ObjectId(\"65f1c0ffee0000000000b004\"), n: 0, data: BinData(0, \"…\") }) ×15",
+            "group": "b.png (ObjectId(\"65f1c0ffee0000000000b004\"))"
+          },
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "collection": "fs.files",
+              "method": "insertOne",
+              "arguments": [
+                {
+                  "_id": {
+                    "$oid": "65f1c0ffee0000000000b004"
+                  },
+                  "length": {
+                    "$numberLong": "3670016"
+                  },
+                  "chunkSize": {
+                    "$numberInt": "261120"
+                  },
+                  "uploadDate": {
+                    "$date": {
+                      "$numberLong": "1795006931000"
+                    }
+                  },
+                  "filename": "b.png",
+                  "metadata": {
+                    "contentType": "image/png"
+                  }
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getCollection(\"fs.files\").insertOne({ _id: ObjectId(\"65f1c0ffee0000000000b004\"), length: Long(\"3670016\"), chunkSize: 261120, uploadDate: ISODate(\"2026-11-18T13:02:11.000Z\"), filename: \"b.png\", metadata: { contentType: \"image/png\" } })",
+            "group": "b.png (ObjectId(\"65f1c0ffee0000000000b004\"))"
+          },
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "collection": "fs.files",
+              "method": "insertOne",
+              "arguments": [
+                {
+                  "_id": {
+                    "$oid": "65f1c0ffee0000000000b003"
+                  },
+                  "length": {
+                    "$numberLong": "0"
+                  },
+                  "chunkSize": {
+                    "$numberInt": "261120"
+                  },
+                  "uploadDate": {
+                    "$date": {
+                      "$numberLong": "1795006931000"
+                    }
+                  },
+                  "filename": "empty",
+                  "metadata": {}
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getCollection(\"fs.files\").insertOne({ _id: ObjectId(\"65f1c0ffee0000000000b003\"), length: Long(\"0\"), chunkSize: 261120, uploadDate: ISODate(\"2026-11-18T13:02:11.000Z\"), filename: \"empty\", metadata: {} })",
+            "group": "empty (ObjectId(\"65f1c0ffee0000000000b003\"))"
+          }
+        ],
+        "danger": {
+          "kind": "confirm",
+          "text": "Replace 1 file in Local › shop › fs?\nThe files with these names are deleted, with all their revisions, once the new ones are uploaded. This can't be undone.",
+          "button": "Replace"
+        },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: GridFS files are not recorded. A file uploaded by mistake is deleted with Delete; a file replaced is gone."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Uploaded 3 files (4.2 MB) to Local › shop › fs.",
+            "actions": [
+              {
+                "label": "Open",
+                "element": "gridfs.show@notification",
+                "feature": "gridfs.show",
+                "target": {
+                  "kind": "database",
+                  "connection": "c-local",
+                  "database": "shop"
+                },
+                "args": {
+                  "connection": "c-local",
+                  "database": "shop",
+                  "bucket": "fs"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "refresh",
+            "connection": "c-local"
+          }
+        ]
+      }
+    }
+  },
+  "upload-question": {
+    "answers": {
+      "args": {
+        "connection": "c-local",
+        "database": "shop",
+        "bucket": "fs"
+      },
+      "files": [
+        {
+          "path": "C:\\Users\\ada\\logo.png",
+          "name": "logo.png",
+          "size": 734003,
+          "id": {
+            "$oid": "65f1c0ffee0000000000b001"
+          }
+        }
+      ],
+      "existing": {
+        "names": [
+          "logo.png"
+        ],
+        "empty": false
+      }
+    },
+    "outcome": {
+      "kind": "ask",
+      "question": {
+        "title": "logo.png already in Local › shop › fs",
+        "button": "Upload",
+        "fields": [
+          {
+            "kind": "pick-one",
+            "key": "existing-choice",
+            "label": "Names that exist",
+            "choices": [
+              {
+                "value": "revision",
+                "label": "Add a new revision",
+                "description": "GridFS keeps both; reading by name gives the newest"
+              },
+              {
+                "value": "replace",
+                "label": "Replace",
+                "description": "delete the files with the same name once the new one is uploaded"
+              },
+              {
+                "value": "skip",
+                "label": "Skip",
+                "description": "upload only the new names"
+              }
+            ],
+            "default": "revision"
+          }
+        ]
+      }
+    }
+  },
+  "create-bucket-question": {
+    "answers": {
+      "args": {
+        "connection": "c-local",
+        "database": "shop"
+      }
+    },
+    "outcome": {
+      "kind": "ask",
+      "question": {
+        "title": "Upload files to GridFS in Local › shop",
+        "text": "Bucket name: its files go in <bucket>.files and <bucket>.chunks",
+        "button": "Choose files…",
+        "fields": [
+          {
+            "kind": "text",
+            "key": "bucket",
+            "label": "Bucket name",
+            "default": "fs",
+            "rules": [
+              {
+                "kind": "pattern",
+                "pattern": "^\\s*[^\\s$\\u0000]+\\s*$",
+                "message": "Enter a name without spaces or $"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rename-question": {
+    "answers": {
+      "args": {
+        "connection": "c-local",
+        "database": "shop",
+        "bucket": "fs",
+        "id": {
+          "$oid": "65f1c0ffee0000000000a2c1"
+        }
+      },
+      "file": {
+        "id": {
+          "$oid": "65f1c0ffee0000000000a2c1"
+        },
+        "idText": "ObjectId(\"65f1c0ffee0000000000a2c1\")",
+        "filename": "a.b.é.png",
+        "length": 734003,
+        "chunkSize": 261120,
+        "uploadDate": 1795006931000,
+        "contentType": "image/png",
+        "metadata": {
+          "contentType": "image/png"
+        },
+        "document": {
+          "_id": {
+            "$oid": "65f1c0ffee0000000000a2c1"
+          },
+          "length": {
+            "$numberLong": "734003"
+          },
+          "chunkSize": {
+            "$numberInt": "261120"
+          },
+          "uploadDate": {
+            "$date": {
+              "$numberLong": "1795006931000"
+            }
+          },
+          "filename": "a.b.é.png",
+          "metadata": {
+            "contentType": "image/png"
+          }
+        }
+      }
+    },
+    "outcome": {
+      "kind": "ask",
+      "question": {
+        "title": "Rename a.b.é.png",
+        "button": "Rename",
+        "fields": [
+          {
+            "kind": "text",
+            "key": "name",
+            "label": "Name",
+            "default": "a.b.é.png",
+            "selection": {
+              "start": 0,
+              "end": 5
+            },
+            "rules": [
+              {
+                "kind": "not-empty",
+                "message": "Enter a name"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rename": {
+    "answers": {
+      "args": {
+        "connection": "c-local",
+        "database": "shop",
+        "bucket": "fs",
+        "id": {
+          "$oid": "65f1c0ffee0000000000a2c1"
+        }
+      },
+      "file": {
+        "id": {
+          "$oid": "65f1c0ffee0000000000a2c1"
+        },
+        "idText": "ObjectId(\"65f1c0ffee0000000000a2c1\")",
+        "filename": "logo.png",
+        "length": 734003,
+        "chunkSize": 261120,
+        "uploadDate": 1795006931000,
+        "contentType": "image/png",
+        "metadata": {
+          "contentType": "image/png"
+        },
+        "document": {
+          "_id": {
+            "$oid": "65f1c0ffee0000000000a2c1"
+          },
+          "length": {
+            "$numberLong": "734003"
+          },
+          "chunkSize": {
+            "$numberInt": "261120"
+          },
+          "uploadDate": {
+            "$date": {
+              "$numberLong": "1795006931000"
+            }
+          },
+          "filename": "logo.png",
+          "metadata": {
+            "contentType": "image/png"
+          }
+        }
+      },
+      "name": "brand.png"
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Rename logo.png to brand.png",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "collection": "fs.files",
+              "method": "updateOne",
+              "arguments": [
+                {
+                  "_id": {
+                    "$oid": "65f1c0ffee0000000000a2c1"
+                  }
+                },
+                {
+                  "$set": {
+                    "filename": "brand.png"
+                  }
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getCollection(\"fs.files\").updateOne({ _id: ObjectId(\"65f1c0ffee0000000000a2c1\") }, { $set: { filename: \"brand.png\" } })"
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: GridFS files are not recorded. Renaming it back reverses it."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Renamed logo.png to brand.png."
+          },
+          {
+            "kind": "refresh",
+            "connection": "c-local"
+          }
+        ]
+      }
+    }
+  },
+  "delete": {
+    "answers": {
+      "args": {
+        "connection": "c-local",
+        "database": "shop",
+        "bucket": "fs",
+        "id": {
+          "$oid": "65f1c0ffee0000000000a2c1"
+        }
+      },
+      "file": {
+        "id": {
+          "$oid": "65f1c0ffee0000000000a2c1"
+        },
+        "idText": "ObjectId(\"65f1c0ffee0000000000a2c1\")",
+        "filename": "logo.png",
+        "length": 734003,
+        "chunkSize": 261120,
+        "uploadDate": 1795006931000,
+        "contentType": "image/png",
+        "metadata": {
+          "contentType": "image/png"
+        },
+        "document": {
+          "_id": {
+            "$oid": "65f1c0ffee0000000000a2c1"
+          },
+          "length": {
+            "$numberLong": "734003"
+          },
+          "chunkSize": {
+            "$numberInt": "261120"
+          },
+          "uploadDate": {
+            "$date": {
+              "$numberLong": "1795006931000"
+            }
+          },
+          "filename": "logo.png",
+          "metadata": {
+            "contentType": "image/png"
+          }
+        }
+      }
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Delete logo.png",
+        "steps": [
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "collection": "fs.files",
+              "method": "deleteOne",
+              "arguments": [
+                {
+                  "_id": {
+                    "$oid": "65f1c0ffee0000000000a2c1"
+                  }
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getCollection(\"fs.files\").deleteOne({ _id: ObjectId(\"65f1c0ffee0000000000a2c1\") })"
+          },
+          {
+            "kind": "engine",
+            "connection": "c-local",
+            "request": {
+              "engine": "mongodb",
+              "database": "shop",
+              "collection": "fs.chunks",
+              "method": "deleteMany",
+              "arguments": [
+                {
+                  "files_id": {
+                    "$oid": "65f1c0ffee0000000000a2c1"
+                  }
+                }
+              ],
+              "timeLimitMs": 30000
+            },
+            "writes": true,
+            "text": "db.getCollection(\"fs.chunks\").deleteMany({ files_id: ObjectId(\"65f1c0ffee0000000000a2c1\") })"
+          }
+        ],
+        "danger": {
+          "kind": "confirm",
+          "text": "Delete logo.png (717 KB) from Local › shop › fs?\nIts chunks are deleted too. This can't be undone.",
+          "button": "Delete"
+        },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: GridFS files are not recorded. Download the file first to keep it."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Deleted logo.png."
+          },
+          {
+            "kind": "refresh",
+            "connection": "c-local"
+          }
+        ]
+      }
+    }
+  },
+  "download": {
+    "answers": {
+      "args": {
+        "connection": "c-local",
+        "database": "shop",
+        "bucket": "fs",
+        "id": {
+          "$oid": "65f1c0ffee0000000000a2c1"
+        }
+      },
+      "file": {
+        "id": {
+          "$oid": "65f1c0ffee0000000000a2c1"
+        },
+        "idText": "ObjectId(\"65f1c0ffee0000000000a2c1\")",
+        "filename": "reports/q1.pdf",
+        "length": 734003,
+        "chunkSize": 261120,
+        "uploadDate": 1795006931000,
+        "contentType": "image/png",
+        "metadata": {
+          "contentType": "image/png"
+        },
+        "document": {
+          "_id": {
+            "$oid": "65f1c0ffee0000000000a2c1"
+          },
+          "length": {
+            "$numberLong": "734003"
+          },
+          "chunkSize": {
+            "$numberInt": "261120"
+          },
+          "uploadDate": {
+            "$date": {
+              "$numberLong": "1795006931000"
+            }
+          },
+          "filename": "reports/q1.pdf",
+          "metadata": {
+            "contentType": "image/png"
+          }
+        }
+      },
+      "path": "/home/ada/q1.pdf"
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Download q1.pdf",
+        "steps": [
+          {
+            "kind": "file",
+            "action": "write",
+            "path": "/home/ada/q1.pdf",
+            "content": {
+              "writer": "gridfs.download",
+              "args": {
+                "connection": "c-local",
+                "database": "shop",
+                "bucket": "fs",
+                "id": {
+                  "$oid": "65f1c0ffee0000000000a2c1"
+                },
+                "title": "Downloading q1.pdf",
+                "length": 734003,
+                "cancelled": "Download cancelled."
+              }
+            },
+            "text": "write /home/ada/q1.pdf"
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: it writes a file on the disk, which the user deletes."
+        },
+        "publishes": false,
+        "after": [
+          {
+            "kind": "notify",
+            "level": "success",
+            "text": "Downloaded q1.pdf (717 KB) to /home/ada/q1.pdf."
+          }
+        ]
+      }
+    }
+  },
+  "open-long-id": {
+    "answers": {
+      "args": {
+        "connection": "c-local",
+        "database": "shop",
+        "bucket": "fs",
+        "id": {
+          "$binary": {
+            "base64": "ASNFZ4mrze8BI0VniavN7w==",
+            "subType": "04"
+          }
+        },
+        "filename": "report.pdf"
+      },
+      "file": {
+        "id": {
+          "$binary": {
+            "base64": "ASNFZ4mrze8BI0VniavN7w==",
+            "subType": "04"
+          }
+        },
+        "idText": "UUID(\"01234567-89ab-cdef-0123-456789abcdef\")",
+        "filename": "a:b|c.pdf",
+        "length": 734003,
+        "chunkSize": 261120,
+        "uploadDate": 1795006931000,
+        "contentType": "image/png",
+        "metadata": {
+          "contentType": "image/png"
+        },
+        "document": {
+          "_id": {
+            "$binary": {
+              "base64": "ASNFZ4mrze8BI0VniavN7w==",
+              "subType": "04"
+            }
+          },
+          "length": {
+            "$numberLong": "734003"
+          },
+          "chunkSize": {
+            "$numberInt": "261120"
+          },
+          "uploadDate": {
+            "$date": {
+              "$numberLong": "1795006931000"
+            }
+          },
+          "filename": "a:b|c.pdf",
+          "metadata": {
+            "contentType": "image/png"
+          }
+        }
+      },
+      "folder": "C:\\Temp\\datardo-gridfs-Ab12Cd\\"
+    },
+    "outcome": {
+      "kind": "run",
+      "plan": {
+        "title": "Open a:b|c.pdf",
+        "steps": [
+          {
+            "kind": "file",
+            "action": "write",
+            "path": "C:\\Temp\\datardo-gridfs-Ab12Cd\\Yy1sb2NhbApzaG9w63e219ac88be11d27bc3dfe8097e3dea\\a_b_c.pdf",
+            "content": {
+              "writer": "gridfs.download",
+              "args": {
+                "connection": "c-local",
+                "database": "shop",
+                "bucket": "fs",
+                "id": {
+                  "$binary": {
+                    "base64": "ASNFZ4mrze8BI0VniavN7w==",
+                    "subType": "04"
+                  }
+                },
+                "title": "Opening a:b|c.pdf",
+                "length": 734003
+              }
+            },
+            "text": "write C:\\Temp\\datardo-gridfs-Ab12Cd\\Yy1sb2NhbApzaG9w63e219ac88be11d27bc3dfe8097e3dea\\a_b_c.pdf"
+          },
+          {
+            "kind": "app",
+            "action": "gridfs.open-copy",
+            "args": {
+              "path": "C:\\Temp\\datardo-gridfs-Ab12Cd\\Yy1sb2NhbApzaG9w63e219ac88be11d27bc3dfe8097e3dea\\a_b_c.pdf"
+            },
+            "text": "open the copy with the system's application"
+          }
+        ],
+        "danger": {
+          "kind": "none"
+        },
+        "undo": {
+          "cannot": "It cannot be undone from the undo history: it writes a temporary copy, deleted when Datardo quits."
+        },
+        "publishes": false,
+        "after": []
+      }
+    }
+  }
+}
