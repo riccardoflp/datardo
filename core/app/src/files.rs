@@ -2,11 +2,14 @@
 //! writers run in the core, so what they read (the passwords of an export) never reaches the window. Ported from
 //! `src/main/files.ts`; the steps of a run of a scheduled task go to `task_writer.rs`, a backup to
 //! `transfer_steps.rs`, a GridFS download to `gridfs.rs`, a file of a queries folder to `saved_queries.rs`, and the
-//! writers of the areas not yet ported (exports, keys, charts) fail with *Not yet ported*.
+//! writers of the areas not yet ported (exports, keys) fail with *Not yet ported*. A writer gives text or bytes: the
+//! picture of a chart (`chart.picture`, from `src/main/chart.ts`) is the PNG the window drew, given as base64.
 
 use crate::connections::{full_connection_string, option_secrets, saved_connections};
 use crate::saved_queries::{FileChange, QUERY_FILE_WRITER, query_file};
 use crate::services::Services;
+use datardo_features::chart::save_picture::PICTURE_WRITER;
+use datardo_features::chart::text::picture;
 use datardo_features::connection::encryption::{FileCrypto, Sealed};
 use datardo_features::connection::text::transfer_text;
 use datardo_features::connection::types::{file_of_connection, json_fields};
@@ -96,15 +99,48 @@ fn connections_file(services: &Services, args: &Json) -> Result<String, Thrown> 
         .map_err(|problem| Thrown::message(transfer_text::could_not_export(&problem.problem)))
 }
 
-/// The writers of the content of a file, by name: the text they write, or `None` for a writer not yet ported.
-fn content(services: &Services, writer: &str, args: &Json) -> Option<Result<String, Thrown>> {
+/// The value of one letter of base64, the URL's alphabet included, as Node's `Buffer.from(text, 'base64')` reads it.
+fn base64_value(letter: u8) -> Option<u32> {
+    match letter {
+        b'A'..=b'Z' => Some(u32::from(letter - b'A')),
+        b'a'..=b'z' => Some(u32::from(letter - b'a') + 26),
+        b'0'..=b'9' => Some(u32::from(letter - b'0') + 52),
+        b'+' | b'-' => Some(62),
+        b'/' | b'_' => Some(63),
+        _ => None,
+    }
+}
+
+/// The bytes of base64 as Node's `Buffer.from(text, 'base64')` reads them: what is not a letter of base64 is skipped,
+/// the first `=` ends the text, and the bits left over at the end are dropped. It never fails.
+#[must_use]
+pub fn node_base64(text: &str) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(text.len() * 3 / 4);
+    let (mut buffer, mut bits) = (0_u32, 0);
+    for letter in text.bytes().take_while(|letter| *letter != b'=') {
+        let Some(value) = base64_value(letter) else { continue };
+        buffer = ((buffer << 6) | value) & 0x00FF_FFFF;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push(u8::try_from((buffer >> bits) & 0xFF).unwrap_or(0));
+        }
+    }
+    bytes
+}
+
+/// The writers of the content of a file, by name: the bytes they write, or `None` for a writer not yet ported.
+fn content(services: &Services, writer: &str, args: &Json) -> Option<Result<Vec<u8>, Thrown>> {
+    let text = |made: Result<String, Thrown>| Some(made.map(String::into_bytes));
     match writer {
-        "connection.write-file" => Some(connections_file(services, args)),
-        "pubsub.messages" => Some(crate::pubsub_commands::messages_file(services, args)),
+        "connection.write-file" => text(connections_file(services, args)),
+        "pubsub.messages" => text(crate::pubsub_commands::messages_file(services, args)),
         // The text was made when the plan was: the script, the change events, the picture, the rules.
         "playground.text" | "watch.export" | "relation.svg" | "table.formatting-file" => {
-            Some(Ok(text_of(args, "text")))
+            text(Ok(text_of(args, "text")))
         }
+        // The PNG of the chart, as the window drew it, given as base64.
+        PICTURE_WRITER => Some(Ok(node_base64(&text_of(args, "picture")))),
         _ => None,
     }
 }
@@ -118,6 +154,7 @@ fn failure_of(writer: &str, path: &Path, error: &std::io::Error) -> Thrown {
     match writer {
         "playground.text" => Thrown::message(playground_save::failed(&file_name(path), &error.to_string())),
         "relation.svg" => Thrown::message(svg::not_saved(&error.to_string())),
+        PICTURE_WRITER => Thrown::message(picture::could_not_save(&error.to_string())),
         _ => io_thrown(error),
     }
 }
@@ -152,11 +189,10 @@ impl Files {
                 let Some(content) = &step.content else {
                     return Err(Thrown::message(format!("Datardo has no writer for {}.", step.path)));
                 };
-                let Some(text) = self::content(&services, &content.writer, &content.args) else {
+                let Some(bytes) = self::content(&services, &content.writer, &content.args) else {
                     return Err(Thrown::message(format!("Not yet ported: {}", content.writer)));
                 };
-                write_atomically(&path, text?.as_bytes(), false)
-                    .map_err(|error| failure_of(&content.writer, &path, &error))?;
+                write_atomically(&path, &bytes?, false).map_err(|error| failure_of(&content.writer, &path, &error))?;
                 services.record_written(path, &content.writer);
                 Ok(())
             }
@@ -213,5 +249,24 @@ impl FileWriter for Files {
             }
             self.carry_out(step)
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    mod chart_save_picture {
+        use super::*;
+
+        #[test]
+        fn reads_the_picture_as_node_reads_base64() {
+            assert_eq!(node_base64("iVBORw0KGgo="), vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]);
+            // Without its padding, with white space, in the URL's alphabet, or with letters after a `=`.
+            assert_eq!(node_base64("aGVsbG8"), b"hello".to_vec());
+            assert_eq!(node_base64("aGVs\nbG8=ignored"), b"hello".to_vec());
+            assert_eq!(node_base64("-_-_"), vec![0xfb, 0xff, 0xbf]);
+            assert_eq!(node_base64(""), Vec::<u8>::new());
+        }
     }
 }

@@ -86,3 +86,37 @@ mod window_tray {
         drop(started.folder);
     }
 }
+
+mod chart_save_picture {
+    use super::*;
+    use datardo::files::Files;
+    use datardo_runner::ports::FileWriter;
+    use datardo_shared::feature::{FileAction, FileContent, FileStep};
+
+    #[tokio::test]
+    async fn writes_the_png_given_as_base64_and_says_why_it_could_not() {
+        let started = started();
+        let path = started.folder.path().join("orders-bar.png");
+        let step = FileStep {
+            text: "write orders-bar.png".to_owned(),
+            on_failure: None,
+            group: None,
+            action: FileAction::Write,
+            path: path.to_string_lossy().into_owned(),
+            content: Some(FileContent {
+                writer: "chart.picture".to_owned(),
+                args: json!({ "picture": "iVBORw0KGgoAAAANSUhEUg==" }),
+            }),
+        };
+        let files = Files(Arc::downgrade(started.core.services()));
+        files.write(&step, &CancellationToken::new(), Arc::new(|_| {})).await.unwrap();
+        let written = std::fs::read(&path).unwrap();
+        assert_eq!(written, [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, b'I', b'H', b'D', b'R']);
+        // A folder in the way: *Could not save the chart:* and the system's reason.
+        let folder = started.folder.path().join("chart.png");
+        std::fs::create_dir(&folder).unwrap();
+        let missing = FileStep { path: folder.to_string_lossy().into_owned(), ..step };
+        let failed = files.write(&missing, &CancellationToken::new(), Arc::new(|_| {})).await.unwrap_err();
+        assert!(failed.text().starts_with("Could not save the chart: "), "{}", failed.text());
+    }
+}
