@@ -167,3 +167,32 @@ pub(crate) fn value(text: &str) -> Json {
     };
     value_of(text, &mut makers).unwrap_or_else(|error| panic!("{}", error.message))
 }
+
+/// What `palette.find-collections` reads for these collections: in `shop`, unless the name says its database.
+pub(crate) fn found_names(collections: &[&str]) -> Json {
+    let names: Vec<Json> = collections
+        .iter()
+        .map(|name| {
+            let database = name.split_once('.').map_or("shop", |(database, _)| database);
+            let collection = name.rsplit('.').next().unwrap_or(name);
+            json!({ "database": database, "name": collection, "kind": "collection" })
+        })
+        .collect();
+    json!({ "names": names })
+}
+
+/// The answers of a feature started with the pipeline `editor`, with other answers (`names`, `name`) beside `args`.
+pub(crate) fn answered(editor: &PipelineEditor, more: &Json) -> Answers {
+    let mut answers = with_pipeline(editor, json!({}));
+    if let Some(more) = more.as_object() {
+        for (key, value) in more {
+            answers.insert(key.clone(), value.clone());
+        }
+    }
+    answers
+}
+
+/// An outcome as JSON, which must not be a failure.
+pub(crate) fn outcome_json(outcome: Decided<Outcome>) -> Json {
+    datardo_shared::json::to_json(&outcome.unwrap())
+}

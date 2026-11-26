@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 /// The features of every area, as each area lists them.
 fn areas() -> Vec<Vec<RunnableFeature>> {
     vec![
+        crate::aggregate::features(),
         crate::explain::features(),
         crate::history::features(),
         crate::oplog::features(),

@@ -139,7 +139,7 @@ pub fn date_of<'a>(value: impl Into<Option<&'a Json>>) -> Option<f64> {
 }
 
 /// `Date.parse` of a text, `None` for `NaN`.
-fn parsed_date(text: &str) -> Option<f64> {
+pub fn parsed_date(text: &str) -> Option<f64> {
     Some(date_parse(text)).filter(|time| !time.is_nan())
 }
 
