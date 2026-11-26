@@ -4,6 +4,7 @@ pub mod access_token;
 pub mod arguments;
 pub mod change_port;
 pub mod commands;
+pub mod data_model_tools;
 pub mod data_tools;
 pub mod debugging_tools;
 pub mod deployment_tools;

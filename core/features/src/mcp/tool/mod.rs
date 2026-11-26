@@ -15,6 +15,7 @@ pub mod query;
 pub mod read_only;
 pub mod redis;
 pub mod replica;
+pub mod saved_queries;
 pub mod schemas;
 pub mod server_state;
 pub mod server_status;
