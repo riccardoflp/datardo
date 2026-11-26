@@ -180,7 +180,7 @@ impl RealCore {
             clock: Arc::new(SystemClock),
             oplog: Some(Arc::clone(&oplog) as _),
             feeds: Some(Arc::new(FeedsPort(Arc::clone(&services.engines)))),
-            fed_summary: None,
+            fed_summary: Some(Arc::new(datardo_features::transfer::ends::summary::fed_summary)),
             ends_with_own_message: Some(crate::transfer_steps::own_message_port()),
         });
         services.set_runner(&runner);
