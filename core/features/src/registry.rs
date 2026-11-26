@@ -9,17 +9,22 @@ use std::sync::OnceLock;
 fn areas() -> Vec<Vec<RunnableFeature>> {
     vec![
         crate::aggregate::features(),
+        crate::chart::features(),
         crate::console::features(),
         crate::document::features(),
         crate::explain::features(),
+        crate::field::features(),
         crate::history::features(),
         crate::nav::features(),
         crate::oplog::features(),
         crate::pubsub::features(),
+        crate::query::features(),
         crate::runner::features(),
         crate::schema::features(),
         crate::settings::features(),
+        crate::tab::features(),
         crate::tree::features(),
+        crate::value::features(),
         crate::watch::features(),
         crate::window::features(),
     ]

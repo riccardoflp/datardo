@@ -4,11 +4,16 @@
 pub mod candidates;
 pub mod commands;
 pub mod detect;
+pub mod export_mermaid;
+pub mod export_svg;
 pub mod fields;
 pub mod kept;
 pub mod layout;
 pub mod model;
 pub mod name_match;
+pub mod open_referenced;
+pub mod open_referencing;
+pub mod read;
 pub mod referrers;
 pub mod svg;
 pub mod targets;

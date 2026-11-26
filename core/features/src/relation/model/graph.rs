@@ -161,8 +161,8 @@ pub fn reference_graph(
 
 #[cfg(test)]
 mod tests {
-    /// The tests of `test/unit/relation/read.test.ts` on the work between the requests; what they check of the
-    /// requests and of `describe_relations` is ported with `read.ts` and `model/describe.ts`.
+    /// The tests of `test/unit/relation/read.test.ts` on the work between the requests, with the requests of
+    /// `read.ts` they check; what they check of `describe_relations` is ported with `model/describe.ts`.
     mod relation_read {
         use super::super::*;
         use crate::relation::model::drawing::{DrawingOptions, drawing};
@@ -201,6 +201,23 @@ mod tests {
                 .collect();
             assert_eq!(lookups.len(), 1);
             assert_eq!(lookups[0].values.len(), 35);
+            let mut args = match to_json(&lookups[0]) {
+                Json::Object(args) => args,
+                _ => panic!("a lookup is an object"),
+            };
+            args.insert("connection".to_owned(), json!("c-local"));
+            args.insert("database".to_owned(), json!("shop"));
+            args.insert("phase".to_owned(), json!("lookup"));
+            let requests = crate::relation::read::phase_requests(&args);
+            assert_eq!(requests.len(), 1);
+            let request = to_json(&requests[0]);
+            assert_eq!(request["collection"], json!("customers"));
+            assert_eq!(request["method"], json!("find"));
+            assert_eq!(
+                request["arguments"],
+                json!([{ "_id": { "$in": lookups[0].values } }, { "projection": { "_id": { "$numberInt": "1" } } }])
+            );
+            assert_eq!(request["limit"], json!(35));
         }
 
         #[test]
