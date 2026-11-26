@@ -5,9 +5,11 @@
 //! The module also holds the words of the Search documents page (R10.1): the area's text module and the card share the
 //! name `text`.
 
-use super::types::SearchMode;
-use datardo_shared::text_units::{group_thousands, is_js_space, js_trim};
+use super::types::{MatchKind, RunState, SearchMode};
+use datardo_shared::text_units::{group_thousands, js_trim};
+use regress::Regex;
 use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
 
 /// `1 collection`, `14 collections`, `12,400 documents`.
 fn count_of(count: f64, noun: &str) -> String {
@@ -198,6 +200,19 @@ pub mod summary {
 
         /// *error*
         pub const ERROR: &str = "error";
+
+        /// The text of a state of the search: `text.summary.states[state]`.
+        #[must_use]
+        pub fn of(state: super::super::RunState) -> &'static str {
+            use super::super::RunState;
+            match state {
+                RunState::Listing => LISTING,
+                RunState::Searching => SEARCHING,
+                RunState::Stopped => STOPPED,
+                RunState::Done => DONE,
+                RunState::Error => ERROR,
+            }
+        }
     }
 }
 
@@ -283,6 +298,23 @@ pub mod kinds {
 
     /// *field name*
     pub const FIELD_NAME: &str = "field name";
+
+    /// The text of a kind of match: `text.kinds[kind]`.
+    #[must_use]
+    pub fn of(kind: super::MatchKind) -> &'static str {
+        use super::MatchKind;
+        match kind {
+            MatchKind::String => STRING,
+            MatchKind::Number => NUMBER,
+            MatchKind::Boolean => BOOLEAN,
+            MatchKind::Date => DATE,
+            MatchKind::ObjectId => OBJECT_ID,
+            MatchKind::Uuid => UUID,
+            MatchKind::Regex => REGEX,
+            MatchKind::Code => CODE,
+            MatchKind::FieldName => FIELD_NAME,
+        }
+    }
 }
 
 /// The texts of `empty`.
@@ -415,7 +447,7 @@ pub mod window {
 }
 
 /// A regular expression as JavaScript's `RegExp` holds it: its source and its flags, in the order JavaScript writes
-/// them (`dgimsuvy`). The core compiles none (it has no ECMAScript engine): the engine that matches checks it.
+/// them (`dgimsuvy`), compiled with `regress`, which follows ECMAScript's syntax and meaning.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct JsRegExp {
     /// The source, as given.
@@ -463,11 +495,6 @@ impl JsRegExp {
     }
 }
 
-/// Checks a regular expression as JavaScript's `RegExp` would: nothing when it is valid, or the message of the error
-/// the engine gives (`Invalid regular expression: /([/: Unterminated character class`). Given by the caller, which has
-/// the engine.
-pub type RegExpCheck<'a> = &'a dyn Fn(&str, &str) -> Option<String>;
-
 /// What a text looks for, or why it cannot be searched.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", rename_all_fields = "camelCase")]
@@ -491,65 +518,41 @@ pub enum Wanted {
     },
 }
 
+/// A regular expression of the module, compiled once; `None` if it could not be (it can: the tests compile each).
+fn constant(cell: &'static OnceLock<Option<Regex>>, source: &str, flags: &str) -> Option<&'static Regex> {
+    cell.get_or_init(|| Regex::with_flags(source, flags).ok()).as_ref()
+}
+
+/// The text of a group of a match, `""` when the group took part in nothing.
+fn group_text<'a>(text: &'a str, found: &regress::Match, index: usize) -> &'a str {
+    found.group(index).and_then(|range| text.get(range)).unwrap_or("")
+}
+
 /// The mongosh helpers whose value is unwrapped in **Contains** mode: `ObjectId("…")`, `NumberLong(42)`.
-const HELPERS: [&str; 11] = [
-    "ObjectId",
-    "ISODate",
-    "Date",
-    "UUID",
-    "NumberLong",
-    "NumberInt",
-    "NumberDecimal",
-    "Long",
-    "Int32",
-    "Double",
-    "Decimal128",
-];
-
-/// Whether a character is a letter of a name without regard to case, as a regular expression with `iu` reads it.
-fn same_letter(character: char, wanted: char) -> bool {
-    character.eq_ignore_ascii_case(&wanted) || (wanted.eq_ignore_ascii_case(&'s') && character == 'ſ')
-}
-
-/// The text after `name` at the start of `text`, without regard to case.
-fn after_name<'a>(text: &'a str, name: &str) -> Option<&'a str> {
-    let mut rest = text.chars();
-    for wanted in name.chars() {
-        if !same_letter(rest.next()?, wanted) {
-            return None;
-        }
-    }
-    Some(rest.as_str())
-}
-
-/// What follows the `(` of a mongosh helper at the start of the text, after an optional `new `.
-fn helper_arguments(typed: &str) -> Option<&str> {
-    let bare = after_name(typed, "new")
-        .filter(|rest| rest.starts_with(is_js_space))
-        .map_or(typed, |rest| rest.trim_start_matches(is_js_space));
-    HELPERS.iter().find_map(|name| after_name(bare, name)?.strip_prefix('('))
-}
-
-/// The value inside a mongosh helper: `/^(?:new\s+)?(?:ObjectId|…)\(\s*(['"]?)(.*?)\1\s*\)$/isu`.
-fn helper_value(typed: &str) -> Option<&str> {
-    let inside = helper_arguments(typed)?.trim_start_matches(is_js_space).strip_suffix(')')?;
-    if let Some(quote) = inside.chars().next().filter(|first| *first == '"' || *first == '\'')
-        && let Some(value) = inside[quote.len_utf8()..].trim_end_matches(is_js_space).strip_suffix(quote)
-    {
-        return Some(value);
-    }
-    Some(inside.trim_end_matches(is_js_space))
+fn helper_call() -> Option<&'static Regex> {
+    static CELL: OnceLock<Option<Regex>> = OnceLock::new();
+    constant(
+        &CELL,
+        r#"^(?:new\s+)?(?:ObjectId|ISODate|Date|UUID|NumberLong|NumberInt|NumberDecimal|Long|Int32|Double|Decimal128)\(\s*(['"]?)(.*?)\1\s*\)$"#,
+        "isu",
+    )
 }
 
 /// A text between two `"` or two `'`.
-fn quoted_value(typed: &str) -> Option<&str> {
-    let quote = typed.chars().next().filter(|first| *first == '"' || *first == '\'')?;
-    typed.get(1..)?.strip_suffix(quote)
+fn quoted() -> Option<&'static Regex> {
+    static CELL: OnceLock<Option<Regex>> = OnceLock::new();
+    constant(&CELL, r#"^(['"])(.*)\1$"#, "su")
 }
 
 /// The value inside a mongosh helper or quotes, or the text itself.
 fn unwrapped(typed: &str) -> &str {
-    helper_value(typed).or_else(|| quoted_value(typed)).unwrap_or(typed)
+    if let Some(call) = helper_call().and_then(|pattern| pattern.find(typed)) {
+        return group_text(typed, &call, 2);
+    }
+    match quoted().and_then(|pattern| pattern.find(typed)) {
+        Some(in_quotes) => group_text(typed, &in_quotes, 2),
+        None => typed,
+    }
 }
 
 /// The text with every character a regular expression gives a meaning to escaped: `a.b` finds `a.b` only.
@@ -564,60 +567,119 @@ fn escaped(literal: &str) -> String {
     written
 }
 
-/// A text written as `/source/flags`: `/^(.+)\/([a-z]*)$/su`.
-fn regex_literal(typed: &str) -> Option<(&str, &str)> {
-    let rest = typed.strip_prefix('/')?;
-    let (source, flags) = rest.rsplit_once('/')?;
-    (!source.is_empty() && flags.chars().all(|flag| flag.is_ascii_lowercase())).then_some((source, flags))
+/// A text written as `/source/flags`.
+fn regex_literal() -> Option<&'static Regex> {
+    static CELL: OnceLock<Option<Regex>> = OnceLock::new();
+    constant(&CELL, r"^\/(.+)\/([a-z]*)$", "su")
 }
 
 /// The flags JavaScript knows, in the order it writes them.
 const FLAG_ORDER: &str = "dgimsuvy";
 
+/// Whether the parentheses of a source close more groups than it opens, outside classes and escapes.
+fn closes_more_than_it_opens(source: &str) -> bool {
+    let (mut depth, mut escaping, mut in_class) = (0_i64, false, false);
+    for character in source.chars() {
+        if escaping {
+            escaping = false;
+            continue;
+        }
+        match character {
+            '\\' => escaping = true,
+            '[' => in_class = true,
+            ']' => in_class = false,
+            '(' if !in_class => depth += 1,
+            ')' if !in_class => {
+                depth -= 1;
+                if depth < 0 {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+/// The reason V8 gives for an error `regress` words its own way, for the errors met most; the others as `regress`
+/// words them.
+fn v8_reason(reason: &str, source: &str) -> String {
+    match reason {
+        "Unbalanced bracket" => "Unterminated character class".to_owned(),
+        "Unbalanced parenthesis" if closes_more_than_it_opens(source) => "Unmatched ')'".to_owned(),
+        "Unbalanced parenthesis" => "Unterminated group".to_owned(),
+        "Quantifier not allowed here" | "Invalid quantifier" => "Nothing to repeat".to_owned(),
+        "Incomplete escape" => "\\ at end of pattern".to_owned(),
+        "Invalid unicode escape" => "Invalid Unicode escape".to_owned(),
+        _ => reason.to_owned(),
+    }
+}
+
+impl JsRegExp {
+    /// The expression compiled as JavaScript's `new RegExp(source, flags)` compiles it, or the message of the error:
+    /// `Invalid regular expression: /([/: Unterminated character class`.
+    ///
+    /// # Errors
+    /// The message, when the source is not a valid regular expression with these flags.
+    pub fn compiled(&self) -> Result<Regex, String> {
+        Regex::with_flags(&self.source, self.flags.as_str()).map_err(|error| {
+            format!(
+                "Invalid regular expression: /{}/{}: {}",
+                self.written_source(),
+                self.flags,
+                v8_reason(&error.text, &self.source)
+            )
+        })
+    }
+}
+
 /// The regular expression, or the message of the error the engine gives for it.
-fn compiled(source: &str, flags: &str, check: RegExpCheck<'_>) -> Result<JsRegExp, String> {
+fn compiled(source: &str, flags: &str) -> Result<JsRegExp, String> {
     let known = flags.chars().all(|flag| FLAG_ORDER.contains(flag));
     let repeated = flags.chars().enumerate().any(|(at, flag)| flags.chars().skip(at + 1).any(|other| other == flag));
     if !known || repeated || (flags.contains('u') && flags.contains('v')) {
         return Err(format!("Invalid flags supplied to RegExp constructor '{flags}'"));
     }
     let ordered: String = FLAG_ORDER.chars().filter(|flag| flags.contains(*flag)).collect();
-    check(source, &ordered).map_or_else(|| Ok(JsRegExp { source: source.to_owned(), flags: ordered }), Err)
+    let expression = JsRegExp { source: source.to_owned(), flags: ordered };
+    expression.compiled().map(|_| expression)
 }
 
-fn regex_wanted(typed: &str, match_case: bool, check: RegExpCheck<'_>) -> Wanted {
-    let literal = regex_literal(typed);
-    let source = literal.map_or(typed, |(source, _)| source);
-    let typed_flags: String =
-        literal.map_or("", |(_, flags)| flags).chars().filter(|flag| !matches!(flag, 'g' | 'y')).collect();
+fn regex_wanted(typed: &str, match_case: bool) -> Wanted {
+    let literal = regex_literal().and_then(|pattern| pattern.find(typed));
+    let source = literal.as_ref().map_or(typed, |found| group_text(typed, found, 1));
+    let typed_flags: String = literal
+        .as_ref()
+        .map_or("", |found| group_text(typed, found, 2))
+        .chars()
+        .filter(|flag| !matches!(flag, 'g' | 'y'))
+        .collect();
     let flags = if match_case || typed_flags.contains('i') { typed_flags.clone() } else { format!("{typed_flags}i") };
-    let pattern = match compiled(source, &flags, check) {
+    let pattern = match compiled(source, &flags) {
         Ok(pattern) => pattern,
         Err(message) => {
             // The message names the flags the user typed, not the `i` Datardo adds: */([/: Unterminated character
             // class*.
-            let own = compiled(source, &typed_flags, check);
+            let own = compiled(source, &typed_flags);
             return Wanted::Error { message: own.err().unwrap_or(message) };
         }
     };
-    let any_case =
-        if flags.contains('i') { Ok(pattern.clone()) } else { compiled(source, &format!("{flags}i"), check) };
+    let any_case = if flags.contains('i') { Ok(pattern.clone()) } else { compiled(source, &format!("{flags}i")) };
     match any_case {
         Ok(any_case) => Wanted::Wanted { mode: SearchMode::Regex, pattern, any_case, whole: None },
         Err(message) => Wanted::Error { message },
     }
 }
 
-/// Feature: search.text — what the typed text looks for, in a mode, with or without **Match case**. `check` checks
-/// a regular expression of **Regex** mode as JavaScript would.
+/// Feature: search.text — what the typed text looks for, in a mode, with or without **Match case**.
 #[must_use]
-pub fn wanted(typed: &str, mode: SearchMode, match_case: bool, check: RegExpCheck<'_>) -> Wanted {
+pub fn wanted(typed: &str, mode: SearchMode, match_case: bool) -> Wanted {
     let trimmed = js_trim(typed);
     if trimmed.is_empty() {
         return Wanted::Error { message: BLANK.to_owned() };
     }
     if mode == SearchMode::Regex {
-        return regex_wanted(trimmed, match_case, check);
+        return regex_wanted(trimmed, match_case);
     }
     let literal = unwrapped(trimmed);
     if literal.is_empty() {
@@ -636,19 +698,20 @@ pub fn wanted(typed: &str, mode: SearchMode, match_case: bool, check: RegExpChec
 mod tests {
     use super::*;
 
-    /// The check of the tests: the error V8 gives for an unterminated class, every other expression valid.
-    fn check(source: &str, flags: &str) -> Option<String> {
-        source
-            .contains("([")
-            .then(|| format!("Invalid regular expression: /{source}/{flags}: Unterminated character class"))
-    }
-
     #[allow(clippy::panic, reason = "a test fails on a refusal")]
     fn looking(typed: &str, mode: SearchMode, match_case: bool) -> (JsRegExp, JsRegExp, Option<String>) {
-        match wanted(typed, mode, match_case, &check) {
+        match wanted(typed, mode, match_case) {
             Wanted::Wanted { pattern, any_case, whole, .. } => (pattern, any_case, whole),
             Wanted::Error { message } => panic!("Expected a pattern, got {message}"),
         }
+    }
+
+    /// Whether the text is found in the field `value` of a document.
+    fn finds(typed: &str, value: &str, mode: SearchMode, match_case: bool) -> bool {
+        let document = serde_json::json!({ "_id": 1, "value": value });
+        let Some(document) = document.as_object() else { return false };
+        super::super::match_::matches(document, &wanted(typed, mode, match_case), false)
+            .is_some_and(|found| found.matches.iter().any(|each| each.path == "value"))
     }
 
     fn whole(typed: &str) -> Option<String> {
@@ -680,9 +743,9 @@ mod tests {
         #[test]
         fn says_type_something_to_search_for_empty_quotes_and_for_spaces_alone_in_both_modes() {
             let blank = Wanted::Error { message: "Type something to search.".to_owned() };
-            assert_eq!(wanted("\"\"", SearchMode::Contains, false, &check), blank);
-            assert_eq!(wanted("   ", SearchMode::Contains, false, &check), blank);
-            assert_eq!(wanted("   ", SearchMode::Regex, false, &check), blank);
+            assert_eq!(wanted("\"\"", SearchMode::Contains, false), blank);
+            assert_eq!(wanted("   ", SearchMode::Contains, false), blank);
+            assert_eq!(wanted("   ", SearchMode::Regex, false), blank);
         }
 
         #[test]
@@ -704,7 +767,7 @@ mod tests {
         #[test]
         fn gives_the_engine_its_error_for_a_regular_expression_that_is_not_valid() {
             assert_eq!(
-                wanted("([", SearchMode::Regex, false, &check),
+                wanted("([", SearchMode::Regex, false),
                 Wanted::Error { message: "Invalid regular expression: /([/: Unterminated character class".to_owned() }
             );
         }
@@ -716,9 +779,26 @@ mod tests {
         }
 
         #[test]
-        fn escapes_a_dot_and_the_other_characters_of_a_regular_expression() {
-            assert_eq!(looking("a.b", SearchMode::Contains, false).0.source, "a\\.b");
-            assert_eq!(looking("1+1", SearchMode::Contains, false).0.source, "1\\+1");
+        fn finds_mario_anywhere_in_any_case() {
+            assert!(finds("mario", "Mario Rossi", SearchMode::Contains, false));
+        }
+
+        #[test]
+        fn finds_mario_in_that_case_only_with_match_case() {
+            assert!(!finds("Mario", "mario rossi", SearchMode::Contains, true));
+            assert!(finds("Mario", "Mario rossi", SearchMode::Contains, true));
+        }
+
+        #[test]
+        fn finds_a_b_literally() {
+            assert!(!finds("a.b", "axb", SearchMode::Contains, false));
+            assert!(finds("a.b", "xa.by", SearchMode::Contains, false));
+        }
+
+        #[test]
+        fn finds_the_string_1_1_2_and_not_11_with_1_1_in_contains_mode() {
+            assert!(finds("1+1", "1+1=2", SearchMode::Contains, false));
+            assert!(!finds("1+1", "11", SearchMode::Contains, false));
         }
     }
 }

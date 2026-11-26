@@ -18,6 +18,9 @@ datardo-features = { path = "core/features" }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"
+# ECMAScript regular expressions: the matches of a search and of a GridFS filter, and the conditions of conditional
+# formatting (`table.match`), which match by UTF-16 code units without the flag `u`.
+regress = { version = "0.12", features = ["utf16"] }
 # D75: the application and its build.
 tauri = "2"
 tauri-build = "2"

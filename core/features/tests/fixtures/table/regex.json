@@ -1,0 +1,268 @@
+[
+  {
+    "pattern": "^a",
+    "options": "",
+    "matches": [
+      ["Ada", false],
+      ["ada", true]
+    ]
+  },
+  {
+    "pattern": "^a",
+    "options": "i",
+    "matches": [
+      ["Ada", true],
+      ["bda", false]
+    ]
+  },
+  {
+    "pattern": "^b$",
+    "options": "",
+    "matches": [
+      ["a\nb\nc", false],
+      ["b", true]
+    ]
+  },
+  {
+    "pattern": "^b$",
+    "options": "m",
+    "matches": [
+      ["a\nb\nc", true],
+      ["a\r\nb", true]
+    ]
+  },
+  {
+    "pattern": "a.b",
+    "options": "",
+    "matches": [
+      ["a\nb", false],
+      ["a b", true],
+      ["a b", false]
+    ]
+  },
+  {
+    "pattern": "a.b",
+    "options": "s",
+    "matches": [
+      ["a\nb", true],
+      ["a b", true]
+    ]
+  },
+  {
+    "pattern": "a.b",
+    "options": "ims",
+    "matches": [["A\nB", true]]
+  },
+  {
+    "pattern": "a d a # the name",
+    "options": "ix",
+    "matches": [
+      ["Ada", true],
+      ["a d a", false]
+    ]
+  },
+  {
+    "pattern": "a\\ b[ ]c",
+    "options": "x",
+    "matches": [
+      ["a b c", true],
+      ["abc", false]
+    ]
+  },
+  {
+    "pattern": "[#]x",
+    "options": "x",
+    "matches": [["#x", true]]
+  },
+  {
+    "pattern": "^.$",
+    "options": "",
+    "matches": [
+      ["😀", true],
+      ["é", true],
+      ["é", false]
+    ]
+  },
+  {
+    "pattern": "^\\q.$",
+    "options": "",
+    "matches": [
+      ["q😀", false],
+      ["qa", true]
+    ]
+  },
+  {
+    "pattern": "^\\q..$",
+    "options": "",
+    "matches": [["q😀", true]]
+  },
+  {
+    "pattern": "\\u{1F600}",
+    "options": "",
+    "matches": [
+      ["😀", true],
+      ["u", false]
+    ]
+  },
+  {
+    "pattern": "[😀]",
+    "options": "",
+    "matches": [
+      ["😀", true],
+      ["x", false]
+    ]
+  },
+  {
+    "pattern": "\\p{L}+",
+    "options": "",
+    "matches": [
+      ["àbc", true],
+      ["123", false]
+    ]
+  },
+  {
+    "pattern": "^\\w+$",
+    "options": "i",
+    "matches": [
+      ["ſ", true],
+      ["K", true],
+      ["k", true]
+    ]
+  },
+  {
+    "pattern": "straße",
+    "options": "i",
+    "matches": [
+      ["STRASSE", false],
+      ["Straße", true]
+    ]
+  },
+  {
+    "pattern": "^[a-z]+$",
+    "options": "i",
+    "matches": [
+      ["ABC", true],
+      ["aBc", true]
+    ]
+  },
+  {
+    "pattern": "(?<year>\\d{4})-\\k<year>",
+    "options": "",
+    "matches": [
+      ["2024-2024", true],
+      ["2024-2025", false]
+    ]
+  },
+  {
+    "pattern": "(?<=\\$)\\d+",
+    "options": "",
+    "matches": [
+      ["cost $42", true],
+      ["cost 42", false]
+    ]
+  },
+  {
+    "pattern": "\\bfoo\\b",
+    "options": "",
+    "matches": [
+      ["a foo b", true],
+      ["afoob", false]
+    ]
+  },
+  {
+    "pattern": "^\\d{3}$",
+    "options": "",
+    "matches": [
+      ["١٢٣", false],
+      ["123", true]
+    ]
+  },
+  {
+    "pattern": "a{2,}",
+    "options": "",
+    "matches": [
+      ["aa", true],
+      ["a", false]
+    ]
+  },
+  {
+    "pattern": "\\cJ",
+    "options": "",
+    "matches": [["\n", true]]
+  },
+  {
+    "pattern": "\\x41",
+    "options": "",
+    "matches": [["A", true]]
+  },
+  {
+    "pattern": "\\0",
+    "options": "",
+    "matches": [["\u0000", true]]
+  },
+  {
+    "pattern": "]",
+    "options": "",
+    "matches": [["]", true]]
+  },
+  {
+    "pattern": "{",
+    "options": "",
+    "matches": [["{", true]]
+  },
+  {
+    "pattern": "a{",
+    "options": "",
+    "matches": [["a{", true]]
+  },
+  {
+    "pattern": "(",
+    "options": "",
+    "refused": "Invalid regular expression /(/: Invalid regular expression: /(/: Unterminated group"
+  },
+  {
+    "pattern": "a{2,1}",
+    "options": "i",
+    "refused": "Invalid regular expression /a{2,1}/: Invalid regular expression: /a{2,1}/i: numbers out of order in {} quantifier"
+  },
+  {
+    "pattern": "[b-a]",
+    "options": "",
+    "refused": "Invalid regular expression /[b-a]/: Invalid regular expression: /[b-a]/: Range out of order in character class"
+  },
+  {
+    "pattern": "(?<n>a)(?<n>b)",
+    "options": "",
+    "refused": "Invalid regular expression /(?<n>a)(?<n>b)/: Invalid regular expression: /(?<n>a)(?<n>b)/: Duplicate capture group name"
+  },
+  {
+    "pattern": "\\",
+    "options": "",
+    "refused": "Invalid regular expression /\\/: Invalid regular expression: /\\/: \\ at end of pattern"
+  },
+  {
+    "pattern": "*",
+    "options": "",
+    "refused": "Invalid regular expression /*/: Invalid regular expression: /*/: Nothing to repeat"
+  },
+  {
+    "pattern": "(?",
+    "options": "x",
+    "refused": "Invalid regular expression /(?/: Invalid regular expression: /(?/: Invalid group"
+  },
+  {
+    "pattern": "[",
+    "options": "",
+    "refused": "Invalid regular expression /[/: Invalid regular expression: /[/: Unterminated character class"
+  },
+  {
+    "pattern": "a)",
+    "options": "m",
+    "refused": "Invalid regular expression /a)/: Invalid regular expression: /a)/m: Unmatched ')'"
+  },
+  {
+    "pattern": "x*+",
+    "options": "",
+    "refused": "Invalid regular expression /x*+/: Invalid regular expression: /x*+/: Nothing to repeat"
+  }
+]
