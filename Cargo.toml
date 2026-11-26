@@ -18,6 +18,8 @@ datardo-features = { path = "core/features" }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"
+# ECMAScript regular expressions, for the conditions of conditional formatting (`table.match`).
+regress = { version = "0.12", features = ["utf16"] }
 # D75: the application and its build.
 tauri = "2"
 tauri-build = "2"
