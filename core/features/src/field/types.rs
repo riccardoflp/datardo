@@ -323,6 +323,7 @@ pub fn update_many_step(place: &FieldPlace, filter: &JsonDocument, update: Json)
         connection: ConnectionId::from(place.connection.saved.id.as_str()),
         request,
         writes: true,
+        fed: None,
     }
 }
 
