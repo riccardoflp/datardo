@@ -9,10 +9,10 @@ use super::layout::{LayoutStyle, laid_out, quoted};
 use super::nodejs::{DEFAULT_URI, Needs};
 use super::source::{CodeQuery, CodeTarget, CodeValue, code_value};
 use crate::chart::types::JsonDocument;
-use crate::javascript::date_parts;
-use crate::js_like::js_entries;
+use datardo_shared::js::date_parts;
+use datardo_shared::js::js_entries;
+use datardo_shared::js::js_number_text;
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_number_text;
 use std::cmp::Ordering;
 
 const INDENT: &str = "    ";

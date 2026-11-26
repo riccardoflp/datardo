@@ -8,8 +8,8 @@
 use super::layout::{LayoutStyle, laid_out, quoted};
 use super::mongosh::{escaped_slashes, iso_text, javascript_number, key_text};
 use super::source::{CodeQuery, CodeTarget, CodeValue, code_value, hex_number};
+use datardo_shared::js::js_number_text;
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_number_text;
 use std::collections::BTreeSet;
 
 const INDENT: &str = "  ";

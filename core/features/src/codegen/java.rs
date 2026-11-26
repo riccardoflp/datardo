@@ -9,9 +9,9 @@ use super::layout::{CODE_WIDTH, LayoutStyle, fits_on_one_line, indentation, laid
 use super::mongosh::iso_text;
 use super::nodejs::{DEFAULT_URI, Needs};
 use super::source::{CodeQuery, CodeTarget, CodeValue, code_value, hex_number};
-use crate::javascript::{is_integer, utf16_length};
+use datardo_shared::js::js_number_text;
+use datardo_shared::js::{is_integer, utf16_length};
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_number_text;
 
 const INDENT: &str = "    ";
 const LARGEST_INT: f64 = 2_147_483_647.0;

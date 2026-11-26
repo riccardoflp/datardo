@@ -9,9 +9,9 @@ use super::java::long_suffixed;
 use super::layout::{CODE_WIDTH, fits_on_one_line, indentation, quoted};
 use super::nodejs::DEFAULT_URI;
 use super::source::{CodeQuery, CodeTarget, CodeValue, code_value, hex_number};
-use crate::javascript::{date_parts, utf16_length};
+use datardo_shared::js::js_number_text;
+use datardo_shared::js::{date_parts, utf16_length};
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_number_text;
 
 const INDENT: &str = "    ";
 

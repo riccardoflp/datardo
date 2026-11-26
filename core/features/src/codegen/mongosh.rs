@@ -6,9 +6,9 @@
 
 use super::layout::{LayoutStyle, laid_out, quoted};
 use super::source::{CodeQuery, CodeTarget, CodeValue, code_value};
-use crate::javascript::iso_string;
+use datardo_shared::js::iso_string;
+use datardo_shared::js::js_number_text;
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_number_text;
 
 const INDENT: &str = "  ";
 

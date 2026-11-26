@@ -10,11 +10,11 @@ use crate::chart::draw::{BuiltStages, built_stages};
 use crate::chart::pipeline::chart_stages;
 use crate::chart::text as chart_text;
 use crate::chart::types::{ChartOptions, ChartSource, EditorStage, JsonDocument, ParsedText};
-use crate::javascript::{base64_decode, number_of_json};
-use crate::js_like::js_entries;
-use crate::schema::js::date_parse;
+use datardo_shared::js::date_parse;
+use datardo_shared::js::js_entries;
+use datardo_shared::js::js_number_text;
+use datardo_shared::js::{base64_decode, json_to_number};
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
 
 /// A find, with its filter and the projection and sort there are; or an aggregate with its stages.
@@ -281,8 +281,8 @@ fn uuid_text(base64: &str) -> Option<String> {
 fn date_time(inner: Option<&Json>) -> f64 {
     match inner {
         Some(Json::String(text)) => date_parse(text),
-        Some(Json::Object(document)) => number_of_json(document.get("$numberLong")),
-        other => number_of_json(other),
+        Some(Json::Object(document)) => json_to_number(document.get("$numberLong")),
+        other => json_to_number(other),
     }
 }
 
@@ -306,7 +306,7 @@ fn hex_digit(unit: u16) -> Option<u32> {
 /// A text as `Number.parseInt(text, 16)` reads it: white space, a sign, `0x`, and the hexadecimal digits that start
 /// it; `NaN` with none.
 pub(crate) fn parse_hex_int(text: &str) -> f64 {
-    let units: Vec<u16> = datardo_shared::text_units::js_trim(text).encode_utf16().collect();
+    let units: Vec<u16> = datardo_shared::js::js_trim(text).encode_utf16().collect();
     let (negative, mut rest) = match units.first() {
         Some(&unit) if unit == u16::from(b'-') => (true, units.get(1..).unwrap_or(&[])),
         Some(&unit) if unit == u16::from(b'+') => (false, units.get(1..).unwrap_or(&[])),
@@ -341,7 +341,7 @@ fn typed_value<'a>(key: &str, inner: Option<&'a Json>) -> Option<CodeValue<'a>> 
             }
             CodeValue::Date(time)
         }
-        "$numberInt" | "$numberDouble" => CodeValue::Number(number_of_json(inner)),
+        "$numberInt" | "$numberDouble" => CodeValue::Number(json_to_number(inner)),
         "$numberLong" => CodeValue::Long(text_of(inner)),
         "$numberDecimal" => CodeValue::Decimal(text_of(inner)),
         "$regularExpression" => {
@@ -355,7 +355,7 @@ fn typed_value<'a>(key: &str, inner: Option<&'a Json>) -> Option<CodeValue<'a>> 
             };
             binary_value(text_of(fields.get("base64")), &sub_type)
         }
-        "$timestamp" => CodeValue::Timestamp { t: number_of_json(fields.get("t")), i: number_of_json(fields.get("i")) },
+        "$timestamp" => CodeValue::Timestamp { t: json_to_number(fields.get("t")), i: json_to_number(fields.get("i")) },
         _ => return simple_typed_value(key, inner),
     })
 }

@@ -77,7 +77,7 @@ pub struct StreamArgs {
     /// For [`parse`]: when the batch was received, in milliseconds since 1970.
     #[serde(
         default,
-        serialize_with = "crate::js_like::serialize_opt_js_number",
+        serialize_with = "datardo_shared::js::serialize_opt_js_number",
         skip_serializing_if = "Option::is_none"
     )]
     pub received_at: Option<f64>,

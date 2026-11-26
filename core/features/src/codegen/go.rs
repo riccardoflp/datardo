@@ -8,10 +8,10 @@
 use super::layout::{LayoutStyle, hex_byte, indentation, laid_out, quoted};
 use super::nodejs::DEFAULT_URI;
 use super::source::{CodeQuery, CodeTarget, CodeValue, base64_bytes, code_value, hex_number, parse_hex_int};
-use crate::javascript::date_parts;
-use crate::js_like::js_entries;
+use datardo_shared::js::date_parts;
+use datardo_shared::js::js_entries;
+use datardo_shared::js::js_number_text;
 use datardo_shared::json::Json;
-use datardo_shared::text_units::js_number_text;
 use std::collections::BTreeSet;
 
 const INDENT: &str = "\t";

@@ -10,10 +10,10 @@ use super::types::{TruncatedArray, WatchEvent};
 use crate::aggregate::mongosh::format::{Layout, formatted_value};
 use crate::history::document_writes::{date_of, timestamp_of};
 use crate::history::types::{number_of, object_of};
-use crate::javascript::utf16_length;
-use crate::js_like::js_entries;
+use datardo_shared::js::js_entries;
+use datardo_shared::js::js_slice;
+use datardo_shared::js::utf16_length;
 use datardo_shared::json::{Json, JsonObject};
-use datardo_shared::text_units::js_slice;
 
 /// The characters of a document under **changes**, before `…`.
 pub const SUMMARY_MOST: usize = 200;

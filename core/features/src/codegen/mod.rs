@@ -19,9 +19,9 @@ pub mod types;
 pub(crate) mod testing {
     use super::source::{CodeQuery, CodeTarget};
     use crate::chart::types::JsonDocument;
-    use crate::schema::js::date_parse;
+    use datardo_shared::js::date_parse;
+    use datardo_shared::js::js_number_text;
     use datardo_shared::json::Json;
-    use datardo_shared::text_units::js_number_text;
     use serde_json::json;
 
     /// An Int32 of canonical Extended JSON.
