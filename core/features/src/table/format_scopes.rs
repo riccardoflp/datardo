@@ -483,6 +483,23 @@ mod tests {
         }
 
         #[test]
+        fn colors_the_row_with_the_collection_s_rule_and_with_the_database_s_when_the_collection_leaves_its_own_out() {
+            use crate::table::format_table::table_format;
+            use crate::table::testing::documents;
+            let row_of = |rules: &KeptFormatting| {
+                let in_order: Vec<FormatRule> =
+                    rules_in_order(rules, &orders()).rules.into_iter().map(|each| each.rule).collect();
+                table_format(&in_order, &documents(&["{ a: 1 }"]), false, 0.0).documents[0]
+                    .row
+                    .as_ref()
+                    .map(|row| row.color.name())
+            };
+            assert_eq!(row_of(&kept(&[])), Some("red"));
+            assert_eq!(row_of(&kept(&[FormatScope::Collection])), Some("orange"));
+            assert_eq!(rules_in_order(&kept(&[FormatScope::Collection]), &orders()).off, [FormatScope::Collection]);
+        }
+
+        #[test]
         fn leaves_everywhere_out_of_shop_orders_only() {
             let off = [FormatScope::Global];
             assert_eq!(ids(&kept(&off), &orders()), ["collection:o", "database:d", "connection:c"]);
