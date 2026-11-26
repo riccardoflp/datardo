@@ -59,6 +59,20 @@ pub(crate) fn int(value: i64) -> Json {
     json!({ "$numberInt": value.to_string() })
 }
 
+/// A `Double`.
+pub(crate) fn double(written: &str) -> Json {
+    json!({ "$numberDouble": written })
+}
+
+/// The answers of a feature started with these arguments, and the answers and reads given so far.
+pub(crate) fn started(args: Json, more: Json) -> datardo_shared::feature::Answers {
+    let mut answers = datardo_shared::feature::first_answers(args);
+    if let Json::Object(more) = more {
+        answers.extend(more);
+    }
+    answers
+}
+
 /// A reply of MongoDB 8.2 recorded by `test/integration/compare/record-replies.test.ts`.
 pub(crate) fn recorded(name: &str) -> Json {
     let text = match name {
