@@ -8,11 +8,14 @@
 
 pub mod connection;
 pub mod connection_organize;
+pub mod console;
 pub mod nav;
 pub mod playground;
+pub mod pubsub;
 pub mod runner;
 pub mod settings;
 pub mod tab;
+pub mod watch;
 pub mod window;
 
 use crate::services::Services;
@@ -36,6 +39,9 @@ const AREAS: &[AreaActions] = &[
     connection_organize::actions,
     tab::actions,
     playground::actions,
+    console::actions,
+    pubsub::actions,
+    watch::actions,
 ];
 
 /// An action from an asynchronous function of its arguments, its cancel and its progress.
