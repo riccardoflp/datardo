@@ -4,6 +4,7 @@
 pub mod ask;
 pub mod commands;
 pub mod generate;
+pub mod generate_values;
 pub mod text;
 pub mod types;
 pub mod values;

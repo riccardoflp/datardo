@@ -36,3 +36,14 @@ pub(crate) fn adding(answers: &Answers, more: &[(&str, Json)]) -> Answers {
     }
     all
 }
+
+/// What the TypeScript of `transfer.generate-values` and `transfer.generate` gave
+/// (`core/features/tests/fixtures/transfer/generate-values.json`, from `scripts/fixtures/transfer-generate-values.ts`).
+pub(crate) fn generate_values_fixture() -> Json {
+    serde_json::from_str(include_str!("../../tests/fixtures/transfer/generate-values.json")).unwrap()
+}
+
+/// A saved MongoDB connection, changed: `connection('c-local', 'Local', { publishesTo: … })`.
+pub(crate) fn connection_with(id: &str, name: &str, change: impl FnOnce(&mut ConnectionView)) -> ConnectionView {
+    crate::task::testing::connection(id, name, change)
+}
