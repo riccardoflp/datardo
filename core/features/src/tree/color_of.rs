@@ -7,7 +7,7 @@
 //! tabs and its card (D69). The same module keeps the maps of colors in step when one is set, and when Datardo renames
 //! or drops what they name.
 //!
-//! The maps are [`ColorMap`]s, whose keys are sorted; TypeScript keeps them in the order they were set. Where
+//! The maps are [`ColorMap`]s, whose keys are in JavaScript's order, as TypeScript's objects keep them. Where
 //! TypeScript gives back the same object when nothing changes, this gives back an equal map.
 
 use datardo_shared::color::{ColorMap, ConnectionColor, OwnColor};
@@ -242,12 +242,12 @@ pub fn with_color(colors: Option<&ColorMap>, key: &str, color: Option<&OwnColor>
     }
     let mut changed: ColorMap = colors
         .into_iter()
-        .flatten()
-        .filter(|(each, _)| each.as_str() != key)
-        .map(|(k, v)| (k.clone(), v.clone()))
+        .flat_map(ColorMap::iter)
+        .filter(|(each, _)| *each != key)
+        .map(|(each, own)| (each, own.clone()))
         .collect();
     if let Some(color) = color {
-        changed.insert(key.to_owned(), color.clone());
+        changed.insert(key, color.clone());
     }
     or_nothing(changed)
 }
@@ -300,7 +300,7 @@ fn is_dropped(dropped: &Dropped, key: &str) -> bool {
 
 fn without(colors: Option<&ColorMap>, dropped: impl Fn(&str) -> bool) -> Option<ColorMap> {
     let colors = colors?;
-    let kept: ColorMap = colors.iter().filter(|(key, _)| !dropped(key)).map(|(k, v)| (k.clone(), v.clone())).collect();
+    let kept: ColorMap = colors.iter().filter(|(key, _)| !dropped(key)).map(|(key, own)| (key, own.clone())).collect();
     if kept.len() == colors.len() { Some(colors.clone()) } else { or_nothing(kept) }
 }
 
@@ -398,6 +398,16 @@ mod tests {
 
     fn map(value: serde_json::Value) -> ColorMap {
         serde_json::from_value(value).unwrap_or_default()
+    }
+
+    #[test]
+    fn keeps_the_keys_in_the_order_typescript_gives_them() {
+        let keys = |colors: Option<ColorMap>| colors.map(|colors| colors.keys().collect::<Vec<_>>().join(" "));
+        let colors = map(json!({ "shop": "red", "archive": "teal" }));
+        // A key set again goes to the end, as `[...others, [key, color]]` puts it.
+        assert_eq!(keys(with_color(Some(&colors), "shop", Some(&own("green")))), Some("archive shop".to_owned()));
+        assert_eq!(keys(with_color(Some(&colors), "media", Some(&own("pink")))), Some("shop archive media".to_owned()));
+        assert_eq!(keys(with_color(Some(&colors), "3", Some(&own("pink")))), Some("3 shop archive".to_owned()));
     }
 
     mod tree_color_of {

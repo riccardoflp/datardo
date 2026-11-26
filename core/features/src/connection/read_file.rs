@@ -11,11 +11,11 @@ use super::string_secrets::{StringSecrets, with_secrets};
 use super::text::file_text;
 use super::tls_in_uri::UriTls;
 use super::types::{
-    FileAuth, FileColors, FileConnection, FileConnections, FileFormat, FileOplog, FileProblem, FileSsh, FileTls,
+    FileAuth, FileConnection, FileConnections, FileFormat, FileOplog, FileProblem, FileSsh, FileTls,
     file_problem, object_of, text_of,
 };
 use datardo_shared::js::{js_trim, json_to_number, string_of, utf16_length};
-use datardo_shared::color::ColorMapKeys;
+use datardo_shared::color::{ColorMapKeys, color_map_of};
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::exclusion::{exclusion_fields, exclusions_of};
 use datardo_shared::json::{Json, JsonObject, js_number};
@@ -284,10 +284,10 @@ fn exported_connection(
         text_of(fields.get("folder")).map(js_trim).filter(|folder| !folder.is_empty()).map(str::to_owned);
     connection.color = color_from(fields.get("color"), KeepCustom::KeepCustom);
     connection.database_colors =
-        fields.get("databaseColors").and_then(|value| FileColors::of_json(value, ColorMapKeys::Databases));
+        fields.get("databaseColors").and_then(|value| color_map_of(value, ColorMapKeys::Databases));
     if engine == EngineName::Mongodb {
         connection.collection_colors =
-            fields.get("collectionColors").and_then(|value| FileColors::of_json(value, ColorMapKeys::Collections));
+            fields.get("collectionColors").and_then(|value| color_map_of(value, ColorMapKeys::Collections));
     }
     let exclusions = fields.get("exclusions").and_then(exclusions_of);
     let exclusion =
