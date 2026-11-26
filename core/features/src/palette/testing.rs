@@ -3,18 +3,21 @@
 //! of Go to kept as its actions keep them, and the list of every command.
 
 use super::recent::{with_place, with_saved_only};
+use super::run_command::{offered_commands, registered_commands as every_command};
+use super::types::{CollectionName, CollectionNameKind, KnownCollections, OfferedCommand, PaletteKnowledge};
 use crate::command::Command;
-use crate::tab::testing::{Harness, cache_local, local, saved};
+use crate::tab::testing::{Harness, saved, set_state};
+use datardo_shared::connection::ConnectionStateName;
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::feature::{OperationFeature, Outcome, Step};
 use datardo_shared::ids::{ConnectionId, TabId};
-use datardo_shared::json::Json;
+use datardo_shared::json::{Json, to_json};
 use datardo_shared::state::AppState;
 use datardo_shared::state::palette::RecentPlace;
 use datardo_shared::state::tabs::{TabShows, active_tab_of};
 
-pub(crate) use crate::tab::testing::{collection, home, orders, users};
+pub(crate) use crate::tab::testing::{cache_local, collection, home, keys, local, orders, users};
 
 /// Staging, on MongoDB, in the folder Dev.
 pub(crate) fn staging() -> ConnectionView {
@@ -132,6 +135,17 @@ impl PaletteHarness {
         outcome
     }
 
+    /// Makes a connection connected, as `connection.state` would.
+    pub(crate) fn connect(&mut self, connection: &ConnectionId) {
+        let state = std::mem::take(&mut self.tabs.state);
+        self.tabs.state = set_state(state, connection, ConnectionStateName::Connected);
+    }
+
+    /// Makes a connection the current one.
+    pub(crate) fn make_current(&mut self, connection: &ConnectionId) {
+        self.tabs.state.nav.current = Some(connection.clone());
+    }
+
     /// Removes a saved connection, and the recent places of the connections no longer saved (`forgetRemoved`).
     pub(crate) fn remove_connection(&mut self, connection: &ConnectionId) {
         let state = &mut self.tabs.state;
@@ -139,4 +153,89 @@ impl PaletteHarness {
         let saved: Vec<ConnectionId> = state.connections.saved.iter().map(|each| each.saved.id.clone()).collect();
         state.palette.recent = with_saved_only(&state.palette.recent, |each| saved.contains(each));
     }
+}
+
+/// A collection name read by `palette.find-collections`.
+pub(crate) fn named(database: &str, name: &str, kind: CollectionNameKind) -> CollectionName {
+    CollectionName { database: database.to_owned(), name: name.to_owned(), kind }
+}
+
+/// What the window knows: the names read for some connections, and the commands offered in this state.
+pub(crate) fn knowledge_of(state: &AppState, collections: &[(ConnectionId, Vec<CollectionName>)]) -> PaletteKnowledge {
+    PaletteKnowledge {
+        collections: collections
+            .iter()
+            .map(|(id, names)| {
+                (id.as_str().to_owned(), KnownCollections { names: names.clone(), more: false, at: 0.0 })
+            })
+            .collect(),
+        commands: offered_commands(&every_command(), state, state.app.platform)
+            .into_iter()
+            .map(|entry| OfferedCommand { id: entry.id, title: entry.title, key: entry.shown_key })
+            .collect(),
+        saved_queries: None,
+    }
+}
+
+/// What the TypeScript gives for a case of `scripts/fixtures/palette.ts` (`palette.json`).
+#[track_caller]
+pub(crate) fn typescript(case: &str) -> Json {
+    let all: Json = match serde_json::from_str(include_str!("../../tests/fixtures/palette/palette.json")) {
+        Ok(all) => all,
+        Err(error) => panic!("palette.json: {error}"),
+    };
+    match all.get(case) {
+        Some(value) => value.clone(),
+        None => panic!("palette.json has no {case}"),
+    }
+}
+
+/// Asserts that a value is the JSON the TypeScript gives for a case, its keys in the same order.
+#[track_caller]
+pub(crate) fn assert_written<T: serde::Serialize + ?Sized>(actual: &T, case: &str) {
+    assert_same_text(&shows_sorted(to_json(actual)), &shows_sorted(typescript(case)), case);
+}
+
+/// The value with the keys of each page shown in a tab (`{ kind: 'page', … }`) sorted: `datardo_shared`'s `TabShows`
+/// writes them in the order of its declaration (`title` before `page`), while `palette.sources` writes `page` first.
+fn shows_sorted(value: Json) -> Json {
+    match value {
+        Json::Array(items) => Json::Array(items.into_iter().map(shows_sorted).collect()),
+        Json::Object(object) => {
+            let page = object.get("kind").and_then(Json::as_str) == Some("page") && object.contains_key("connection");
+            let mut entries: Vec<(String, Json)> =
+                object.into_iter().map(|(key, each)| (key, shows_sorted(each))).collect();
+            if page {
+                entries.sort_by(|one, other| one.0.cmp(&other.0));
+            }
+            Json::Object(entries.into_iter().collect())
+        }
+        other => other,
+    }
+}
+
+/// Asserts that two values are the same JSON, their keys in the same order.
+#[track_caller]
+pub(crate) fn assert_same_text(actual: &Json, expected: &Json, case: &str) {
+    let actual = serde_json::to_string_pretty(actual).unwrap_or_default();
+    let expected = serde_json::to_string_pretty(expected).unwrap_or_default();
+    if actual != expected {
+        let (one, other): (Vec<&str>, Vec<&str>) = (actual.lines().collect(), expected.lines().collect());
+        let at = one.iter().zip(&other).take_while(|(one, other)| one == other).count();
+        let around = |lines: &[&str]| lines[at.saturating_sub(6)..(at + 6).min(lines.len())].join("\n");
+        panic!("{case}, at line {at}:\nactual:\n{}\nexpected:\n{}", around(&one), around(&other));
+    }
+}
+
+/// A recorded reply of MongoDB (`test/fixtures/replies/`).
+#[track_caller]
+pub(crate) fn mongo_recorded(name: &str) -> Json {
+    let text = match name {
+        "mongodb-8.2-listDatabases" => include_str!("../../../../test/fixtures/replies/mongodb-8.2-listDatabases.json"),
+        "mongodb-8.2-listCollections" => {
+            include_str!("../../../../test/fixtures/replies/mongodb-8.2-listCollections.json")
+        }
+        _ => panic!("no recorded reply {name}"),
+    };
+    crate::connection::testing::mongo_reply(text)
 }

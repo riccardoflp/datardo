@@ -541,3 +541,144 @@ pub fn sources(typed: &str, input: SourcesInput<'_>) -> Looked {
         whole,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::palette::open::{GoToInput, view};
+    use crate::palette::testing::{
+        PaletteHarness, cache_local, keys, knowledge_of, local, named, orders, staging, users,
+    };
+
+    fn shop_names() -> Vec<CollectionName> {
+        vec![
+            named("shop", "orders", CollectionNameKind::Collection),
+            named("shop", "order_items", CollectionNameKind::Collection),
+            named("shop", "users", CollectionNameKind::Collection),
+            named("crm", "orders", CollectionNameKind::Collection),
+        ]
+    }
+
+    /// Local connected and current, Staging not connected.
+    fn with_local() -> PaletteHarness {
+        let mut h = PaletteHarness::new();
+        h.connect(&local().saved.id);
+        h.make_current(&local().saved.id);
+        h
+    }
+
+    /// The candidates of the text, with the names of Local and of Staging known.
+    fn look(h: &PaletteHarness, typed: &str) -> Vec<Candidate> {
+        let state = &h.tabs.state;
+        let knowledge = knowledge_of(
+            state,
+            &[
+                (local().saved.id, shop_names()),
+                (staging().saved.id, vec![named("shop", "orders", CollectionNameKind::Collection)]),
+            ],
+        );
+        match sources(typed, SourcesInput { state, knowledge: &knowledge }) {
+            Looked::Look { candidates, .. } => candidates,
+            Looked::NothingTyped => panic!("Something was typed."),
+        }
+    }
+
+    mod palette_sources {
+        use super::*;
+
+        #[test]
+        fn lists_every_saved_connection_by_folder_and_nothing_else() {
+            let listed: Vec<(CandidateKind, String, String)> =
+                look(&with_local(), "@").into_iter().map(|each| (each.kind, each.name, each.context)).collect();
+            let expected = [("Local", "MongoDB"), ("Cache local", "Redis"), ("Staging", "Dev · MongoDB")]
+                .map(|(name, context)| (CandidateKind::Connection, name.to_owned(), context.to_owned()));
+            assert_eq!(listed, expected);
+        }
+
+        #[test]
+        fn zoom_lists_zoom_in_zoom_out_and_reset_zoom_and_no_collection_named_zoom() {
+            let mut h = with_local();
+            // At 100% Reset zoom is not offered (window.zoom): the window is zoomed first.
+            let settings = &mut h.tabs.state.settings;
+            settings.stored = std::mem::take(&mut settings.stored).with("datardo.window.zoom", serde_json::json!(110));
+            let state = &h.tabs.state;
+            let knowledge =
+                knowledge_of(state, &[(local().saved.id, vec![named("shop", "zoom", CollectionNameKind::Collection)])]);
+            let shown = view(GoToInput { state, knowledge: &knowledge, typed: ">zoom", keys: None });
+            let rows: Vec<(CandidateKind, &str)> = shown
+                .sections
+                .iter()
+                .flat_map(|section| &section.rows)
+                .map(|row| (row.kind, row.name.as_str()))
+                .collect();
+            assert_eq!(
+                rows,
+                [
+                    (CandidateKind::Command, "Zoom in"),
+                    (CandidateKind::Command, "Zoom out"),
+                    (CandidateKind::Command, "Reset zoom"),
+                ]
+            );
+        }
+
+        #[test]
+        fn ord_lists_orders_of_local_which_is_connected_and_nothing_of_staging_which_is_not() {
+            let contexts: Vec<String> = look(&with_local(), "ord")
+                .into_iter()
+                .filter(|each| each.source == SourceName::Collections)
+                .map(|each| each.context)
+                .collect();
+            assert!(contexts.iter().any(|context| context == "Local / shop"));
+            assert!(!contexts.iter().any(|context| context.starts_with("Staging")));
+        }
+
+        #[test]
+        fn with_orders_of_local_open_in_a_tab_ord_lists_orders_of_local_once_as_a_tab() {
+            let mut h = with_local();
+            h.open(&orders());
+            let state = &h.tabs.state;
+            let knowledge = knowledge_of(state, &[(local().saved.id, shop_names())]);
+            let shown = view(GoToInput { state, knowledge: &knowledge, typed: "ord", keys: None });
+            let of_shop: Vec<(CandidateKind, &str)> = shown
+                .sections
+                .iter()
+                .flat_map(|section| &section.rows)
+                .filter(|row| row.name.starts_with("orders") && !row.context.contains("crm"))
+                .map(|row| (row.kind, row.right.as_str()))
+                .collect();
+            assert_eq!(of_shop, [(CandidateKind::Tab, "tab")]);
+        }
+
+        #[test]
+        fn mon_lists_the_monitor_page_of_each_connected_mongodb_connection() {
+            let mut h = with_local();
+            h.connect(&staging().saved.id);
+            h.connect(&cache_local().saved.id);
+            let contexts: Vec<String> =
+                look(&h, "/mon").into_iter().filter(|each| each.name == "Monitor").map(|each| each.context).collect();
+            assert_eq!(contexts, ["Local", "Staging"]);
+        }
+
+        #[test]
+        fn alone_shows_type_part_of_a_key_s_name_and_asks_for_no_key() {
+            let h = with_local();
+            let state = &h.tabs.state;
+            let shown = view(GoToInput { state, knowledge: &knowledge_of(state, &[]), typed: ":", keys: None });
+            assert_eq!(shown.message.as_deref(), Some("Type part of a key's name."));
+            assert_eq!(shown.keys, None);
+        }
+
+        #[test]
+        fn lists_the_open_tabs_in_the_order_of_the_strip_with_the_name_of_each_one_s_connection() {
+            let mut h = with_local();
+            h.open(&orders());
+            h.open(&keys(0, None));
+            h.open(&users());
+            let listed: Vec<(String, String)> =
+                look(&h, "=").into_iter().map(|each| (each.name, each.context)).collect();
+            let expected = [("orders", "Local"), ("users", "Local"), ("Keys", "Cache local")]
+                .map(|(name, context)| (name.to_owned(), context.to_owned()));
+            assert_eq!(listed, expected);
+        }
+    }
+}
