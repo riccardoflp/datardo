@@ -593,11 +593,6 @@ pub mod world {
         json!({ "loaded": true, "saved": [local, cache], "live": {}, "keychain": true, "readOnlyFile": false })
     }
 
-    /// Does nothing: `undo.limits`, which the record of each write starts after it.
-    fn nothing(_context: &datardo_shared::feature::Context, _answers: &Answers) -> Decided<Outcome> {
-        Ok(run(Plan { after: vec![], ..plan_of("Nothing", vec![], Danger::None) }))
-    }
-
     /// The world of a test, with the documents o1, o2 and o3 of `shop.orders`, all `new`.
     pub fn world(options: WorldOptions) -> World {
         let orders: Orders = Arc::new(Mutex::new(
@@ -637,13 +632,10 @@ pub mod world {
                 Box::pin(async move { outcome })
             }),
         );
-        let mut features = vec![
-            plan_feature("test.write"),
-            RunnableFeature::Operation(datardo_features::undo::record::RECORD),
-            RunnableFeature::Read(datardo_features::undo::reads::keep::KEEP),
-            RunnableFeature::Operation(datardo_features::oplog::publish::PUBLISH),
-            RunnableFeature::Operation(OperationFeature { id: "undo.limits", plan: nothing }),
-        ];
+        // The undo area's features as the catalog lists them (`undo.record`, `undo.keep`, `undo.limits`, …).
+        let mut features = datardo_features::undo::features();
+        features.push(plan_feature("test.write"));
+        features.push(RunnableFeature::Operation(datardo_features::oplog::publish::PUBLISH));
         features.extend(options.features);
         let oplog: Arc<dyn OplogClients> =
             Arc::new(TestOplog { seen: Arc::clone(&seen), fails: options.publish_fails });

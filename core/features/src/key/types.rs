@@ -348,7 +348,15 @@ pub fn words(texts: &[&str]) -> Vec<Bytes> {
 pub fn write_step(place: &KeysPlace, words: Vec<Bytes>, database: Option<u32>) -> EngineStep {
     let request = EngineRequest::Redis(redis_command_bytes(database.unwrap_or(place.database), words));
     let text = step_text(StepToWrite::Engine(&request), None);
-    EngineStep { text, on_failure: None, group: None, connection: place.connection_id().clone(), request, writes: true }
+    EngineStep {
+        text,
+        on_failure: None,
+        group: None,
+        connection: place.connection_id().clone(),
+        request,
+        writes: true,
+        fed: None,
+    }
 }
 
 /// The steps of one command over many names, `size` names a command, in the order given.

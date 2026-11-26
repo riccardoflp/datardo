@@ -10,9 +10,8 @@ use crate::runtime::Runner;
 use crate::steps::FailedStep;
 use datardo_features::runner::error::{ErrorContext, ErrorFacts, error_message};
 use datardo_features::undo::plans::record_args::undone_operation;
+use datardo_features::undo::revert::{RevertOutcome, revert_report};
 use datardo_features::undo::state::history::entry_by_id;
-use datardo_features::undo::text::revert_text;
-use datardo_features::undo::types::{UndoEntry, entry_engine, unit_of, where_text};
 use datardo_shared::bridge::IntentResult;
 use datardo_shared::engine_request::EngineRequest;
 use datardo_shared::feature::{Context, Level, Plan, Step};
@@ -38,22 +37,6 @@ fn failed_count(plan: &Plan, failed: &FailedStep) -> usize {
     let here =
         plan.steps.get(failed.index).map_or(0, |step| if refused.is_empty() { size_of(step) } else { refused.len() });
     here + plan.steps.iter().skip(failed.index + 1).map(size_of).sum::<usize>()
-}
-
-/// The result of an undo as its card says it: *Undid …*, or *Undo of … incomplete: …* when some failed.
-#[allow(clippy::cast_precision_loss)]
-fn revert_report(entry: &UndoEntry, connection_name: &str, taken: usize, failed: usize, error: &str) -> PageMessage {
-    let unit = unit_of(entry_engine(entry));
-    if failed > 0 {
-        return PageMessage {
-            text: revert_text::incomplete(&entry.title, failed as f64, taken as f64, unit, error),
-            failed: true,
-        };
-    }
-    PageMessage {
-        text: revert_text::undid(&entry.title, taken as f64, unit, &where_text(connection_name, entry)),
-        failed: false,
-    }
 }
 
 impl Runner {
@@ -88,15 +71,11 @@ impl Runner {
         let error = failed.failure.thrown().to_json();
         let shown = error_message(&ErrorFacts::of_json(&error), &ErrorContext::default());
         let taken = plan.steps.iter().map(size_of).sum();
-        let report = revert_report(
-            entry,
-            &self.connection_name(&entry.connection),
-            taken,
-            failed_count(plan, failed),
-            &shown.message,
-        );
+        let outcome = RevertOutcome { taken, failed: failed_count(plan, failed), error: Some(shown.message.clone()) };
+        let report = revert_report(entry, &self.connection_name(&entry.connection), &outcome);
         if context.place == Some(Place::Table) {
-            self.ports().state.dispatch(AppEvent::Undo(UndoEvent::Message { message: Some(report.clone()) }));
+            let message = PageMessage { text: report.text.clone(), failed: report.failed };
+            self.ports().state.dispatch(AppEvent::Undo(UndoEvent::Message { message: Some(message) }));
         } else {
             self.notify(
                 Notice::new(context.feature.as_str(), Level::Error, report.text.clone())
