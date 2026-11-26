@@ -5,8 +5,9 @@
 use crate::connection::testing::{from_json, merged, mongo_connection, redis_connection, state_with};
 use crate::undo::types::{MEGABYTE, UndoEntry, UndoSettings};
 use datardo_shared::connection::ConnectionView;
+use datardo_shared::feature::Step;
 use datardo_shared::feature::{Answers, Context, Decided, Outcome, Plan, Platform, StartedBy};
-use datardo_shared::ids::FeatureId;
+use datardo_shared::ids::{FeatureId, Place};
 use datardo_shared::json::{Json, to_json};
 use datardo_shared::state::AppState;
 use datardo_shared::state::settings::SettingsState;
@@ -169,4 +170,30 @@ pub(crate) fn with_args(args: Json, more: &Json) -> Answers {
         }
     }
     answers
+}
+
+/// The steps of a plan, or none when the outcome is not a plan.
+pub(crate) fn steps_of(outcome: &Decided<Outcome>) -> Vec<Step> {
+    match outcome {
+        Ok(Outcome::Run { plan }) => plan.steps.clone(),
+        _ => vec![],
+    }
+}
+
+/// `undo.revert` started on an operation (none: one removed in the meantime), with the history holding it and the
+/// answers given, from a place, with the saved connections (Local and Cache local when none) and the stored settings.
+pub(crate) fn revert(
+    operation: Option<&UndoEntry>,
+    answers: &Json,
+    place: Option<Place>,
+    connections: Option<&[ConnectionView]>,
+    stored: &Json,
+) -> Decided<Outcome> {
+    let connections = connections.map_or_else(|| vec![local(), cache()], <[ConnectionView]>::to_vec);
+    let undo = undo_with(operation.into_iter().cloned().collect());
+    let state = with_settings(app_state_with(undo, &connections), stored);
+    let mut context = context_of("undo.revert", state, NOW, Target::App);
+    context.place = place;
+    let id = operation.map_or_else(|| "op-gone".to_owned(), |operation| operation.id.as_str().to_owned());
+    crate::undo::revert::plan(&context, &with_args(json!({ "operation": id }), answers))
 }
