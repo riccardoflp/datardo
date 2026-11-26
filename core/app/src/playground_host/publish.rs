@@ -5,20 +5,18 @@
 //! runs restricted to the document found, and what was learned is published at once, or kept with its transaction
 //! until the commit (`playground.sessions`). A failure to publish is a warning; the write stays done (R4.5).
 //!
-//! The runner of the Rust core has no queue of the events of redis-oplog yet (`PublishQueue` of
-//! `src/runner/oplog-queue.ts`): the events of a run's writes go out here, in the order of the writes, through the
-//! runner's [`datardo_runner::ports::OplogClients`], in pipelines of at most 1,000 commands, as that queue sends them.
+//! The events of a run's writes go to the runner's queue of redis-oplog (`PublishQueue`), which sends them after those
+//! of the writes before them on the same connection, in pipelines of at most 1,000 commands.
 
 use super::run_context::{CallError, RunContext, call_error, send, sent};
 use datardo_features::oplog::playground_writes::{
     PlaygroundWrite as LearnedWrite, ReadBefore, read_before, restricted_filter,
 };
-use datardo_features::oplog::publish::{PUBLISH_PIPELINE, bulk_write_ids};
+use datardo_features::oplog::publish::bulk_write_ids;
 use datardo_features::oplog::types::{Publishing, publishing_of};
 use datardo_features::playground::sessions::book::written;
 use datardo_features::playground::writes::PlaygroundWrite;
 use datardo_runner::decide::{Decided, Hook};
-use datardo_runner::log::LogEntry;
 use datardo_runner::ports::CancellationToken;
 use datardo_runner::{Runner, Thrown};
 use datardo_shared::engine_request::{EngineRequest, MongoRequest, RedisRequest};
@@ -26,7 +24,6 @@ use datardo_shared::feature::{Answers, Context, StartedBy, Step};
 use datardo_shared::ids::{ConnectionId, FeatureId};
 use datardo_shared::js::js_entries;
 use datardo_shared::json::{Json, JsonObject, to_json};
-use datardo_shared::state::runner::LogKind;
 use datardo_shared::target::Target;
 use serde_json::json;
 use std::sync::Arc;
@@ -35,9 +32,6 @@ use tokio::sync::mpsc;
 
 /// The feature that plans what a write of a script publishes.
 const PLAYGROUND_WRITES: &str = "oplog.playground-writes";
-
-/// The feature the Log's lines of what was sent are written under.
-const PUBLISH_FEATURE: &str = "oplog.publish";
 
 /// How long the plan of what a write publishes may take.
 const DECIDING: Duration = Duration::from_secs(30);
@@ -363,22 +357,7 @@ async fn publish_one(runner: &Runner, connection: &ConnectionId, write: Playgrou
             return runner.warn_publishing(connection, TIMED_OUT, &[]);
         }
     };
-    send_events(runner, connection, &linked.saved.id, &redis_requests(&plan.steps)).await;
-}
-
-/// Sends the events of one write, in pipelines of at most 1,000 commands; a failure is the warning of
-/// `oplog.publish-error`, and the events of the failed pipeline are not sent again.
-async fn send_events(runner: &Runner, mongo: &ConnectionId, linked: &ConnectionId, requests: &[RedisRequest]) {
-    let ports = runner.ports();
-    let Some(clients) = ports.oplog.as_ref().filter(|_| !requests.is_empty()) else { return };
-    for pipeline in requests.chunks(PUBLISH_PIPELINE) {
-        if let Err(error) = clients.send(mongo, linked, pipeline).await {
-            runner.warn_publishing(mongo, &error.text(), &clients.secrets(linked));
-            return;
-        }
-        let text = format!("sent {} PUBLISH to {}", pipeline.len(), ports.connections.name(linked));
-        runner.log(vec![LogEntry::new(PUBLISH_FEATURE, LogKind::Info, text).on(Some(ports.connections.name(mongo)))]);
-    }
+    runner.publishing().enqueue(connection, &linked.saved.id, redis_requests(&plan.steps));
 }
 
 #[cfg(test)]

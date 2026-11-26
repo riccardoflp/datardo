@@ -23,6 +23,7 @@ pub mod gridfs;
 pub mod history_reads;
 pub mod known_hosts;
 pub mod opened_files;
+pub mod oplog;
 pub mod palette;
 pub mod playground_host;
 pub mod ports;

@@ -127,6 +127,7 @@ impl RealCore {
         let mut said = |text: &str| services.log("window.open-data-folder", LogKind::Error, text);
         datardo_storage::modes::close_data_folder_with(&options.data_folder, &mut said, &mut change_mode);
         let registry = app_actions(&services)?;
+        let oplog = crate::oplog::OplogClientsPort::new(Arc::downgrade(&services));
         let runner = Runner::new(RunnerPorts {
             features: options.features,
             engines: Arc::new(WithPubSub {
@@ -144,7 +145,7 @@ impl RealCore {
             zone: services.zone,
             connections: Arc::new(ConnectionsPort(Arc::downgrade(&services))),
             clock: Arc::new(SystemClock),
-            oplog: None,
+            oplog: Some(Arc::clone(&oplog) as _),
             feeds: Some(Arc::new(FeedsPort(Arc::clone(&services.engines)))),
             fed_summary: None,
             ends_with_own_message: Some(crate::transfer_steps::own_message_port()),
@@ -153,6 +154,7 @@ impl RealCore {
         crate::areas::load_settings(&services);
         crate::connections::load(&services, options.electron);
         crate::undo::start(&services);
+        crate::oplog::start(&services, &oplog);
         crate::areas::load_known_hosts(&services);
         crate::areas::load_pins(&services);
         // Before the tabs are restored, so that the playground of each restored tab is loaded.
