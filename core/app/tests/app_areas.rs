@@ -220,6 +220,33 @@ async fn writes_an_operation_of_the_undo_history_and_removes_it_with_its_file() 
     assert_eq!(missing, json!({ "kind": "missing" }));
 }
 
+/// `connection.save-password` (`user.change-password`, D49).
+#[tokio::test(flavor = "multi_thread")]
+async fn keeps_a_new_password_in_the_secrets_of_the_connection_and_tells_the_state_only_that_it_is_saved() {
+    let folder = data_folder();
+    let core = started(folder.path());
+    let services = core.services();
+    let form = form("mongodb", "Signed in", "mongodb://alice:old@127.0.0.1:27999/shop", 27999);
+    let saving = services.start(datardo::services::Services::app_intent(
+        "connection.save",
+        Some(json!({ "form": form, "connection": null })),
+    ));
+    saving.await;
+    let state = services.state.get();
+    let id = state.connections.saved.iter().find(|each| each.saved.name == "Signed in").unwrap().saved.id.clone();
+    let args = json!({ "connection": id.as_str(), "password": "n3w/p@ss" });
+    run(&core, "connection.save-password", args).await.unwrap();
+    let full = datardo::connections::full_connection_string(services, &id).unwrap();
+    assert!(full.expose().contains(":n3w%2Fp%40ss@"), "the password is in the connection string, percent-encoded");
+    let state = serde_json::to_string(&services.state.get()).unwrap();
+    assert!(!state.contains("n3w"), "nothing of the password is in the state");
+    let state = services.state.get();
+    let view = state.connections.saved.iter().find(|each| each.saved.id == id).unwrap();
+    assert!(view.secrets.password);
+    let refused = run(&core, "connection.save-password", json!({ "connection": id.as_str(), "password": "" })).await;
+    assert_eq!(refused.unwrap_err().text(), "The action needs a saved connection and a password.");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn writes_the_state_file_of_a_removed_connection_no_more() {
     let folder = data_folder();

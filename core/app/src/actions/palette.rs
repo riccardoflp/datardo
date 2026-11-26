@@ -5,8 +5,8 @@
 //! core (`palette.show`, for the menu bar on macOS), and running a command chosen in it (`palette.run-command`).
 
 use super::{at_once, fields};
-use crate::palette::{with_place, without_places};
 use crate::services::{Services, spawn};
+use datardo_features::palette::recent::{with_place, without_places};
 use datardo_runner::Thrown;
 use datardo_runner::ports::{AppAction, StateHolder};
 use datardo_shared::bridge::Intent;
@@ -20,7 +20,8 @@ use std::sync::Arc;
 pub fn remember_place(services: &Services, tab: &Tab) {
     let state = services.state.get();
     let place = RecentPlace { shows: tab.shows.clone(), section: tab.section.clone(), at: services.now() };
-    if let Some(recent) = with_place(&state.palette.recent, place, state.app.platform) {
+    let recent = with_place(&state.palette.recent, place, state.app.platform);
+    if recent != state.palette.recent {
         services.state.dispatch(AppEvent::Palette(PaletteEvent::RecentChanged { recent }));
     }
 }

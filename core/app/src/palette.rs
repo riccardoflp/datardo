@@ -5,71 +5,24 @@
 //! places of a connection that is removed go with it (`tab.connection-gone`). Home is the tab shown when no tab is
 //! restored at start and when the last tab is gone (`home.show`, D7).
 //!
-//! Until `datardo_features` has `palette.recent` (`src/features/palette/recent.ts`, which waits for the tab features
-//! of its round), its list rules are here as they are there: [`read_recent_place`], [`with_place`],
-//! [`without_places`] and [`with_saved_only`], with the key of `tab.same-target`.
+//! The rules of the list are `palette.recent`'s (`datardo_features::palette::recent`).
 
 use crate::services::{Services, spawn};
 use crate::stores::{Flushable, Kept};
 use crate::tabs::{Opening, open_tab};
-use datardo_features::tab::same_target::target_key;
-use datardo_features::tab::types::{read_tab_shows, tab_when_none_left};
+use datardo_features::palette::recent::{RECENT_KEPT, read_recent_place, with_saved_only};
+use datardo_features::tab::types::tab_when_none_left;
 use datardo_runner::ports::StateHolder;
-use datardo_shared::feature::Platform;
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::{Json, JsonObject, to_json};
 use datardo_shared::state::connections::ConnectionsEvent;
 use datardo_shared::state::palette::{EngineChoice, HomeChoices, PaletteEvent, RecentPlace};
 use datardo_shared::state::runner::LogKind;
-use datardo_shared::state::tabs::{TabSeed, TabShows, connection_of_shows};
+use datardo_shared::state::tabs::TabSeed;
 use datardo_shared::state::{AppEvent, AppState};
 use datardo_storage::{Found, StoredFile, Unreadable};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-
-/// How many recent places are kept, across starts (Datardo's choice).
-pub const RECENT_KEPT: usize = 50;
-
-/// Whether what a tab shows can be a recent place: never a tab of the app, nor a playground never saved.
-#[must_use]
-pub fn is_recent_place(shows: &TabShows) -> bool {
-    !matches!(shows, TabShows::App { .. } | TabShows::Playground { file: None, .. })
-}
-
-/// The list with a place at its front, once, and no more than [`RECENT_KEPT`]; `None` when it does not change.
-#[must_use]
-pub fn with_place(recent: &[RecentPlace], place: RecentPlace, platform: Platform) -> Option<Vec<RecentPlace>> {
-    if !is_recent_place(&place.shows) {
-        return None;
-    }
-    let key = target_key(&place.shows, platform);
-    let others = recent.iter().filter(|each| target_key(&each.shows, platform) != key).cloned();
-    Some(std::iter::once(place).chain(others).take(RECENT_KEPT).collect())
-}
-
-/// The list without the places of some keys (`home.forget-recent`).
-#[must_use]
-pub fn without_places(recent: &[RecentPlace], keys: &[String], platform: Platform) -> Vec<RecentPlace> {
-    recent.iter().filter(|each| !keys.contains(&target_key(&each.shows, platform))).cloned().collect()
-}
-
-/// The list without the places of the connections that are not saved (`tab.connection-gone`).
-#[must_use]
-pub fn with_saved_only(recent: &[RecentPlace], is_saved: impl Fn(&ConnectionId) -> bool) -> Vec<RecentPlace> {
-    recent.iter().filter(|each| connection_of_shows(&each.shows).is_some_and(&is_saved)).cloned().collect()
-}
-
-/// A stored place, or `None` when it is not one (it is then left out, and the others are kept).
-#[must_use]
-pub fn read_recent_place(value: &Json) -> Option<RecentPlace> {
-    let object = value.as_object()?;
-    let shows = read_tab_shows(object.get("shows")?)?;
-    let at = object.get("at").and_then(Json::as_f64).filter(|at| at.is_finite())?;
-    if !is_recent_place(&shows) {
-        return None;
-    }
-    Some(RecentPlace { shows, section: object.get("section").and_then(Json::as_str).map(str::to_owned), at })
-}
 
 /// What `home.json` holds.
 #[derive(Clone, PartialEq, Debug)]
@@ -213,14 +166,6 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn place(collection: &str, at: f64) -> RecentPlace {
-        read_recent_place(&json!({
-            "shows": { "kind": "collection", "connection": "c", "database": "shop", "collection": collection },
-            "at": at
-        }))
-        .unwrap()
-    }
-
     mod home_json {
         use super::*;
 
@@ -243,32 +188,6 @@ mod tests {
             let written = Json::Object(HomeFile.write(&read));
             assert_eq!(written["engine"], json!("redis"));
             assert_eq!(written["places"][0]["at"], json!(5));
-        }
-    }
-
-    mod palette_recent {
-        use super::*;
-
-        #[test]
-        fn puts_a_place_at_the_front_once() {
-            let recent = vec![place("orders", 1.0), place("users", 2.0)];
-            let after = with_place(&recent, place("users", 3.0), Platform::Linux).unwrap();
-            assert_eq!(after.len(), 2);
-            assert_eq!(after[0].at, 3.0);
-            let app = RecentPlace {
-                shows: TabShows::App { page: "home".to_owned(), edits: None, engine: None, folder: None },
-                section: None,
-                at: 1.0,
-            };
-            assert!(with_place(&recent, app, Platform::Linux).is_none());
-        }
-
-        #[test]
-        fn forgets_the_places_of_some_keys_and_of_connections_not_saved() {
-            let recent = vec![place("orders", 1.0), place("users", 2.0)];
-            let key = target_key(&recent[0].shows, Platform::Linux);
-            assert_eq!(without_places(&recent, &[key], Platform::Linux).len(), 1);
-            assert!(with_saved_only(&recent, |_| false).is_empty());
         }
     }
 }
