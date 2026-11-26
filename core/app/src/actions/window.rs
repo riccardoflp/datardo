@@ -48,6 +48,10 @@ pub async fn end(services: &Arc<Services>) {
     services.set_quitting();
     services.playgrounds.stop(services).await;
     services.stores.flush();
+    // The sessions first: a stream's cursor, a console's and a page's clients are closed on purpose.
+    let _ = tokio::time::timeout(Duration::from_secs(5), crate::watch::close_all(services)).await;
+    crate::consoles::close_all(services).await;
+    crate::pubsub::close_all(services).await;
     // A server that does not answer does not keep Datardo running.
     let _ = tokio::time::timeout(Duration::from_secs(5), services.engines.disconnect_all()).await;
     services.stores.flush();

@@ -8,8 +8,10 @@
 
 pub mod connection;
 pub mod connection_organize;
+pub mod console;
 pub mod nav;
 pub mod playground;
+pub mod pubsub;
 pub mod runner;
 pub mod settings;
 pub mod tab;
@@ -36,6 +38,8 @@ const AREAS: &[AreaActions] = &[
     connection_organize::actions,
     tab::actions,
     playground::actions,
+    console::actions,
+    pubsub::actions,
 ];
 
 /// An action from an asynchronous function of its arguments, its cancel and its progress.
