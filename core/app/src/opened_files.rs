@@ -3,19 +3,19 @@
 //! What the core lets the window have opened with the system's program (R14.10, T24): only a file a step of this
 //! session wrote, and only when its type is one programs open as data; otherwise the file is shown in its folder,
 //! which runs nothing. A path the window names is never opened as it is: a path no step of this session wrote is
-//! refused. The steps' files are recorded by [`Services::record_written`] as the runner writes them
-//! (`crate::files`).
+//! refused. The steps' files are recorded in [`Services::written`] as the runner writes them (`files.rs`).
 
 use crate::services::Services;
 use crate::stores::lock;
 use std::path::{Component, Path, PathBuf};
 
-/// A path made absolute with its `.` and `..` resolved, as Node's `path.resolve` gives it; in any case on Windows.
+/// A path as Node's `resolve` makes it: absolute, without `.` and `..`; in lower case on Windows, whose paths ignore
+/// it.
 fn key_of(path: &Path) -> String {
-    let full = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     let mut resolved = PathBuf::new();
-    for component in full.components() {
-        match component {
+    for part in absolute.components() {
+        match part {
             Component::CurDir => {}
             Component::ParentDir => {
                 resolved.pop();
@@ -27,16 +27,19 @@ fn key_of(path: &Path) -> String {
     if cfg!(windows) { text.to_lowercase() } else { text }
 }
 
-/// Whether a step of this session wrote the file with one of the writers named; the last write of a path counts.
+/// Whether a step of this session wrote the file with one of the writers named.
 #[must_use]
-pub fn wrote_this_session(services: &Services, path: &Path, writers: &[&str]) -> bool {
-    let key = key_of(path);
-    let written = lock(&services.written);
-    let writer = written.iter().rev().find(|(each, _)| key_of(each) == key).map(|(_, writer)| writer.as_str());
-    writer.is_some_and(|writer| writers.contains(&writer))
+pub fn wrote_this_session(services: &Services, path: &str, writers: &[&str]) -> bool {
+    let key = key_of(Path::new(path));
+    // The last write of a path is its writer, as the TypeScript map kept it.
+    lock(&services.written)
+        .iter()
+        .rev()
+        .find(|(written, _)| key_of(written) == key)
+        .is_some_and(|(_, writer)| writers.contains(&writer.as_str()))
 }
 
-/// What is done with a path the window asks to open: opened by its program, shown in its folder, or refused.
+/// What is done with a path the window asks to open.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum OpenedAs {
     /// Opened by its program.
@@ -52,24 +55,42 @@ pub enum OpenedAs {
 /// folder.
 #[must_use]
 pub fn opened_as(services: &Services, path: &str, writers: &[&str], opens: &[&str]) -> OpenedAs {
-    if path.is_empty() || !wrote_this_session(services, Path::new(path), writers) {
+    if path.is_empty() || !wrote_this_session(services, path, writers) {
         return OpenedAs::Refuse;
     }
-    let extension =
-        Path::new(path).extension().map(|extension| extension.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let extension = extension_of(path).to_lowercase();
     if opens.contains(&extension.as_str()) { OpenedAs::Open } else { OpenedAs::Show }
+}
+
+/// The extension of the last part of a path, without the dot, as Node's `extname` takes it: none for a name that
+/// starts with its only dot (`.bashrc`).
+fn extension_of(path: &str) -> &str {
+    let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    match name.rfind('.') {
+        Some(dot) if dot > 0 => &name[dot + 1..],
+        _ => "",
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    mod the_key_of_a_path {
+    mod opened_files {
         use super::*;
 
         #[test]
-        fn is_the_same_for_the_same_file_written_two_ways() {
-            assert_eq!(key_of(Path::new("/tmp/a/../b/./c.csv")), key_of(Path::new("/tmp/b/c.csv")));
+        fn takes_the_extension_as_node_s_extname_does() {
+            assert_eq!(extension_of("/tmp/orders.JSON"), "JSON");
+            assert_eq!(extension_of("/tmp/.bashrc"), "");
+            assert_eq!(extension_of("C:\\exports\\orders.csv"), "csv");
+            assert_eq!(extension_of("/tmp/archive.tar.gz"), "gz");
+            assert_eq!(extension_of("/tmp/folder.d/name"), "");
+        }
+
+        #[test]
+        fn resolves_a_path_before_comparing_it() {
+            assert_eq!(key_of(Path::new("/tmp/a/../b/./c.json")), key_of(Path::new("/tmp/b/c.json")));
         }
     }
 }

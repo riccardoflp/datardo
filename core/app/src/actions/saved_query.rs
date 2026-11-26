@@ -121,7 +121,7 @@ async fn reveal(services: Arc<Services>, args: Json) -> Result<Json, Thrown> {
     let file = text_of(&args, "file").map_err(|error| failed(error.text()))?;
     let path = path_in_queries_folder(Path::new(folder), file).map_err(|error| failed(error.to_string()))?;
     tokio::fs::metadata(&path).await.map_err(|error| failed(error.to_string()))?;
-    services.shell.reveal(&path).map_err(failed)?;
+    services.shell.reveal(&path.to_string_lossy()).map_err(failed)?;
     Ok(Json::Null)
 }
 

@@ -10,7 +10,9 @@ pub mod connection;
 pub mod connection_organize;
 pub mod console;
 pub mod field;
+pub mod gridfs;
 pub mod home;
+pub mod key;
 pub mod manage;
 pub mod nav;
 pub mod palette;
@@ -22,6 +24,8 @@ pub mod saved_query;
 pub mod settings;
 pub mod tab;
 pub mod table;
+pub mod task;
+pub mod transfer;
 pub mod tree;
 pub mod undo;
 pub mod user;
@@ -54,6 +58,11 @@ const AREAS: &[AreaActions] = &[
     table::actions,
     playground::actions,
     save_tab::actions,
+    task::actions,
+    transfer::actions,
+    transfer::backup_actions,
+    key::actions,
+    gridfs::actions,
     console::actions,
     saved_query::actions,
     manage::actions,

@@ -133,10 +133,6 @@ impl Shell for TauriShell {
         self.app.opener().open_path(path, None::<&str>).map_err(|error| error.to_string())
     }
 
-    fn reveal(&self, path: &std::path::Path) -> Result<(), String> {
-        self.app.opener().reveal_item_in_dir(path).map_err(|error| error.to_string())
-    }
-
     fn open_link(&self, address: &str) -> Result<(), String> {
         self.app.opener().open_url(address, None::<&str>).map_err(|error| error.to_string())
     }
@@ -156,7 +152,10 @@ impl Shell for TauriShell {
             let extensions: Vec<&str> = filter.extensions.iter().map(String::as_str).collect();
             builder = builder.add_filter(filter.name.clone(), &extensions);
         }
-        if let Some(path) = &dialog.default_path {
+        // A folder that exists is where the dialog starts, as Electron's `defaultPath` takes one.
+        if let Some(path) = dialog.default_path.as_ref().filter(|path| path.is_dir()) {
+            builder = builder.set_directory(path);
+        } else if let Some(path) = &dialog.default_path {
             if let Some(folder) = path.parent().filter(|folder| !folder.as_os_str().is_empty()) {
                 builder = builder.set_directory(folder);
             }
@@ -181,5 +180,33 @@ impl Shell for TauriShell {
 
     fn home(&self) -> Option<PathBuf> {
         self.app.path().home_dir().ok()
+    }
+
+    fn reveal(&self, path: &str) -> Result<(), String> {
+        tauri_plugin_opener::reveal_item_in_dir(path).map_err(|error| error.to_string())
+    }
+
+    fn choose_many(&self, dialog: FileDialog) -> PortFuture<'static, Option<Vec<PathBuf>>> {
+        let mut builder = self.app.dialog().file().set_title(dialog.title);
+        for filter in &dialog.filters {
+            let extensions: Vec<&str> = filter.extensions.iter().map(String::as_str).collect();
+            builder = builder.add_filter(filter.name.clone(), &extensions);
+        }
+        if let Some(folder) = &dialog.default_path {
+            builder = builder.set_directory(folder);
+        }
+        if let Some(window) = self.window() {
+            builder = builder.set_parent(&window);
+        }
+        let (sender, chosen) = tokio::sync::oneshot::channel();
+        builder.pick_files(move |paths: Option<Vec<tauri_plugin_dialog::FilePath>>| {
+            let paths = paths.map(|paths| paths.into_iter().filter_map(|path| path.into_path().ok()).collect());
+            let _ = sender.send(paths);
+        });
+        Box::pin(async move { chosen.await.ok().flatten() })
+    }
+
+    fn is_hidden(&self) -> bool {
+        self.window().is_none_or(|window| !window.is_visible().unwrap_or(false))
     }
 }

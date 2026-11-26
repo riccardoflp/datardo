@@ -47,6 +47,7 @@ async fn work_ended(services: &Services, wait: Duration) {
 pub async fn end(services: &Arc<Services>) {
     services.set_quitting();
     services.playgrounds.stop(services).await;
+    services.run_quit_hooks();
     services.stores.flush();
     // The sessions first: a stream's cursor, a console's and a page's clients are closed on purpose.
     let _ = tokio::time::timeout(Duration::from_secs(5), crate::watch::close_all(services)).await;

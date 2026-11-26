@@ -1,7 +1,8 @@
 //! The file steps the runner carries out: a file the user chose, written with the content its writer builds. The
 //! writers run in the core, so what they read (the passwords of an export) never reaches the window. Ported from
-//! `src/main/files.ts`; the writers of the areas not yet ported (exports, backups, tasks, keys, GridFS, charts,
-//! saved queries) fail with *Not yet ported*.
+//! `src/main/files.ts`; the steps of a run of a scheduled task go to `task_writer.rs`, a backup to
+//! `transfer_steps.rs`, a GridFS download to `gridfs.rs`, a file of a queries folder to `saved_queries.rs`, and the
+//! writers of the areas not yet ported (exports, keys, charts) fail with *Not yet ported*.
 
 use crate::connections::{full_connection_string, option_secrets, saved_connections};
 use crate::saved_queries::{FileChange, QUERY_FILE_WRITER, query_file};
@@ -163,17 +164,25 @@ impl Files {
     }
 }
 
+/// Records the file a write step wrote, with its writer.
+fn record(services: &Services, step: &FileStep) {
+    if step.action == FileAction::Write {
+        let writer = step.content.as_ref().map(|content| content.writer.as_str()).unwrap_or_default();
+        services.record_written(PathBuf::from(&step.path), writer);
+    }
+}
+
 impl FileWriter for Files {
     fn write<'a>(
         &'a self,
         step: &'a FileStep,
-        _cancel: &'a CancellationToken,
-        _progress: Progress,
+        cancel: &'a CancellationToken,
+        progress: Progress,
     ) -> PortFuture<'a, Result<(), Thrown>> {
         Box::pin(async move {
+            let services = self.0.upgrade().ok_or_else(|| Thrown::message("Datardo is quitting."))?;
             // The files of a queries folder, which the saved-query area writes, renames and deletes.
             if let Some(content) = step.content.as_ref().filter(|content| content.writer == QUERY_FILE_WRITER) {
-                let services = self.0.upgrade().ok_or_else(|| Thrown::message("Datardo is quitting."))?;
                 let change = match step.action {
                     FileAction::Write => Some(FileChange::Write),
                     FileAction::Rename => Some(FileChange::Rename),
@@ -181,6 +190,26 @@ impl FileWriter for Files {
                     FileAction::CreateFolder => None,
                 };
                 return query_file(&services, change, &step.path, &content.args).await;
+            }
+            // The steps of a run of a scheduled task, then the writers that read a deployment as they write.
+            if let Some(host) = services.tasks.get()
+                && let Some(done) =
+                    crate::task_writer::carry_out_task_step(host, step, cancel, Some(progress.clone())).await
+            {
+                return done.inspect(|()| record(&services, step));
+            }
+            if step.content.as_ref().is_some_and(|content| content.writer == "backup.create")
+                && let Some(done) =
+                    crate::transfer_steps::carry_out_transfer_step(&services, step, cancel, progress.clone()).await
+            {
+                return done.inspect(|()| record(&services, step));
+            }
+            if let (FileAction::Write, Some(content)) = (step.action, &step.content)
+                && content.writer == "gridfs.download"
+            {
+                crate::gridfs::write_download(&services, &step.path, &content.args, cancel, progress).await?;
+                record(&services, step);
+                return Ok(());
             }
             self.carry_out(step)
         })

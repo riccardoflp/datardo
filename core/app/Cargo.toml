@@ -35,11 +35,13 @@ tauri-plugin-clipboard-manager.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 futures-util.workspace = true
+flate2.workspace = true
+tempfile.workspace = true
+base64.workspace = true
 # The fingerprints of the undo history (`undo.keep`): the SHA-1 of BSON bytes and of dumps.
 sha1.workspace = true
 
 [dev-dependencies]
-tempfile.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 
 [lints]

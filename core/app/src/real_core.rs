@@ -145,7 +145,7 @@ impl RealCore {
             connections: Arc::new(ConnectionsPort(Arc::downgrade(&services))),
             clock: Arc::new(SystemClock),
             oplog: None,
-            ends_with_own_message: None,
+            ends_with_own_message: Some(crate::transfer_steps::own_message_port()),
         });
         services.set_runner(&runner);
         crate::areas::load_settings(&services);
@@ -164,6 +164,8 @@ impl RealCore {
         crate::consoles::start(&services);
         crate::pubsub::start(&services);
         crate::areas::load_window_file(&services);
+        crate::tasks::start(&services);
+        crate::gridfs::start(&services);
         let ticking = Arc::downgrade(&services);
         tokio::spawn(async move {
             let mut every = tokio::time::interval(TICK);
@@ -198,6 +200,10 @@ impl Core for RealCore {
 
     /// What the window starts goes through what the Pub/Sub pages and the consoles add around their features.
     fn start(&self, intent: Intent) -> CoreFuture<'_, IntentResult> {
+        // **Run now** of the page runs as the scheduler's runs do (`task_runs.rs`).
+        if let Some(run) = crate::tasks::task_run_of(&self.services, &intent) {
+            return run;
+        }
         Box::pin(async move { start_with_pubsub(&self.services, &self.runner, intent).await })
     }
 
