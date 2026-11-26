@@ -1,7 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What Datardo's page may ask of Tauri itself: to hear the core's events. The bridge's commands are Datardo's own.",
+  "description": "What Datardo's page may ask of Tauri itself: to hear the core's events, and to move the window from the empty part of its top bar (data-tauri-drag-region), a double click there maximizing or restoring it. The bridge's commands are Datardo's own; the dialogs, the opener and the clipboard are used by the core only.",
   "windows": ["main"],
-  "permissions": ["core:event:default"]
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
+  ]
 }
