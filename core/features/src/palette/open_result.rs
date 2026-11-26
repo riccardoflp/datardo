@@ -97,3 +97,96 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 
 /// The feature, as the runner starts it.
 pub const OPEN_RESULT: OperationFeature = OperationFeature { id: "palette.open-result", plan };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::connection::testing::assert_match;
+    use crate::palette::testing::{PaletteHarness, collection, local, orders, staging, users};
+    use datardo_shared::feature::first_answers;
+    use datardo_shared::state::tabs::{TabShows, TabsEvent};
+
+    /// The arguments of a row that shows this, opened in the foreground or in the background.
+    fn show_args(shows: &TabShows, background: bool) -> Json {
+        json!({ "opens": { "kind": "show", "shows": to_json(shows) }, "background": background })
+    }
+
+    mod palette_open_result {
+        use super::*;
+
+        #[test]
+        fn enter_on_the_collection_users_of_local_makes_its_collection_tab_active_opening_it_if_needed() {
+            let mut h = PaletteHarness::new();
+            h.connect(&local().saved.id);
+            h.start(OPEN_RESULT, show_args(&users(), false));
+            assert_eq!(h.tabs.active().as_deref(), Some("users"));
+            h.open(&orders());
+            h.start(OPEN_RESULT, show_args(&users(), false));
+            assert_eq!(h.tabs.titles().iter().filter(|title| *title == "users").count(), 1);
+            assert_eq!(h.tabs.active().as_deref(), Some("users"));
+        }
+
+        #[test]
+        fn ctrl_enter_on_users_and_then_on_order_items_adds_both_tabs_and_leaves_the_active_tab_active_and_go_to_open()
+        {
+            let mut h = PaletteHarness::new();
+            h.open(&orders());
+            let items = collection("order_items", "shop", None);
+            for shows in [users(), items] {
+                h.start(OPEN_RESULT, show_args(&shows, true));
+                assert!(stays_open(&OpenTarget::Show { shows, section: None }, Opening::Background));
+            }
+            assert_eq!(h.tabs.titles(), ["orders", "users", "order_items"]);
+            assert_eq!(h.tabs.active().as_deref(), Some("orders"));
+        }
+
+        #[test]
+        fn enter_on_the_connection_staging_plans_what_choosing_it_in_the_connection_switcher_plans() {
+            let h = PaletteHarness::new();
+            let args = json!({ "opens": { "kind": "connection", "connection": "staging" }, "background": false });
+            let outcome = plan(&h.tabs.context("palette.open-result"), &first_answers(args)).unwrap();
+            assert!(!matches!(outcome, Outcome::Refuse { .. }));
+            assert!(to_json(&outcome).to_string().contains(staging().saved.id.as_str()));
+        }
+
+        #[test]
+        fn enter_on_zoom_in_runs_the_command_as_its_key_does() {
+            let h = PaletteHarness::new();
+            let args = json!({ "opens": { "kind": "command", "command": "window.zoom:in" }, "background": false });
+            let outcome = plan(&h.tabs.context("palette.open-result"), &first_answers(args)).unwrap();
+            assert_match(
+                &outcome,
+                &json!({
+                    "kind": "run",
+                    "plan": {
+                        "title": "Zoom in",
+                        "steps": [{ "action": "palette.run-command", "args": { "feature": "window.zoom", "args": "in" } }],
+                    },
+                }),
+            );
+            let command = OpenTarget::Command { command: "window.zoom:in".to_owned() };
+            assert!(!stays_open(&command, Opening::Background));
+        }
+
+        #[test]
+        fn enter_on_a_row_of_an_open_tab_of_a_collapsed_group_expands_the_group_and_makes_the_tab_active() {
+            let mut h = PaletteHarness::new();
+            h.open(&orders());
+            h.open(&collection("orders", "shop", Some(staging().saved.id)));
+            h.tabs.dispatch(TabsEvent::Collapsed { connection: local().saved.id, collapsed: true });
+            let tab = h
+                .tabs
+                .state
+                .tabs
+                .tabs
+                .iter()
+                .find(|each| matches!(&each.shows, TabShows::Collection { connection, .. } if *connection == local().saved.id))
+                .map(|each| each.id.clone())
+                .unwrap();
+            let args = json!({ "opens": { "kind": "tab", "tab": tab.as_str() }, "background": false });
+            h.start(OPEN_RESULT, args);
+            assert_eq!(h.tabs.state.tabs.active.as_ref(), Some(&tab));
+            assert!(!h.tabs.state.tabs.collapsed.contains(&local().saved.id));
+        }
+    }
+}

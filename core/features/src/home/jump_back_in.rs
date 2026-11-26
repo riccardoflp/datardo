@@ -135,9 +135,14 @@ pub fn view(state: &AppState) -> Option<JumpBackIn> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::connection::testing::assert_json;
     use crate::home::show::{HomeInput, HomeView, view as home_view};
-    use crate::home::testing::{cards, harness};
-    use crate::palette::testing::{collection, orders, users};
+    use crate::home::testing::{cards, harness, start};
+    use crate::palette::open_result::OPEN_RESULT;
+    use crate::palette::testing::{collection, home, orders, users};
+    use datardo_shared::json::to_json;
+    use datardo_shared::state::tabs::TabsEvent;
+    use serde_json::json;
 
     mod home_jump_back_in {
         use super::*;
@@ -156,6 +161,20 @@ mod tests {
             let expected = [("users", "Local", "shop / users"), ("orders", "Local", "shop / orders")]
                 .map(|(title, connection, path)| (title.to_owned(), connection.to_owned(), path.to_owned()));
             assert_eq!(items, expected);
+        }
+
+        #[test]
+        fn a_click_on_orders_opens_its_collection_tab() {
+            let mut h = harness(cards());
+            h.open(&orders());
+            let on = h.tabs.on("orders");
+            start(&mut h, crate::tab::activate::FEATURE, on);
+            let closed_tab = h.tabs.tab("orders").id.clone();
+            h.tabs.dispatch(TabsEvent::Closed { tab: closed_tab, key: None, at: 0.0 });
+            let item = view(&h.tabs.state).and_then(|part| part.items.into_iter().next()).unwrap();
+            assert_json(&item.opens, &json!({ "kind": "show", "shows": to_json(&orders()) }));
+            start(&mut h, OPEN_RESULT, json!({ "opens": to_json(&item.opens), "background": false }));
+            assert_eq!(h.tabs.active().as_deref(), Some("orders"));
         }
 
         #[test]
@@ -179,6 +198,19 @@ mod tests {
             let before = part("");
             assert!(before.is_some());
             assert_eq!(part("prod"), before);
+        }
+
+        #[test]
+        fn a_click_with_the_middle_button_on_an_item_adds_its_tab_and_leaves_home_active() {
+            let mut h = harness(cards());
+            h.open(&orders());
+            h.open(&home());
+            let tab = h.tabs.tab("orders").id.clone();
+            h.tabs.dispatch(TabsEvent::Closed { tab, key: None, at: 0.0 });
+            let args = json!({ "opens": { "kind": "show", "shows": to_json(&orders()) }, "background": true });
+            start(&mut h, OPEN_RESULT, args);
+            assert!(h.tabs.titles().iter().any(|title| title == "orders"));
+            assert_eq!(h.tabs.active().as_deref(), Some("Home"));
         }
     }
 }

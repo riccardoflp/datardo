@@ -843,5 +843,23 @@ mod tests {
                 "db.getCollection(\"movies\").updateSearchIndex(\"titles\", { mappings: { dynamic: false } })"
             );
         }
+
+        // From `test/unit/index/window.test.ts`.
+
+        #[test]
+        fn is_asked_with_the_collection_and_the_index_being_changed() {
+            use crate::index::parts::dialog_question::search_dialog_about_of;
+            let where_ = json!({ "connection": "c-local", "database": "shop", "collection": "orders" });
+            let editing: EditedSearchIndex = from_json(
+                json!({ "name": "titles", "type": "search", "definition": { "mappings": { "dynamic": true } } }),
+            );
+            let about: JsonObject = from_json(where_.clone());
+            let question = search_dialog_question("t", "b", Some(&editing), Some(&about));
+            assert_eq!(question.element.as_deref(), Some("index.search-dialog@dialog"));
+            let mut expected = where_;
+            expected["editing"] = to_json(&editing);
+            assert_json(&search_dialog_about_of(&question), &expected);
+            assert!(search_dialog_about_of(&search_dialog_question("t", "b", None, None)).is_none());
+        }
     }
 }

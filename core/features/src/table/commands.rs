@@ -62,4 +62,48 @@ mod tests {
         assert_eq!(titled("table.toggle-formatting").as_deref(), Some("Hide formatting"));
         assert_eq!(titled("table.import-formatting").as_deref(), Some("Import formatting…"));
     }
+
+    // From `test/unit/table/table-commands.test.ts`.
+    mod table_show_commands_in_go_to {
+        use crate::palette::run_command::offered_commands;
+        use crate::palette::testing::{PaletteHarness, local, orders, registered_commands};
+        use datardo_shared::feature::Platform;
+        use datardo_shared::state::AppState;
+
+        fn table_ids(state: &AppState) -> Vec<String> {
+            offered_commands(&registered_commands(), state, Platform::Windows)
+                .into_iter()
+                .map(|entry| entry.id)
+                .filter(|id| id.starts_with("table."))
+                .collect()
+        }
+
+        #[test]
+        fn lists_none_with_no_tab_open_even_with_a_connection_current() {
+            let mut h = PaletteHarness::new();
+            assert_eq!(table_ids(&h.tabs.state), Vec::<String>::new());
+            h.connect(&local().saved.id);
+            h.make_current(&local().saved.id);
+            assert_eq!(table_ids(&h.tabs.state), Vec::<String>::new());
+        }
+
+        #[test]
+        fn lists_those_of_the_table_on_a_collection_tab_selection_copies_and_columns() {
+            let mut h = PaletteHarness::new();
+            h.connect(&local().saved.id);
+            h.open(&orders());
+            let ids = table_ids(&h.tabs.state);
+            for id in [
+                "table.refresh",
+                "table.columns",
+                "table.selection:all",
+                "table.selection:clear",
+                "table.copy-as:json",
+                "table.copy-value",
+                "table.arrange-columns:hide",
+            ] {
+                assert!(ids.iter().any(|each| each == id), "{id} is not offered");
+            }
+        }
+    }
 }

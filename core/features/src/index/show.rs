@@ -1036,6 +1036,49 @@ mod tests {
 
         // From `test/unit/index/window.test.ts`.
 
+        /// The app's state with Local connected and current, its tab of `shop.orders` active on a section (or a view).
+        fn state_on(read_only: bool, section: Option<&str>, view: bool) -> datardo_shared::state::AppState {
+            use crate::connection::testing::{mongo_connection, state_with};
+            use datardo_shared::state::tabs::Tab;
+            let local = mongo_connection(&json!({ "readOnly": read_only }));
+            let mut state = state_with(std::slice::from_ref(&local), &[("c-local", "connected")], true);
+            let mut shows =
+                json!({ "kind": "collection", "connection": "c-local", "database": "shop", "collection": "orders" });
+            if view {
+                shows["view"] = json!(true);
+            }
+            let mut tab = json!({ "id": "t1", "shows": shows, "lastActive": 0, "loaded": true });
+            if let Some(section) = section {
+                tab["section"] = json!(section);
+            }
+            let tab: Tab = from_json(tab);
+            state.nav.current = Some(local.saved.id);
+            state.tabs.active = Some(tab.id.clone());
+            state.tabs.tabs = vec![tab];
+            state
+        }
+
+        #[test]
+        fn offers_indexes_on_a_collection_tab_the_writes_on_a_connection_that_is_not_read_only() {
+            use crate::index::commands::is_offered;
+            use crate::palette::run_command::is_offered as is_offered_in_go_to;
+            let documents = state_on(false, None, false);
+            assert!(is_offered(&documents, "index.show"));
+            assert!(is_offered(&documents, "index.create"));
+            assert!(is_offered(&documents, "index.create-search"));
+            assert!(!is_offered(&documents, "index.drop"));
+            let indexes = state_on(false, Some("indexes"), false);
+            for id in ["index.edit", "index.hide", "index.drop", "index.edit-search", "index.drop-search"] {
+                assert!(is_offered(&indexes, id), "{id}");
+                assert!(is_offered_in_go_to(&indexes, id), "{id}");
+            }
+            let read_only = state_on(true, Some("indexes"), false);
+            assert!(is_offered(&read_only, "index.show"));
+            assert!(!is_offered(&read_only, "index.create"));
+            assert!(!is_offered(&read_only, "index.drop"));
+            assert!(!is_offered(&state_on(false, None, true), "index.show"));
+        }
+
         #[test]
         fn opens_the_collection_s_tab_on_its_indexes_section_from_the_tree_s_menu() {
             let shown = plan_of(plan(&context_on(false, "index.show"), &started(json!({}), "orders")));

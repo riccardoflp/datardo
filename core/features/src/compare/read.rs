@@ -376,5 +376,22 @@ pub(crate) mod tests {
                 entries[0].1.len() == 40 && entries[0].1.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
             );
         }
+
+        // From `test/unit/compare/memory.test.ts`.
+
+        #[test]
+        fn reads_through_the_app_action_of_the_main_process_and_refuses_a_filter_that_is_not_valid_without_reading() {
+            let context = context_with("compare.read");
+            let options = json!({ "filter": "", "ignore": "updatedAt", "ignoreOrder": false, "numbersByValue": true });
+            let args = json!({ "left": left_side(), "right": right_side(), "options": options });
+            let ReadStart::Request(request) = page_request(&context, &args).unwrap() else { panic!("not a request") };
+            assert_eq!(to_json(&request), json!({ "kind": "app", "action": COMPARE_ACTION, "args": args }));
+            let mut invalid = args.clone();
+            invalid["options"]["filter"] = json!("{ status: ");
+            let (code, _) = refusal_of(page_request(&context, &invalid).unwrap());
+            assert_eq!(code, "compare.read/filter");
+            let result = json!({ "counts": { "identical": 1 }, "differences": [], "filtered": false });
+            assert_eq!(page_parse(&[Reply::App(result.clone())], &Json::Null).unwrap(), result);
+        }
     }
 }

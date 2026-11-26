@@ -369,3 +369,149 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 
 /// The feature, as the runner starts it.
 pub const RUN_COMMAND: OperationFeature = OperationFeature { id: "palette.run-command", plan };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::connection::testing::assert_match;
+    use crate::palette::testing::{PaletteHarness, cache_local, harness, local, orders, registered_commands};
+    use datardo_shared::feature::first_answers;
+    use datardo_shared::state::tabs::{Draft, TabsEvent};
+
+    /// The identifiers of the commands Go to lists after `>` in this state, on Windows.
+    fn offered_ids(state: &AppState) -> Vec<String> {
+        offered_commands(&registered_commands(), state, Platform::Windows).into_iter().map(|entry| entry.id).collect()
+    }
+
+    /// Those of them that start with `prefix`.
+    fn offered_starting(state: &AppState, prefix: &str) -> Vec<String> {
+        offered_ids(state).into_iter().filter(|id| id.starts_with(prefix)).collect()
+    }
+
+    mod palette_run_command {
+        use super::*;
+
+        #[test]
+        fn with_a_redis_connection_current_lists_no_command_of_a_mongodb_area_and_those_of_the_window_the_tabs_and_home()
+         {
+            let mut h = PaletteHarness::new();
+            h.connect(&cache_local().saved.id);
+            h.make_current(&cache_local().saved.id);
+            let ids = offered_ids(&h.tabs.state);
+            for id in ["window.zoom:in", "tab.activate:next", "home.show", "palette.open"] {
+                assert!(ids.iter().any(|each| each == id), "{id} is not offered");
+            }
+            let mongodb = ["query.", "document.", "index.", "monitor."];
+            assert!(!ids.iter().any(|id| mongodb.iter().any(|area| id.starts_with(area))));
+        }
+
+        #[test]
+        fn with_no_connection_current_index_lists_nothing() {
+            let ids = offered_ids(&harness());
+            assert_eq!(ids.into_iter().filter(|id| id.contains("index")).collect::<Vec<_>>(), Vec::<String>::new());
+        }
+
+        #[test]
+        fn refresh_the_tree_and_filter_the_tree_are_offered_while_a_connection_is_current_for_both_engines() {
+            let mut h = PaletteHarness::new();
+            assert_eq!(offered_starting(&h.tabs.state, "tree."), Vec::<String>::new());
+            h.connect(&cache_local().saved.id);
+            h.make_current(&cache_local().saved.id);
+            assert_eq!(offered_starting(&h.tabs.state, "tree."), ["tree.refresh", "tree.filter"]);
+        }
+
+        #[test]
+        fn a_command_not_offered_now_is_not_listed_and_its_key_does_nothing() {
+            let state = harness();
+            assert_eq!(intent_of(&state, "nav.back:back"), None);
+            assert_eq!(intent_of(&state, "window.zoom:reset"), None);
+        }
+
+        #[test]
+        fn a_command_is_started_on_what_the_user_is_looking_at_the_active_tab() {
+            let mut h = PaletteHarness::new();
+            h.connect(&local().saved.id);
+            h.open(&orders());
+            assert_match(
+                &intent_of(&h.tabs.state, "tab.close"),
+                &json!({
+                    "feature": "tab.close",
+                    "target": { "kind": "collection", "connection": "local", "database": "shop", "collection": "orders" },
+                }),
+            );
+            assert_match(
+                &intent_of(&h.tabs.state, "window.zoom:in"),
+                &json!({ "feature": "window.zoom", "args": "in" }),
+            );
+        }
+
+        #[test]
+        fn offers_the_commands_of_the_document_area_on_a_collection_tab_and_save_document_on_an_unsaved_document_tab() {
+            let mut h = PaletteHarness::new();
+            h.connect(&local().saved.id);
+            h.make_current(&local().saved.id);
+            assert_eq!(offered_starting(&h.tabs.state, "document."), Vec::<String>::new());
+            h.open(&orders());
+            assert_eq!(
+                offered_starting(&h.tabs.state, "document."),
+                [
+                    "document.inspect",
+                    "document.open",
+                    "document.inline-edit",
+                    "document.insert",
+                    "document.duplicate",
+                    "document.delete",
+                    "document.update-many",
+                    "document.delete-many",
+                ]
+            );
+            h.open(&TabShows::Document {
+                connection: local().saved.id,
+                database: "shop".to_owned(),
+                collection: "orders".to_owned(),
+                id: "7".to_owned(),
+                id_json: None,
+                new_document: None,
+                view: None,
+            });
+            assert_eq!(offered_starting(&h.tabs.state, "document."), Vec::<String>::new());
+            let tab = h.tabs.state.tabs.active.clone().unwrap();
+            let draft = Draft { text: "{ _id: 7 }".to_owned(), original: None };
+            h.tabs.dispatch(TabsEvent::Changed {
+                tab,
+                section: None,
+                memory: None,
+                unsaved: Some(true),
+                draft: Some(Some(draft)),
+            });
+            assert_eq!(offered_starting(&h.tabs.state, "document."), ["document.save"]);
+        }
+
+        #[test]
+        fn is_one_app_step_that_starts_the_command_with_the_title_of_the_command() {
+            let h = PaletteHarness::new();
+            let outcome =
+                plan(&h.tabs.context("palette.run-command"), &first_answers(json!({ "command": "window.zoom:in" })))
+                    .unwrap();
+            assert_match(
+                &outcome,
+                &json!({
+                    "kind": "run",
+                    "plan": {
+                        "title": "Zoom in",
+                        "steps": [{ "text": "run the command Zoom in", "action": "palette.run-command" }],
+                    },
+                }),
+            );
+        }
+
+        #[test]
+        fn holding_ctrl_w_down_closes_one_tab_not_all_holding_ctrl_tab_down_keeps_moving_through_the_tabs() {
+            assert!(!is_repeated("tab.close"));
+            for id in ["tab.activate:next", "tab.activate:previous", "nav.back:back", "nav.back:forward"] {
+                assert!(is_repeated(id), "{id}");
+            }
+            assert!(is_repeated("window.zoom:in") && is_repeated("window.zoom:out"));
+        }
+    }
+}

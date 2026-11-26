@@ -319,6 +319,25 @@ mod tests {
             );
         }
 
+        // From `test/unit/compare/memory.test.ts`.
+        #[test]
+        fn says_what_it_wrote_once_it_has_run_and_reads_the_side_again() {
+            let context = context_with("compare.copy-document");
+            let answers = args("right", Some(json!({ "id": int(4), "kind": "only-right" })), json!({}));
+            let planned = plan_of(&decided(plan(&context, &answers)));
+            assert_eq!(
+                planned["after"],
+                json!([
+                    { "kind": "notify", "level": "success", "text": "Deleted 1 in Production › shop.orders." },
+                    { "kind": "refresh", "connection": "c-prod" },
+                ])
+            );
+            assert_eq!(
+                decided(after_replies(&context, &answers, &[json!({ "deletedCount": int(1) })])),
+                planned["after"]
+            );
+        }
+
         #[test]
         fn refuses_a_source_document_deleted_since_the_comparison_and_an_id_no_longer_among_the_differences() {
             let context = context_with("compare.copy-document");
