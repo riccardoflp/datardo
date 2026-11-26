@@ -186,8 +186,9 @@ pub fn options_text(name: &str, entry: &JsonObject, sharded: Option<&Json>, read
 mod tests {
     mod mcp_data_model_tools {
         use super::super::*;
+        use crate::mcp::testing::{Replies, StateOptions, answer_of, drive, failed, mcp_state, name_of, ported_step};
+        use serde_json::json;
 
-        /// The first expectation of the `it`; the rest drives `collection_options`, whose group is not ported yet.
         #[test]
         fn explains_the_validation() {
             assert_eq!(
@@ -197,6 +198,20 @@ mod tests {
                     "validationAction: error (default): invalid writes are refused (error 121, Document failed validation).",
                 ]
             );
+            let text = answer_of(&drive(
+                ported_step,
+                "collection_options",
+                json!({ "connection": "Local", "database": "shop", "collection": "items" }),
+                &Replies::mongo(|request| {
+                    Some(match request.method.as_str() {
+                        "listCollections" => json!([{ "name": "items", "type": "collection", "options": {} }]),
+                        "findOne" => Json::Null,
+                        _ => failed(&format!("unexpected {}", name_of(request)), None),
+                    })
+                }),
+                mcp_state(StateOptions::default()),
+            ));
+            assert!(text.contains("No validator: any document is accepted."));
         }
     }
 }

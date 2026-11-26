@@ -73,7 +73,8 @@ fn count_documents(session: &mut ToolSession<'_>) -> ToolResult<String> {
     } else {
         format!("{name}: {counting} {} {}", if one && !capped { "matches" } else { "match" }, query.text.filter)
     };
-    let estimated = replies.get(1).filter(|estimate| !is_failed(estimate)).and_then(|estimate| number_in(Some(estimate)));
+    let estimated =
+        replies.get(1).filter(|estimate| !is_failed(estimate)).and_then(|estimate| number_in(Some(estimate)));
     let mut lines = vec![format!(
         "{head}{}.",
         if capped { " (counting stopped there: pass exact: true for the exact number)" } else { "" }
@@ -93,7 +94,9 @@ pub fn distinct_pipeline(field: &str, filter: &Json, limit: f64) -> Vec<Json> {
     if !record_of(Some(filter)).is_empty() {
         stages.push(json!({ "$match": filter }));
     }
-    stages.push(json!({ "$project": { "_id": 0, "v": { "$cond": [{ "$isArray": path }, { "$setUnion": [path] }, path] } } }));
+    stages.push(
+        json!({ "$project": { "_id": 0, "v": { "$cond": [{ "$isArray": path }, { "$setUnion": [path] }, path] } } }),
+    );
     stages.push(json!({ "$unwind": { "path": "$v", "preserveNullAndEmptyArrays": true } }));
     stages.push(json!({
         "$group": {
@@ -143,7 +146,8 @@ fn distinct_values(session: &mut ToolSession<'_>) -> ToolResult<String> {
     let mut types: Vec<String> = values.iter().flat_map(types_of).collect();
     types.sort();
     types.dedup();
-    let filtered = if query.text.filter.is_empty() { String::new() } else { format!(" (filter {})", query.text.filter) };
+    let filtered =
+        if query.text.filter.is_empty() { String::new() } else { format!(" (filter {})", query.text.filter) };
     let place = format!("{}.{}{filtered}", target.database, target.collection);
     let typed = match types.as_slice() {
         [] => String::new(),
@@ -256,7 +260,8 @@ fn describe_relations(session: &mut ToolSession<'_>) -> ToolResult<String> {
     }
     let connection = tool_connection(session, EngineName::Mongodb)?;
     let sample = int_arg(session.args, "sample", [100.0, 1.0, 2000.0])?;
-    let asked = json!({ "connection": connection.saved.id.as_str(), "database": database, "sample": js_number(sample) });
+    let asked =
+        json!({ "connection": connection.saved.id.as_str(), "database": database, "sample": js_number(sample) });
     let reply = session.app("relation.detect", asked)?.unwrap_or(Json::Null);
     let reply = record_of(Some(reply_or_problem(&reply, "")?));
     // A relation the main process wrote without its kind, its collection or the one it refers to is left out.
@@ -454,4 +459,212 @@ pub fn request(context: &Context, call: &ToolCall) -> Result<ToolStep, Failure> 
 /// The failure of a run that is not the tool's own sentence.
 pub fn parse(context: &Context, call: &ToolCall) -> Result<Option<ToolEnd>, Failure> {
     Ok(end_of(&request(context, call)?))
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests {
+    mod mcp_data_model_tools {
+        use super::super::*;
+        use crate::mcp::testing::{
+            Driven, Replies, StateOptions, answer_of, drive, failed, failure_of, mcp_state, name_of, ported_step,
+        };
+        use datardo_shared::engine_request::{EngineRequest, MongoRequest};
+
+        /// The replies of a collection that exists, those of `overrides` next, any other request failing.
+        fn items(overrides: impl Fn(&MongoRequest) -> Option<Json>) -> impl Fn(&MongoRequest) -> Option<Json> {
+            move |request| {
+                if request.method == "listCollections" {
+                    let name = request.arguments.first().and_then(|first| first.get("name")).cloned();
+                    return Some(json!([{ "name": name, "type": "collection", "options": {} }]));
+                }
+                Some(overrides(request).unwrap_or_else(|| failed(&format!("unexpected {}", name_of(request)), None)))
+            }
+        }
+
+        /// A call of `tool` on a collection that exists, answered by `overrides`.
+        fn drive_items(tool: &str, args: Json, overrides: impl Fn(&MongoRequest) -> Option<Json>) -> Driven {
+            drive(ported_step, tool, args, &Replies::mongo(items(overrides)), mcp_state(StateOptions::default()))
+        }
+
+        /// 2026-11-17T10:20:30Z.
+        const AT: f64 = 1_794_910_830_000.0;
+
+        #[test]
+        fn counts_a_collection_without_a_filter_with_the_estimate() {
+            let text = answer_of(&drive_items(
+                "count_documents",
+                json!({ "connection": "Local", "database": "shop", "collection": "items" }),
+                |request| match request.method.as_str() {
+                    "countDocuments" | "estimatedDocumentCount" => Some(json!(5)),
+                    _ => None,
+                },
+            ));
+            assert_eq!(text, "shop.items has 5 documents.\nEstimate from the collection's metadata: 5 documents.");
+        }
+
+        #[test]
+        fn counts_the_documents_of_a_filter_one_in_the_singular() {
+            let count = |number: i64| {
+                answer_of(&drive_items(
+                    "count_documents",
+                    json!({
+                        "connection": "Local",
+                        "database": "shop",
+                        "collection": "items",
+                        "filter": "{ status: \"active\" }",
+                    }),
+                    move |request| (request.method == "countDocuments").then(|| json!(number)),
+                ))
+            };
+            assert_eq!(count(2), "shop.items: 2 documents match { status: \"active\" }.");
+            assert_eq!(count(1), "shop.items: 1 document matches { status: \"active\" }.");
+        }
+
+        #[test]
+        fn stops_counting_at_100_000_without_exact_and_says_a_failed_count() {
+            let capped = answer_of(&drive_items(
+                "count_documents",
+                json!({ "connection": "Local", "database": "shop", "collection": "items", "filter": "{ a: 1 }" }),
+                |request| (request.method == "countDocuments").then(|| json!(100_000)),
+            ));
+            assert!(capped.contains("at least 100,000 documents"));
+            assert!(capped.contains("(counting stopped there: pass exact: true for the exact number)"));
+            let failing = drive_items(
+                "count_documents",
+                json!({ "connection": "Local", "database": "shop", "collection": "items" }),
+                |request| {
+                    Some(if request.method == "countDocuments" {
+                        failed("operation exceeded time limit", None)
+                    } else {
+                        json!(5)
+                    })
+                },
+            );
+            assert_eq!(failure_of(&failing), "The count failed: operation exceeded time limit");
+        }
+
+        #[test]
+        fn counts_an_array_element_once_per_document_and_refuses_a_field_that_is_not_a_path() {
+            let pipeline = serde_json::to_string(&distinct_pipeline("tags", &json!({}), 50.0)).unwrap();
+            assert!(pipeline.contains("$setUnion"));
+            let refused = |field: &str| {
+                failure_of(&drive(
+                    ported_step,
+                    "distinct_values",
+                    json!({ "connection": "Local", "database": "shop", "collection": "items", "field": field }),
+                    &Replies::default(),
+                    mcp_state(StateOptions::default()),
+                ))
+            };
+            assert_eq!(refused("$status"), "field must be a field path like address.city, not \"$status\".");
+            assert_eq!(refused("a..b"), "field must be a field path like address.city, not \"a..b\".");
+            let failing = drive_items(
+                "distinct_values",
+                json!({ "connection": "Local", "database": "shop", "collection": "items", "field": "status" }),
+                |_| Some(failed("too big", None)),
+            );
+            assert_eq!(failure_of(&failing), "The aggregation failed: too big");
+        }
+
+        #[test]
+        fn cuts_each_distinct_value_at_300_characters() {
+            let text = answer_of(&drive_items(
+                "distinct_values",
+                json!({ "connection": "Local", "database": "shop", "collection": "items", "field": "note" }),
+                |_| {
+                    Some(json!([{
+                        "values": [{ "_id": { "v": "n".repeat(400), "missing": false }, "n": 3, "types": ["string"] }],
+                        "total": [{ "n": 1 }],
+                        "nulls": [],
+                        "missing": [],
+                    }]))
+                },
+            ));
+            assert!(text.contains(&format!("- \"{}…: 3 documents", "n".repeat(299))));
+        }
+
+        #[test]
+        fn writes_a_relation_between_collections() {
+            let relation = DetectedRelation {
+                kind: RelationKind::Reference,
+                from: "orders".to_owned(),
+                field: Some("customerId".to_owned()),
+                to: "customers".to_owned(),
+                to_field: None,
+                many: None,
+                matched: Some(20.0),
+                tested: Some(20.0),
+            };
+            assert_eq!(
+                relation_line(&relation),
+                "- orders.customerId → customers._id (one per document; 20 of 20 sampled values found, 100%)"
+            );
+        }
+
+        #[test]
+        fn lists_the_saved_queries_those_of_the_folder_first_and_checks_the_collection_when_there_are_none() {
+            let reply = json!({
+                "connectionName": "Local",
+                "folder": null,
+                "mine": [{
+                    "name": "Open orders",
+                    "database": "shop",
+                    "collection": "orders",
+                    "at": AT,
+                    "query": {
+                        "kind": "find",
+                        "filter": "{ status: \"paid\", total: { $gt: 100 } }",
+                        "sort": "{ at: -1 }",
+                        "projection": "",
+                    },
+                }],
+                "recent": [],
+            });
+            let args = json!({ "connection": "Local", "database": "shop", "collection": "orders" });
+            let replies = |reply: Json| Replies {
+                mongo: Some(Box::new(items(|_| None))),
+                app: Some(Box::new(move |_: &str, _: &Json| Some(reply.clone()))),
+                ..Replies::default()
+            };
+            let text = answer_of(&drive(
+                ported_step,
+                "list_saved_queries",
+                args.clone(),
+                &replies(reply.clone()),
+                mcp_state(StateOptions::default()),
+            ));
+            assert!(text.contains("- \"Open orders\", saved for the user 2026-11-17T10:20:30Z"));
+            assert!(text.contains("  filter: { status: \"paid\", total: { $gt: 100 } }"));
+            assert!(text.contains("  sort: { at: -1 }"));
+            let hidden = answer_of(&drive(
+                ported_step,
+                "list_saved_queries",
+                args.clone(),
+                &replies(reply),
+                mcp_state(StateOptions {
+                    settings: Some(json!({ "datardo.mcp.readData": false })),
+                    ..StateOptions::default()
+                }),
+            ));
+            assert!(hidden.contains("  filter: { status: ?, total: { $gt: ? } }"));
+            let none = drive(
+                ported_step,
+                "list_saved_queries",
+                args,
+                &replies(json!({ "connectionName": "Local", "folder": null, "mine": [], "recent": [] })),
+                mcp_state(StateOptions::default()),
+            );
+            let methods: Vec<String> = none
+                .sent
+                .iter()
+                .map(|each| match &each.request {
+                    EngineRequest::Mongodb(request) => request.method.clone(),
+                    EngineRequest::Redis(_) => String::new(),
+                })
+                .collect();
+            assert_eq!(methods, vec!["listCollections"]);
+            assert_eq!(answer_of(&none), "No saved or recent queries for shop.orders on Local.");
+        }
+    }
 }

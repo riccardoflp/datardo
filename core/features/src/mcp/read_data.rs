@@ -322,6 +322,218 @@ mod tests {
 
     mod mcp_read_data {
         use super::*;
+        use crate::mcp::testing::{
+            Driven, Replies, StateOptions, answer_of, drive, failed, failure_of, mcp_state, ported_step,
+        };
+        use datardo_shared::engine_request::MongoRequest;
+        use datardo_shared::state::AppState;
+
+        fn off_state() -> AppState {
+            mcp_state(StateOptions {
+                settings: Some(json!({ "datardo.mcp.readData": false })),
+                ..StateOptions::default()
+            })
+        }
+
+        const FILTER_REFUSED: &str = "A filter is refused because datardo.mcp.readData is off: counting what matches a filter tells the values of the documents. Call it without a filter for the total, or use open_query to show the user the matching documents.";
+
+        fn conversion() -> Json {
+            let mut reply = failed("Failed to parse number 'ada@example.com' in $convert", Some(241));
+            reply["codeName"] = json!("ConversionFailure");
+            reply
+        }
+
+        const MASKED: &str =
+            "server error 241 (ConversionFailure); its text is left out because datardo.mcp.readData is off";
+
+        fn validator() -> Json {
+            json!({
+                "$jsonSchema": {
+                    "required": ["plan"],
+                    "properties": {
+                        "plan": { "bsonType": "string", "enum": ["free", "pro"], "description": "the plan" },
+                        "email": { "bsonType": "string", "pattern": "^.+@example\\.com$", "minLength": { "$numberInt": "3" } },
+                        "age": { "bsonType": ["int", "long"], "minimum": 18 },
+                        "tags": { "bsonType": "array", "items": { "bsonType": "string", "enum": ["a"] }, "maxItems": 5 },
+                    },
+                },
+            })
+        }
+
+        /// A collection `shop.orders`, or the view `shop.paid` on it, with an index and a validator full of values.
+        fn shop(rest: impl Fn(&MongoRequest) -> Option<Json>) -> impl Fn(&MongoRequest) -> Option<Json> {
+            move |request| {
+                if request.method == "listCollections" {
+                    let name = request.arguments.first().and_then(|first| first.get("name")).cloned();
+                    return Some(if name == Some(json!("paid")) {
+                        json!([{
+                            "name": name,
+                            "type": "view",
+                            "options": { "viewOn": "orders", "pipeline": [{ "$match": { "status": "paid" } }] },
+                        }])
+                    } else {
+                        json!([{ "name": name, "type": "collection", "options": { "validator": validator() } }])
+                    });
+                }
+                if request.method == "listIndexes" {
+                    return Some(json!([{
+                        "v": 2,
+                        "key": { "status": 1 },
+                        "name": "active",
+                        "partialFilterExpression": { "status": "active" },
+                    }]));
+                }
+                rest(request)
+            }
+        }
+
+        fn call(tool: &str, collection: &str, state: AppState, rest: impl Fn(&MongoRequest) -> Option<Json>) -> Driven {
+            drive(
+                ported_step,
+                tool,
+                json!({ "connection": "Local", "database": "shop", "collection": collection }),
+                &Replies::mongo(shop(rest)),
+                state,
+            )
+        }
+
+        fn null(_: &MongoRequest) -> Option<Json> {
+            Some(Json::Null)
+        }
+
+        fn nothing(_: &MongoRequest) -> Option<Json> {
+            None
+        }
+
+        #[test]
+        fn refuses_a_count_with_a_filter_that_is_not_empty_before_anything_is_sent_and_gives_the_total_without_one() {
+            for filter in ["{ status: \"active\" }", "{ email: /^a/ }"] {
+                let driven = drive(
+                    ported_step,
+                    "count_documents",
+                    json!({ "connection": "Local", "database": "shop", "collection": "orders", "filter": filter }),
+                    &Replies::default(),
+                    off_state(),
+                );
+                assert_eq!(failure_of(&driven), FILTER_REFUSED);
+                assert!(driven.sent.is_empty());
+                assert!(driven.apps.is_empty());
+            }
+            for filter in [None, Some("{}")] {
+                let mut args = json!({ "connection": "Local", "database": "shop", "collection": "orders" });
+                if let Some(filter) = filter {
+                    args["filter"] = json!(filter);
+                }
+                let text = answer_of(&drive(
+                    ported_step,
+                    "count_documents",
+                    args,
+                    &Replies::mongo(shop(|_| Some(json!(2)))),
+                    off_state(),
+                ));
+                assert_eq!(text, "shop.orders has 2 documents.\nEstimate from the collection's metadata: 2 documents.");
+            }
+        }
+
+        #[test]
+        fn gives_a_validator_as_field_names_and_types_and_a_pipeline_as_its_shape_in_collection_options() {
+            let options = answer_of(&call("collection_options", "orders", off_state(), null));
+            assert!(options.contains(
+                "Validator ($jsonSchema; field names and types only, datardo.mcp.readData is off): { $jsonSchema: { required: [\"plan\"], properties: { plan: { bsonType: \"string\", enum: ?, description: ? }, email: { bsonType: \"string\", pattern: ?, minLength: 3 }, age: { bsonType: [\"int\", \"long\"], minimum: ? }, tags: { bsonType: \"array\", items: { bsonType: \"string\", enum: ? }, maxItems: 5 } } } }"
+            ));
+            assert!(!options.contains("free"));
+            let view = answer_of(&call("collection_options", "paid", off_state(), null));
+            assert!(view.contains(
+                "Pipeline (values replaced by ?, datardo.mcp.readData is off): [ { $match: { status: ? } } ]"
+            ));
+            assert!(!view.contains("\"paid\""));
+        }
+
+        #[test]
+        fn gives_a_partial_filter_expression_and_a_view_pipeline_as_their_shapes_in_describe_collection_and_collection_stats()
+         {
+            let described = answer_of(&call("describe_collection", "orders", off_state(), |request| {
+                match request.method.as_str() {
+                    "estimatedDocumentCount" => Some(json!(1)),
+                    "aggregate" => Some(json!([])),
+                    _ => None,
+                }
+            }));
+            assert!(described.contains("- active: { status: 1 } partial { status: ? }"));
+            let stats = answer_of(&call("collection_stats", "orders", off_state(), |request| {
+                (request.method == "aggregate")
+                    .then(|| json!([{ "storageStats": { "count": 1, "size": 10, "storageSize": 10 } }]))
+            }));
+            assert!(stats.contains("partial { status: ? }"));
+            assert_eq!(
+                answer_of(&call("collection_stats", "paid", off_state(), nothing)),
+                "shop.paid is a view on orders with the pipeline [ { $match: { status: ? } } ]: it stores no documents and has no indexes of its own; use collection_stats on orders."
+            );
+        }
+
+        #[test]
+        fn replaces_a_server_s_error_by_its_code_and_keeps_the_text_of_errors_that_are_not_the_server_s() {
+            let count = |state: AppState, reply: Json| {
+                failure_of(&drive(
+                    ported_step,
+                    "count_documents",
+                    json!({ "connection": "Local", "database": "shop", "collection": "orders" }),
+                    &Replies::mongo(shop(move |request| {
+                        Some(if request.method == "countDocuments" { reply.clone() } else { json!(1) })
+                    })),
+                    state,
+                ))
+            };
+            let message = conversion()["message"].as_str().unwrap().to_owned();
+            assert_eq!(count(off_state(), conversion()), format!("The count failed: {MASKED}"));
+            assert_eq!(count(mcp_state(StateOptions::default()), conversion()), format!("The count failed: {message}"));
+            assert_eq!(
+                count(off_state(), failed("connection 1 to 127.0.0.1:27017 closed", None)),
+                "The count failed: connection 1 to 127.0.0.1:27017 closed"
+            );
+            assert_eq!(
+                count(off_state(), failed("MongoDB did not answer in time.", None)),
+                "The count failed: MongoDB did not answer in time."
+            );
+            let unparsed = drive(
+                ported_step,
+                "count_documents",
+                json!({ "connection": "Local", "database": "shop", "collection": "orders", "filter": "{ a: " }),
+                &Replies::default(),
+                off_state(),
+            );
+            assert!(failure_of(&unparsed).starts_with("filter: "));
+            let missing = drive(
+                ported_step,
+                "describe_collection",
+                json!({ "connection": "Local", "database": "shop", "collection": "nope" }),
+                &Replies::mongo(|request| (request.method == "listCollections").then(|| json!([]))),
+                off_state(),
+            );
+            assert_eq!(failure_of(&missing), "shop.nope doesn't exist on Local: use list_collections.");
+            let conversion: FailedReply = serde_json::from_value(conversion()).unwrap();
+            assert_eq!(error_text(&conversion, false), MASKED);
+            let redis: FailedReply =
+                serde_json::from_value(json!({ "kind": "error", "message": "ERR wrong type" })).unwrap();
+            assert_eq!(error_text(&redis, false), "ERR wrong type");
+        }
+
+        #[test]
+        fn with_the_setting_on_gives_the_validators_pipelines_partial_filters_and_error_texts_in_full() {
+            let state = || mcp_state(StateOptions::default());
+            let options = answer_of(&call("collection_options", "orders", state(), null));
+            assert!(options.contains("enum: [\"free\", \"pro\"], description: \"the plan\""));
+            assert!(options.contains("pattern: \"^.+@example\\\\.com$\""));
+            let view = answer_of(&call("collection_options", "paid", state(), null));
+            assert!(view.contains("Pipeline: "));
+            assert!(view.contains("status: \"paid\""));
+            assert!(answer_of(&call("collection_stats", "paid", state(), nothing)).contains("status: \"paid\""));
+            let stats = answer_of(&call("collection_stats", "orders", state(), |request| {
+                (request.method == "aggregate")
+                    .then(|| json!([{ "storageStats": { "count": 1, "size": 10, "storageSize": 10 } }]))
+            }));
+            assert!(stats.contains("status: \"active\""));
+        }
 
         #[test]
         fn gives_the_worked_examples() {

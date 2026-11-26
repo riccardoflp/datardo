@@ -25,12 +25,7 @@ use std::collections::HashMap;
 pub fn command_intent(id: &str, place: Option<Place>) -> Intent {
     let mut parts = id.split(':');
     let feature = parts.next().unwrap_or(id);
-    Intent {
-        feature: FeatureId::from(feature),
-        target: Target::App,
-        place,
-        args: parts.next().map(Json::from),
-    }
+    Intent { feature: FeatureId::from(feature), target: Target::App, place, args: parts.next().map(Json::from) }
 }
 
 /// Whether a command of the window area is offered now; the commands of other areas say so on their own cards.
@@ -196,8 +191,16 @@ fn file_menu(now: &Now<'_>) -> Menu {
         vec![
             // The cards of connection.add, playground.open, nav.switch-connection and tab.activate do not list the menu
             // bar among their places yet: their entries have no element.
-            entry(now, EntrySpec { command: "connection.add", title: "Add connection…", ..EntrySpec::default() }, false),
-            entry(now, EntrySpec { command: "playground.open", title: "New playground", ..EntrySpec::default() }, false),
+            entry(
+                now,
+                EntrySpec { command: "connection.add", title: "Add connection…", ..EntrySpec::default() },
+                false,
+            ),
+            entry(
+                now,
+                EntrySpec { command: "playground.open", title: "New playground", ..EntrySpec::default() },
+                false,
+            ),
             SEPARATOR,
             entry(
                 now,

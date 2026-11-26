@@ -447,7 +447,7 @@ mod tests {
         use super::super::*;
         use crate::connection::testing::mongo_connection;
         use crate::mcp::testing::{
-            AppAsked, NOW, Replies, StateOptions, answer_of, drive, failure_of, local, mcp_state, ported_step,
+            AppAsked, NOW, Replies, StateOptions, answer_of, cache, drive, failure_of, local, mcp_state, ported_step,
         };
         use crate::mcp::tool::program::Stop;
         use std::fmt::Debug;
@@ -552,6 +552,46 @@ mod tests {
                 problem_of(one_of_arg(&args(json!({ "source": "disk" })), "source", &["auto", "log"])),
                 "source must be one of auto, log."
             );
+        }
+
+        #[test]
+        fn refuses_a_tool_of_the_other_engine_before_anything_is_sent() {
+            let mongo = drive(
+                ported_step,
+                "find_documents",
+                json!({ "connection": "Cache local", "database": "shop", "collection": "orders" }),
+                &Replies::default(),
+                mcp_state(StateOptions::default()),
+            );
+            assert_eq!(
+                failure_of(&mongo),
+                "Cache local is a Redis connection: use the redis_ tools (redis_scan_keys, redis_key_details)."
+            );
+            assert!(mongo.sent.is_empty());
+            let redis = drive(
+                ported_step,
+                "redis_scan_keys",
+                json!({ "connection": "Local" }),
+                &Replies::default(),
+                mcp_state(StateOptions::default()),
+            );
+            assert_eq!(
+                failure_of(&redis),
+                "Local is a MongoDB connection: use list_databases, list_collections and the other tools without redis_."
+            );
+            assert!(redis.sent.is_empty());
+        }
+
+        #[test]
+        fn refuses_a_redis_database_the_server_does_not_have() {
+            let driven = drive(
+                ported_step,
+                "redis_key_details",
+                json!({ "connection": "Cache local", "database": 16, "key": "orders:42" }),
+                &Replies::redis(|_, _| Some(json!({ "kind": "error", "message": "ERR DB index is out of range" }))),
+                mcp_state(StateOptions::default()),
+            );
+            assert_eq!(failure_of(&driven), format!("{} has no database 16.", cache().saved.name));
         }
 
         #[test]
