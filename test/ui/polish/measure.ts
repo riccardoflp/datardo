@@ -80,6 +80,9 @@ function changed(before: Layout, after: Layout): string[] {
   return moved;
 }
 
+/** How long a numbered control is looked for before it is taken as gone. */
+const goneAfterMs = 1000;
+
 /** A place where the pointer touches nothing that reacts: the status line's empty end. */
 async function pointerAway(window: Page): Promise<void> {
   const size = window.viewportSize() ?? { width: 1440, height: 900 };
@@ -95,11 +98,17 @@ export async function hoverShifts(window: Page, most = 160): Promise<string[]> {
   const shifts: string[] = [];
   for (let index = 0; index < count; index += 1) {
     const control = window.locator(`[data-m36="${String(index)}"]`);
+    // A control gone since it was numbered (a notification that went away) is left out: the locator would wait for it
+    // for ever.
     const name = await control
-      .evaluate((element) => {
-        const label = element.getAttribute('aria-label') ?? element.textContent;
-        return `${element.getAttribute('role') ?? element.tagName.toLowerCase()} "${label.trim().slice(0, 40)}"`;
-      })
+      .evaluate(
+        (element) => {
+          const label = element.getAttribute('aria-label') ?? element.textContent;
+          return `${element.getAttribute('role') ?? element.tagName.toLowerCase()} "${label.trim().slice(0, 40)}"`;
+        },
+        undefined,
+        { timeout: goneAfterMs },
+      )
       .catch(() => undefined);
     if (name === undefined) {
       continue;
@@ -112,7 +121,7 @@ export async function hoverShifts(window: Page, most = 160): Promise<string[]> {
     const moving = new Set(changed(resting, restingAgain).map((line) => line.split(' [')[0]));
     // The pointer goes to the control where it is drawn: `hover()` would scroll it into view first, and a scroll is
     // not what this measures. A control scrolled out of view since it was numbered is left out.
-    const box = await control.boundingBox().catch(() => null);
+    const box = await control.boundingBox({ timeout: goneAfterMs }).catch(() => null);
     const size = window.viewportSize() ?? { width: 1440, height: 900 };
     if (box === null || box.y < 0 || box.y + box.height > size.height || box.x + box.width > size.width) {
       continue;
