@@ -308,7 +308,6 @@ mod tests {
             Setup, answers, args_of, cache, context_of, first_tab, local, plan_of, playground_of, production,
             question_of, with_playground, with_playground_state,
         };
-        use crate::playground::types::target_label;
         use datardo_shared::feature::{ReadNeed, Step};
         use datardo_shared::ids::{ConnectionId, FeatureId};
         use datardo_shared::state::playgrounds::PlaygroundRun;
@@ -399,7 +398,6 @@ mod tests {
                 args_of(&chosen, "playground.set-target"),
                 json!({ "tab": "t1", "connection": "c-prod", "database": "shop" })
             );
-            assert_eq!(target_label("Production", "shop", true), "Production › shop (read-only)");
         }
 
         #[test]

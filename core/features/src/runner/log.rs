@@ -1,7 +1,6 @@
 //! Ported from `src/features/runner/log.ts`
 //! Feature: runner.log. Everything Datardo did, in order: every step sent and its outcome, every refusal, every
-//! notification. `view` says which lines show for the filters of the toolbar; [`OPEN`] is what **Show log** and
-//! **Show in log** start.
+//! notification. The window draws the page; [`OPEN`] is what **Show log** and **Show in log** start.
 //!
 //! The core reads no time zone (it is pure): a time is written in the local time zone it is given, the system's,
 //! which the TypeScript's `Date` read from its process.
@@ -9,107 +8,11 @@
 use datardo_shared::feature::{
     After, Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, Plan, Undo, run,
 };
-use datardo_shared::js::{js_number_text, js_trim, string_to_number};
+use datardo_shared::js::{js_number_text, string_to_number};
 use datardo_shared::json::Json;
-use datardo_shared::state::runner::{LogKind, LogLine};
+use datardo_shared::state::runner::LogLine;
 use datardo_shared::zone::LocalZone;
 use serde::{Deserialize, Serialize};
-
-/// The kinds the toolbar filters by.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum LogKindFilter {
-    /// The steps and their outcomes.
-    Steps,
-    /// The refusals.
-    Refusals,
-    /// The errors.
-    Errors,
-}
-
-impl LogKindFilter {
-    /// The kinds of lines it keeps.
-    #[must_use]
-    pub fn kinds(self) -> &'static [LogKind] {
-        match self {
-            Self::Steps => &[LogKind::Step, LogKind::Outcome],
-            Self::Refusals => &[LogKind::Refusal],
-            Self::Errors => &[LogKind::Error],
-        }
-    }
-}
-
-/// What the toolbar filters by; an absent filter keeps every line.
-#[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
-pub struct LogFilter {
-    /// The source.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub source: Option<String>,
-    /// The connection.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub connection: Option<String>,
-    /// The kind.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub kind: Option<LogKindFilter>,
-    /// The text typed.
-    pub text: String,
-}
-
-/// What the page shows.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-pub struct LogView {
-    /// The lines the filters keep.
-    pub lines: Vec<LogLine>,
-    /// The sources of the lines, for the menus of the toolbar, in the order they first came.
-    pub sources: Vec<String>,
-    /// The connections of the lines, in the order they first came.
-    pub connections: Vec<String>,
-    /// The Log is empty, not only filtered.
-    pub empty: bool,
-}
-
-/// What the page is drawn from.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-pub struct LogState {
-    /// The lines of the Log.
-    pub log: Vec<LogLine>,
-    /// The filters.
-    pub filter: LogFilter,
-}
-
-fn distinct<'a>(names: impl Iterator<Item = &'a str>) -> Vec<String> {
-    let mut seen: Vec<String> = Vec::new();
-    for name in names {
-        if !seen.iter().any(|each| each == name) {
-            seen.push(name.to_owned());
-        }
-    }
-    seen
-}
-
-/// Feature: runner.log. The lines the filters keep.
-#[must_use]
-pub fn view(state: &LogState) -> LogView {
-    let filter = &state.filter;
-    let text = js_trim(&filter.text).to_lowercase();
-    let lines = state
-        .log
-        .iter()
-        .filter(|line| {
-            filter.source.as_ref().is_none_or(|source| *source == line.source)
-                && filter.connection.as_ref().is_none_or(|connection| line.connection.as_ref() == Some(connection))
-                && filter.kind.is_none_or(|kind| kind.kinds().contains(&line.kind))
-                && (text.is_empty() || line.text.to_lowercase().contains(&text))
-        })
-        .cloned()
-        .collect();
-    LogView {
-        lines,
-        sources: distinct(state.log.iter().map(|line| line.source.as_str())),
-        connections: distinct(state.log.iter().filter_map(|line| line.connection.as_deref())),
-        empty: state.log.is_empty(),
-    }
-}
 
 /// The time of a line to the millisecond, in the local time zone: `14:03:27.512`.
 #[must_use]
@@ -195,6 +98,7 @@ mod tests {
     use datardo_shared::feature::{Platform, StartedBy, first_answers};
     use datardo_shared::ids::FeatureId;
     use datardo_shared::state::initial_state;
+    use datardo_shared::state::runner::LogKind;
     use datardo_shared::target::Target;
     use serde_json::json;
     use std::sync::Arc;
@@ -210,36 +114,8 @@ mod tests {
         }
     }
 
-    fn lines() -> Vec<LogLine> {
-        vec![
-            line(1, "document.delete", LogKind::Step, Some("Local"), None),
-            line(2, "document.delete", LogKind::Outcome, Some("Local"), None),
-            line(3, "MCP", LogKind::Refusal, None, Some("[MCP] refused: find/read-only")),
-            line(4, "key.delete", LogKind::Error, Some("Cache"), Some("[key.delete] failed: OOM")),
-        ]
-    }
-
     mod runner_log {
         use super::*;
-
-        #[test]
-        fn filters_by_source_connection_kind_and_text() {
-            let shown = |filter: LogFilter| -> Vec<u64> {
-                view(&LogState { log: lines(), filter }).lines.iter().map(|line| line.id).collect()
-            };
-            let none = LogFilter::default;
-            assert_eq!(shown(none()), [1, 2, 3, 4]);
-            assert_eq!(shown(LogFilter { source: Some("MCP".to_owned()), ..none() }), [3]);
-            assert_eq!(shown(LogFilter { connection: Some("Local".to_owned()), ..none() }), [1, 2]);
-            assert_eq!(shown(LogFilter { kind: Some(LogKindFilter::Steps), ..none() }), [1, 2]);
-            assert_eq!(shown(LogFilter { kind: Some(LogKindFilter::Refusals), ..none() }), [3]);
-            assert_eq!(shown(LogFilter { kind: Some(LogKindFilter::Errors), ..none() }), [4]);
-            assert_eq!(shown(LogFilter { text: "oom".to_owned(), ..none() }), [4]);
-            let all = view(&LogState { log: lines(), filter: none() });
-            assert_eq!(all.sources, ["document.delete", "MCP", "key.delete"]);
-            assert_eq!(all.connections, ["Local", "Cache"]);
-            assert!(!all.empty);
-        }
 
         #[test]
         fn has_the_time_to_the_millisecond_the_connection_the_source_and_the_text_of_each_line() {

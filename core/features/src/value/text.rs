@@ -692,26 +692,17 @@ pub mod view_text {
         format!("Datardo does not show values of the type {} yet.", type_)
     }
 
-    /// *Open the console*
-    pub const OPEN_CONSOLE: &str = "Open the console";
-
     /// *Close tab*
     pub const CLOSE_TAB: &str = "Close tab";
 
     /// *Reload*
     pub const RELOAD: &str = "Reload";
 
-    /// *Retry*
-    pub const RETRY: &str = "Retry";
-
     /// *Refresh*
     pub const REFRESH: &str = "Refresh";
 
     /// *Open in a tab*
     pub const OPEN_IN_TAB: &str = "Open in a tab";
-
-    /// *Load more*
-    pub const LOAD_MORE: &str = "Load more";
 
     /// *Load the whole value*
     pub const LOAD_WHOLE: &str = "Load the whole value";
@@ -752,30 +743,8 @@ pub mod view_text {
         format!("{count} bytes")
     }
 
-    /// *Enter to save · Shift+Enter new line · Esc to cancel*
-    pub const HINT: &str = "Enter to save · Shift+Enter new line · Esc to cancel";
-
-    /// `Edit the value of ${name}`
-    #[must_use]
-    pub fn edit_dialog(name: &str) -> String {
-        format!("Edit the value of {name}")
-    }
-
-    /// *Save*
-    pub const SAVE: &str = "Save";
-
     /// *Cancel*
     pub const CANCEL: &str = "Cancel";
-
-    /// *Groups are read-only in this release: use the console to create, acknowledge or claim.*
-    pub const GROUPS_READ_ONLY: &str =
-        "Groups are read-only in this release: use the console to create, acknowledge or claim.";
-
-    /// *No consumer groups.*
-    pub const NO_GROUPS: &str = "No consumer groups.";
-
-    /// *Nothing pending.*
-    pub const NOTHING_PENDING: &str = "Nothing pending.";
 }
 
 /// The texts of copying and refreshing.

@@ -54,10 +54,8 @@ pub const ENABLE: OperationFeature = OperationFeature { id: "task.enable", plan 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::connection::testing::assert_match;
-    use crate::task::due::{Due, due_run, due_tasks};
+    use crate::task::due::{Due, due_run, due_tasks, next_task_run};
     use crate::task::run::plan as run_plan;
-    use crate::task::show::tests::page_without_connections;
     use crate::task::testing::{
         ROME, answers, app_state_with, at, context_of, step_texts, steps_json, task, tasks_with,
     };
@@ -86,18 +84,7 @@ mod tests {
 
         #[test]
         fn greys_a_disabled_task_shows_no_next_run_and_does_not_run_it_at_its_time() {
-            let page = page_without_connections(
-                &tasks_with(vec![disabled()], vec![("t-1", a_week_ago())], vec![]),
-                thursday(),
-            );
-            assert_match(
-                &page.items[0],
-                &json!({
-                    "greyed": true,
-                    "next": "—",
-                    "enabled": { "on": false, "tooltip": "Disabled: click to enable", "element": "task.enable@list" },
-                }),
-            );
+            assert_eq!(next_task_run(&disabled(), &a_week_ago(), &ROME), None);
             assert_eq!(due_run(&disabled(), &a_week_ago(), at(&[2026, 11, 12, 2, 1]), &ROME), Due::None);
         }
 

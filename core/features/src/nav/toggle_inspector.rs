@@ -111,7 +111,7 @@ pub const TOGGLE_INSPECTOR: OperationFeature = OperationFeature { id: "nav.toggl
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
-    use crate::nav::inspector::{InspectorBody, InspectorView as IslandView, view};
+    use crate::nav::inspector::is_inspector_wanted;
     use crate::nav::testing::{app, input, keys_of, local, nav_with, orders_tab, outcome_json};
     use crate::nav::types::{ActiveTab, Inspection};
     use datardo_shared::feature::first_answers;
@@ -235,7 +235,8 @@ mod tests {
             let again = steps(&plan_for(&hidden, &first_answers(Json::Null)));
             assert_eq!(again[0]["args"], json!({ "hidden": false }));
             let shown_again = NavInput { nav: NavState { inspector_hidden: false, ..hidden.nav.clone() }, ..hidden };
-            assert!(matches!(view(&shown_again), IslandView::Shown { body: InspectorBody::Formatting, .. }));
+            assert_eq!(shown_view(&shown_again), InspectorView::Formatting);
+            assert!(is_inspector_wanted(&shown_again));
         }
 
         #[test]

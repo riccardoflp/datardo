@@ -4,7 +4,7 @@
 //! connection and the last one become `…`.
 
 use super::text::page_title;
-use super::types::{NavInput, SavedConnection, find_connection};
+use super::types::{SavedConnection, find_connection};
 use datardo_shared::state::tabs::TabShows;
 use serde::{Deserialize, Serialize};
 
@@ -38,15 +38,6 @@ impl PathSegment {
     fn new(label: impl Into<String>, menu: SegmentMenu) -> Self {
         Self { label: label.into(), menu, view: None }
     }
-}
-
-/// The path as the scope bar draws it.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct PathView {
-    /// The whole path, as a screen reader says it: `Local / shop / orders`.
-    pub label: String,
-    /// The segments.
-    pub segments: Vec<PathSegment>,
 }
 
 /// The path when it does not fit.
@@ -140,13 +131,6 @@ pub fn shortened_path(segments: &[PathSegment]) -> ShortenedPath {
     }
 }
 
-/// The path of the active tab.
-#[must_use]
-pub fn view(input: &NavInput) -> PathView {
-    let segments = path_segments(&input.active_tab.shows, &input.connections);
-    PathView { label: segments.iter().map(|segment| segment.label.as_str()).collect::<Vec<_>>().join(" / "), segments }
-}
-
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
@@ -165,8 +149,7 @@ mod tests {
 
         #[test]
         fn the_collection_tab_of_orders_in_shop_on_local_shows_local_shop_orders() {
-            let nav = NavInput { connections: connections(), active_tab: orders_tab(), ..input() };
-            assert_eq!(view(&nav).label, "Local / shop / orders");
+            assert_eq!(labels(&path_segments(&orders_tab().shows, &connections())), "Local / shop / orders");
         }
 
         #[test]
@@ -211,9 +194,9 @@ mod tests {
 
         #[test]
         fn a_click_on_the_connection_segment_opens_the_connection_switcher_the_segment_of_an_app_tab_is_no_button() {
-            let nav = NavInput { connections: connections(), active_tab: orders_tab(), ..input() };
-            assert_eq!(view(&nav).segments[0].menu, SegmentMenu::Connection);
-            assert_eq!(view(&input()).segments, vec![PathSegment::new("Home", SegmentMenu::None)]);
+            assert_eq!(path_segments(&orders_tab().shows, &connections())[0].menu, SegmentMenu::Connection);
+            let home = path_segments(&input().active_tab.shows, &input().connections);
+            assert_eq!(home, vec![PathSegment::new("Home", SegmentMenu::None)]);
         }
 
         #[test]

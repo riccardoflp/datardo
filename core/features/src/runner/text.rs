@@ -169,12 +169,6 @@ pub fn progress(done: f64, total: f64, unit: &str) -> String {
     )
 }
 
-/// `×${String(count)}`
-#[must_use]
-pub fn times(count: f64) -> String {
-    format!("×{}", js_number_text(count))
-}
-
 /// `Filter ${label.toLowerCase()}`
 #[must_use]
 pub fn filter_choices(label: &str) -> String {

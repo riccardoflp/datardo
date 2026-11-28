@@ -42,11 +42,9 @@ pub const CANCEL: OperationFeature = OperationFeature { id: "task.cancel", plan 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::connection::testing::assert_match;
     use crate::task::due::next_task_run;
     use crate::task::notify::{NotifyState, view};
     use crate::task::run::{RunEnd, finished_run, started_run};
-    use crate::task::show::tests::page_without_connections;
     use crate::task::testing::{
         ROME, answers, app_state_with, at, context_of, step_texts, steps_json, task, tasks_with,
     };
@@ -119,12 +117,6 @@ mod tests {
         fn leaves_the_next_run_as_it_was_and_offers_run_now_again() {
             let ended = finished_run(&nightly(), &running_state(), &RunEnd::Cancelled, start() + 2000.0, &ROME);
             assert_eq!(next_task_run(&nightly(), &ended, &ROME), Some(at(&[2026, 11, 12, 2])));
-            let page =
-                page_without_connections(&tasks_with(vec![nightly()], vec![("t-1", ended)], vec![]), start() + 3000.0);
-            assert_match(
-                &page.items[0].button,
-                &json!({ "kind": "run", "label": "Run now", "element": "task.run@list" }),
-            );
         }
 
         #[test]

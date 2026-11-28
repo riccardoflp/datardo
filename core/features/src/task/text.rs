@@ -1,7 +1,7 @@
 //! Ported from `src/features/task/text.ts`
 //! The text of the interface of the scheduled tasks area, word for word as the cards write it (R10.1).
 
-use datardo_shared::state::tasks::{RunStatus, RunTrigger, TaskFormat};
+use datardo_shared::state::tasks::{RunTrigger, TaskFormat};
 use datardo_shared::text_units::group_thousands;
 
 /// `1 task`, `3 tasks`, with the thousands grouped: the plural is the singular with an `s`.
@@ -533,135 +533,16 @@ pub mod plan_text {
 
 /// The Scheduled tasks page (`task.show`).
 pub mod page_text {
-    use super::{RunStatus, RunTrigger, counted, group_thousands};
+    use super::{RunTrigger, counted};
 
     /// The title of the page.
     pub const TITLE: &str = "Scheduled tasks";
     /// What opening the page changes.
     pub const OPENS_NOTHING: &str = "Opening a page changes nothing.";
-    /// The button of a new task.
-    pub const NEW_TASK: &str = "New task…";
-    /// The page without tasks.
-    pub const EMPTY: &str = "No scheduled tasks yet. New task… (or Schedule… on a connection, a database or a collection) backs up or exports periodically.";
-    /// The note of the tray.
-    pub const TRAY_NOTE: &str = "Tasks run while Datardo is open.";
-    /// The link of the tray.
-    pub const TRAY_LINK: &str = "Keep running in the tray";
-    /// A backup of every database.
-    pub const ALL_DATABASES: &str = "all databases";
-    /// A task whose connection was removed.
-    pub const REMOVED_CONNECTION: &str = "The connection was removed";
-    /// No next run.
-    pub const NO_NEXT_RUN: &str = "—";
-    /// No last run.
-    pub const NEVER: &str = "never";
-    /// A run in progress.
-    pub const RUNNING: &str = "running";
-    /// A run starting.
-    pub const STARTING: &str = "starting…";
-    /// **Run now**.
-    pub const RUN_NOW: &str = "Run now";
-    /// Its tooltip.
-    pub const RUN_NOW_TOOLTIP: &str = "Run it once now (the schedule stays as it is)";
-    /// **Cancel**.
-    pub const CANCEL: &str = "Cancel";
-    /// Its tooltip.
-    pub const CANCEL_TOOLTIP: &str = "Stop the run: what it wrote so far is deleted";
-    /// **Edit**.
-    pub const EDIT: &str = "Edit";
-    /// **Delete**.
-    pub const DELETE: &str = "Delete";
-    /// Its tooltip.
-    pub const DELETE_TOOLTIP: &str = "Delete the task (the files it wrote stay)";
-    /// The tooltip of the switch of an enabled task.
-    pub const ENABLED_TOOLTIP: &str = "Enabled: click to disable";
-    /// The tooltip of the switch of a disabled task.
-    pub const DISABLED_TOOLTIP: &str = "Disabled: click to enable";
-    /// A task that keeps every output.
-    pub const KEEPS_ALL: &str = "Keeps: everything it writes";
-    /// A task that runs its missed runs.
-    pub const MISSED_RUNS: &str = "Missed runs: run when Datardo starts";
-    /// A task without runs.
-    pub const NO_RUNS: &str = "No runs yet.";
-    /// An output deleted by retention.
-    pub const DELETED_BY_RETENTION: &str = "Deleted by retention";
-
-    /// `3 tasks, 2 enabled`.
-    #[must_use]
-    pub fn summary(tasks: f64, enabled: f64) -> String {
-        format!("{}, {} enabled", counted(tasks, "task"), group_thousands(enabled))
-    }
-
-    /// `<kind>, <format>`.
-    #[must_use]
-    pub fn kind(kind: &str, format: &str) -> String {
-        format!("{kind}, {format}")
-    }
-
-    /// `<database> (all collections)`.
-    #[must_use]
-    pub fn all_collections(database: &str) -> String {
-        format!("{database} (all collections)")
-    }
-
-    /// `Writes: <format> in <folder>, named <pattern>`.
-    #[must_use]
-    pub fn writes(format: &str, folder: &str, pattern: &str) -> String {
-        format!("Writes: {format} in {folder}, named {pattern}")
-    }
-
-    /// `Query: <parts>`.
-    #[must_use]
-    pub fn query(parts: &str) -> String {
-        format!("Query: {parts}")
-    }
-
-    /// `filter <filter>`.
-    #[must_use]
-    pub fn filter(filter: &str) -> String {
-        format!("filter {filter}")
-    }
-
-    /// `projection <projection>`.
-    #[must_use]
-    pub fn projection(projection: &str) -> String {
-        format!("projection {projection}")
-    }
-
-    /// `Keeps: the last 7 files it wrote`.
-    #[must_use]
-    pub fn keeps_files(count: f64) -> String {
-        format!("Keeps: the last {} it wrote", counted(count, "file"))
-    }
-
-    /// `Keeps: the last 7 folders it wrote`.
-    #[must_use]
-    pub fn keeps_folders(count: f64) -> String {
-        format!("Keeps: the last {} it wrote", counted(count, "folder"))
-    }
-
-    /// `2 old outputs deleted`.
-    #[must_use]
-    pub fn old_outputs(count: f64) -> String {
-        format!("{} deleted", counted(count, "old output"))
-    }
-
     /// `2 tasks running`.
     #[must_use]
     pub fn tasks_running(count: f64) -> String {
         format!("{} running", counted(count, "task"))
-    }
-
-    /// How a run ended, in words.
-    #[must_use]
-    pub fn status(status: RunStatus) -> &'static str {
-        match status {
-            RunStatus::Done => "done",
-            RunStatus::Failed => "failed",
-            RunStatus::Skipped => "skipped",
-            RunStatus::Cancelled => "cancelled",
-            RunStatus::Missed => "missed",
-        }
     }
 
     /// How a run was started, in words.

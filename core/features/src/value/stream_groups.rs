@@ -4,16 +4,14 @@
 //! Its reads are `XINFO STREAM`, `XINFO GROUPS`, `XINFO CONSUMERS` and `XPENDING`.
 
 use super::read_stream::stream_entries;
-use super::text::view_text;
 use super::types::{
     PAGE_SIZE, Word, engine_read, fields_of, key_of, redis_replies, reply_items, reply_number, reply_text, text_of,
     text_word,
 };
 use datardo_shared::engine_request::RedisReply;
 use datardo_shared::feature::{Context, Decided, ReadFeature, ReadStart, Reply};
-use datardo_shared::js::{js_number_text, math_max, math_round, serialize_opt_js_number};
+use datardo_shared::js::serialize_opt_js_number;
 use datardo_shared::json::{Json, serialize_js_number, to_json};
-use datardo_shared::text_units::group_thousands;
 use serde::{Deserialize, Serialize};
 
 /// What a read of the section is for.
@@ -324,245 +322,6 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
 /// Feature: value.stream-groups.
 pub const STREAM_GROUPS: ReadFeature = ReadFeature { id: "value.stream-groups", request, parse, after: None };
 
-/// A time as a time left is written: `850 ms`, `12 s`, `5 min 12 s`, `3 h 2 min`, `2 d 3 h`.
-#[must_use]
-pub fn duration_text(ms: f64) -> String {
-    if ms < 1000.0 {
-        return format!("{} ms", js_number_text(math_max(0.0, math_round(ms))));
-    }
-    let seconds = (ms / 1000.0).floor();
-    let steps = [(86_400.0, "d", 3600.0, "h"), (3600.0, "h", 60.0, "min"), (60.0, "min", 1.0, "s")];
-    let Some((size, unit, smaller, smaller_unit)) = steps.into_iter().find(|(size, ..)| seconds >= *size) else {
-        return format!("{} s", js_number_text(seconds));
-    };
-    let rest = ((seconds % size) / smaller).floor();
-    let whole = js_number_text((seconds / size).floor());
-    if rest == 0.0 {
-        format!("{whole} {unit}")
-    } else {
-        format!("{whole} {unit} {} {smaller_unit}", js_number_text(rest))
-    }
-}
-
-/// The state of the section.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-#[allow(missing_docs)]
-pub enum GroupsStatus {
-    Loading,
-    Ready,
-    Error,
-}
-
-/// What the section has read so far, and what is selected.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GroupsState {
-    /// Its state.
-    pub status: GroupsStatus,
-    /// The error.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<String>,
-    /// The stream.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub stream: Option<StreamInfo>,
-    /// The groups.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub groups: Option<Vec<ConsumerGroup>>,
-    /// The group selected.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub group: Option<String>,
-    /// Its consumers.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub consumers: Option<Vec<Consumer>>,
-    /// The consumer selected.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub consumer: Option<String>,
-    /// The entries pending.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending: Option<Vec<PendingEntry>>,
-    /// How many entries the selection has pending: the group's count, or the consumer's.
-    #[serde(default, serialize_with = "serialize_opt_js_number", skip_serializing_if = "Option::is_none")]
-    pub pending_count: Option<f64>,
-}
-
-/// A table of the section: its columns and its rows of text.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct GroupsTable {
-    /// Its columns.
-    pub columns: Vec<String>,
-    /// Its rows.
-    pub rows: Vec<Vec<String>>,
-    /// What it says when it has no row.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub empty: Option<String>,
-}
-
-/// A control of the section and the feature it starts.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct GroupsControl {
-    /// Its label.
-    pub label: String,
-    /// The feature it starts.
-    pub feature: String,
-}
-
-/// **Load more** of the pending entries.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct LoadMore {
-    /// Its label.
-    pub label: String,
-    /// The feature it starts.
-    pub feature: String,
-    /// The last ID shown.
-    pub after: String,
-}
-
-/// What the section shows, from the top.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GroupsView {
-    /// Its state.
-    pub status: GroupsStatus,
-    /// The error.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<String>,
-    /// **Retry**.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub retry: Option<GroupsControl>,
-    /// The stream's lines.
-    pub lines: Vec<(String, String)>,
-    /// The groups.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub groups: Option<GroupsTable>,
-    /// The consumers of the group selected.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub consumers: Option<GroupsTable>,
-    /// The entries pending.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending: Option<GroupsTable>,
-    /// **Load more**.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub load_more: Option<LoadMore>,
-    /// The line that says the section is read-only.
-    pub read_only_line: String,
-    /// **Open the console**.
-    pub open_console: GroupsControl,
-}
-
-fn stream_lines(stream: Option<&StreamInfo>) -> Vec<(String, String)> {
-    let Some(stream) = stream else {
-        return vec![];
-    };
-    vec![
-        ("Entries".to_owned(), group_thousands(stream.entries)),
-        ("Last generated ID".to_owned(), stream.last_generated_id.clone()),
-        ("First entry".to_owned(), stream.first_entry.clone().unwrap_or_else(|| "—".to_owned())),
-        ("Last entry".to_owned(), stream.last_entry.clone().unwrap_or_else(|| "—".to_owned())),
-    ]
-}
-
-fn columns(names: &[&str]) -> Vec<String> {
-    names.iter().map(|name| (*name).to_owned()).collect()
-}
-
-fn tables(state: &GroupsState, view: &mut GroupsView) {
-    let groups = state.groups.as_deref().unwrap_or_default();
-    view.groups = Some(GroupsTable {
-        columns: columns(&["Group", "Consumers", "Pending", "Last delivered ID", "Lag"]),
-        rows: groups
-            .iter()
-            .map(|group| {
-                vec![
-                    group.name.clone(),
-                    group_thousands(group.consumers),
-                    group_thousands(group.pending),
-                    group.last_delivered_id.clone(),
-                    group.lag.map_or_else(|| "—".to_owned(), group_thousands),
-                ]
-            })
-            .collect(),
-        empty: groups.is_empty().then(|| view_text::NO_GROUPS.to_owned()),
-    });
-    if state.group.is_none() {
-        return;
-    }
-    let consumers = state.consumers.as_deref().unwrap_or_default();
-    let inactive = consumers.iter().any(|each| each.inactive_ms.is_some());
-    view.consumers = Some(GroupsTable {
-        columns: if inactive {
-            columns(&["Consumer", "Pending", "Idle", "Inactive"])
-        } else {
-            columns(&["Consumer", "Pending", "Idle"])
-        },
-        rows: consumers
-            .iter()
-            .map(|each| {
-                let mut row = vec![each.name.clone(), group_thousands(each.pending), duration_text(each.idle_ms)];
-                if inactive {
-                    row.push(match each.inactive_ms {
-                        Some(inactive) if inactive >= 0.0 => duration_text(inactive),
-                        _ => "—".to_owned(),
-                    });
-                }
-                row
-            })
-            .collect(),
-        empty: None,
-    });
-    let entries = state.pending.as_deref().unwrap_or_default();
-    view.pending = Some(GroupsTable {
-        columns: columns(&["ID", "Consumer", "Idle", "Deliveries"]),
-        rows: entries
-            .iter()
-            .map(|each| {
-                vec![
-                    each.id.clone(),
-                    each.consumer.clone(),
-                    duration_text(each.idle_ms),
-                    group_thousands(each.deliveries),
-                ]
-            })
-            .collect(),
-        empty: entries.is_empty().then(|| view_text::NOTHING_PENDING.to_owned()),
-    });
-    #[allow(clippy::cast_precision_loss)]
-    let more = (entries.len() as f64) < state.pending_count.unwrap_or(0.0);
-    view.load_more = entries.last().filter(|_| more).map(|last| LoadMore {
-        label: view_text::LOAD_MORE.to_owned(),
-        feature: "value.stream-groups".to_owned(),
-        after: last.id.clone(),
-    });
-}
-
-/// Feature: value.stream-groups — what the section shows; the same on a read-only connection.
-#[must_use]
-pub fn view(state: &GroupsState) -> GroupsView {
-    let status = state.status;
-    let mut view = GroupsView {
-        status,
-        error: None,
-        retry: None,
-        lines: stream_lines(state.stream.as_ref()),
-        groups: None,
-        consumers: None,
-        pending: None,
-        load_more: None,
-        read_only_line: view_text::GROUPS_READ_ONLY.to_owned(),
-        open_console: GroupsControl { label: view_text::OPEN_CONSOLE.to_owned(), feature: "console.show".to_owned() },
-    };
-    match status {
-        GroupsStatus::Error => {
-            view.error = Some(state.error.clone().unwrap_or_default());
-            view.retry =
-                Some(GroupsControl { label: view_text::RETRY.to_owned(), feature: "value.stream-groups".to_owned() });
-        }
-        GroupsStatus::Loading => {}
-        GroupsStatus::Ready => tables(state, &mut view),
-    }
-    view
-}
-
 #[cfg(test)]
 mod tests {
     mod value_stream_groups {
@@ -582,10 +341,6 @@ mod tests {
             let (args, replies) = recorded_read(name);
             let read = groups_read(&redis_replies(&replies), &args);
             (args, read)
-        }
-
-        fn state(value: Json) -> GroupsState {
-            serde_json::from_value(value).unwrap()
         }
 
         #[test]
@@ -624,51 +379,11 @@ mod tests {
         }
 
         #[test]
-        fn shows_for_the_lag_and_no_inactive_column_on_redis_6_2() {
-            let view = view(&state(json!({
-                "status": "ready",
-                "groups": [{ "name": "mailers", "consumers": 1, "pending": 2, "lastDeliveredId": "1-0" }],
-                "group": "mailers",
-                "consumers": [{ "name": "worker-1", "pending": 2, "idleMs": 5000 }],
-                "pending": [],
-            })));
-            assert_eq!(view.groups.unwrap().rows[0][4], "—");
-            assert_eq!(view.consumers.unwrap().columns, vec!["Consumer", "Pending", "Idle"]);
-        }
-
-        #[test]
-        fn shows_200_of_450_pending_entries_and_load_more_after_the_last_id() {
-            let pending: Vec<Json> = (0..200)
-                .map(|index| json!({ "id": format!("{}-0", index + 1), "consumer": "worker-1", "idleMs": 10, "deliveries": 1 }))
-                .collect();
-            let view = view(&state(json!({
-                "status": "ready", "groups": [], "group": "mailers", "consumers": [], "pending": pending,
-                "pendingCount": 450,
-            })));
-            assert_eq!(view.pending.unwrap().rows.len(), 200);
-            assert_eq!(view.load_more.unwrap().after, "200-0");
+        fn reads_the_next_page_of_pending_entries_after_the_last_id_shown() {
             assert_eq!(
                 commands(&json!({ "part": "pending", "group": "mailers", "after": "200-0" })),
                 vec!["XPENDING events mailers (200-0 + 200"]
             );
-        }
-
-        #[test]
-        fn shows_no_consumer_groups_for_a_stream_without_groups_and_no_control_that_writes() {
-            let view = to_json(&view(&state(json!({ "status": "ready", "groups": [] }))));
-            assert_eq!(view["groups"]["empty"], json!("No consumer groups."));
-            let mut keys: Vec<&String> = view.as_object().unwrap().keys().collect();
-            keys.sort();
-            assert_eq!(keys, vec!["groups", "lines", "openConsole", "readOnlyLine", "status"]);
-        }
-
-        #[test]
-        fn writes_a_time_left() {
-            assert_eq!(duration_text(850.0), "850 ms");
-            assert_eq!(duration_text(12_000.0), "12 s");
-            assert_eq!(duration_text(312_000.0), "5 min 12 s");
-            assert_eq!(duration_text(3.0 * 3_600_000.0), "3 h");
-            assert_eq!(duration_text(2.0 * 86_400_000.0 + 3.0 * 3_600_000.0), "2 d 3 h");
         }
     }
 }

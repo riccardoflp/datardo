@@ -59,8 +59,7 @@ pub const FEATURE: OperationFeature = OperationFeature { id: "tab.collapse-group
 mod tests {
     use super::*;
     use crate::tab::activate::FEATURE as ACTIVATE;
-    use crate::tab::strip::view as strip;
-    use crate::tab::testing::{Harness, collection, keys, local};
+    use crate::tab::testing::{Harness, collection, drawn_groups, keys, local};
     use datardo_shared::json::to_json;
 
     fn local_args() -> Json {
@@ -79,14 +78,13 @@ mod tests {
                 h.open(&collection(name, "shop", None), true);
             }
             h.start(FEATURE, local_args());
-            let view = to_json(&strip(&h.state));
-            let collapsed = view["groups"].as_array().unwrap().iter().find(|group| group["connection"] == "local");
-            let collapsed = collapsed.unwrap();
-            assert_eq!(collapsed["collapsed"], true);
-            assert_eq!(collapsed["count"], 4);
-            assert_eq!(collapsed["tabs"], json!([]));
+            let groups = drawn_groups(&h.state);
+            let collapsed = groups.iter().find(|group| group.connection.as_ref() == Some(&local().saved.id)).unwrap();
+            assert!(collapsed.collapsed);
+            assert_eq!(collapsed.count, 4);
+            assert!(collapsed.tabs.is_empty());
             h.start(FEATURE, local_args());
-            let titles: Vec<String> = strip(&h.state).groups[1].tabs.iter().map(|tab| tab.title.clone()).collect();
+            let titles: Vec<String> = drawn_groups(&h.state)[1].tabs.iter().map(|tab| tab.title.clone()).collect();
             assert_eq!(titles, ["a", "b", "c", "d"]);
         }
 
@@ -95,7 +93,7 @@ mod tests {
             let mut h = Harness::four_tabs();
             h.start(FEATURE, local_args());
             let shown: Vec<(String, bool)> =
-                strip(&h.state).groups[1].tabs.iter().map(|tab| (tab.title.clone(), tab.active)).collect();
+                drawn_groups(&h.state)[1].tabs.iter().map(|tab| (tab.title.clone(), tab.active)).collect();
             assert_eq!(shown, [("users".to_owned(), true)]);
         }
 

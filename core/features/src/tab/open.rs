@@ -153,8 +153,7 @@ pub const FEATURE: OperationFeature = OperationFeature { id: "tab.open", plan };
 mod tests {
     use super::*;
     use crate::tab::activate::FEATURE as ACTIVATE;
-    use crate::tab::strip::view as strip;
-    use crate::tab::testing::{Harness, cache_local, collection, keys, orders};
+    use crate::tab::testing::{Harness, cache_local, collection, drawn_groups, keys, orders};
     use serde_json::json;
 
     mod tab_open {
@@ -213,7 +212,7 @@ mod tests {
             h.open(&orders(), false);
             h.open(&keys(0, None), false);
             let names: Vec<Option<String>> =
-                strip(&h.state).groups.into_iter().map(|group| group.label.map(|label| label.label.name)).collect();
+                drawn_groups(&h.state).into_iter().map(|group| group.label.map(|label| label.name)).collect();
             assert_eq!(names, [Some("Local".to_owned()), Some("Cache local".to_owned())]);
         }
 
