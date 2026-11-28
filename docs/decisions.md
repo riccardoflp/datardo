@@ -1868,3 +1868,11 @@ Raised while the catalog was written; each names the cards that hold the current
   leave the refusal? Left as it is until the author answers.
 - **Q153** — *Answered on 2026-11-28 by [D83](#d83--the-check-for-a-newer-version-uses-reqwest)*: `reqwest`
   0.13 on the engines' `rustls`.
+- **Q154** — The window still runs the reads of its pages call by call: it computes the arguments of each call (the
+  cursor of `key.scan`, the sections of `monitor.show`, the next page of a value), starts one Read per call, and merges
+  the replies into the page, with TypeScript of `src/features` that has a Rust copy (M43). For that TypeScript to
+  leave the window, the core must carry a read across its calls, and the contract of a Read changes. Proposed: a Read
+  may say what to read next from its result and its arguments (`next(result, args) -> Option<Json>`); the runner
+  sends each result to the window as it comes, as the state of the page, until the read ends, a newer one starts, it
+  is cancelled or its tab closes; the window starts a page's read with what the user chose (the pattern, the type,
+  **Scan more**) and only draws. Built area by area, `key` first as the pattern for the others.

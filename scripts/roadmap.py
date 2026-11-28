@@ -42,8 +42,10 @@ STANDARD_EXIT = [
 # Each milestone: its number, title, goal, the milestones it depends on, the cards it builds (an area's name for all
 # its cards, or a pair of an area and the names of some of them, or of an area and "rest"), what it builds beyond
 # the cards, its own exit criteria, and what is left out on purpose.
+# A milestone without cards may say why in `nocards`, and leave out the standard exit criteria with `standard=False`;
+# an exit criterion that starts with "[x] " is ticked before the milestone is done.
 # The status of each milestone that is not planned: in progress, or done (its exit criteria are then ticked).
-STATUS: dict[int, str] = {0: "done", 1: "done", 2: "done", 3: "done", 4: "done", 5: "done", 6: "done", 7: "done", 8: "done", 9: "done", 10: "done", 11: "done", 12: "done", 13: "done", 14: "done", 15: "done", 16: "done", 17: "done", 18: "done", 19: "done", 20: "done", 21: "done", 22: "done", 23: "done", 24: "done", 25: "done", 26: "done", 27: "done", 28: "done", 29: "done", 30: "done", 31: "done", 32: "done", 33: "done", 34: "done", 35: "done", 36: "done", 37: "done", 38: "done", 39: "done", 40: "done", 41: "done", 42: "done"}
+STATUS: dict[int, str] = {0: "done", 1: "done", 2: "done", 3: "done", 4: "done", 5: "done", 6: "done", 7: "done", 8: "done", 9: "done", 10: "done", 11: "done", 12: "done", 13: "done", 14: "done", 15: "done", 16: "done", 17: "done", 18: "done", 19: "done", 20: "done", 21: "done", 22: "done", 23: "done", 24: "done", 25: "done", 26: "done", 27: "done", 28: "done", 29: "done", 30: "done", 31: "done", 32: "done", 33: "done", 34: "done", 35: "done", 36: "done", 37: "done", 38: "done", 39: "done", 40: "done", 41: "done", 42: "done", 43: "in progress"}
 
 MILESTONES = [
     dict(n=1, title="A window of its own",
@@ -683,11 +685,60 @@ MILESTONES = [
                "Datardo's file are Mongoster's, byte for byte (Mongoster refuses the file only for its version "
                "property, `datardoFormatting`)."],
          notin=[]),
+    dict(n=43, title="One copy of the logic",
+         goal="What the core runs is written once, in Rust (D76, D77): no TypeScript copy of it is left in `src`, the "
+              "window builds no request of a Read and reads no reply, and the Rust core has no View it does not "
+              "show. The window keeps what it draws: its components, the Views, the texts, the types of the bridge, "
+              "the mirror of the app's state and the editor's tokenizer.",
+         depends=[42], cards=[], standard=False,
+         nocards="No card: what each feature does stays as its card says; what changes is where its code is, and the "
+                 "**Function** line of the cards named below.",
+         beyond=["**The TypeScript the window no longer loads** (done): the copies of the Operations and the Reads in "
+                 "`src/features`, their unit tests and the scripts that wrote fixtures from them are deleted (358 "
+                 "files of `src`, 66k lines in all); R2.5 and its check `nothing-dead` keep it so.",
+                 "**Cards** (done): `gridfs.buckets`, `tab.connection-gone`, `playground.statements` and "
+                 "`playground.rewrite` name the code that runs them, and the menu of a card on Home is drawn from "
+                 "the View of `home.card-menu`, which nothing called.",
+                 "**The Views in Rust the core never shows**: the `view` functions of `core/features` that only "
+                 "their tests call, with the helpers and the tests only they use; the tray's (`window.tray`) stays, "
+                 "as the core draws the menu of the tray.",
+                 "**The reads the window runs call by call** ([Q154](decisions.md#open-questions)): the window "
+                 "computes the arguments of each call of a page's reads (a scan's cursor, the sections of Monitor, "
+                 "the pages of a value), starts one Read per call and merges the replies into the page, with "
+                 "TypeScript of `src/features` that has a Rust copy (about 33k lines: 113 files the window imports, "
+                 "176 its Views import). Once Q154 is answered, area by area: `key` first, then `value`, `monitor`, "
+                 "`server`, `pubsub`, `table`, `query`, `aggregate`, `document`, `index`, `tree` and the others; each "
+                 "area's TypeScript copy goes with its unit tests, and its UI tests keep passing.",
+                 "**`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, "
+                 "with the message as its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by "
+                 "nothing, and some pages say it their own way (`server.clients`, `server.slow-log`). The controls "
+                 "use one function, or the card says what each page does; until then the file is the one exception "
+                 "of `nothing-dead`.",
+                 "**`gridfs.buckets`**: its card says the tree shows a tooltip on a bucket (*GridFS bucket shop.fs "
+                 "(fs.files and fs.chunks)*); nothing draws it.",
+                 "**The playground's runtime** (done): `core/playground/runtime/runtime.js` is the same written from "
+                 "any checkout, a worktree whose `node_modules` is a link too, and `npm run check` checks it.",
+                 "**Packages** (done): `@codemirror/autocomplete`, `@codemirror/language`, `@codemirror/lint`, "
+                 "`@codemirror/search` and `@lezer/highlight`, which nothing imported, leave `package.json`.",
+                 "**Decisions**: relies on D76 and D77; Q154."],
+         exit=["[x] `npm run check` fails on a file of `src/features`, `src/shared` or `src/main` that neither the "
+               "window nor the playground's runtime loads (`nothing-dead`, R2.5); none is left but the exception "
+               "named above.",
+               "[x] `node scripts/build-playground-runtime.mjs --check` passes in the checkout and in a worktree, and "
+               "`npm run check` runs it.",
+               "`core/features` has no `view` function but those the core calls.",
+               "No file of `src/ui`, and no View, builds the arguments of a Read or reads its replies; the "
+               "TypeScript copies they used are deleted with their unit tests.",
+               "`runner.refuse` and `gridfs.buckets` do what their cards say, or their cards say what is done.",
+               "`npm run check`, `npm run test:rust:integration` and `npm run test:ui` pass; `CHANGELOG.md` says what "
+               "the user sees change, if anything; this milestone's **Status** is *done*."],
+         notin=["Views in Rust: D76 keeps them in the window.",
+                "WebAssembly in the window: not needed once the window computes only what it draws."]),
 ]
 
 HEAD = """# Roadmap
 
-M0 to M42 are done. A new milestone is planned here first. A milestone is taken by reading its section, then every
+M0 to M42 are done; M43 is in progress. A new milestone is planned here first. A milestone is taken by reading its section, then every
 card it lists, in order; nothing outside it is built without asking. The [index of the catalog](features/README.md)
 shows each card's milestone and status.
 
@@ -697,7 +748,9 @@ what Mongoster does, by how often it is used; **M36** makes the window steady an
 **M37 to M42** bring what Mongoster 0.9.0 and 0.10.0 added after 0.8.0, adapted to Datardo
 ([D68](decisions.md#d68--what-of-mongoster-090-and-0100-comes-to-datardo)): the fixes of its security audit first,
 then the colors of collections and databases, exclusions from searches, the query beside the results and conditional
-formatting. Each milestone ends with something that runs.
+formatting. **M43** leaves one copy of the logic, in Rust, once the core is ported to it
+([D77](decisions.md#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)). Each milestone ends
+with something that runs.
 
 In each list of **Features** the cards are in the order to build them: what a card uses inside the milestone comes
 before it. An item marked *(changed)* is a card an earlier milestone built, whose **Differs** line says what this one
@@ -888,8 +941,9 @@ def main() -> int:
         out.append(f"**Status**: {STATUS.get(number, 'planned')}\n")
         out.append("### Features\n")
         if not done:
-            out.append(wrap("No card: this milestone changes how the window looks and behaves, not what a feature "
-                            "does; its exit criteria are its tests.", "", ""))
+            out.append(wrap(milestone.get("nocards", "No card: this milestone changes how the window looks and "
+                                          "behaves, not what a feature does; its exit criteria are its tests."),
+                            "", ""))
         elif not changed[number]:
             out.append(f"{len(done)} cards, in the order to build them; each card's acceptance lines are this "
                        "milestone's tests.\n")
@@ -912,8 +966,9 @@ def main() -> int:
             out.append(wrap(line, "- ", "  "))
         out.append("\n### Exit criteria\n")
         tick = "- [x] " if STATUS.get(number) == "done" else "- [ ] "
-        for line in milestone["exit"] + STANDARD_EXIT:
-            out.append(wrap(line, tick, "      "))
+        for line in milestone["exit"] + (STANDARD_EXIT if milestone.get("standard", True) else []):
+            ticked = line.startswith("[x] ")
+            out.append(wrap(line.removeprefix("[x] "), "- [x] " if ticked else tick, "      "))
         out.append("\n### Not in this milestone\n")
         for line in milestone["notin"]:
             out.append(wrap(line, "- ", "  "))
