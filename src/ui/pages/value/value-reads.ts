@@ -5,104 +5,145 @@
  * they give; a newer read stops an older one.
  */
 import { expiryCellText } from '../../../features/key/format-expiry';
-import { isVersionAtLeast } from '../../../features/connection/server-info';
 import type { ValueCount } from '../../../features/value/count';
-import {
-  afterScanPage,
-  nextRun,
-  nextScanArgs,
-  scanStart,
-  type HashField,
-  type ScanPage,
-} from '../../../features/value/read-hash';
 import { nextPart, withPart, type StringLoad, type StringPart } from '../../../features/value/read-string';
-import { rowName, type ValueRow } from '../../../features/value/show';
-import { fieldExpiryVersion, hexOf, isValueType, type ValueType } from '../../../features/value/types';
+import type { ValueRow } from '../../../features/value/show';
+import { isValueType, type ValueType } from '../../../features/value/types';
+import type { ReadDelta } from '../../../shared/bridge';
 import type { Json } from '../../../shared/engine-request';
-import { currentAppState } from '../../state/store';
+import { featureId } from '../../../shared/ids';
 import { loadGroups } from './value-groups-reads';
 import { hasMore } from './value-state';
 import { firstArgs, readFirstOrdered, readOrdered } from './value-pages';
-import { failedRead as failed, isCurrent, readValue as read } from './value-start';
-import { changeValue, valueTabOf, type ValueTab, type ValueWhere } from './value-store';
+import { failedRead as failed, isCurrent, keyTarget, readValue as read } from './value-start';
+import { changeValue, valueTabOf, type ValueTab } from './value-store';
 
 export { keyTarget, messageOf } from './value-start';
 
-/** Whether the server has an expiry for each field of a hash (`HPTTL`, Redis 7.4). */
-function fieldsExpire(where: ValueWhere): boolean {
-  const server = currentAppState().connections.live[where.connection]?.server;
-  return (
-    server?.engine !== 'redis' ||
-    server.redisVersion === '' ||
-    isVersionAtLeast(server.redisVersion, fieldExpiryVersion)
-  );
+/** A row of a hash as the core sends it (`HashRow` of `core/features/src/value/read_hash.rs`). */
+export interface HashRow {
+  readonly field: Uint8Array;
+  readonly value: Uint8Array;
+  /** Its milliseconds left, on Redis 7.4 or later; absent without an expiry of its own. */
+  readonly left?: number;
 }
 
-/** Each field's expiry, read with `HPTTL` for the fields of a page, as the **Expiry** column shows it. */
-async function withExpiries(where: ValueWhere, rows: readonly ValueRow[]): Promise<readonly ValueRow[]> {
-  if (rows.length === 0 || !fieldsExpire(where)) {
-    return rows;
-  }
-  const result = await read(where, 'value.read-hash', { expiryOf: rows.map((row) => ({ hex: hexOf(rowName(row)) })) });
-  // The core says `null` for a field without an expiry: JSON has no `undefined` in an array.
-  const expiries =
-    result.kind === 'read' ? (result.result as { readonly expiries: readonly (number | null)[] }).expiries : [];
-  const now = Date.now();
-  return rows.map((row, index) => {
-    const left = expiries[index] ?? null;
-    return left === null ? row : { cells: { ...row.cells, Expiry: expiryCellText(now + left, now) } };
+/** A row of a set as the core sends it (`SetRow` of `core/features/src/value/read_set.rs`). */
+export interface SetRow {
+  readonly member: Uint8Array;
+}
+
+/** What a step of the scan of a hash or a set sends (`ScanDelta` of `core/features/src/value/read_hash.rs`). */
+export interface ScanStep<T> {
+  /** The rows this step found, after those before. */
+  readonly rows: readonly T[];
+  /** `whole`: the cursor came back 0; `paused`: **Load more** goes on; absent while the run goes on. */
+  readonly ended?: 'whole' | 'paused';
+  /** The calls of the whole scan: a step the tab has already is left. */
+  readonly calls: number;
+  /** The read of the tab it belongs to (`ValueTab.run`). */
+  readonly tabRun?: number;
+}
+
+/** The identifier of a tab's value read: it starts with the tab's, so that the core drops it when the tab closes. */
+function valueRead(tab: string): string {
+  return `${tab}:value`;
+}
+
+/** The rows of a hash, each field's milliseconds left shown in the **Expiry** column. */
+function hashRows(rows: readonly HashRow[], now: number): readonly ValueRow[] {
+  return rows.map((row) => ({
+    cells: {
+      Field: row.field,
+      Value: row.value,
+      ...(row.left === undefined ? {} : { Expiry: expiryCellText(now + row.left, now) }),
+    },
+  }));
+}
+
+function setRows(rows: readonly SetRow[]): readonly ValueRow[] {
+  return rows.map((row) => ({ cells: { Member: row.member } }));
+}
+
+/**
+ * Adds a step of the scan of a hash or a set to the tab: its rows after those read. A step of an older read, or one
+ * the tab has already (the last also ends the read), is left. The rows read before a refresh stay until the scan finds
+ * a row or its run ends.
+ */
+function applyStep(tab: string, step: ScanStep<HashRow | SetRow>): void {
+  changeValue(tab, (now) => {
+    const scan = now.scan;
+    if (step.tabRun !== now.run || scan === undefined || step.calls <= scan.calls) {
+      return now;
+    }
+    const rows =
+      now.type === 'hash'
+        ? hashRows(step.rows as readonly HashRow[], Date.now())
+        : setRows(step.rows as readonly SetRow[]);
+    const before = scan.before === true;
+    const waiting = before && rows.length === 0 && step.ended === undefined;
+    const { moreBefore, ...rest } = now;
+    return {
+      ...rest,
+      ...(waiting && moreBefore !== undefined ? { moreBefore } : {}),
+      scan: {
+        calls: step.calls,
+        ...(step.ended === undefined ? {} : { ended: step.ended }),
+        ...(waiting ? { before } : {}),
+      },
+      rows: waiting ? now.rows : before ? rows : [...now.rows, ...rows],
+      loadingMore: step.ended === undefined,
+      fieldExpiry: now.fieldExpiry || rows.some((row) => row.cells['Expiry'] !== undefined),
+    };
   });
 }
 
-/** The scan of a hash or a set: calls one after the other until its run ends, it is stopped or a newer read starts. */
-async function continueScan(tab: string, run: number): Promise<void> {
-  for (;;) {
-    const state = valueTabOf(tab);
-    const asked = state?.scan === undefined ? undefined : nextScanArgs(state.scan, state.filter);
-    if (state === undefined || state.run !== run || asked === undefined || state.scan === undefined) {
-      return;
-    }
-    const hash = state.type === 'hash';
-    const result = await read(state.where, hash ? 'value.read-hash' : 'value.read-set', asked as unknown as Json);
-    if (!isCurrent(tab, run)) {
-      return;
-    }
-    if (result.kind !== 'read') {
-      failed(tab, run, result);
-      return;
-    }
-    const page = hash ? hashRows(result.result as ScanPage<HashField>) : setRows(result.result as ScanPage<Uint8Array>);
-    const rows = hash ? await withExpiries(state.where, page.items) : page.items;
-    changeValue(tab, (now) => {
-      if (now.run !== run || now.scan === undefined) {
-        return now;
-      }
-      const scan = afterScanPage(now.scan, { cursor: page.cursor, items: rows }, rowName);
-      const expiry = rows.some((row) => row.cells['Expiry'] !== undefined);
-      // The rows read before a refresh stay until the scan finds a row or its run ends.
-      const waiting = scan.items.length === 0 && scan.ended === undefined;
-      const { moreBefore, ...rest } = now;
-      return {
-        ...rest,
-        ...(waiting && moreBefore !== undefined ? { moreBefore } : {}),
-        scan,
-        rows: waiting ? now.rows : scan.items,
-        loadingMore: scan.ended === undefined,
-        fieldExpiry: now.fieldExpiry || expiry,
-      };
-    });
+let hearing = false;
+
+/** Hears the steps of the scans of hashes and sets, once: each goes to the tab whose value it is. */
+function hearSteps(): void {
+  if (hearing) {
+    return;
   }
+  hearing = true;
+  window.datardo.onRead((delta: ReadDelta) => {
+    if (!delta.read.endsWith(':value') || delta.result === null || typeof delta.result !== 'object') {
+      return;
+    }
+    const tab = delta.read.slice(0, -':value'.length);
+    const type = valueTabOf(tab)?.type;
+    if (type === 'hash' || type === 'set') {
+      applyStep(tab, delta.result as ScanStep<HashRow | SetRow>);
+    }
+  });
 }
 
-function hashRows(page: ScanPage<HashField>): ScanPage<ValueRow> {
-  return {
-    cursor: page.cursor,
-    items: page.items.map((item) => ({ cells: { Field: item.field, Value: item.value } })),
-  };
-}
-
-function setRows(page: ScanPage<Uint8Array>): ScanPage<ValueRow> {
-  return { cursor: page.cursor, items: page.items.map((member) => ({ cells: { Member: member } })) };
+/** Starts the scan of a hash or a set in the core, or resumes it (**Load more**), and follows how it ends. */
+async function continueScan(tab: string, run: number, resume: boolean): Promise<void> {
+  const state = valueTabOf(tab);
+  if (state?.run !== run) {
+    return;
+  }
+  hearSteps();
+  const asked = { form: 'full', filter: state.filter, tabRun: run };
+  const result = await window.datardo.start({
+    feature: featureId(state.type === 'hash' ? 'value.read-hash' : 'value.read-set'),
+    target: keyTarget(state.where),
+    place: 'toolbar',
+    args: resume ? asked : { ...asked, cursor: '0' },
+    read: valueRead(tab),
+    ...(resume ? { resume } : {}),
+  });
+  if (!isCurrent(tab, run)) {
+    return;
+  }
+  if (result.kind !== 'read') {
+    failed(tab, run, result);
+    return;
+  }
+  if (result.result !== null && typeof result.result === 'object') {
+    applyStep(tab, result.result as ScanStep<HashRow | SetRow>);
+  }
 }
 
 /** Reads a part of a string and adds it; a value whose length changed is read again from the start. */
@@ -160,11 +201,11 @@ async function readFirstPage(tab: string, run: number, type: ValueType, count: n
     // While the rows of before the refresh stay, so does **Load more** as it was.
     changeValue(tab, (now) => ({
       ...now,
-      scan: scanStart<ValueRow>(),
+      scan: { calls: 0, before: true },
       loadingMore: true,
       ...(now.rows.length === 0 ? {} : { moreBefore: hasMore(now) }),
     }));
-    await continueScan(tab, run);
+    await continueScan(tab, run, false);
     return;
   }
   const state = valueTabOf(tab);
@@ -294,8 +335,12 @@ export async function loadMore(tab: string): Promise<void> {
     return;
   }
   if (state.scan !== undefined) {
-    changeValue(tab, (now) => (now.scan === undefined ? now : { ...now, scan: nextRun(now.scan), loadingMore: true }));
-    await continueScan(tab, run);
+    if (state.scan.ended === 'paused') {
+      changeValue(tab, (now) =>
+        now.scan === undefined ? now : { ...now, scan: { calls: now.scan.calls }, loadingMore: true },
+      );
+      await continueScan(tab, run, true);
+    }
     return;
   }
   if (state.next !== undefined) {
@@ -326,7 +371,7 @@ export async function applyFilter(tab: string): Promise<void> {
   changeValue(tab, (state) => {
     run = state.run + 1;
     const { moreBefore: _moreBefore, ...rest } = state;
-    return { ...rest, run, filter: state.field, rows: [], scan: scanStart<ValueRow>(), loadingMore: true };
+    return { ...rest, run, filter: state.field, rows: [], scan: { calls: 0 }, loadingMore: true };
   });
-  await continueScan(tab, run);
+  await continueScan(tab, run, false);
 }

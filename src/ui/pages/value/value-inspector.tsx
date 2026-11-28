@@ -7,7 +7,6 @@
 import { useEffect, useState } from 'react';
 import type { ValueCount } from '../../../features/value/count';
 import { shown as shownAs, type Format } from '../../../features/value/format';
-import type { HashField, ScanPage } from '../../../features/value/read-hash';
 import type { ListPage } from '../../../features/value/read-list';
 import type { SortedSetPage } from '../../../features/value/read-sorted-set';
 import type { StreamPage } from '../../../features/value/read-stream';
@@ -18,6 +17,7 @@ import type { Json } from '../../../shared/engine-request';
 import { featureId, type ConnectionId } from '../../../shared/ids';
 import { useAppState } from '../../state/store';
 import { copyCell, rowsInOrder } from './value-actions';
+import type { HashRow, ScanStep, SetRow } from './value-reads';
 import { selectedIndex } from './value-state';
 import { changeValue, useValueTab } from './value-store';
 import styles from './value.module.css';
@@ -119,9 +119,9 @@ const compactReads: Readonly<Record<ValueType, readonly [string, Json]>> = {
 function compactRows(type: ValueType, result: unknown): readonly ValueRow[] {
   switch (type) {
     case 'hash':
-      return (result as ScanPage<HashField>).items.map((item) => ({ cells: { Field: item.field, Value: item.value } }));
+      return (result as ScanStep<HashRow>).rows.map((row) => ({ cells: { Field: row.field, Value: row.value } }));
     case 'set':
-      return (result as ScanPage<Uint8Array>).items.map((member) => ({ cells: { Member: member } }));
+      return (result as ScanStep<SetRow>).rows.map((row) => ({ cells: { Member: row.member } }));
     case 'list':
       return (result as ListPage).elements.map((each) => ({
         cells: { Index: String(each.index), Element: each.element },

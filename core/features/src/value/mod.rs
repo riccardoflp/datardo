@@ -38,7 +38,7 @@ pub mod trim_stream;
 pub mod typed_bytes;
 pub mod types;
 
-use datardo_shared::feature::{OperationFeature, ReadFeature, RunnableFeature};
+use datardo_shared::feature::{ContinuingRead, OperationFeature, ReadFeature, RunnableFeature};
 
 /// An Operation of this area, given the arguments it was started with as answers (`with_args`).
 macro_rules! operation {
@@ -57,6 +57,10 @@ fn read(feature: ReadFeature) -> RunnableFeature {
     RunnableFeature::Read(feature)
 }
 
+fn continuing(feature: ContinuingRead) -> RunnableFeature {
+    RunnableFeature::Continuing(feature)
+}
+
 /// The features of this area the runner can start.
 #[must_use]
 pub fn features() -> Vec<RunnableFeature> {
@@ -64,9 +68,9 @@ pub fn features() -> Vec<RunnableFeature> {
         read(check::CHECK),
         read(count::COUNT),
         read(read_string::READ_STRING),
-        read(read_hash::READ_HASH),
+        continuing(read_hash::READ_HASH),
         read(read_list::READ_LIST),
-        read(read_set::READ_SET),
+        continuing(read_set::READ_SET),
         read(read_sorted_set::READ_SORTED_SET),
         read(read_stream::READ_STREAM),
         RunnableFeature::Continuing(stream_groups::STREAM_GROUPS),
