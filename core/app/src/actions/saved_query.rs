@@ -10,7 +10,9 @@
 
 use super::{action, at_once, fields};
 use crate::connections::{connection_name, find_connection, write_connection};
-use crate::saved_queries::{CollectionWhere, changed, connection_of_args, reading, recent_of, set_pin, set_recent};
+use crate::saved_queries::{
+    CollectionWhere, changed, connection_of_args, reading, recent_of, set_pin, set_recent, watch,
+};
 use crate::services::Services;
 use crate::shell::{Choosing, FileDialog};
 use crate::tabs::{Opening, open_tab};
@@ -52,9 +54,13 @@ fn to_json<T: serde::Serialize>(value: &T) -> Json {
     serde_json::to_value(value).unwrap_or(Json::Null)
 }
 
-async fn folder_reading(services: &Services, args: &Json) -> Json {
+/// The files of the queries folder of the arguments, which is then watched while a connection has it.
+async fn folder_reading(services: &Arc<Services>, args: &Json) -> Json {
     match folder_of(args) {
-        Some(folder) => reading(services, folder).await,
+        Some(folder) => {
+            watch(services, folder);
+            reading(services, folder).await
+        }
         None => Json::Null,
     }
 }

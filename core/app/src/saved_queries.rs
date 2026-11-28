@@ -9,8 +9,8 @@
 //! Each reading warns once about the files it could not read that were not reported yet (`skipped_warning`), for the
 //! first connection with the folder.
 //!
-//! Not yet as in TypeScript: a queries folder is read again each time it is asked for, since nothing watches it for
-//! the changes made outside Datardo (TypeScript's `fs.watch`; the core has no watcher yet).
+//! A queries folder that was read is watched while a connection has it ([`watch`]): TypeScript's `fs.watch` became a
+//! look at the folder every 500 ms, since no crate of D79 watches files.
 
 use crate::files::io_thrown;
 use crate::services::Services;
@@ -40,9 +40,10 @@ use datardo_storage::saved_queries::{
     SavedQueriesFile, SavedQueriesKind, StoredSavedQuery, saved_queries_file, saved_query_of, stored_query_of,
     with_collection_queries, with_collection_renamed,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 /// The source of the lines this area writes in the Log.
 const SOURCE: &str = "saved-query";
@@ -75,6 +76,90 @@ pub struct SavedQueries {
     mine: Mutex<HashMap<ConnectionId, Arc<Kept<SavedQueriesKind>>>>,
     /// The files skipped already reported, by queries folder (`folder_key`): each is warned about once.
     reported: Mutex<HashMap<String, Json>>,
+    /// The queries folders watched (`folder_key`): each once, whatever the connections that share it.
+    watched: Mutex<HashSet<String>>,
+}
+
+/// How often a watched folder is looked at.
+const WATCH_EVERY: Duration = Duration::from_millis(500);
+
+/// How long a folder must stay as it is after a change before it is read again.
+const SETTLED_AFTER: Duration = Duration::from_millis(250);
+
+/// The most entries a look at a folder counts, beyond the 2,000 files read.
+const MOST_WATCHED: usize = 10_000;
+
+/// What a look at a folder sees: each file below it, at most six levels down, with its size and its time of change.
+fn fingerprint(folder: &Path) -> u64 {
+    use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+    let mut seen = Vec::new();
+    let mut folders = vec![(folder.to_path_buf(), 0_usize)];
+    while let Some((at, depth)) = folders.pop() {
+        let Ok(entries) = std::fs::read_dir(&at) else { continue };
+        for entry in entries.flatten() {
+            if seen.len() >= MOST_WATCHED {
+                break;
+            }
+            let Ok(metadata) = entry.metadata() else { continue };
+            if metadata.is_dir() {
+                if depth < 6 {
+                    folders.push((entry.path(), depth + 1));
+                }
+                continue;
+            }
+            seen.push((entry.path(), metadata.len(), metadata.modified().ok()));
+        }
+    }
+    seen.sort();
+    let mut hasher = DefaultHasher::new();
+    seen.hash(&mut hasher);
+    hasher.finish()
+}
+
+async fn look_at(folder: &Path) -> u64 {
+    let folder = folder.to_path_buf();
+    tokio::task::spawn_blocking(move || fingerprint(&folder)).await.unwrap_or_default()
+}
+
+/// Watches a queries folder, with its folders, while a connection has it: a file created, changed or deleted, by
+/// Datardo, by git or by hand, tells its connections 250 ms after the last change, and the window reads it again.
+/// The folder is looked at every 500 ms, with no watcher of the system (no crate of D79 has one).
+pub fn watch(services: &Arc<Services>, folder: &str) {
+    let key = folder_key(folder);
+    if !lock(&services.saved_queries.watched).insert(key.clone()) {
+        return;
+    }
+    let weak = Arc::downgrade(services);
+    let path = resolved(folder);
+    tokio::spawn(async move {
+        let mut last = look_at(&path).await;
+        loop {
+            tokio::time::sleep(WATCH_EVERY).await;
+            let Some(services) = weak.upgrade() else { return };
+            if connections_of_folder(&services, &key).is_empty() {
+                lock(&services.saved_queries.watched).remove(&key);
+                return;
+            }
+            drop(services);
+            let mut now = look_at(&path).await;
+            if now == last {
+                continue;
+            }
+            loop {
+                tokio::time::sleep(SETTLED_AFTER).await;
+                let again = look_at(&path).await;
+                if again == now {
+                    break;
+                }
+                now = again;
+            }
+            last = now;
+            let Some(services) = weak.upgrade() else { return };
+            for connection in connections_of_folder(&services, &key) {
+                changed(&services, &connection);
+            }
+        }
+    });
 }
 
 fn log(services: &Services, text: &str) {
@@ -468,6 +553,23 @@ mod tests {
         fn is_the_same_for_the_same_folder_written_two_ways() {
             assert_eq!(folder_key("/tmp/other/../queries/."), folder_key("/tmp/queries"));
             assert!(std::path::Path::new(&folder_key("queries")).is_absolute());
+        }
+    }
+
+    mod a_watched_folder {
+        use super::*;
+
+        #[test]
+        #[allow(clippy::unwrap_used)]
+        fn looks_different_once_a_file_is_added_below_it_and_the_same_otherwise() {
+            let folder = std::env::temp_dir().join(format!("datardo-watch-{}", std::process::id()));
+            let below = folder.join("shop").join("orders");
+            std::fs::create_dir_all(&below).unwrap();
+            let before = fingerprint(&folder);
+            assert_eq!(fingerprint(&folder), before);
+            std::fs::write(below.join("pulled.json"), "{}").unwrap();
+            assert_ne!(fingerprint(&folder), before);
+            std::fs::remove_dir_all(&folder).unwrap();
         }
     }
 }
