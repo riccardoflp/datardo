@@ -8,7 +8,6 @@
 
 use super::equality::{child_path, comparable, compared_text};
 use super::types::{EqualityOptions, MOST_FIELD_ROWS};
-use crate::query::format::{Layout, formatted_value};
 use crate::query::mongosh::ejson::{BsonType, bson_type, wrapper_type};
 use datardo_shared::js::{js_entries, json_text, json_to_number};
 use datardo_shared::json::{Json, JsonObject};
@@ -85,15 +84,6 @@ fn relaxed_text(value: &Json) -> String {
             format!("{{{}}}", fields.join(","))
         }
         _ => json_text(value),
-    }
-}
-
-/// A value as its row shows it when only its type differs: a number of any type as a plain number (`1`).
-#[must_use]
-pub fn relaxed_value_text(value: &Json) -> String {
-    match value {
-        Json::Object(object) if is_number_type(wrapper_type(object)) => wrapped_number_text(object),
-        _ => formatted_value(value, Layout::OneLine, None),
     }
 }
 
@@ -198,8 +188,6 @@ pub fn field_diff(left: &Json, right: &Json, options: &EqualityOptions) -> Field
 mod tests {
     use super::*;
     use crate::compare::equality::tests::{double, int};
-    use crate::compare::page::inspector::{InspectorView, inspector_view};
-    use crate::compare::read_details::DetailEntry;
     use datardo_shared::json::to_json;
     use serde_json::json;
 
@@ -221,17 +209,6 @@ mod tests {
 
     fn rows_of(left: &Json, right: &Json, given: &EqualityOptions) -> Json {
         to_json(&field_diff(left, right, given).rows)
-    }
-
-    fn different(difference: FieldDifference) -> DetailEntry {
-        DetailEntry::Different { id: int(1), rows: difference.rows, summary: difference.summary }
-    }
-
-    fn shown_rows(entry: &DetailEntry) -> Json {
-        match inspector_view(entry, None) {
-            InspectorView::Different { rows, .. } => to_json(&rows),
-            InspectorView::OneSide { .. } => panic!("not the inspector of a different document"),
-        }
     }
 
     mod compare_field_diff {
@@ -345,19 +322,9 @@ mod tests {
         }
 
         #[test]
-        fn shows_a_field_only_on_the_left_with_on_the_right_and_the_tooltip_the_field_is_missing() {
+        fn gives_a_field_only_on_the_left_its_left_value_and_no_right_one() {
             let difference = field_diff(&json!({ "_id": int(1), "a": int(1) }), &json!({ "_id": int(1) }), &defaults());
             assert_eq!(to_json(&difference.rows), json!([{ "path": "a", "left": int(1) }]));
-            let shown = shown_rows(&different(difference));
-            assert_eq!(
-                shown[0],
-                json!({
-                    "kind": "field",
-                    "path": "a",
-                    "left": { "text": "1" },
-                    "right": { "text": "—", "hint": "The field is missing" },
-                })
-            );
         }
 
         #[test]
@@ -373,30 +340,19 @@ mod tests {
         }
 
         #[test]
-        fn shows_the_row_field_order_as_one_sentence_across_the_two_value_columns() {
-            let difference = field_diff(
+        fn gives_the_one_row_field_order_for_the_same_fields_and_values_in_a_different_order() {
+            let rows = rows_of(
                 &json!({ "a": int(1), "b": int(2) }),
                 &json!({ "b": int(2), "a": int(1) }),
                 &options(&[], false, true),
             );
-            assert_eq!(
-                shown_rows(&different(difference)),
-                json!([{ "kind": "field-order", "path": "(field order)", "text": "Same fields and values in a different order" }])
-            );
+            assert_eq!(rows, json!([{ "path": FIELD_ORDER_PATH }]));
         }
 
         #[test]
-        fn shows_the_bson_types_beside_values_that_look_the_same() {
-            let difference = field_diff(&json!({ "n": int(1) }), &json!({ "n": double("1.0") }), &by_type());
-            assert_eq!(
-                shown_rows(&different(difference))[0],
-                json!({
-                    "kind": "field",
-                    "path": "n",
-                    "left": { "text": "1", "type": "int" },
-                    "right": { "text": "1", "type": "double" },
-                })
-            );
+        fn gives_the_bson_types_of_values_that_look_the_same() {
+            let rows = rows_of(&json!({ "n": int(1) }), &json!({ "n": double("1.0") }), &by_type());
+            assert_eq!(rows[0]["types"], json!(["int", "double"]));
         }
     }
 }

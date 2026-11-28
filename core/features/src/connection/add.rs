@@ -4,7 +4,6 @@
 
 use super::text::plan_text;
 use super::types::{arguments_of, plan_that_cannot_undo};
-use datardo_shared::connection::{ConnectionForm, FormOplog, FormSsh, FormTls, RedisMode, SshAuthentication};
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::feature::{After, Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, ask};
 use datardo_shared::ids::{ConnectionId, FeatureId};
@@ -128,54 +127,6 @@ pub fn plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
         plan.after.push(open_form(engine, folder));
     }
     Ok(outcome)
-}
-
-/// The TLS section of a new connection: off and empty.
-#[must_use]
-pub fn empty_tls() -> FormTls {
-    FormTls::default()
-}
-
-/// The SSH section of a new connection: off, port 22, password authentication.
-#[must_use]
-pub fn empty_ssh() -> FormSsh {
-    FormSsh {
-        on: false,
-        host: String::new(),
-        port: "22".to_owned(),
-        username: String::new(),
-        authentication: SshAuthentication::Password,
-        password: String::new(),
-        private_key_file: String::new(),
-        passphrase: String::new(),
-    }
-}
-
-/// The form of a new connection of an engine: `mongodb://localhost:27017`, or `localhost` and `6379` for Redis.
-#[must_use]
-pub fn new_form(engine: EngineName, folder: &str) -> ConnectionForm {
-    ConnectionForm {
-        engine,
-        name: String::new(),
-        connection_string: if engine == EngineName::Mongodb {
-            "mongodb://localhost:27017".to_owned()
-        } else {
-            String::new()
-        },
-        password: String::new(),
-        redis_mode: RedisMode::Fields,
-        host: "localhost".to_owned(),
-        port: "6379".to_owned(),
-        username: String::new(),
-        database: "0".to_owned(),
-        folder: folder.to_owned(),
-        color: None,
-        read_only: false,
-        queries_folder: String::new(),
-        tls: empty_tls(),
-        ssh: empty_ssh(),
-        oplog: FormOplog { on: false, connection: String::new(), settings: None },
-    }
 }
 
 /// Feature: connection.add.

@@ -13,9 +13,8 @@ use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::{EngineRequest, MongoRequest};
 use datardo_shared::feature::{Answers, Context, Decided, EngineStep, Failure, Outcome, ask, need_read};
 use datardo_shared::ids::ConnectionId;
-use datardo_shared::js::{js_entries, js_keys, js_trim, json_quoted, string_of};
+use datardo_shared::js::{js_keys, js_trim, string_of};
 use datardo_shared::json::{Json, JsonObject, json_bytes};
-use datardo_shared::mongosh_value::{WHOLE_VALUE, mongosh_value};
 use datardo_shared::question::{Choice, Field, PickOne, Question};
 use datardo_shared::state::tabs::{Tab, TabShows, active_tab_of, connection_of_shows};
 use datardo_shared::target::Target;
@@ -457,37 +456,6 @@ pub fn bucket_tabs<'a>(context: &'a Context, place: &ManagePlace) -> Vec<&'a Tab
             )
         })
         .collect()
-}
-
-fn field_text(value: &Json) -> String {
-    match value {
-        Json::Array(items) if !items.is_empty() => {
-            let items: Vec<String> =
-                items.iter().map(|item| format!("    {}", mongosh_value(item, WHOLE_VALUE))).collect();
-            format!("[\n{}\n  ]", items.join(",\n"))
-        }
-        _ => mongosh_value(value, WHOLE_VALUE),
-    }
-}
-
-/// Whether a key is written bare: `/^[A-Za-z_$][\w$]*$/u`.
-fn is_bare_key(key: &str) -> bool {
-    let mut characters = key.chars();
-    characters.next().is_some_and(|first| first.is_ascii_alphabetic() || first == '_' || first == '$')
-        && characters.all(|each| each.is_ascii_alphanumeric() || each == '_' || each == '$')
-}
-
-fn key_text(key: &str) -> String {
-    if is_bare_key(key) { key.to_owned() } else { json_quoted(key) }
-}
-
-/// The text of a definition in the editor, in mongosh syntax, two-space indented: one field of the document per line,
-/// and one item per line for an array of the first level (the stages of a pipeline); deeper values on one line.
-#[must_use]
-pub fn editor_text(value: &JsonDocument) -> String {
-    let fields: Vec<String> =
-        js_entries(value).into_iter().map(|(key, item)| format!("  {}: {}", key_text(key), field_text(item))).collect();
-    if fields.is_empty() { "{}".to_owned() } else { format!("{{\n{}\n}}", fields.join(",\n")) }
 }
 
 /// The first field of a document that is not one of `known`.

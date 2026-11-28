@@ -285,107 +285,14 @@ pub fn state_text(state: ConnectionStateName) -> &'static str {
     }
 }
 
-/// What the form says when the system has no keychain (connection.secrets).
-pub const NO_KEYCHAIN_TEXT: &str = "Passwords are not saved on this computer: no keychain is available.";
-
 /// The text of the connection form (connection.form).
 #[allow(missing_docs)]
 pub mod form_view_text {
-    use datardo_shared::connection::SshAuthentication;
-    use datardo_shared::engine_request::EngineName;
 
-    pub const NEW_CONNECTION: &str = "New connection";
-    pub const NAME: &str = "Name";
-    pub const NAME_PLACEHOLDER: &str = "Shown on Home and in the connection island (default: the host)";
-    pub const CONNECTION_STRING: &str = "Connection string";
-    pub const MONGO_PLACEHOLDER: &str = "mongodb://user@host:27017/?authSource=admin";
-    pub const REDIS_PLACEHOLDER: &str = "redis://user@host:6379/0 (rediss:// for TLS)";
-    pub const PASSWORD: &str = "Password";
-    pub const SAVED_PLACEHOLDER: &str = "Saved — leave empty to keep it";
-    pub const ENTER_AGAIN: &str = "The user or the host changed: enter the password again.";
-    pub const REDIS_MODE: &str = "Address";
-    pub const FIELDS: &str = "Fields";
-    pub const HOST: &str = "Host";
-    pub const PORT: &str = "Port";
-    pub const USERNAME: &str = "Username";
-    pub const USERNAME_PLACEHOLDER: &str = "Empty for the default user";
-    pub const DATABASE: &str = "Database opened first";
-    pub const FOLDER: &str = "Folder";
-    pub const COLOR: &str = "Color";
-    pub const NO_COLOR: &str = "None";
-    pub const READ_ONLY: &str = "Read-only";
-    pub const READ_ONLY_HINT: &str = "Datardo refuses every write through this connection.";
-    pub const QUERIES_FOLDER: &str = "Queries folder";
-    pub const BROWSE: &str = "Browse…";
-    pub const TLS: &str = "TLS / SSL";
-    pub const TLS_HINT_MONGO: &str = "Encrypts the connection. Without certificates the system’s trusted authorities are used (as with tls=true in the connection string).";
-    pub const TLS_HINT_REDIS: &str =
-        "Encrypts the connection. Without certificates the system’s trusted authorities are used (as with rediss://).";
-    pub const CA_FILE: &str = "CA certificate";
-    pub const CA_FILE_PLACEHOLDER: &str = "ca.pem — to trust a private certificate authority";
-    pub const CERTIFICATE_KEY_FILE: &str = "Client certificate";
-    pub const CERTIFICATE_KEY_FILE_PLACEHOLDER: &str =
-        "client.pem — certificate and private key, when the server requires one";
-    pub const KEY_PASSWORD: &str = "Key password";
-    pub const KEY_PASSWORD_PLACEHOLDER: &str = "If the client key is encrypted";
-    pub const ALLOW_INVALID_CERTIFICATES: &str = "Allow invalid certificates (insecure)";
-    pub const ALLOW_INVALID_HOSTNAMES: &str = "Allow invalid host names (insecure)";
-    pub const SSH: &str = "SSH tunnel";
-    pub const SSH_HINT_MONGO: &str = "Connects through an SSH server (a bastion) that can reach the database. The tunnel goes to the first host of the connection string, as a direct connection to that server.";
-    pub const SSH_HINT_REDIS: &str = "Connects through an SSH server (a bastion) that can reach the database. The tunnel goes to the host and port above.";
-    pub const SSH_HOST: &str = "SSH server";
-    pub const SSH_HOST_PLACEHOLDER: &str = "bastion.example.com";
-    pub const SSH_PORT: &str = "Port";
-    pub const SSH_USERNAME: &str = "Username";
-    pub const AUTHENTICATION: &str = "Authentication";
-    pub const PRIVATE_KEY: &str = "Private key";
-    pub const PRIVATE_KEY_PLACEHOLDER: &str = "~/.ssh/id_ed25519";
-    pub const PASSPHRASE: &str = "Passphrase";
-    pub const PASSPHRASE_PLACEHOLDER: &str = "If the key is encrypted";
-    pub const AGENT_HINT: &str =
-        "Uses the keys loaded in the running agent (SSH_AUTH_SOCK, or the Windows OpenSSH agent).";
-    pub const OPLOG: &str = "redis-oplog";
-    pub const OPLOG_HINT: &str = "Publishes the writes made in Datardo to Redis as the Meteor package cultofcoders:redis-oplog does, so that the publications of the apps using it see them. Only Datardo’s own writes: edits, inserts, deletes, the playground and undo.";
-    pub const REDIS_CONNECTION: &str = "Redis connection";
-    pub const NO_REDIS_CONNECTION: &str = "None chosen";
     pub const ADD_REDIS_CONNECTION: &str = "Add Redis connection…";
-    pub const TEST: &str = "Test connection";
-    pub const TESTING: &str = "Testing…";
-    pub const CANCEL: &str = "Cancel";
-    pub const SAVE: &str = "Save";
-    pub const SAVING: &str = "Saving…";
-    pub const SAVE_AND_CONNECT: &str = "Save and connect";
-    pub const CHOOSE_CA_FILE: &str = "Choose the CA certificate";
-    pub const CHOOSE_CERTIFICATE: &str = "Choose the client certificate and key (PEM)";
-    pub const CHOOSE_PRIVATE_KEY: &str = "Choose the SSH private key";
-    pub const CHOOSE_QUERIES_FOLDER: &str = "Choose the queries folder";
     pub const CHOOSE: &str = "Choose";
     pub const CERTIFICATES: &str = "Certificates";
     pub const ALL_FILES: &str = "All files";
-
-    #[must_use]
-    pub fn heading(name: &str) -> String {
-        format!("Connection {name}")
-    }
-
-    /// The name of an engine.
-    #[must_use]
-    pub fn engines(engine: EngineName) -> &'static str {
-        match engine {
-            EngineName::Mongodb => "MongoDB",
-            EngineName::Redis => "Redis",
-        }
-    }
-
-    /// The name of an authentication of the tunnel.
-    #[must_use]
-    pub fn authentications(authentication: SshAuthentication) -> &'static str {
-        match authentication {
-            SshAuthentication::Password => "Password",
-            SshAuthentication::PrivateKey => "Private key",
-            SshAuthentication::Agent => "SSH agent",
-        }
-    }
 }
 
 /// The text of the Overview page (connection.overview).

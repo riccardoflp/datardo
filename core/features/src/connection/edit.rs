@@ -1,12 +1,10 @@
 //! Ported from `src/features/connection/edit.ts`
 //! Feature: connection.edit — opens the connection form of a saved connection, to change anything about it.
 
-use super::add::{FormOpened, empty_ssh, empty_tls, form_shows, new_form};
-use super::redis_string::redis_from_string;
+use super::add::{FormOpened, form_shows};
 use super::text::plan_text;
 use super::types::{connection_by_id, connections_of, nothing_to_do, plan_that_cannot_undo, target_connection};
-use datardo_shared::connection::{ConnectionForm, ConnectionView, FormOplog, FormSsh, FormTls, RedisMode};
-use datardo_shared::engine_request::EngineName;
+use datardo_shared::connection::ConnectionView;
 use datardo_shared::feature::{After, Answers, Context, Decided, NO_DANGER, OperationFeature, Outcome, ask};
 use datardo_shared::ids::{ConnectionId, FeatureId};
 use datardo_shared::js::locale_compare;
@@ -89,55 +87,6 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
         });
     }
     Ok(outcome)
-}
-
-/// The form of a saved connection, with its saved values and every secret field empty.
-#[must_use]
-pub fn saved_form(saved: &ConnectionView) -> ConnectionForm {
-    let settings = &saved.saved;
-    let address = saved.address.clone().unwrap_or_default();
-    let mut form = ConnectionForm {
-        name: settings.name.clone(),
-        connection_string: address.clone(),
-        color: settings.color.clone(),
-        read_only: settings.read_only,
-        queries_folder: settings.queries_folder.clone().unwrap_or_default(),
-        tls: settings.tls.as_ref().map_or_else(empty_tls, |tls| FormTls {
-            on: true,
-            ca_file: tls.ca_file.clone().unwrap_or_default(),
-            certificate_key_file: tls.certificate_key_file.clone().unwrap_or_default(),
-            allow_invalid_certificates: tls.allow_invalid_certificates == Some(true),
-            allow_invalid_hostnames: tls.allow_invalid_hostnames == Some(true),
-            ..empty_tls()
-        }),
-        ssh: settings.ssh.as_ref().map_or_else(empty_ssh, |ssh| FormSsh {
-            on: true,
-            host: ssh.host.clone(),
-            port: ssh.port.to_string(),
-            username: ssh.username.clone(),
-            authentication: ssh.authentication,
-            private_key_file: ssh.private_key_file.clone().unwrap_or_default(),
-            ..empty_ssh()
-        }),
-        oplog: FormOplog {
-            on: settings.publishes_to.is_some(),
-            connection: settings.publishes_to.as_ref().map_or_else(String::new, |id| id.as_str().to_owned()),
-            settings: settings.oplog.clone(),
-        },
-        ..new_form(settings.engine, settings.folder.as_deref().unwrap_or(""))
-    };
-    if settings.engine == EngineName::Redis {
-        match redis_from_string(&address) {
-            Err(_) => form.redis_mode = RedisMode::ConnectionString,
-            Ok(read) => {
-                form.host = read.host;
-                form.port = read.port.to_string();
-                form.username = read.username;
-                form.database = read.database.to_string();
-            }
-        }
-    }
-    form
 }
 
 /// Feature: connection.edit.

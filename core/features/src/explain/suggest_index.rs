@@ -5,10 +5,9 @@
 //! fields of the filter, then the fields of the sort, then the range fields. Creating the index is `index.create`.
 
 use super::types::{IndexKey, JsonDocument, json_document};
-use crate::aggregate::mongosh::format::{Layout, formatted_value, is_typed_value};
-use datardo_shared::js::{js_entries, js_ordered, string_to_number};
-use datardo_shared::json::{Json, JsonObject};
-use serde_json::json;
+use crate::aggregate::mongosh::format::is_typed_value;
+use datardo_shared::js::{js_entries, string_to_number};
+use datardo_shared::json::Json;
 
 /// The operators that make a field a range field when it has neither `$eq` nor `$in` (rule 3).
 pub const RANGE_OPERATORS: [&str; 9] = ["$gt", "$gte", "$lt", "$lte", "$ne", "$nin", "$regex", "$exists", "$not"];
@@ -105,29 +104,26 @@ pub fn suggested_index(filter: Option<&Json>, sort: Option<&Json>) -> Option<Vec
     if keys.is_empty() { None } else { Some(keys) }
 }
 
-/// The keys as the index dialog takes them: a document of canonical Extended JSON, `{ status: 1, createdAt: -1 }`.
-#[must_use]
-pub fn index_keys_document(keys: &[IndexKey]) -> Json {
-    let mut document = JsonObject::new();
-    for key in keys {
-        document.insert(key.field.clone(), json!({ "$numberInt": key.direction.to_string() }));
-    }
-    Json::Object(js_ordered(document))
-}
-
-/// The keys in mongosh syntax, as the Explain section shows them: `{ status: 1, createdAt: -1, total: 1 }`.
-#[must_use]
-pub fn index_keys_text(keys: &[IndexKey]) -> String {
-    formatted_value(&index_keys_document(keys), Layout::OneLine)
-}
-
 #[cfg(test)]
 mod tests {
     mod explain_suggest_index {
         use super::super::*;
+        use crate::aggregate::mongosh::format::{Layout, formatted_value};
         use crate::aggregate::mongosh::parse::parsed_value;
         use crate::explain::run::{explain_result, index_query_of_pipeline};
         use crate::explain::testing::{explain_reply, replies};
+        use datardo_shared::js::js_ordered;
+        use datardo_shared::json::JsonObject;
+        use serde_json::json;
+
+        /// The keys in mongosh syntax, as the Explain section writes them: `{ status: 1, createdAt: -1, total: 1 }`.
+        fn index_keys_text(keys: &[IndexKey]) -> String {
+            let mut document = JsonObject::new();
+            for key in keys {
+                document.insert(key.field.clone(), json!({ "$numberInt": key.direction.to_string() }));
+            }
+            formatted_value(&Json::Object(js_ordered(document)), Layout::OneLine)
+        }
 
         /// A value of mongosh syntax as `query.parse` gives it: canonical Extended JSON.
         fn value(text: &str) -> Json {

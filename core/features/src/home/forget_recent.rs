@@ -42,7 +42,6 @@ pub const FEATURE: OperationFeature = OperationFeature { id: "home.forget-recent
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::home::jump_back_in::view as jump_back_in;
     use crate::home::testing::{cards, harness, start};
     use crate::palette::recent::recent_in_go_to_of;
     use crate::palette::testing::{PaletteHarness, collection, orders, users};
@@ -50,22 +49,9 @@ mod tests {
     use crate::tab::testing::keys;
     use datardo_shared::feature::Step;
 
+    /// The titles of the recent places, most recent first, as **Jump back in** lists them.
     fn titles(h: &PaletteHarness) -> Vec<String> {
-        jump_back_in(&h.tabs.state)
-            .map(|part| part.items)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|item| item.title)
-            .collect()
-    }
-
-    fn keys_shown(h: &PaletteHarness) -> Vec<String> {
-        jump_back_in(&h.tabs.state)
-            .map(|part| part.items)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|item| item.key)
-            .collect()
+        recent_entries(&h.tabs.state).into_iter().map(|entry| entry.title).collect()
     }
 
     fn app_steps(outcome: &Outcome) -> Vec<(String, String)> {
@@ -90,9 +76,10 @@ mod tests {
             let mut h = harness(cards());
             h.open(&orders());
             h.open(&users());
-            let key = jump_back_in(&h.tabs.state)
-                .and_then(|part| part.items.into_iter().find(|item| item.title == "orders"))
-                .map(|item| item.key)
+            let key = recent_entries(&h.tabs.state)
+                .into_iter()
+                .find(|entry| entry.title == "orders")
+                .map(|entry| entry.key)
                 .unwrap_or_default();
             let outcome = start(&mut h, FEATURE, json!({ "key": key }));
             assert_eq!(
@@ -104,15 +91,14 @@ mod tests {
         }
 
         #[test]
-        fn with_9_recent_places_removing_one_of_the_8_shown_brings_the_ninth_into_view() {
+        fn with_9_recent_places_removing_the_first_leaves_the_8_others() {
             let mut h = harness(cards());
             for index in 1..=9 {
                 h.open(&collection(&format!("c{index}"), "shop", None));
             }
-            assert!(!titles(&h).contains(&"c1".to_owned()));
-            let first = keys_shown(&h).into_iter().next().unwrap_or_default();
+            let first = recent_entries(&h.tabs.state).into_iter().next().map(|entry| entry.key).unwrap_or_default();
             start(&mut h, FEATURE, json!({ "key": first }));
-            assert!(titles(&h).contains(&"c1".to_owned()));
+            assert_eq!(titles(&h), ["c8", "c7", "c6", "c5", "c4", "c3", "c2", "c1"]);
         }
 
         #[test]
@@ -122,7 +108,7 @@ mod tests {
             h.open(&users());
             let outcome = start(&mut h, FEATURE, json!({ "all": true }));
             assert_eq!(app_steps(&outcome)[0].0, "forget every recent place");
-            assert_eq!(jump_back_in(&h.tabs.state), None);
+            assert_eq!(titles(&h), Vec::<String>::new());
             assert_eq!(recent_in_go_to_of(&h.tabs.state), Vec::new());
         }
 

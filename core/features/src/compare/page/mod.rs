@@ -1,7 +1,4 @@
-//! What the comparison page keeps and lists.
+//! What the comparison page keeps.
 
-pub mod choices;
-pub mod inspector;
 pub mod keep;
 pub mod memory;
-pub mod rows;

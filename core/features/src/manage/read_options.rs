@@ -45,28 +45,6 @@ pub enum CollectionOptions {
     },
 }
 
-/// The definition of a view.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ViewDefinition {
-    /// The source collection or view.
-    pub view_on: String,
-    /// The stages.
-    pub pipeline: Vec<Json>,
-}
-
-/// The validation rules of a collection, with the level and the action the server applies when none is set.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ValidationRules {
-    /// The validator.
-    pub validator: JsonDocument,
-    /// The validation level.
-    pub validation_level: Json,
-    /// The validation action.
-    pub validation_action: Json,
-}
-
 fn text_arg<'a>(args: &'a Json, name: &str) -> &'a str {
     as_document(Some(args)).and_then(|args| args.get(name)).and_then(Json::as_str).unwrap_or("")
 }
@@ -140,35 +118,6 @@ fn parse_json(replies: &[Reply], _args: &Json) -> Decided<Json> {
     parse(replies).map(|options| to_json(&options))
 }
 
-/// Feature: manage.read-options — the definition of a view: `{ viewOn, pipeline }`, `pipeline` empty when absent.
-#[must_use]
-pub fn view_definition(options: &JsonDocument) -> ViewDefinition {
-    let view_on = options.get("viewOn").and_then(Json::as_str).unwrap_or("").to_owned();
-    let pipeline = options.get("pipeline").and_then(Json::as_array).cloned().unwrap_or_default();
-    ViewDefinition { view_on, pipeline }
-}
-
-/// Whether a validator says nothing: missing, or `{}`.
-#[must_use]
-pub fn is_no_rules(validator: Option<&Json>) -> bool {
-    validator.is_none() || as_document(validator).is_some_and(serde_json::Map::is_empty)
-}
-
-/// Feature: manage.read-options — the validation rules of a collection: `validationLevel` *strict* and
-/// `validationAction` *error* when the server reports none; a missing validator is `{}`.
-#[must_use]
-pub fn validation_rules(options: &JsonDocument) -> ValidationRules {
-    let or = |key: &str, otherwise: &str| match options.get(key) {
-        None | Some(Json::Null) => Json::from(otherwise),
-        Some(value) => value.clone(),
-    };
-    ValidationRules {
-        validator: as_document(options.get("validator")).cloned().unwrap_or_default(),
-        validation_level: or("validationLevel", "strict"),
-        validation_action: or("validationAction", "error"),
-    }
-}
-
 /// The feature, as the runner starts it.
 pub const FEATURE: ReadFeature =
     ReadFeature { id: "manage.read-options", request: start, parse: parse_json, after: None };
@@ -221,31 +170,12 @@ mod tests {
         }
 
         #[test]
-        fn gives_the_definition_of_a_view_on_orders_with_its_match() {
+        fn gives_the_options_of_a_view_on_orders_with_its_match() {
             let view = parsed("view");
             let CollectionOptions::Found { type_, options } = view else { panic!("Expected a collection.") };
             assert_eq!(type_, CollectionType::View);
-            assert_json(
-                &view_definition(&options),
-                &json!({ "viewOn": "orders", "pipeline": [{ "$match": { "status": "paid" } }] }),
-            );
-        }
-
-        #[test]
-        fn gives_a_pipeline_that_is_an_empty_array_when_the_server_reports_none() {
-            let options = json!({ "viewOn": "orders" });
-            assert_json(&view_definition(options.as_object().unwrap()), &json!({ "viewOn": "orders", "pipeline": [] }));
-        }
-
-        #[test]
-        fn gives_validation_level_strict_and_validation_action_error_for_a_validator_alone() {
-            let rules = validation_rules(&found(parsed("validator")));
-            assert_eq!(rules.validation_level, json!("strict"));
-            assert_eq!(rules.validation_action, json!("error"));
-            assert_json(
-                &validation_rules(&JsonDocument::new()),
-                &json!({ "validator": {}, "validationLevel": "strict", "validationAction": "error" }),
-            );
+            assert_eq!(options["viewOn"], json!("orders"));
+            assert_json(&options["pipeline"], &json!([{ "$match": { "status": "paid" } }]));
         }
 
         #[test]
@@ -255,9 +185,9 @@ mod tests {
 
         #[test]
         fn keeps_a_date_inside_a_validator_as_a_date() {
-            let rules = validation_rules(&found(parsed("validator")));
+            let options = found(parsed("validator"));
             assert_eq!(
-                rules.validator["createdAt"],
+                options["validator"]["createdAt"],
                 json!({ "$gte": { "$date": { "$numberLong": "1704067200000" } } })
             );
         }

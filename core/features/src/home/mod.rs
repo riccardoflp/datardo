@@ -3,12 +3,9 @@
 //! Derivations and views are not listed.
 
 pub mod address;
-pub mod card;
 pub mod commands;
-pub mod connections;
 pub mod filter;
 pub mod forget_recent;
-pub mod jump_back_in;
 pub mod show;
 pub mod text;
 

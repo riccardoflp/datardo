@@ -149,14 +149,3 @@ pub enum ExplainKind {
     /// A pipeline.
     Pipeline,
 }
-
-impl ExplainKind {
-    /// `find` or `pipeline`.
-    #[must_use]
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Find => "find",
-            Self::Pipeline => "pipeline",
-        }
-    }
-}

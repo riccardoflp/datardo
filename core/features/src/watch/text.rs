@@ -29,149 +29,17 @@ pub mod show_text {
         format!("Watch: {name}")
     }
 
-    /// *all databases*
-    pub const ALL_DATABASES: &str = "all databases";
-
-    /// The texts of `states`.
-    pub mod states {
-        use datardo_shared::text_units::group_thousands;
-
-        /// *Starting…*
-        pub const STARTING: &str = "Starting…";
-
-        /// *Watching*
-        pub const WATCHING: &str = "Watching";
-
-        /// *Stopped*
-        pub const STOPPED: &str = "Stopped";
-
-        /// *Paused*
-        pub const PAUSED: &str = "Paused";
-
-        /// `Paused · ${groupThousands(count)} new`
-        #[must_use]
-        pub fn paused_new(count: f64) -> String {
-            format!("Paused · {} new", group_thousands(count))
-        }
-    }
-
-    /// The texts of `types`.
-    pub mod types {
-        /// *insert*
-        pub const INSERT: &str = "insert";
-
-        /// *update*
-        pub const UPDATE: &str = "update";
-
-        /// *replace*
-        pub const REPLACE: &str = "replace";
-
-        /// *delete*
-        pub const DELETE: &str = "delete";
-
-        /// *other*
-        pub const OTHER: &str = "other";
-    }
-
     /// *Types of change events*
     pub const TYPES_LABEL: &str = "Types of change events";
 
     /// *Change event*
     pub const LINE_MENU: &str = "Change event";
 
-    /// The texts of `typeTips`.
-    pub mod type_tips {
-        /// *Show the insert events*
-        pub const INSERT: &str = "Show the insert events";
-
-        /// *Show the update events*
-        pub const UPDATE: &str = "Show the update events";
-
-        /// *Show the replace events*
-        pub const REPLACE: &str = "Show the replace events";
-
-        /// *Show the delete events*
-        pub const DELETE: &str = "Show the delete events";
-
-        /// *drop, rename, dropDatabase, invalidate…*
-        pub const OTHER: &str = "drop, rename, dropDatabase, invalidate…";
-    }
-
-    /// *Search the change events*
-    pub const SEARCH: &str = "Search the change events";
-
-    /// *Filter*
-    pub const FILTER: &str = "Filter";
-
-    /// *A $match on the change events, or a list of stages, applied by the server*
-    pub const FILTER_TIP: &str = "A $match on the change events, or a list of stages, applied by the server";
-
-    /// *{ "fullDocument.status": "active" } — Enter applies*
-    pub const FILTER_PLACEHOLDER: &str = "{ \"fullDocument.status\": \"active\" }  —  Enter applies";
-
-    /// *Current document on update*
-    pub const FULL_DOCUMENT: &str = "Current document on update";
-
-    /// *On updates, also read the current version of the document*
-    pub const FULL_DOCUMENT_TIP: &str = "On updates, also read the current version of the document";
-
-    /// *Pre-images recorded*
-    pub const PRE_IMAGES: &str = "Pre-images recorded";
-
-    /// *The collection stores the document before each change: updates show the values before.*
-    pub const PRE_IMAGES_TIP: &str =
-        "The collection stores the document before each change: updates show the values before.";
-
-    /// *Values before a change: not recorded*
-    pub const NO_PRE_IMAGES: &str = "Values before a change: not recorded";
-
-    /// *The collection does not store pre-images (changeStreamPreAndPostImages).*
-    pub const NO_PRE_IMAGES_TIP: &str = "The collection does not store pre-images (changeStreamPreAndPostImages).";
-
     /// shown === all ? changeEvents(all) : `${groupThousands(shown)} of ${changeEvents(all)}`
     #[must_use]
     pub fn count(shown: f64, all: f64) -> String {
         if shown == all { change_events(all) } else { format!("{} of {}", group_thousands(shown), change_events(all)) }
     }
-
-    /// `(${groupThousands(count)} older dropped)`
-    #[must_use]
-    pub fn dropped(count: f64) -> String {
-        format!("({} older dropped)", group_thousands(count))
-    }
-
-    /// The texts of `columns`.
-    pub mod columns {
-        /// *time*
-        pub const TIME: &str = "time";
-
-        /// *type*
-        pub const TYPE: &str = "type";
-
-        /// *collection*
-        pub const COLLECTION: &str = "collection";
-
-        /// *_id*
-        pub const ID: &str = "_id";
-
-        /// *changes*
-        pub const CHANGES: &str = "changes";
-    }
-
-    /// *Starting the change stream…*
-    pub const STARTING: &str = "Starting the change stream…";
-
-    /// *Waiting for changes… Insert, update or delete a document to see it here.*
-    pub const WAITING: &str = "Waiting for changes… Insert, update or delete a document to see it here.";
-
-    /// *No change event matches the filters.*
-    pub const NOTHING_MATCHES: &str = "No change event matches the filters.";
-
-    /// *Not watching. Press Start.*
-    pub const NOT_WATCHING: &str = "Not watching. Press Start.";
-
-    /// *The stream was invalidated: the collection or database was dropped or renamed.*
-    pub const INVALIDATED: &str = "The stream was invalidated: the collection or database was dropped or renamed.";
 }
 
 /// The texts of `streamText`.
@@ -227,22 +95,6 @@ pub mod summary_text {
 
 /// The texts of `controlText`.
 pub mod control_text {
-    use datardo_shared::text_units::group_thousands;
-
-    /// *Pause*
-    pub const PAUSE: &str = "Pause";
-
-    /// *Hold the new change events without stopping the stream*
-    pub const PAUSE_TIP: &str = "Hold the new change events without stopping the stream";
-
-    /// *Resume*
-    pub const RESUME: &str = "Resume";
-
-    /// `Resume (${groupThousands(count)})`
-    #[must_use]
-    pub fn resume_held(count: f64) -> String {
-        format!("Resume ({})", group_thousands(count))
-    }
 
     /// *Pause the list*
     pub const PAUSE_TITLE: &str = "Pause the list";
@@ -256,18 +108,6 @@ pub mod control_text {
     /// *add the held change events to the list*
     pub const RESUME_STEP: &str = "add the held change events to the list";
 
-    /// *Stop*
-    pub const STOP: &str = "Stop";
-
-    /// *Close the change stream*
-    pub const STOP_TIP: &str = "Close the change stream";
-
-    /// *Start*
-    pub const START: &str = "Start";
-
-    /// *Open the change stream (changes made while stopped are not shown)*
-    pub const START_TIP: &str = "Open the change stream (changes made while stopped are not shown)";
-
     /// *Stop the change stream*
     pub const STOP_TITLE: &str = "Stop the change stream";
 
@@ -278,24 +118,11 @@ pub mod control_text {
     pub const STOP_STEP: &str = "close the change stream";
 
     /// *Start from the last change*
-    pub const RESUME_FROM_LAST: &str = "Start from the last change";
-
-    /// *Open the change stream right after the last change event received, so that nothing is missed*
-    pub const RESUME_FROM_LAST_TIP: &str =
-        "Open the change stream right after the last change event received, so that nothing is missed";
-
-    /// *Start from the last change*
     pub const RESUME_FROM_LAST_TITLE: &str = "Start from the last change";
 
     /// *The changes after the last change event are no longer in the oplog: the stream can only start from now.*
     pub const HISTORY_LOST: &str =
         "The changes after the last change event are no longer in the oplog: the stream can only start from now.";
-
-    /// *Clear*
-    pub const CLEAR: &str = "Clear";
-
-    /// *Remove the change events from the list*
-    pub const CLEAR_TIP: &str = "Remove the change events from the list";
 
     /// *Clear the list*
     pub const CLEAR_TITLE: &str = "Clear the list";
@@ -309,11 +136,6 @@ pub mod control_text {
 
 /// The texts of `preImagesText`.
 pub mod pre_images_text {
-    /// *Enable…*
-    pub const ENABLE: &str = "Enable…";
-
-    /// *Record the document before each change (collMod)*
-    pub const ENABLE_TIP: &str = "Record the document before each change (collMod)";
 
     /// `Record pre-images of ${namespace}?`
     #[must_use]
@@ -345,11 +167,6 @@ pub mod pre_images_text {
 
 /// The texts of `copyText`.
 pub mod copy_text {
-    /// *Copy event*
-    pub const COPY_EVENT: &str = "Copy event";
-
-    /// *Copy the events shown*
-    pub const COPY_SHOWN: &str = "Copy the events shown";
 
     /// *Copy the change event*
     pub const TITLE_ONE: &str = "Copy the change event";
@@ -365,9 +182,6 @@ pub mod copy_text {
 pub mod export_text {
     use crate::watch::text::change_events;
     use datardo_shared::text_units::group_thousands;
-
-    /// *Export…*
-    pub const EXPORT: &str = "Export…";
 
     /// *Export the change events*
     pub const TITLE: &str = "Export the change events";
