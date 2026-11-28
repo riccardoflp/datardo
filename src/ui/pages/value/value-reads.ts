@@ -44,12 +44,13 @@ async function withExpiries(where: ValueWhere, rows: readonly ValueRow[]): Promi
     return rows;
   }
   const result = await read(where, 'value.read-hash', { expiryOf: rows.map((row) => ({ hex: hexOf(rowName(row)) })) });
+  // The core says `null` for a field without an expiry: JSON has no `undefined` in an array.
   const expiries =
-    result.kind === 'read' ? (result.result as { readonly expiries: readonly (number | undefined)[] }).expiries : [];
+    result.kind === 'read' ? (result.result as { readonly expiries: readonly (number | null)[] }).expiries : [];
   const now = Date.now();
   return rows.map((row, index) => {
-    const left = expiries[index];
-    return left === undefined ? row : { cells: { ...row.cells, Expiry: expiryCellText(now + left, now) } };
+    const left = expiries[index] ?? null;
+    return left === null ? row : { cells: { ...row.cells, Expiry: expiryCellText(now + left, now) } };
   });
 }
 
