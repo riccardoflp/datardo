@@ -33,6 +33,8 @@ exceptions = [
     { allow = ["Apache-2.0 WITH LLVM-exception"], crate = "target-lexicon" },
     # D81: the roots of `webpki-roots`.
     { allow = ["CDLA-Permissive-2.0"], crate = "webpki-roots" },
+    # D83: the same roots, as certificates, through `reqwest`'s `rustls-platform-verifier`.
+    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" },
     # D81: a copyleft per file, met by shipping those files unchanged with their notice. Brought by the
     # HTML parser of Tauri's build (`cssparser`, `selectors`) and by `dirs-sys`.
     { allow = ["MPL-2.0"], crate = "cssparser" },

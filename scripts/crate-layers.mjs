@@ -40,6 +40,8 @@ export const allowedCrates = [
   'windows-dpapi',
   'tempfile',
   'pkcs8',
+  // D83: the check for a newer version.
+  'reqwest',
   // In Cargo.toml since the start of the port, for the bytes of the bridge and of the stored files; D79 does not
   // name it.
   'base64',
@@ -66,7 +68,7 @@ export const layers = {
 /** The crates only one crate of the core may use (R1.4): names, or prefixes ending in `-`. */
 export const ownedCrates = {
   datardo: ['tauri', 'tauri-build', 'tauri-plugin-'],
-  'datardo-engines': ['mongodb', 'bson', 'russh', 'rustls', 'tokio-rustls', 'rustls-native-certs', 'pkcs8'],
+  'datardo-engines': ['mongodb', 'bson', 'russh', 'rustls', 'tokio-rustls', 'rustls-native-certs', 'pkcs8', 'reqwest'],
   'datardo-storage': ['keyring', 'keyring-core', 'windows-dpapi', 'aes', 'aes-gcm', 'cbc', 'pbkdf2'],
   'datardo-playground': ['rquickjs'],
 };

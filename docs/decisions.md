@@ -893,6 +893,21 @@ application). The cost: the web view itself, Tauri's IPC and the frame of the wi
 they are checked by hand before a release.
 *Decided by the author on 2026-11-26 (Q147).*
 
+## D83 — The check for a newer version uses `reqwest`
+
+The one request Datardo sends to the network by itself, the check for a newer version (`window.check-update`), goes
+through `reqwest` 0.13, in `datardo-engines`, without its default features (`rustls-no-provider`: no HTTP/2, no
+proxy of the system, no compression, no cookies), on the `rustls` configuration the engines already build, with the
+ring provider and the system's authorities. It sends the headers given and no other, reads at most the bytes allowed,
+follows at most 20 redirects as `fetch` did, and never one from `https` to `http`. Rejected: an HTTP/1.1 client written
+by hand on tokio (no new crate, but about 260 lines of HTTP, chunked bodies and redirects, to keep for a single
+request). The cost: `reqwest` and what it brings (`hyper`, `hyper-util`, `hyper-rustls`, `tower` and the crates
+under them) in the binary and in the licenses `cargo deny` checks: `rustls-platform-verifier`, which `reqwest` links
+even with no provider, brings `webpki-root-certs`, the roots of `webpki-roots` as certificates under the same
+CDLA-Permissive-2.0, allowed for it as [D81](#d81--the-licenses-the-crates-of-tauri-and-of-the-drivers-bring) allows it
+for `webpki-roots`.
+*Decided by the author on 2026-11-28 (Q153).*
+
 ## Open questions
 
 - **Q1** — *Answered on 2026-11-18 by [D7](#d7--home-is-the-first-page)*: the last active tab when tabs are restored,
@@ -1851,6 +1866,5 @@ Raised while the catalog was written; each names the cards that hold the current
   permission for it ([D79](#d79--the-crates-of-the-core): the page gets none of the plugins'), so the window's console
   shows one refused call at start; nothing breaks. Grant the page only `notification:allow-is-permission-granted`, or
   leave the refusal? Left as it is until the author answers.
-- **Q153** — The update check needs an HTTP client in the core. Proposed: `reqwest` 0.13 without its default features,
-  on rustls with the ring provider the workspace already uses (MIT OR Apache-2.0). **Check for updates** says it is not
-  available until the author answers.
+- **Q153** — *Answered on 2026-11-28 by [D83](#d83--the-check-for-a-newer-version-uses-reqwest)*: `reqwest`
+  0.13 on the engines' `rustls`.

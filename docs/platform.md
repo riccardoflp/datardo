@@ -88,7 +88,8 @@ the page may load and ask is the policy of `tauri.conf.json` (`csp`) and the cap
   (`core/app/src/mcp`).
 - **The check for a newer version**: one `GET` to `api.github.com` at start and once a day, from the core, unless
   `datardo.window.checkForUpdates` is off (`window.check-update`,
-  [D44](decisions.md#d44--datardo-says-when-a-newer-version-exists-and-installs-nothing-by-itself)).
+  [D44](decisions.md#d44--datardo-says-when-a-newer-version-exists-and-installs-nothing-by-itself)), through `reqwest`
+  on the engines' `rustls` ([D83](decisions.md#d83--the-check-for-a-newer-version-uses-reqwest)).
 - **Nothing else.** Datardo calls no service of its own, sends no usage data, and downloads nothing.
 
 ## Text
