@@ -3096,8 +3096,9 @@ of the cards named below.
 - **Cards** (done): `gridfs.buckets`, `tab.connection-gone`, `playground.statements` and `playground.rewrite` name the
   code that runs them, and the menu of a card on Home is drawn from the View of `home.card-menu`, which nothing
   called.
-- **The Views in Rust the core never shows**: the `view` functions of `core/features` that only their tests call, with
-  the helpers and the tests only they use; the tray's (`window.tray`) stays, as the core draws the menu of the tray.
+- **The Views in Rust the core never shows** (done): the `view` functions of `core/features` that only their tests
+  call, with the helpers, texts, fixtures and tests only they used (about 51k lines); those the core calls stay:
+  `window.tray`, `window.recover`, `task.notify`, `undo.notification` and `oplog.publish-error`.
 - **The reads the window runs call by call** ([D84](decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call)):
   the window computes the arguments of each call of a page's reads (a scan's cursor, the sections of Monitor, the
   pages of a value), starts one Read per call and merges the replies into the page, with TypeScript of `src/features`
@@ -3124,7 +3125,7 @@ of the cards named below.
       playground's runtime loads (`nothing-dead`, R2.5); none is left but the exception named above.
 - [x] `node scripts/build-playground-runtime.mjs --check` passes in the checkout and in a worktree, and
       `npm run check` runs it.
-- [ ] `core/features` has no `view` function but those the core calls.
+- [x] `core/features` has no `view` function but those the core calls.
 - [ ] No file of `src/ui`, and no View, builds the arguments of a Read or reads its replies; the TypeScript copies
       they used are deleted with their unit tests.
 - [ ] `runner.refuse` and `gridfs.buckets` do what their cards say, or their cards say what is done.
