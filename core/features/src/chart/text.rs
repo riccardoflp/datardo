@@ -11,24 +11,10 @@ fn count(value: f64, one: &str, many: &str) -> String {
 
 /// The name of the section.
 pub const SECTION: &str = "Chart";
-/// The name of a chart.
-pub const CHART_NAME: &str = "Chart";
 /// The name of the group of the types, for assistive technology.
 pub const TYPES_LABEL: &str = "Chart type";
 /// The name of the group of the options, for assistive technology.
 pub const OPTIONS_LABEL: &str = "Fields and options";
-
-/// The label and the hint of a type in the toolbar.
-#[must_use]
-pub fn type_label(type_: ChartType) -> (&'static str, &'static str) {
-    match type_ {
-        ChartType::Bar => ("Bar", "Count or measure per category"),
-        ChartType::Line => ("Line", "Count or measure along a field, usually a date"),
-        ChartType::Pie => ("Pie", "Share of each category"),
-        ChartType::Scatter => ("Scatter", "Two number or date fields of a random sample of documents"),
-        ChartType::Histogram => ("Histogram", "Distribution of a number or date field"),
-    }
-}
 
 /// The type as a title of the Code section and a name of a picture says it: *bar chart*.
 #[must_use]
@@ -39,82 +25,6 @@ pub fn type_word(type_: ChartType) -> &'static str {
         ChartType::Pie => "pie",
         ChartType::Scatter => "scatter",
         ChartType::Histogram => "histogram",
-    }
-}
-
-/// The control of the documents read.
-pub mod data {
-    /// Its label.
-    pub const LABEL: &str = "Data";
-    /// The filter.
-    pub const FILTER: &str = "Filter";
-    /// The pipeline.
-    pub const PIPELINE: &str = "Pipeline";
-}
-
-/// `Aggregate: 3 stages (up to 2)`.
-#[must_use]
-pub fn pipeline_info(stages: f64, up_to: Option<f64>) -> String {
-    if stages == 0.0 {
-        return "Aggregate: no stages".to_owned();
-    }
-    let up_to = up_to.map_or_else(String::new, |up_to| format!(" (up to {})", js_number_text(up_to)));
-    format!("Aggregate: {}{up_to}", count(stages, "stage", "stages"))
-}
-
-/// The Code section.
-pub const CODE: &str = "Code";
-/// The button that saves a picture.
-pub const SAVE_PICTURE: &str = "Save picture…";
-/// Its hint.
-pub const SAVE_PICTURE_HINT: &str = "Save the chart as a PNG image";
-/// The button that draws.
-pub const DRAW: &str = "Draw";
-
-/// The labels of the controls.
-pub mod controls {
-    /// The category.
-    pub const CATEGORY: &str = "Category";
-    /// The x axis.
-    pub const X: &str = "X";
-    /// The y axis.
-    pub const Y: &str = "Y";
-    /// The field measured.
-    pub const FIELD: &str = "Field";
-    /// The value.
-    pub const VALUE: &str = "Value";
-    /// The field of the value.
-    pub const VALUE_FIELD: &str = "Field of the value";
-    /// The unit of the dates.
-    pub const UNIT: &str = "Unit of the dates";
-    /// The series.
-    pub const SERIES: &str = "Series";
-    /// No series.
-    pub const SERIES_NONE: &str = "none";
-}
-
-/// The choices of the unit; `None` is *exact values*.
-#[must_use]
-pub fn unit(unit: Option<DateUnit>) -> &'static str {
-    match unit {
-        None => "exact values",
-        Some(DateUnit::Hour) => "by hour",
-        Some(DateUnit::Day) => "by day",
-        Some(DateUnit::Week) => "by week",
-        Some(DateUnit::Month) => "by month",
-        Some(DateUnit::Year) => "by year",
-    }
-}
-
-/// The choices of **Value**.
-#[must_use]
-pub fn value(value: ChartValue) -> &'static str {
-    match value {
-        ChartValue::Count => "count",
-        ChartValue::Sum => "sum of",
-        ChartValue::Avg => "average of",
-        ChartValue::Min => "minimum of",
-        ChartValue::Max => "maximum of",
     }
 }
 
@@ -154,8 +64,6 @@ pub mod wrong {
 
 /// The states of the section.
 pub mod states {
-    /// Nothing drawn yet.
-    pub const CHOOSE: &str = "Choose the fields of the chart, then Draw.";
     /// No documents.
     pub const NO_DOCUMENTS: &str = "No documents to chart.";
 
@@ -188,18 +96,6 @@ pub const DOCUMENTS: &str = "documents";
 pub fn measure(value: ChartValue, field: &str) -> String {
     format!("{} of {field}", value.name())
 }
-
-/// The title of an axis: `createdAt (month)`.
-#[must_use]
-pub fn axis(field: &str, unit: Option<DateUnit>) -> String {
-    match unit {
-        None => field.to_owned(),
-        Some(unit) => format!("{field} ({})", unit.name()),
-    }
-}
-
-/// The hint of a mark.
-pub const CLICK_HINT: &str = "Click to show the documents";
 
 /// The tips of the marks.
 pub mod tips {

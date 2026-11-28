@@ -64,11 +64,12 @@ mod tests {
     mod saved_query_reveal_file {
         use super::super::*;
         use crate::connection::testing::state_of;
+        use crate::saved_query::testing::saved_ref;
         use crate::saved_query::testing::{
             REPO_FOLDER, answers, answers_with, app_args, context_on, context_on_local, find, in_folder, local,
             plan_of, step_texts,
         };
-        use crate::saved_query::types::{SavedQuery, saved_ref};
+        use crate::saved_query::types::SavedQuery;
         use datardo_shared::feature::Platform;
         use datardo_shared::target::Target;
 

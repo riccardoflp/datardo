@@ -2,29 +2,27 @@
 //! collections as `advisor.read-indexes` returns them, slow operations read from documents of `system.profile` as the
 //! server writes them, and the replies recorded from MongoDB 8.2 (`tests/fixtures/advisor/mongodb-8.2-advisor-*.json`).
 //! The connections, the context and the values of Extended JSON are the Monitor page's (`monitor::testing`). The
-//! states and the advices `test/unit/advisor/show.test.ts` draws the page from are here too, for the tests of the
-//! parts of the page.
+//! collection and the slow operations of `test/unit/advisor/show.test.ts` are here too.
 
 #![allow(dead_code, reason = "the helpers of every test of the area, some used by few")]
 
-use crate::advisor::analyze::advice;
-use crate::advisor::parts::advice_items::ItemsInput;
-use crate::advisor::parts::reading::AnalysisRead;
-use crate::advisor::read_indexes::ScopeIndexes;
-use crate::advisor::read_slow_operations::{LogSource, ProfilerSource, ScopeSlowOperations};
-use crate::advisor::show::AdvisorPageState;
-use crate::advisor::types::{
-    Advice, AdvisorCollection, AdvisorConnection, AdvisorIndex, CreateAdvice, FailedCollection, Scope,
-};
+use crate::advisor::types::{Advice, AdvisorCollection, AdvisorIndex};
 use crate::connection::testing::{from_json, merged};
 use crate::monitor::parts::ejson::int;
 use crate::monitor::parts::slow_query_records::from_profile_document;
-use crate::monitor::testing::{NOW, local, production};
 use crate::monitor::types::{SlowQuery, index_key_of};
 use datardo_shared::js::{date_utc, js_number_text};
 use datardo_shared::json::{Json, JsonObject, to_json};
-use datardo_shared::zone::LocalZone;
 use serde_json::json;
+
+/// The identifier of an advice: `create:shop.orders:{ customerId: 1 }`.
+pub(crate) fn id_of(advice: &Advice) -> &str {
+    match advice {
+        Advice::Create(advice) => &advice.id,
+        Advice::Redundant(advice) => &advice.id,
+        Advice::Unused(advice) => &advice.id,
+    }
+}
 
 /// A day, in milliseconds.
 pub(crate) const DAY: f64 = 86_400_000.0;
@@ -181,47 +179,6 @@ pub(crate) fn orders() -> AdvisorCollection {
     )
 }
 
-/// The indexes of a scope of `shop`, profiled, with these collections and failures.
-pub(crate) fn indexes_of(collections: Vec<AdvisorCollection>, failed: Vec<FailedCollection>) -> ScopeIndexes {
-    ScopeIndexes { databases: vec!["shop".to_owned()], profiled: vec!["shop".to_owned()], collections, failed }
-}
-
-/// No slow operation: the profiler of `shop` on and empty, the server log read and empty, the threshold 100 ms.
-pub(crate) fn slow_of() -> ScopeSlowOperations {
-    ScopeSlowOperations {
-        operations: vec![],
-        profilers: vec![profiler("shop", 1.0, 0)],
-        log: LogSource::Read { operations: 0 },
-        threshold: Some(100.0),
-        oldest: None,
-    }
-}
-
-/// What the profiler of a database gave.
-pub(crate) fn profiler(database: &str, level: f64, operations: u64) -> ProfilerSource {
-    ProfilerSource { database: database.to_owned(), level: Some(level), operations, error: None }
-}
-
-/// The page of a scope analyzed at [`NOW`], on Local, or on Production when read-only.
-pub(crate) fn state_of(
-    scope: Scope,
-    indexes: ScopeIndexes,
-    slow: ScopeSlowOperations,
-    read_only: bool,
-) -> AdvisorPageState {
-    let connection = if read_only { production() } else { local() };
-    AdvisorPageState {
-        connection: AdvisorConnection { id: connection.saved.id, name: connection.saved.name, read_only },
-        scope,
-        now: NOW,
-        analyzing: false,
-        analyzed_at: Some(NOW),
-        read: Some(AnalysisRead::Read { indexes, slow }),
-        expanded: vec![],
-        zone: LocalZone::UTC,
-    }
-}
-
 /// Seven finds by `customerId` sorted by `createdAt`, of 350 ms each.
 pub(crate) fn by_customer() -> Vec<SlowQuery> {
     times(
@@ -233,30 +190,4 @@ pub(crate) fn by_customer() -> Vec<SlowQuery> {
             ..OperationGiven::default()
         },
     )
-}
-
-/// The scope of `shop`.
-pub(crate) fn shop() -> Scope {
-    Scope::Database { database: "shop".to_owned() }
-}
-
-/// What the items are drawn for, at [`NOW`], on Local, or on Production when read-only.
-pub(crate) fn items_input(scope: Scope, read_only: bool) -> ItemsInput {
-    ItemsInput {
-        connection: if read_only { production() } else { local() }.saved.id,
-        read_only,
-        scope,
-        now: NOW,
-        expanded: vec![],
-        zone: LocalZone::UTC,
-    }
-}
-
-/// The index to create of [`by_customer`] on [`orders`].
-#[track_caller]
-pub(crate) fn create_advice() -> CreateAdvice {
-    match advice(&[orders()], &by_customer(), NOW).advices.into_iter().next() {
-        Some(Advice::Create(first)) => *first,
-        _ => panic!("Expected an index to create."),
-    }
 }

@@ -529,7 +529,7 @@ pub fn sources(typed: &str, input: SourcesInput<'_>) -> Looked {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::palette::open::{GoToInput, view};
+    use crate::palette::rank::rank;
     use crate::palette::testing::{
         PaletteHarness, cache_local, keys, knowledge_of, local, named, orders, staging, users,
     };
@@ -588,13 +588,14 @@ mod tests {
             let state = &h.tabs.state;
             let knowledge =
                 knowledge_of(state, &[(local().saved.id, vec![named("shop", "zoom", CollectionNameKind::Collection)])]);
-            let shown = view(GoToInput { state, knowledge: &knowledge, typed: ">zoom", keys: None });
-            let rows: Vec<(CandidateKind, &str)> = shown
-                .sections
-                .iter()
-                .flat_map(|section| &section.rows)
-                .map(|row| (row.kind, row.name.as_str()))
-                .collect();
+            let Looked::Look { terms, candidates, .. } =
+                sources(">zoom", SourcesInput { state, knowledge: &knowledge })
+            else {
+                panic!("Something was typed.")
+            };
+            let ranked = rank(&terms, &candidates);
+            let rows: Vec<(CandidateKind, &str)> =
+                ranked.iter().map(|each| (each.candidate.kind, each.candidate.name.as_str())).collect();
             assert_eq!(
                 rows,
                 [
@@ -620,17 +621,12 @@ mod tests {
         fn with_orders_of_local_open_in_a_tab_ord_lists_orders_of_local_once_as_a_tab() {
             let mut h = with_local();
             h.open(&orders());
-            let state = &h.tabs.state;
-            let knowledge = knowledge_of(state, &[(local().saved.id, shop_names())]);
-            let shown = view(GoToInput { state, knowledge: &knowledge, typed: "ord", keys: None });
-            let of_shop: Vec<(CandidateKind, &str)> = shown
-                .sections
-                .iter()
-                .flat_map(|section| &section.rows)
-                .filter(|row| row.name.starts_with("orders") && !row.context.contains("crm"))
-                .map(|row| (row.kind, row.right.as_str()))
+            let of_shop: Vec<CandidateKind> = look(&h, "ord")
+                .into_iter()
+                .filter(|each| each.name.starts_with("orders") && !each.context.contains("crm"))
+                .map(|each| each.kind)
                 .collect();
-            assert_eq!(of_shop, [(CandidateKind::Tab, "tab")]);
+            assert_eq!(of_shop, [CandidateKind::Tab]);
         }
 
         #[test]
@@ -641,15 +637,6 @@ mod tests {
             let contexts: Vec<String> =
                 look(&h, "/mon").into_iter().filter(|each| each.name == "Monitor").map(|each| each.context).collect();
             assert_eq!(contexts, ["Local", "Staging"]);
-        }
-
-        #[test]
-        fn alone_shows_type_part_of_a_key_s_name_and_asks_for_no_key() {
-            let h = with_local();
-            let state = &h.tabs.state;
-            let shown = view(GoToInput { state, knowledge: &knowledge_of(state, &[]), typed: ":", keys: None });
-            assert_eq!(shown.message.as_deref(), Some("Type part of a key's name."));
-            assert_eq!(shown.keys, None);
         }
 
         #[test]

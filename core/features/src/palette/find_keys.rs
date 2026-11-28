@@ -12,7 +12,7 @@ use datardo_shared::connection::ConnectionStateName;
 use datardo_shared::engine_request::{ConnectionRequest, EngineName, EngineRequest, RedisRequest, redis_command};
 use datardo_shared::feature::{Context, Decided, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
-use datardo_shared::js::{js_number_text, math_round, string_of, text_decode, utf16_length};
+use datardo_shared::js::{string_of, text_decode, utf16_length};
 use datardo_shared::json::{Bytes, Json, json_bytes, to_json};
 use datardo_shared::state::AppState;
 use datardo_shared::state::connections::{connection_state, saved_connection};
@@ -260,34 +260,6 @@ pub fn after_page(progress: &ScanProgress, page: &ScanPage, wanted: &KeysWanted)
     ScanProgress { calls, cursor: page.cursor.clone(), keys, ended }
 }
 
-/// Whether a character is one of `\w`: a letter or a digit of ASCII, or `_`.
-fn is_word(character: char) -> bool {
-    character.is_ascii_alphanumeric() || character == '_'
-}
-
-/// A whole number with a comma every three digits: `5,000`.
-#[must_use]
-pub fn count_text(count: f64) -> String {
-    let text: Vec<char> = js_number_text(math_round(count)).chars().collect();
-    let mut written = String::with_capacity(text.len() + text.len() / 3);
-    for (at, character) in text.iter().enumerate() {
-        // `/\B(?=(\d{3})+(?!\d))/`: inside a word, before a run of digits whose length is a multiple of three.
-        let inside = at > 0 && is_word(text[at - 1]) == is_word(*character);
-        let run = text[at..].iter().take_while(|each| each.is_ascii_digit()).count();
-        if inside && run > 0 && run % 3 == 0 {
-            written.push(',');
-        }
-        written.push(*character);
-    }
-    written
-}
-
-/// How many keys a stopped scan looked at, about: `5,000` after 5 calls.
-#[must_use]
-pub fn looked_at(progress: &ScanProgress) -> String {
-    count_text(f64::from(progress.calls) * f64::from(SCAN_COUNT))
-}
-
 fn start(context: &Context, args: &Json) -> Decided<ReadStart> {
     Ok(ReadStart::Request(request(context, args)))
 }
@@ -303,9 +275,8 @@ pub const FIND_KEYS: ReadFeature =
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::palette::open::{GoToInput, KeysPart, KeysScan, view};
     use crate::palette::testing::{
-        PaletteHarness, assert_same_text, assert_written, cache_local, keys, knowledge_of, local, typescript,
+        PaletteHarness, assert_same_text, assert_written, cache_local, keys, local, typescript,
     };
     use datardo_shared::engine_request::RedisReply;
     use datardo_shared::js::base64_decode;
@@ -354,18 +325,6 @@ mod tests {
         progress
     }
 
-    fn keys_of(typed: &str, progress: ScanProgress) -> Option<KeysPart> {
-        let h = PaletteHarness::new();
-        let state = &h.tabs.state;
-        let scan = KeysScan {
-            place: KeysPlace { connection: cache_local().saved.id, name: "Cache local".to_owned(), database: 0 },
-            wanted: wanted(typed),
-            progress,
-            error: None,
-        };
-        view(GoToInput { state, knowledge: &knowledge_of(state, &[]), typed, keys: Some(&scan) }).keys
-    }
-
     fn texts(names: &[&str]) -> Vec<Bytes> {
         names.iter().map(|name| Bytes::from_text(name)).collect()
     }
@@ -406,19 +365,16 @@ mod tests {
         }
 
         #[test]
-        fn on_a_database_where_nothing_matches_exactly_5_calls_are_sent_and_go_to_says_how_many_keys_it_looked_at() {
+        fn on_a_database_where_nothing_matches_exactly_5_calls_are_sent() {
             let progress = empty_scan("sess", 10, false);
             assert_eq!((progress.calls, progress.ended), (5, Some(ScanEnded::Stopped)));
-            let shown = keys_of("sess", progress).unwrap();
-            assert_eq!(shown.status.as_deref(), Some("Looked at about 5,000 keys of db0."));
-            assert_eq!(shown.scan_all.map(|scan_all| scan_all.label).as_deref(), Some("Scan all in Keys"));
         }
 
         #[test]
-        fn on_a_database_of_300_keys_of_which_none_matches_go_to_says_that_no_key_holds_the_text() {
+        fn on_a_database_of_300_keys_of_which_none_matches_the_scan_ends_whole_with_no_key() {
             let progress = empty_scan("sess", 1, true);
-            let status = keys_of("sess", progress).and_then(|keys| keys.status);
-            assert_eq!(status.as_deref(), Some("No key of db0 holds \"sess\"."));
+            assert_eq!((progress.calls, progress.ended), (1, Some(ScanEnded::Whole)));
+            assert!(progress.keys.is_empty());
         }
 
         #[test]
@@ -448,7 +404,7 @@ mod tests {
         }
 
         #[test]
-        fn with_the_active_tab_on_the_keys_of_db3_the_scan_runs_in_db3_and_the_heading_names_it() {
+        fn with_the_active_tab_on_the_keys_of_db3_the_scan_runs_in_db3() {
             let mut h = PaletteHarness::new();
             h.connect(&cache_local().saved.id);
             h.open(&keys(3, None));
@@ -457,12 +413,7 @@ mod tests {
                 name: "Cache local".to_owned(),
                 database: 3,
             };
-            assert_eq!(keys_place(&h.tabs.state), Some(place.clone()));
-            let state = &h.tabs.state;
-            let scan = KeysScan { place, wanted: wanted("sess"), progress: scan_start(), error: None };
-            let shown =
-                view(GoToInput { state, knowledge: &knowledge_of(state, &[]), typed: "sess", keys: Some(&scan) });
-            assert_eq!(shown.keys.map(|keys| keys.heading).as_deref(), Some("Keys of Cache local · db3"));
+            assert_eq!(keys_place(&h.tabs.state), Some(place));
         }
 
         /// Datardo's own check: the scan, the patterns and the counts are what the TypeScript gives
@@ -475,10 +426,6 @@ mod tests {
             for case in cases {
                 let typed = case[0].as_str().unwrap();
                 assert_same_text(&to_json(&wanted_keys(typed)), &case[1], typed);
-            }
-            let Json::Array(cases) = typescript("countText") else { panic!("countText") };
-            for case in cases {
-                assert_eq!(json!(count_text(case[0].as_f64().unwrap())), case[1], "{}", case[0]);
             }
             let read = (FIND_KEYS.parse)(&recorded_scan(), &Json::Null).unwrap();
             assert_eq!(read["cursor"], json!("0"));

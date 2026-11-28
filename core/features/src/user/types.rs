@@ -99,14 +99,6 @@ pub struct Role {
     pub document: JsonRecord,
 }
 
-impl Role {
-    /// The role as a reference.
-    #[must_use]
-    pub fn reference(&self) -> RoleRef {
-        RoleRef::new(&self.role, &self.db)
-    }
-}
-
 /// Who the connection is signed in as, as `user.signed-in` returns it; both empty when it did not sign in.
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub struct SignedInUser {
@@ -309,73 +301,6 @@ pub fn connection_of_args(args: &Json, context: &Context) -> Decided<ConnectionI
         .ok_or_else(|| Failure::new(format!("{} is read on a connection.", context.feature)))
 }
 
-/// A control of the page or the inspector: a feature it starts, or a text it copies.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "kebab-case")]
-pub enum UserControl {
-    /// A control that starts a feature.
-    Start {
-        /// Its text.
-        label: String,
-        /// Its tooltip.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        tooltip: Option<String>,
-        /// The control's identifier, written whole, as `data-feature` carries it.
-        element: String,
-        /// The feature.
-        feature: String,
-        /// On what.
-        target: Target,
-        /// With what.
-        args: Json,
-    },
-    /// A control that copies a text.
-    Copy {
-        /// Its text.
-        label: String,
-        /// What it copies.
-        text: String,
-    },
-}
-
-/// What the controls of a user or a role start with: its connection, its database and its name.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct Started {
-    /// The connection.
-    pub connection: ConnectionId,
-    /// The database.
-    pub database: String,
-}
-
-/// The identifiers of a control: its element, its feature, and its tooltip.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct ControlIds<'a> {
-    /// The element, written whole.
-    pub element: &'a str,
-    /// The feature.
-    pub feature: &'a str,
-    /// The tooltip.
-    pub tooltip: Option<&'a str>,
-}
-
-/// A control that starts a feature on the database of a user or a role, named in its arguments. Its target is the
-/// connection, so that the Log names the database of each step whole: `db.getSiblingDB("shop")`.
-#[must_use]
-pub fn start_control(label: &str, ids: ControlIds<'_>, on: &Started, args: JsonRecord) -> UserControl {
-    let mut all = JsonRecord::new();
-    all.insert("connection".to_owned(), Json::String(on.connection.0.clone()));
-    all.insert("database".to_owned(), Json::String(on.database.clone()));
-    all.extend(args);
-    UserControl::Start {
-        label: label.to_owned(),
-        tooltip: ids.tooltip.map(str::to_owned),
-        element: ids.element.to_owned(),
-        feature: ids.feature.to_owned(),
-        target: Target::Connection { connection: on.connection.clone() },
-        args: Json::Object(all),
-    }
-}
-
 /// Roles written whole and separated by commas, as the rows of a dialog start: `readWrite@shop, read@reporting`.
 #[must_use]
 pub fn roles_text(roles: &[RoleRef]) -> String {
@@ -407,22 +332,7 @@ mod tests {
     }
 
     #[test]
-    fn starts_a_control_on_the_connection_with_the_database_in_its_arguments() {
-        let on = Started { connection: ConnectionId::from("c-local"), database: "shop".to_owned() };
-        let mut args = JsonRecord::new();
-        args.insert("user".to_owned(), json!("app"));
-        let ids = ControlIds { element: "user.delete@row-menu", feature: "user.delete", tooltip: None };
-        assert_eq!(
-            to_json(&start_control("Delete", ids, &on, args)),
-            json!({
-                "kind": "start",
-                "label": "Delete",
-                "element": "user.delete@row-menu",
-                "feature": "user.delete",
-                "target": { "kind": "connection", "connection": "c-local" },
-                "args": { "connection": "c-local", "database": "shop", "user": "app" },
-            })
-        );
+    fn sends_a_command_to_the_database_of_a_user_or_a_role() {
         assert_eq!(
             to_json(&command_request("shop", json!({ "usersInfo": one() }))),
             json!({

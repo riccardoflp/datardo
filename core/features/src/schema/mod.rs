@@ -15,7 +15,6 @@ pub mod share;
 pub mod show;
 pub mod text;
 pub mod types;
-pub mod view;
 
 use datardo_shared::feature::RunnableFeature;
 

@@ -68,36 +68,40 @@ mod tests {
             }
         }
 
+        /// A count of the analysis as the share takes it.
+        #[allow(clippy::cast_precision_loss)]
+        fn number(count: u64) -> f64 {
+            count as f64
+        }
+
         #[test]
-        fn reads_100_for_995_of_1_000_its_hover_text_still_saying_the_5_missing() {
-            use crate::connection::testing::assert_match;
-            use crate::schema::show::testing::{result_of, state_of};
-            use crate::schema::show::view;
+        fn reads_100_for_995_of_1_000() {
+            use crate::schema::analyze::{AnalyzeOptions, schema_summary};
             use crate::schema::testing::int;
             use serde_json::json;
 
             let documents: Vec<_> = (0..1000)
                 .map(|index| if index < 995 { json!({ "a": int(index) }) } else { json!({ "b": int(1) }) })
                 .collect();
-            let shown = view(&state_of(Some(result_of(&documents, 1000.0, 5.0))));
-            assert_match(&shown.rows[0].present, &json!({ "share": "100%", "hint": "In 995 of 1,000, missing in 5" }));
+            let summary = schema_summary(&documents, AnalyzeOptions::default());
+            let a = &summary.fields[0];
+            assert_eq!((a.name.as_str(), a.count, a.of), ("a", 995, 1000));
+            assert_eq!(share(number(a.count), number(a.of)), "100%");
         }
 
         #[test]
         fn gives_the_types_of_a_field_their_shares_of_its_values_not_of_the_documents() {
-            use crate::schema::show::testing::{result_of, state_of};
-            use crate::schema::show::view;
+            use crate::schema::analyze::{AnalyzeOptions, schema_summary};
             use crate::schema::testing::int;
             use serde_json::json;
 
             let documents = [json!({ "qty": int(2) }), json!({ "qty": { "$numberLong": "5" } }), json!({}), json!({})];
-            let shown = view(&state_of(Some(result_of(&documents, 4.0, 5.0))));
-            let row = &shown.rows[0];
-            assert_eq!(row.present.share, "50%");
-            assert_eq!(
-                row.types.chips.iter().map(|chip| chip.label.as_str()).collect::<Vec<_>>(),
-                vec!["int 50%", "long 50%"]
-            );
+            let summary = schema_summary(&documents, AnalyzeOptions::default());
+            let qty = &summary.fields[0];
+            assert_eq!(share(number(qty.count), number(qty.of)), "50%");
+            let shares: Vec<String> =
+                qty.types.iter().map(|each| share(number(each.count), number(qty.count))).collect();
+            assert_eq!(shares, ["50%", "50%"]);
         }
     }
 }

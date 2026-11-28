@@ -5,7 +5,7 @@
 use super::list::CollectionQueries;
 use super::types::{
     FindText, FolderSavedQuery, MySavedQuery, PipelineText, QueryText, RecentQuery, SavedQuery, Stage, pin_of_saved,
-    query_json, saved_ref,
+    query_json,
 };
 use crate::connection::testing::{mongo_connection, state_of};
 use datardo_shared::connection::ConnectionView;
@@ -19,6 +19,14 @@ use datardo_shared::state::record::Record;
 use datardo_shared::target::Target;
 use serde_json::json;
 use std::sync::Arc;
+
+/// A saved query as `args.saved` names it, as the controls of the window send it.
+pub(crate) fn saved_ref(query: &SavedQuery) -> Json {
+    match query {
+        SavedQuery::Me(query) => json!({ "place": "me", "name": query.name }),
+        SavedQuery::Folder(query) => json!({ "place": "folder", "name": query.name, "file": query.file }),
+    }
+}
 
 /// The queries folder of Local.
 pub(crate) const REPO_FOLDER: &str = "C:\\repo\\.mongoster\\queries";

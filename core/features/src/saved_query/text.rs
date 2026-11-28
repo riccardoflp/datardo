@@ -332,14 +332,8 @@ pub mod move_ {
     /// *Move to the folder*
     pub const TO_FOLDER_TITLE: &str = "Move to the folder";
 
-    /// *Save it as a file in the folder, shared through git*
-    pub const TO_FOLDER_DESCRIPTION: &str = "Save it as a file in the folder, shared through git";
-
     /// *Move to my queries*
     pub const TO_MINE_TITLE: &str = "Move to my queries";
-
-    /// *Keep it only for you and delete its file from the folder*
-    pub const TO_MINE_DESCRIPTION: &str = "Keep it only for you and delete its file from the folder";
 
     /// `Move ${quoted(name)} from the folder to your queries?`
     #[must_use]
@@ -455,100 +449,20 @@ pub mod list {
 
 /// The texts of `show`.
 pub mod show {
-    use datardo_shared::js::js_number_text;
-
-    /// *Search queries*
-    pub const SEARCH: &str = "Search queries";
-
-    /// *Save current*
-    pub const SAVE_CURRENT: &str = "Save current";
-
     /// *Saved*
     pub const SAVED: &str = "Saved";
 
     /// *Recent*
     pub const RECENT: &str = "Recent";
 
-    /// *Clear*
-    pub const CLEAR: &str = "Clear";
-
-    /// *Queries you run on this collection appear here.*
-    pub const EMPTY: &str = "Queries you run on this collection appear here.";
-
-    /// *No queries match your search.*
-    pub const NO_MATCH: &str = "No queries match your search.";
-
     /// *Me*
     pub const ME: &str = "Me";
-
-    /// *Saved for you, in Datardo*
-    pub const ME_TOOLTIP: &str = "Saved for you, in Datardo";
 
     /// *Folder*
     pub const FOLDER: &str = "Folder";
 
-    /// `In the folder: ${file}`
-    #[must_use]
-    pub fn folder_tooltip(file: &str) -> String {
-        format!("In the folder: {file}")
-    }
-
-    /// `Only on the connection ${connection}`
-    #[must_use]
-    pub fn only_on(connection: &str) -> String {
-        format!("Only on the connection {connection}")
-    }
-
     /// *…*
     pub const MORE: &str = "…";
-
-    /// *Delete saved query*
-    pub const DELETE_SAVED: &str = "Delete saved query";
-
-    /// *Save with a name*
-    pub const SAVE_WITH_NAME: &str = "Save with a name";
-
-    /// *Remove from history*
-    pub const REMOVE_FROM_HISTORY: &str = "Remove from history";
-
-    /// *Rename…*
-    pub const RENAME: &str = "Rename…";
-
-    /// *Move to the folder*
-    pub const MOVE_TO_FOLDER: &str = "Move to the folder";
-
-    /// *Move to my queries*
-    pub const MOVE_TO_MINE: &str = "Move to my queries";
-
-    /// *Reveal file*
-    pub const REVEAL_FILE: &str = "Reveal file";
-
-    /// *Pin*
-    pub const PIN: &str = "Pin";
-
-    /// *Delete*
-    pub const DELETE: &str = "Delete";
-
-    /// *just now*
-    pub const JUST_NOW: &str = "just now";
-
-    /// `${String(count)}m ago`
-    #[must_use]
-    pub fn minutes_ago(count: f64) -> String {
-        format!("{}m ago", js_number_text(count))
-    }
-
-    /// `${String(count)}h ago`
-    #[must_use]
-    pub fn hours_ago(count: f64) -> String {
-        format!("{}h ago", js_number_text(count))
-    }
-
-    /// `${String(count)}d ago`
-    #[must_use]
-    pub fn days_ago(count: f64) -> String {
-        format!("{}d ago", js_number_text(count))
-    }
 
     /// *aggregate*
     pub const AGGREGATE: &str = "aggregate";

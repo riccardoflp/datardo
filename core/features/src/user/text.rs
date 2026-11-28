@@ -3,99 +3,18 @@
 //! (R10.1). Each object of the TypeScript `text` is a module; each text that takes values is a function.
 #![allow(missing_docs)]
 
-use datardo_shared::text_units::group_thousands;
-
-/// `12 users`, `1 user`.
-#[allow(clippy::cast_precision_loss)]
-fn counted(count: u64, one: &str, many: &str) -> String {
-    format!("{} {}", group_thousands(count as f64), if count == 1 { one } else { many })
-}
-
-#[allow(clippy::cast_precision_loss)]
-fn thousands(count: u64) -> String {
-    group_thousands(count as f64)
-}
-
-pub const PAGE: &str = "Users and roles";
 pub const OPEN_PLAN: &str = "Open Users and roles";
 
-pub mod sections {
-    pub const USERS: &str = "Users";
-    pub const ROLES: &str = "Roles";
-}
-
-pub mod toolbar {
-    pub const DATABASE: &str = "Database";
-    pub const ALL_DATABASES: &str = "All databases";
-    pub const FILTER: &str = "Filter by name, role or privilege";
-    pub const REFRESH: &str = "Refresh";
-    pub const REFRESH_TOOLTIP: &str = "Reload the users and roles";
-    pub const BUILT_IN: &str = "Built-in roles";
-    pub const BUILT_IN_TOOLTIP: &str = "Also list the roles MongoDB provides (read, readWrite, dbAdmin…)";
-}
-
-pub mod signed_in {
-    #[must_use]
-    pub fn as_(users: &str, roles: &str) -> String {
-        if roles.is_empty() {
-            format!("Connected as {users}")
-        } else {
-            format!("Connected as {users} · roles {roles}")
-        }
-    }
-
-    pub const ANONYMOUS: &str = "Connected without signing in: access control may be disabled on this server, so users and roles take effect only once it is enabled.";
-
-    #[must_use]
-    pub fn unknown(message: &str) -> String {
-        format!("Signed-in user unknown: {message}")
-    }
-}
-
 pub mod users {
-    use super::{counted, thousands};
-
-    pub const CREATE: &str = "Create user…";
-
-    #[must_use]
-    pub fn count(shown: u64, total: u64) -> String {
-        if shown == total {
-            counted(total, "user", "users")
-        } else {
-            format!("{} of {}", thousands(shown), counted(total, "user", "users"))
-        }
-    }
-
     pub mod columns {
         pub const USER: &str = "User";
         pub const DATABASE: &str = "Database";
         pub const ROLES: &str = "Roles";
         pub const MECHANISMS: &str = "Mechanisms";
     }
-
-    pub const NO_ROLES: &str = "(no roles)";
-    pub const YOU: &str = "you";
-
-    #[must_use]
-    pub fn none_in(database: &str) -> String {
-        format!("No users in {database}.")
-    }
-
-    pub const NONE: &str = "No users.";
-    pub const NO_MATCH: &str = "No user matches the filter.";
 }
 
 pub mod roles {
-    use super::{counted, thousands};
-
-    pub const CREATE: &str = "Create role…";
-
-    #[must_use]
-    pub fn count(custom: u64, built_in: u64) -> String {
-        let built_in = if built_in == 0 { String::new() } else { format!(", {} built-in", thousands(built_in)) };
-        format!("{}{built_in}", counted(custom, "custom role", "custom roles"))
-    }
-
     pub mod columns {
         pub const ROLE: &str = "Role";
         pub const DATABASE: &str = "Database";
@@ -103,26 +22,6 @@ pub mod roles {
         pub const INHERITS: &str = "Inherits";
         pub const USERS: &str = "Users";
     }
-
-    pub const BUILT_IN: &str = "built-in";
-
-    #[must_use]
-    pub fn none_in(database: &str) -> String {
-        format!("No custom roles in {database}: Create role… defines one, Built-in roles lists those of MongoDB.")
-    }
-
-    pub const NONE: &str = "No custom roles: Create role… defines one, Built-in roles lists those of MongoDB.";
-    pub const NO_MATCH: &str = "No role matches the filter.";
-}
-
-pub mod menu {
-    pub const PASSWORD: &str = "Password…";
-    pub const PASSWORD_TOOLTIP: &str = "Set a new password";
-    pub const DELETE: &str = "Delete";
-    pub const DELETE_USER_TOOLTIP: &str = "Delete the user";
-    pub const EDIT: &str = "Edit…";
-    pub const EDIT_TOOLTIP: &str = "Change its privileges and inherited roles";
-    pub const DELETE_ROLE_TOOLTIP: &str = "Delete the role";
 }
 
 pub mod inspector {
@@ -431,19 +330,4 @@ pub mod commands {
     pub const CREATE_ROLE: &str = "Create role…";
     pub const EDIT_ROLE: &str = "Edit role…";
     pub const DELETE_ROLE: &str = "Delete role…";
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn counts_users_and_roles_with_thousands() {
-        assert_eq!(users::count(12, 12), "12 users");
-        assert_eq!(users::count(1, 1), "1 user");
-        assert_eq!(users::count(3, 1200), "3 of 1,200 users");
-        assert_eq!(roles::count(2, 6), "2 custom roles, 6 built-in");
-        assert_eq!(roles::count(1, 0), "1 custom role");
-        assert_eq!(signed_in::as_("app@admin", ""), "Connected as app@admin");
-    }
 }

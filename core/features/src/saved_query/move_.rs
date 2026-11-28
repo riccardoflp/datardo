@@ -151,11 +151,12 @@ mod tests {
     mod saved_query_move {
         use super::super::*;
         use crate::connection::testing::assert_match;
+        use crate::saved_query::testing::saved_ref;
         use crate::saved_query::testing::{
             REPO_FOLDER, app_args, app_state, context_on, context_on_local, file_steps, find, in_folder, mine,
             names_of_mine, now, on, paid as harness_paid, plan_of, question_of, step_texts, written_text,
         };
-        use crate::saved_query::types::{QueryText, query_json, saved_ref};
+        use crate::saved_query::types::{QueryText, query_json};
         use datardo_shared::json::js_number;
         use serde_json::json;
 

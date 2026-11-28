@@ -18,7 +18,6 @@ use datardo_shared::js::date_parse;
 use datardo_shared::json::{Json, JsonObject, serialize_js_number};
 use datardo_shared::target::Target;
 use serde::Serialize;
-use serde_json::json;
 use std::borrow::Cow;
 
 /// A JSON object, as a reader of arguments and replies sees it.
@@ -309,68 +308,4 @@ pub fn file_id_of(context: &Context, answers: &Answers) -> Result<Json, Failure>
         .get("id")
         .cloned()
         .ok_or_else(|| Failure::new(format!("{} is started on a file.", context.feature)))
-}
-
-/// A control of the page or the inspector: a feature it starts, or a text it copies.
-#[derive(Clone, PartialEq, Debug, Serialize)]
-#[serde(tag = "kind", rename_all = "lowercase")]
-pub enum GridControl {
-    /// A control that starts a feature.
-    Start {
-        /// Its label.
-        label: String,
-        /// Its tooltip.
-        #[serde(skip_serializing_if = "Option::is_none")]
-        tooltip: Option<String>,
-        /// The control's identifier, written whole, as `data-feature` carries it.
-        element: String,
-        /// The feature it starts.
-        feature: String,
-        /// On what.
-        target: Target,
-        /// With what.
-        args: Json,
-    },
-    /// A control that copies a text.
-    Copy {
-        /// Its label.
-        label: String,
-        /// The text.
-        text: String,
-    },
-}
-
-/// The identifiers of a control that starts a feature: its element, its feature and its tooltip.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct ControlIds<'a> {
-    /// The control's identifier, written whole: `gridfs.download@row-menu`.
-    pub element: &'a str,
-    /// The feature: `gridfs.download`.
-    pub feature: &'a str,
-    /// Its tooltip.
-    pub tooltip: Option<&'a str>,
-}
-
-/// A control that starts a feature on the bucket, with more arguments (the `_id` of a file).
-#[must_use]
-pub fn start_control(label: &str, ids: ControlIds<'_>, place: &BucketRef, args: JsonRecord) -> GridControl {
-    let mut all = bucket_args(place);
-    all.extend(args);
-    GridControl::Start {
-        label: label.to_owned(),
-        tooltip: ids.tooltip.map(str::to_owned),
-        element: ids.element.to_owned(),
-        feature: ids.feature.to_owned(),
-        target: bucket_target(place),
-        args: Json::Object(all),
-    }
-}
-
-/// The arguments of a feature started on one file: its `_id` with its type, and its name.
-#[must_use]
-pub fn file_args(file: &GridFile) -> JsonRecord {
-    match json!({ "id": file.id, "filename": file.filename }) {
-        Json::Object(args) => args,
-        _ => JsonRecord::new(),
-    }
 }

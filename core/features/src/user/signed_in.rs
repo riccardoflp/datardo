@@ -5,14 +5,10 @@
 //! whether a user is the connection's own, and take "no" for an answer when the read fails: the question never stops
 //! a write. Started with `{ connection }`. Ported from Mongoster's `me`.
 
-use super::text;
-use super::types::{
-    RoleRef, SignedInUser, UserRef, command_request, connection_of_args, one, records_of, role_key, user_key,
-};
+use super::types::{RoleRef, SignedInUser, UserRef, command_request, connection_of_args, one, records_of};
 use datardo_shared::engine_request::ConnectionRequest;
 use datardo_shared::feature::{Context, Decided, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::json::Json;
-use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 /// Feature: user.signed-in — `connectionStatus: 1` to `admin`.
@@ -59,37 +55,6 @@ pub fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
     Ok(serde_json::to_value(signed_in_user(&replies))?)
 }
 
-/// What the read gave: who the connection is signed in as, or the server's message when it failed.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
-pub enum SignedInRead {
-    /// It was read.
-    Read {
-        /// Who.
-        signed_in: SignedInUser,
-    },
-    /// It failed.
-    Failed {
-        /// The server's message.
-        message: String,
-    },
-}
-
-/// The line of the page: *Connected as app@admin · roles readWrite@shop*, *Connected without signing in: …*, or
-/// *Signed-in user unknown: <the server's message>*.
-#[must_use]
-pub fn signed_in_text(read: &SignedInRead) -> String {
-    match read {
-        SignedInRead::Failed { message } => text::signed_in::unknown(message),
-        SignedInRead::Read { signed_in } if signed_in.users.is_empty() => text::signed_in::ANONYMOUS.to_owned(),
-        SignedInRead::Read { signed_in } => {
-            let users = signed_in.users.iter().map(user_key).collect::<Vec<_>>().join(", ");
-            let roles = signed_in.roles.iter().map(role_key).collect::<Vec<_>>().join(", ");
-            text::signed_in::as_(&users, &roles)
-        }
-    }
-}
-
 /// What a write asks: the result of the read under `key` of its answers; `None` when it failed or is missing.
 #[must_use]
 pub fn signed_in_of(value: &Json) -> Option<SignedInUser> {
@@ -112,7 +77,7 @@ mod tests {
         use datardo_shared::ids::ConnectionId;
 
         #[test]
-        fn gives_app_admin_and_read_write_shop_and_the_page_says_so() {
+        fn gives_app_admin_and_read_write_shop() {
             let read = signed_in_user(&[recorded("connectionStatus-app")]);
             assert_eq!(
                 read,
@@ -121,28 +86,16 @@ mod tests {
                     roles: vec![RoleRef::new("readWrite", "shop")],
                 }
             );
-            assert_eq!(
-                signed_in_text(&SignedInRead::Read { signed_in: read }),
-                "Connected as app@admin · roles readWrite@shop"
-            );
         }
 
         #[test]
         fn gives_no_user_without_credentials() {
             let read = signed_in_user(&[recorded("connectionStatus-anonymous")]);
             assert!(read.users.is_empty());
-            assert_eq!(
-                signed_in_text(&SignedInRead::Read { signed_in: read }),
-                "Connected without signing in: access control may be disabled on this server, so users and roles take effect only once it is enabled."
-            );
         }
 
         #[test]
-        fn says_the_user_is_unknown_when_the_command_fails_and_the_lists_are_read_all_the_same() {
-            assert_eq!(
-                signed_in_text(&SignedInRead::Failed { message: "not authorized".into() }),
-                "Signed-in user unknown: not authorized"
-            );
+        fn reads_the_lists_all_the_same_when_the_command_fails() {
             let input = PageReadInput {
                 connection: ConnectionId::from(local_id()),
                 database: Some("shop".into()),

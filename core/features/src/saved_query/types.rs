@@ -531,15 +531,6 @@ pub fn saved_ref_of(answers: &Answers) -> Option<SavedQueryRef> {
     Some(SavedQueryRef { place, name: name.to_owned(), file: text_field(saved, "file").map(str::to_owned) })
 }
 
-/// A saved query as `args.saved` names it, for the arguments of the controls that start a feature on it.
-#[must_use]
-pub fn saved_ref(query: &SavedQuery) -> Json {
-    match query {
-        SavedQuery::Me(query) => json!({ "place": "me", "name": query.name }),
-        SavedQuery::Folder(query) => json!({ "place": "folder", "name": query.name, "file": query.file }),
-    }
-}
-
 /// The pin of a saved query (`nav.pin`, `saved-query.connection-list`): for one for me, its name and the query
 /// itself; for one in the folder, the path of its file inside the queries folder, so that the pin follows the file.
 /// Always a [`Pin::SavedQuery`].
