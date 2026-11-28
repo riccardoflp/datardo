@@ -145,7 +145,7 @@ What `currentOp` reports, as rows of the Operations section.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/read-operations.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/monitor/read_operations.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Operations section; the tool `current_operations` of the MCP server.
 - **Reads**: `db.adminCommand({ currentOp: 1, $all: false })`, with `$all: true` when idle connections are asked
   for.
@@ -183,7 +183,7 @@ Stops one operation in progress: its client receives an error.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/kill-operation.ts › plan(context, answers)`
+- **Function**: `core/features/src/monitor/kill_operation.rs › plan(context, answers)`
 - **Entry points**: **Kill…** in the context menu of a row of the Operations section and on its `…` button
   (`@row-menu`); **Kill…** in the inspector island when a server operation is selected (`@inspector`).
 - **Offered when**: the operation has an opid and the connection is not read-only. While the kill of an operation
@@ -316,7 +316,7 @@ The slow operations of the profiler of a database, or of the "Slow query" lines 
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/read-slow-queries.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/monitor/read_slow_queries.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Slow queries section; the Index advisor page (`advisor.show`); the tool `slow_queries` of
   the MCP server.
 - **Reads**: with the source, the database and the minutes of **Since** (0 for all):
@@ -379,7 +379,7 @@ values one row of the Slow queries section.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/query-shape.ts › queryShape(kind, query)`
+- **Function**: `core/features/src/monitor/query_shape.rs › query_shape(kind, query)`
 - **Uses**: `query.format`.
 - **Ported from**: `src/shared/profile.ts › shapeOf`, `shapeOfQuery`.
 
@@ -435,7 +435,7 @@ could help.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/group-slow-queries.ts › slowQueryGroups(operations)`
+- **Function**: `core/features/src/monitor/group_slow_queries.rs › slow_query_groups(operations)`
 - **Uses**: `monitor.query-shape`; the index the Explain section suggests for a filter and a sort (`explain.show`).
 - **Ported from**: `src/shared/profile.ts › groupOps`, `indexableQuery`.
 
@@ -486,7 +486,7 @@ Turns the profiler of one database on or off, and sets the time over which it re
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/set-profiler.ts › plan(context, answers)`
+- **Function**: `core/features/src/monitor/set_profiler.rs › plan(context, answers)`
 - **Entry points**: in the Slow queries section with the source **Profiler** (`@toolbar`): **Profile** with **Off**,
   **Slow operations** and **All operations**, **slower than** a number of **ms**, and **Apply**.
 - **Offered when**: a database is chosen, the connection is not read-only and it is not a mongos.
@@ -526,7 +526,7 @@ on.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/set-log-threshold.ts › plan(context, answers)`
+- **Function**: `core/features/src/monitor/set_log_threshold.rs › plan(context, answers)`
 - **Entry points**: in the Slow queries section with the source **Server log** (`@toolbar`): **Log operations
   slower than** a number of **ms**, and **Apply**.
 - **Offered when**: the connection is not read-only.
@@ -559,7 +559,7 @@ Empties `system.profile` of one database and leaves the profiler recording as be
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/clear-profiler.ts › plan(context, answers)`
+- **Function**: `core/features/src/monitor/clear_profiler.rs › plan(context, answers)`
 - **Entry points**: **Clear** in the Slow queries section with the source **Profiler** (`@toolbar`).
 - **Offered when**: a database is chosen, the connection is not read-only and it is not a mongos.
 - **Reads**: `db.getSiblingDB("shop").runCommand({ profile: -1 })`, for the level and the threshold to set back;
@@ -599,7 +599,7 @@ Creates on the collection the index that would serve a slow query, after saying 
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/create-suggested-index.ts › plan(context, answers)`
+- **Function**: `core/features/src/monitor/create_suggested_index.rs › plan(context, answers)`
 - **Entry points**: **Create index…** in the inspector island, beside the suggestion of a selected group of the Slow
   queries section (`@inspector`).
 - **Offered when**: the group has a suggestion (`monitor.group-slow-queries`) and the connection is not read-only.
@@ -642,7 +642,7 @@ explains it as the server runs it now.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/open-slow-query.ts › plan(context, answers)`
+- **Function**: `core/features/src/monitor/open_slow_query.rs › plan(context, answers)`
 - **Entry points**: **Open in collection** and **Explain** in the inspector island, on a selected group or operation
   of the Slow queries section (`@inspector`).
 - **Offered when**: the kind is `find`, `aggregate`, `count`, `distinct`, `findAndModify`, `update` or `delete`, and
@@ -736,7 +736,7 @@ Version, uptime, connections, operation counters, memory and network of the serv
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/read-server-status.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/monitor/read_server_status.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Stats section; the tool `server_status` of the MCP server.
 - **Reads**: `db.adminCommand({ serverStatus: 1, repl: 0, metrics: 0, locks: 0 })`.
 - **Ported from**: `src/monitor.ts › loadServer`.
@@ -760,7 +760,7 @@ The collections, views, documents and sizes of every database.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/read-database-stats.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/monitor/read_database_stats.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Stats section; the tool `database_stats` of the MCP server.
 - **Reads**: `db.adminCommand({ listDatabases: 1, nameOnly: true })`, then for each database
   `db.getSiblingDB("shop").runCommand({ dbStats: 1 })`, 8 databases at a time.
@@ -784,7 +784,8 @@ The documents and sizes of each collection of one database.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/read-collection-stats.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/monitor/read_collection_stats.rs › request(context, args)` and
+  `› parse(replies, args)`
 - **Entry points**: the Stats section, when a database is chosen.
 - **Reads**: the collections of the database (`db.getSiblingDB("shop").getCollectionInfos()`), without those whose
   name starts with `system.`; then for each one that is not a view `db.getSiblingDB("shop").orders.aggregate([{
@@ -923,7 +924,7 @@ The kind of server, the members of its replica set with their configuration, and
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/read-replication.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/monitor/read_replication.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Replication section; the tool `replica_set_status` of the MCP server.
 - **Reads**:
   1. `db.adminCommand({ hello: 1 })`: a mongos when `msg` is `isdbgrid`; a standalone server when it has no
@@ -971,7 +972,7 @@ primary.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/replication-lag.ts › members(statusMembers, configMembers)`
+- **Function**: `core/features/src/monitor/replication_lag.rs › members(status_members, config_members)`
 - **Ported from**: `src/replication.ts › replMembers`.
 
 Inputs: the `members` of `replSetGetStatus` and of `replSetGetConfig`, as relaxed Extended JSON. Output: one member
@@ -1010,7 +1011,7 @@ operation.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/read-oplog.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/monitor/read_oplog.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Replication section, on a replica set.
 - **Reads**: `db.getSiblingDB("local").oplog.rs.find(<filter>).sort({ $natural: -1 }).limit(51).maxTimeMS(10000)`:
   one entry more than **Last** (51, 201 or 1,001), which only says that there are more.
@@ -1051,7 +1052,7 @@ One line per oplog entry: its kind, the `_id` it is about and what it changes.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/oplog-summary.ts › oplogRow(entry)`
+- **Function**: `core/features/src/monitor/oplog_summary.rs › oplog_row(entry)`
 - **Uses**: `query.format`.
 - **Ported from**: `src/replication.ts › oplogEntry`, `updatedFields`.
 
@@ -1103,7 +1104,7 @@ Asks the primary of the replica set to step down, so that the members elect anot
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/step-down.ts › plan(context, answers)`
+- **Function**: `core/features/src/monitor/step_down.rs › plan(context, answers)`
 - **Entry points**: **Step down…** beside **Members** in the Replication section (`@toolbar`).
 - **Offered when**: the server is in a replica set that has a primary, and the connection is not read-only.
 - **Reads**: `db.adminCommand({ hello: 1 })`, for the name of the set and its primary as they are now.
@@ -1228,7 +1229,7 @@ migrations of the last 24 hours.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/read-sharding.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/monitor/read_sharding.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Sharding section; the tool `sharding_status` of the MCP server.
 - **Reads**: first `db.adminCommand({ hello: 1 })`. When `msg` is not `isdbgrid` the server is not a mongos: it is a
   config server when `hello` has `configsvr`; else, in a replica set, `db.adminCommand({ shardingState: 1 })` says
@@ -1312,7 +1313,8 @@ The last migrations, splits, merges and balancer rounds, newest first.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/read-sharding-events.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/monitor/read_sharding_events.rs › request(context, args)` and
+  `› parse(replies, args)`
 - **Entry points**: the Sharding section, through a mongos.
 - **Reads**: `db.getSiblingDB("config").changelog.find(<filter>).sort({ time: -1 }).limit(100).maxTimeMS(15000)`
   and, when no namespace is asked for, `db.getSiblingDB("config").actionlog.find({}).sort({ time: -1
@@ -1403,7 +1405,7 @@ Stops the balancer of the cluster, or starts it again.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/set-balancer.ts › plan(context, answers)`
+- **Function**: `core/features/src/monitor/set_balancer.rs › plan(context, answers)`
 - **Entry points**: **Stop balancer…** beside **Shards** in the Sharding section when the balancer is on, **Start
   balancer…** when it is off (`@toolbar`).
 - **Offered when**: through a mongos, the balancer's mode could be read, and the connection is not read-only.
@@ -1440,7 +1442,7 @@ Tells the balancer to leave the chunks of one sharded collection where they are,
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/monitor/set-collection-balancing.ts › plan(context, answers)`
+- **Function**: `core/features/src/monitor/set_collection_balancing.rs › plan(context, answers)`
 - **Entry points**: **Disable balancing…** or **Enable balancing…** in the inspector island, on a selected sharded
   collection of the Sharding section (`@inspector`).
 - **Offered when**: through a mongos, and the connection is not read-only.

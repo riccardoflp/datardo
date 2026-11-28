@@ -145,7 +145,7 @@ indexes, their search indexes and their shard keys.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/structure/read.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/structure/read.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: `structure.show`, for each side, both sides at the same time.
 - **Reads**, in order:
   1. `db.runCommand({ listCollections: 1, nameOnly: false })`; the collections whose name starts with `system.` are
@@ -282,7 +282,7 @@ out unless asked, and what no command can do explained in comments.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/structure/script.ts › structureScript(differences, options)`
+- **Function**: `core/features/src/structure/script.rs › structure_script(differences, options)`
 - **Uses**: `structure.steps`, `query.format`.
 - **Ported from**: structure.script; `src/shared/structure.ts › structureScript`, `orderForScript`, `stepLines`,
   `opCommand`, `diffTitle`; `src/shared/indexes.ts › indexCommand`; `src/shared/searchIndexes.ts ›
@@ -376,7 +376,7 @@ review.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/structure/copy-script.ts › plan(context, answers)`
+- **Function**: `core/features/src/structure/copy_script.rs › plan(context, answers)`
 - **Entry points**: **Copy script** in the toolbar of the structure comparison page (`@toolbar`; tooltip *Copy the
   mongosh script that makes the right database like the left one*), for every difference; **Copy script** in the
   inspector island on a selected difference (`@inspector`; tooltip *Copy the steps of this difference*), for its
@@ -408,7 +408,7 @@ Opens the script in a new playground on the right connection and database, where
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/structure/open-in-playground.ts › plan(context, answers)`
+- **Function**: `core/features/src/structure/open_in_playground.rs › plan(context, answers)`
 - **Entry points**: **Open in playground** in the toolbar of the structure comparison page (`@toolbar`; tooltip
   *Open the script in a new playground on the right connection*).
 - **Offered when**: a comparison has a result.
@@ -438,7 +438,7 @@ after a confirmation that lists the commands.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/structure/apply.ts › plan(context, answers)`
+- **Function**: `core/features/src/structure/apply.rs › plan(context, answers)`
 - **Entry points**: in the structure comparison page, **Apply…** on a difference's row (`@table`) and in the
   inspector island on a selected difference (`@inspector`); **Apply…** on a collection's head, when it has more than
   one difference a command can apply (`@table`); **Apply all…** in the toolbar (`@toolbar`; tooltip *Apply every

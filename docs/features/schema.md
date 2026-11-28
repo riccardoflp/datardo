@@ -98,7 +98,7 @@ Reads the sample: every document that matches the filter when they are few, a ra
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/schema/sample.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/schema/sample.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: **Analyze** in the query bar and `Enter` in the filter, while the Schema section is shown
   (`@query-bar`); **Sample** in the toolbar of the section (`@toolbar`); showing the section.
 - **Offered when**: the Schema section of a collection tab is shown.
@@ -148,7 +148,7 @@ From documents to what the Schema section shows: fields, presence, types, values
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/schema/analyze.ts › schemaSummary(documents, options)`
+- **Function**: `core/features/src/schema/analyze.rs › schema_summary(documents, options)`
 - **Uses**: `schema.histogram`. Used by `schema.show`, `manage.generate-json-schema`, `transfer.generate`,
   `query.autocomplete` (the field names of a page of results) and the tools of the MCP server that describe a
   collection (`mcp.server`).
@@ -244,7 +244,7 @@ Divides the numbers or the dates of a field into about twelve ranges with round 
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/schema/histogram.ts › ranges(values, type)`
+- **Function**: `core/features/src/schema/histogram.rs › ranges(values, type_)`
 - **Ported from**: `src/shared/schema.ts` (`histogram`, `niceStep`, `DATE_STEPS`, `BINS`).
 
 Rules:
@@ -287,7 +287,7 @@ The percentage shown beside a presence, a type or a value.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/schema/share.ts › share(count, of)`
+- **Function**: `core/features/src/schema/share.rs › share(count, of)`
 - **Ported from**: `src/webview/schemaView.ts` (`pct`).
 
 Rules: the share is `count` divided by `of`, as a percentage, followed by `%`. From 99.95, and below 0.05, it is
@@ -316,7 +316,7 @@ A click in the Schema section adds a condition on that field to the filter and a
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/schema/filter-from-value.ts › plan(context, answers)`
+- **Function**: `core/features/src/schema/filter_from_value.rs › plan(context, answers)`
 - **Entry points**: a value, a bar of a histogram and a type in the table of the Schema section (`@table`).
 - **Offered when**: the Schema section shows an analysis. A bar of an empty range is not offered.
 - **Plan**: one app step, `add status: "paid" to the filter of orders`.

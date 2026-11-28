@@ -70,7 +70,7 @@ What the code is made from: the values of the query bar, of the pipeline or of a
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/codegen/source.ts › codeQuery(source)`
+- **Function**: `core/features/src/codegen/source.rs › code_query(source)`
 - **Uses**: `query.parse`, `aggregate.build`, `chart.pipeline`. Used by `codegen.show`.
 - **Ported from**: `src/webview/codeDialog.ts` (`toCodeQuery`, `open`, `show`), `src/webview/main.ts` (`showCode`, the
   `code` callback of the chart), `src/shared/codegen.ts` (`CodeQuery`, `CodeTarget`).
@@ -126,7 +126,7 @@ One rule decides where a value is broken over several lines, in every language.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/codegen/layout.ts › laidOut(items, level, style)`
+- **Function**: `core/features/src/codegen/layout.rs › laid_out(items, level, style)`
 - **Ported from**: `src/shared/codegen.ts` (`layout`, `WIDTH`, the `object` and `initializer` methods of the
   printers), `src/shared/query.ts` (`prettyShell`).
 
@@ -169,7 +169,7 @@ Acceptance:
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/codegen/types.ts › written(value, language)`
+- **Function**: `core/features/src/codegen/types.rs › written(value, language)`
 - **Uses**: `query.parse` (the values and their types), `codegen.layout`.
 - **Ported from**: `src/shared/codegen.ts` (`Printer`, `JsPrinter`, `PyPrinter`, `JavaPrinter`, `CsPrinter`,
   `GoPrinter`, `GO_HELPERS`), `test/unit/codegen.test.ts`.
@@ -344,7 +344,7 @@ Acceptance:
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/codegen/mongosh.ts › mongoshCode(query, target)`
+- **Function**: `core/features/src/codegen/mongosh.rs › mongosh_code(query, target)`
 - **Uses**: `codegen.source`, `codegen.types`, `codegen.layout`, `query.format`.
 - **Ported from**: `src/shared/codegen.ts` (`shell`), `test/unit/codegen.test.ts`.
 
@@ -398,7 +398,7 @@ Acceptance:
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/codegen/nodejs.ts › nodejsCode(query, target)`
+- **Function**: `core/features/src/codegen/nodejs.rs › nodejs_code(query, target)`
 - **Uses**: `codegen.source`, `codegen.types`, `codegen.layout`.
 - **Ported from**: `src/shared/codegen.ts` (`javascript`, `JsPrinter`), `test/unit/codegen.test.ts`.
 
@@ -479,7 +479,7 @@ Acceptance:
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/codegen/python.ts › pythonCode(query, target)`
+- **Function**: `core/features/src/codegen/python.rs › python_code(query, target)`
 - **Uses**: `codegen.source`, `codegen.types`, `codegen.layout`.
 - **Ported from**: `src/shared/codegen.ts` (`python`, `PyPrinter`), `test/unit/codegen.test.ts`.
 
@@ -568,7 +568,7 @@ Acceptance:
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/codegen/java.ts › javaCode(query, target)`
+- **Function**: `core/features/src/codegen/java.rs › java_code(query, target)`
 - **Uses**: `codegen.source`, `codegen.types`, `codegen.layout`.
 - **Ported from**: `src/shared/codegen.ts` (`java`, `JavaPrinter`), `test/unit/codegen.test.ts`.
 
@@ -663,7 +663,7 @@ Acceptance:
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/codegen/csharp.ts › csharpCode(query, target)`
+- **Function**: `core/features/src/codegen/csharp.rs › csharp_code(query, target)`
 - **Uses**: `codegen.source`, `codegen.types`, `codegen.layout`.
 - **Ported from**: `src/shared/codegen.ts` (`csharp`, `CsPrinter`), `test/unit/codegen.test.ts`.
 
@@ -756,7 +756,7 @@ Acceptance:
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/codegen/go.ts › goCode(query, target)`
+- **Function**: `core/features/src/codegen/go.rs › go_code(query, target)`
 - **Uses**: `codegen.source`, `codegen.types`, `codegen.layout`.
 - **Ported from**: `src/shared/codegen.ts` (`go`, `GoPrinter`, `GO_HELPERS`), `test/unit/codegen.test.ts`.
 
@@ -900,7 +900,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/codegen/copy.ts › plan(context, answers)`
+- **Function**: `core/features/src/codegen/copy.rs › plan(context, answers)`
 - **Entry points**: **Copy** in the toolbar of the Code section (`@toolbar`); Go to (**Copy code**).
 - **Offered when**: the Code section shows code.
 - **Plan**: one app step, `copy the Python code of orders to the clipboard`.

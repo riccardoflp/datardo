@@ -141,7 +141,7 @@ Acceptance:
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/list.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/gridfs/list.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: read by `gridfs.show`.
 - **Uses**: `gridfs.filter`. Used by `gridfs.show`, `gridfs.inspect`.
 - **Refuses**: a filter that cannot be read (`/filter`): `Filter:` followed by the error of the parser, which the
@@ -180,7 +180,7 @@ What the text of the filter means: part of a name, or a MongoDB filter on the fi
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/filter.ts › filesFilter(text)`
+- **Function**: `core/features/src/gridfs/filter.rs › files_filter(typed, now)`
 - **Uses**: `query.parse`. Used by `gridfs.list`.
 - **Ported from**: `src/gridfs.ts` (`filesFilter`).
 
@@ -215,7 +215,7 @@ Acceptance:
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/size-text.ts › sizeText(bytes)`
+- **Function**: `core/features/src/gridfs/size_text.rs › size_text(bytes)`
 - **Uses**: used by `gridfs.show`, `gridfs.inspect`, `gridfs.preview`, `gridfs.upload`, `gridfs.download`,
   `gridfs.delete`.
 - **Ported from**: `src/gridfs.ts` (`size`); `src/webview/gridfs.ts` (`size`).
@@ -287,7 +287,7 @@ Reads as much of a file as a preview needs and decides whether it is an image, a
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/preview.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/gridfs/preview.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: read by `gridfs.inspect`.
 - **Uses**: `gridfs.content-type`, `gridfs.hex-dump`, `gridfs.size-text`. Used by `gridfs.inspect`.
 - **Ported from**: `src/gridfs.ts` (`preview`, `trimUtf8`, `IMAGE_TYPES`, `isTextType`).
@@ -345,7 +345,7 @@ Acceptance:
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/hex-dump.ts › hexDump(bytes)`
+- **Function**: `core/features/src/gridfs/hex_dump.rs › hex_dump(bytes)`
 - **Uses**: used by `gridfs.preview`.
 - **Ported from**: `src/shared/gridfs.ts` (`hexDump`).
 
@@ -376,7 +376,7 @@ The type an upload writes in the metadata, and the type a preview assumes when t
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/content-type.ts › contentTypeOf(filename)`
+- **Function**: `core/features/src/gridfs/content_type.rs › content_type_of(filename)`
 - **Uses**: used by `gridfs.upload`, `gridfs.preview`, `gridfs.open`.
 - **Ported from**: `src/gridfs.ts` (`MIME`, `contentTypeOf`).
 
@@ -421,7 +421,7 @@ Stores files from the disk in the bucket, asking first what to do with the names
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/upload.ts › plan(context, answers)`
+- **Function**: `core/features/src/gridfs/upload.rs › plan(context, answers)`
 - **Entry points**: **Upload…** in the toolbar of the page of a bucket (`@toolbar`); **Upload files to GridFS…** in
   the context menu of a bucket (`@tree-menu`). Started for a database, it is `gridfs.create-bucket`. Go to: **Upload
   files to GridFS bucket…**, for the bucket of the active tab *(Datardo's choice: the title of
@@ -512,7 +512,7 @@ A bucket exists once it has a file: this asks for its name and uploads the first
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/create-bucket.ts › plan(context, answers)`
+- **Function**: `core/features/src/gridfs/create_bucket.rs › plan(context, answers)`
 - **Entry points**: **Upload files to GridFS…** in the context menu of a database (`@tree-menu`). Go to: **Upload
   files to GridFS…**, for the database of the active tab.
 - **Offered when**: a database, on a connection that is not read-only.
@@ -551,7 +551,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/download.ts › plan(context, answers)`
+- **Function**: `core/features/src/gridfs/download.rs › plan(context, answers)`
 - **Entry points**: **Download…** in the menu of a file's row (`@row-menu`) and in the inspector (`@inspector`).
 - **Offered when**: a file. Also on a read-only connection.
 - **Asks**: where to save it, in the system's save dialog titled *Download logo.png*. The name proposed is the file
@@ -591,7 +591,7 @@ of files that are safe to hand to the system.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/open.ts › plan(context, answers)`
+- **Function**: `core/features/src/gridfs/open.rs › plan(context, answers)`
 - **Entry points**: **Open** in the menu of a file's row (`@row-menu`) and in the inspector (`@inspector`); `Enter`
   on a selected row (`@table`).
 - **Offered when**: a file. Also on a read-only connection.
@@ -656,7 +656,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/rename.ts › plan(context, answers)`
+- **Function**: `core/features/src/gridfs/rename.rs › plan(context, answers)`
 - **Entry points**: **Rename…** in the menu of a file's row (`@row-menu`) and in the inspector (`@inspector`); `F2`
   on a selected row (`@table`).
 - **Offered when**: a file, on a connection that is not read-only.
@@ -695,7 +695,7 @@ document.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/edit-metadata.ts › plan(context, answers)`
+- **Function**: `core/features/src/gridfs/edit_metadata.rs › plan(context, answers)`
 - **Entry points**: **Edit metadata**, or **Show document** on a read-only connection, in the inspector of a file
   (`@inspector`).
 - **Offered when**: a file.
@@ -724,7 +724,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/delete.ts › plan(context, answers)`
+- **Function**: `core/features/src/gridfs/delete.rs › plan(context, answers)`
 - **Entry points**: **Delete** in the menu of a file's row (`@row-menu`) and in the inspector (`@inspector`);
   `Delete` on a selected row (`@table`).
 - **Offered when**: a file, on a connection that is not read-only.
@@ -761,7 +761,7 @@ Drops the two collections of a bucket, with every file in it.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/drop-bucket.ts › plan(context, answers)`
+- **Function**: `core/features/src/gridfs/drop_bucket.rs › plan(context, answers)`
 - **Entry points**: **Delete GridFS bucket…** in the context menu of a bucket (`@tree-menu`).
 - **Offered when**: a bucket, on a connection that is not read-only.
 - **Reads**: `db.fs.files.estimatedDocumentCount()`, for the number of files the confirmation shows.

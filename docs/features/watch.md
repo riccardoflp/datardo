@@ -121,7 +121,7 @@ into the change events of the list.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/watch/stream.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/watch/stream.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: opening the page; **Start**, **Start from the last change**, `Enter` in **Filter** and the
   checkbox **Current document on update** (`@toolbar`).
 - **Reads**: `db.adminCommand({ buildInfo: 1 })`, for the version of the server; then, for a collection,
@@ -178,7 +178,7 @@ Turns the text of **Filter** into the pipeline of the change stream.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/watch/pipeline.ts › watchPipeline(text)`
+- **Function**: `core/features/src/watch/pipeline.rs › watch_pipeline(text)`
 - **Uses**: `query.parse` (reads mongosh syntax). Used by `watch.stream`.
 - **Ported from**: `src/watch.ts` (`start`: the `$match` built from the text), `src/webview/watch.ts` (the `$match`
   field). The list of stages is new in Datardo.
@@ -229,7 +229,7 @@ Reads from a change event what its line of the list shows.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/watch/event-summary.ts › eventSummary(change, number)`
+- **Function**: `core/features/src/watch/event_summary.rs › event_summary(change, number, received_at)`
 - **Uses**: `query.format` (writes mongosh syntax). Used by `watch.stream`, `watch.show`, `watch.visible-events`,
   `watch.event-detail` and `watch.event-diff`.
 - **Ported from**: `src/watch.ts` (`toEvent`, `SUMMARY_MAX`).
@@ -283,8 +283,8 @@ Keeps the newest change events up to the cap, and says which of them pass the ty
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/watch/visible-events.ts › keepNewest(events, added)` and `› visibleEvents(events,
-  hiddenTypes, search)`
+- **Function**: `core/features/src/watch/visible_events.rs › keep_newest(events, added)` and
+  `› visible_events(events, hidden_types, search)`
 - **Entry points**: the type toggles and the search field of the page (`@toolbar`).
 - **Uses**: `watch.event-summary`. Used by `watch.show`, `watch.copy-events` and `watch.export`.
 - **Ported from**: `src/webview/watch.ts` (`add`, `MAX_EVENTS`, `category`, `matches`, `render`).
@@ -330,7 +330,7 @@ Holds the new change events out of the list while the user reads it, without clo
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/watch/pause.ts › plan(context, answers)`
+- **Function**: `core/features/src/watch/pause.rs › plan(context, answers)`
 - **Entry points**: **Pause** in the toolbar of the page (`@toolbar`), with the tooltip *Hold the new change events
   without stopping the stream*; it becomes **Resume**, or **Resume (`<n>`)** with the number held.
 - **Offered when**: the stream is starting or watching.
@@ -363,7 +363,7 @@ Closes the change stream, and opens it again from now.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/watch/stop.ts › plan(context, answers)`
+- **Function**: `core/features/src/watch/stop.rs › plan(context, answers)`
 - **Entry points**: **Stop** in the toolbar of the page (`@toolbar`), with the tooltip *Close the change stream*;
   when the stream is stopped or in error it is **Start**, with the tooltip *Open the change stream (changes made
   while stopped are not shown)*.
@@ -395,7 +395,7 @@ that invalidated the stream.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/watch/resume.ts › plan(context, answers)`
+- **Function**: `core/features/src/watch/resume.rs › plan(context, answers)`
 - **Entry points**: **Start from the last change** in the toolbar of the page, beside **Start** (`@toolbar`), with
   the tooltip *Open the change stream right after the last change event received, so that nothing is missed*.
 - **Offered when**: the stream is stopped or in error, and the page has a resume token: the stream gave one before
@@ -441,7 +441,7 @@ Empties the list of change events.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/watch/clear.ts › plan(context, answers)`
+- **Function**: `core/features/src/watch/clear.rs › plan(context, answers)`
 - **Entry points**: **Clear** in the toolbar of the page (`@toolbar`), with the tooltip *Remove the change events
   from the list*.
 - **Plan**: no step: it writes nothing.
@@ -573,7 +573,7 @@ the page can show the values before.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/watch/enable-pre-images.ts › plan(context, answers)`
+- **Function**: `core/features/src/watch/enable_pre_images.rs › plan(context, answers)`
 - **Entry points**: **Enable…** beside *Values before a change: not recorded* in the page (`@toolbar`), with the
   tooltip *Record the document before each change (collMod)*.
 - **Offered when**: one collection is watched, it does not record pre-images, and the connection is not read-only.
@@ -618,7 +618,7 @@ Copies one change event, or those the list shows, as text.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/watch/copy-events.ts › plan(context, answers)`
+- **Function**: `core/features/src/watch/copy_events.rs › plan(context, answers)`
 - **Entry points**: **Copy event** in the inspector, on the change event shown (`@inspector`), and in the context
   menu of a line of the list (`@item-menu`); `Ctrl+C` on the selected line (`@list`); **Copy the events shown** in
   the context menu of a line (`@item-menu`).
@@ -650,7 +650,7 @@ Writes the change events of the list to a file, one per line, with every type ke
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/watch/export.ts › plan(context, answers)`
+- **Function**: `core/features/src/watch/export.rs › plan(context, answers)`
 - **Entry points**: **Export…** in the toolbar of the page (`@toolbar`). Go to: **Export change events**, on the
   active Watch changes page.
 - **Offered when**: the list holds at least one change event.

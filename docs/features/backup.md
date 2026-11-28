@@ -16,7 +16,7 @@ folder, which `mongorestore` and **Restore from backup…** read back.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/backup/create.ts › plan(context, answers)`
+- **Function**: `core/features/src/backup/create.rs › plan(context, answers)`
 - **Entry points**: **Back up…** in the context menu of a database, a collection or a view of the tree
   (`@tree-menu`); for a whole connection, in the menu of the connection island (`@connection-island`), in the context
   menu of the connection in the connection switcher (`@connection-switcher`) and of its card on Home (`@home`); Go to
@@ -96,7 +96,7 @@ or a collection.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/backup/restore.ts › plan(context, answers)`
+- **Function**: `core/features/src/backup/restore.rs › plan(context, answers)`
 - **Entry points**: **Restore from backup…** in the context menu of a database or a collection of the tree
   (`@tree-menu`); for a whole connection, in the menu of the connection island (`@connection-island`), in the context
   menu of the connection in the connection switcher (`@connection-switcher`) and of its card on Home (`@home`); Go to
@@ -252,7 +252,7 @@ archives.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/backup/archive-write.ts › archivePrelude(serverVersion, collections)`, with
+- **Function**: `core/features/src/backup/archive_write.rs › archive_prelude(server_version, collections)`, with
   `namespaceHeader(database, collection, checksum)` and the checksum `Crc64` in the same module.
 - **Inputs**: the server's version, the collections with their metadata and type, and each collection's documents as
   stored.
@@ -296,7 +296,7 @@ one pass.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/backup/archive-read.ts › readArchiveCollections(bytes)` (the list only) and
+- **Function**: `core/features/src/backup/archive_read.rs › read_archive_collections(source)` (the list only) and
   `readArchive(bytes)` (the documents and the end of each collection), over `bsonFrames(bytes)`.
 - **Inputs**: the bytes of the file, as they are read.
 - **Output**: the list of collections with their metadata and type; then each document with its collection, and the
@@ -354,7 +354,7 @@ What a backup folder holds and how a folder is recognized as one, the same as `m
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/backup/folder-layout.ts › collectionMetadata(collection, indexes)` (writing),
+- **Function**: `core/features/src/backup/folder_layout.rs › collection_metadata(collection, indexes)` (writing),
   `scanBackup(entries)` (reading), `mongorestoreCommand(path, format)` and `uniquePath(path, existing)`; with
   `backupFileName(name)` (a name as a file's or a folder's), `backupCollectionName(fileName, metadataName)` and
   `backupDatabaseName(folderName)` (back) in the same module.

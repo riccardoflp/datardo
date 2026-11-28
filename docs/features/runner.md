@@ -134,7 +134,7 @@ The one text of a step: what the confirmation shows, what the Log records, and w
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/runner/step-text.ts › stepText(step)`
+- **Function**: `core/features/src/runner/step_text.rs › step_text(step, target)`
 - **Uses**: `query.format`.
 - **Ported from**: *New in Datardo*.
 
@@ -255,7 +255,7 @@ words, with the original under it.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/runner/error.ts › errorMessage(error, context)`
+- **Function**: `core/features/src/runner/error.rs › error_message(facts, context)`
 - **Uses**: `runner.notify`, `runner.log`.
 - **Ported from**: Mongoster's `src/tree.ts › errorMessage`.
 

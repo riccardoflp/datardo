@@ -74,7 +74,7 @@ Reads what the queries list shows for one collection of one connection.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/list.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/saved_query/list.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: read by `saved-query.show`; the tool `list_saved_queries` of the MCP server (`mcp.server`), which
   gives an AI assistant the same list as text.
 - **Reads**: Datardo's data, for the queries for me and the recent ones of this connection, database and collection;
@@ -116,7 +116,7 @@ having been saved.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/recent.ts › plan(context, answers)`
+- **Function**: `core/features/src/saved_query/recent.rs › plan(context, answers)`
 - **Entry points**: none of its own: it follows a query that ran (`query.run`) and a pipeline that ran
   (`aggregate.run`, `aggregate.write-output`).
 - **Offered when**: a find or a pipeline of a collection tab has just ended without an error.
@@ -164,7 +164,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/remove-recent.ts › plan(context, answers)`
+- **Function**: `core/features/src/saved_query/remove_recent.rs › plan(context, answers)`
 - **Entry points**: **Remove from history** on an item of **Recent** (`@list`).
 - **Offered when**: the queries list shows recent queries.
 - **Plan**: one app step, `remove a query from the recent queries of Local / shop / orders`.
@@ -188,7 +188,7 @@ Forgets every recent query of the collection. The saved queries stay.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/clear-recent.ts › plan(context, answers)`
+- **Function**: `core/features/src/saved_query/clear_recent.rs › plan(context, answers)`
 - **Entry points**: **Clear** beside **Recent** in the queries list (`@list`); Go to (**Clear recent queries**).
 - **Offered when**: the collection has recent queries.
 - **Plan**: one app step, `clear the recent queries of Local / shop / orders`.
@@ -214,7 +214,7 @@ Keeps the query or the pipeline of the tab, or a recent one, under a name: for m
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/save.ts › plan(context, answers)`
+- **Function**: `core/features/src/saved_query/save.rs › plan(context, answers)`
 - **Entry points**: **Save current** in the queries list (`@list`); **Save with a name** on a recent query (`@list`);
   Go to (**Save query…**, and **Save query in the folder…**, which does not ask where).
 - **Offered when**: the active tab is a collection tab.
@@ -285,7 +285,7 @@ The path of a new file inside the queries folder, from the database, the collect
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/file-path.ts › queryFilePath(database, collection, name, taken)`
+- **Function**: `core/features/src/saved_query/file_path.rs › query_file_path(database, collection, name, taken)`
 - **Ported from**: `src/shared/savedQueries.ts` (`queryFileName`, `folderName`, `queryFilePath`),
   `src/projectQueries.ts` (`save`, `rename`).
 
@@ -325,7 +325,7 @@ The text of a file in the queries folder: JSON that reads well and gives small d
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/file-format.ts › queryFileText(query)`
+- **Function**: `core/features/src/saved_query/file_format.rs › query_file_text(query)`
 - **Uses**: `saved-query.parse-file`, which reads the same format.
 - **Ported from**: `src/shared/savedQueries.ts` (`serializeProjectQuery`, `textValue`), Mongoster's decision D15
   (`docs/08-decisions.md`).
@@ -421,7 +421,7 @@ Reads one file of the queries folder, or says what is wrong with it.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/parse-file.ts › parsedQueryFile(text)`
+- **Function**: `core/features/src/saved_query/parse_file.rs › parsed_query_file(file)`
 - **Ported from**: `src/shared/savedQueries.ts` (`parseProjectQuery`, `QueryFileError`).
 
 Rules:
@@ -480,7 +480,7 @@ it cannot read.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/read-folder.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/saved_query/read_folder.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: read by `saved-query.list` and `saved-query.connection-list`; **Reveal file** in the warning
   (`@notification`).
 - **Offered when**: the connection has a queries folder. It is read when the connection is first shown, when its
@@ -535,7 +535,7 @@ Gives a connection the folder where its saved queries in the folder are files, o
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/choose-folder.ts › plan(context, answers)`
+- **Function**: `core/features/src/saved_query/choose_folder.rs › plan(context, answers)`
 - **Entry points**: asked by `saved-query.save` and `saved-query.move` when the connection has no queries folder
   (`@dialog`); Go to (**Choose the queries folder…**), for the current connection. The same folder is a field of the
   connection form (`connection.form`).
@@ -575,7 +575,7 @@ Puts a saved or recent query back in its collection tab and runs it.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/run.ts › plan(context, answers)`
+- **Function**: `core/features/src/saved_query/run.rs › plan(context, answers)`
 - **Entry points**: a click or `Enter` on an item of the queries list (`@list`); a saved query found in Go to; a
   pinned saved query in the tree island (`@tree`).
 - **Offered when**: the query is listed; from Go to and **Pinned**, on the current connection.
@@ -611,7 +611,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/rename.ts › plan(context, answers)`
+- **Function**: `core/features/src/saved_query/rename.rs › plan(context, answers)`
 - **Entry points**: **Rename…** in the **…** menu of a saved query (`@item-menu`).
 - **Offered when**: the query is a saved one.
 - **Asks**: the name, in a dialog titled **Rename saved query**, with *New name*, or for a query in the folder *New
@@ -652,7 +652,7 @@ Shares a query kept for me by making it a file of the folder, or takes a query o
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/move.ts › plan(context, answers)`
+- **Function**: `core/features/src/saved_query/move_.rs › plan(context, answers)`
 - **Entry points**: **Move to the folder**, which explains itself as *Save it as a file in the folder, shared through
   git*, and **Move to my queries**, *Keep it only for you and delete its file from the folder*, in the **…** menu of a
   saved query (`@item-menu`).
@@ -692,7 +692,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/delete.ts › plan(context, answers)`
+- **Function**: `core/features/src/saved_query/delete.rs › plan(context, answers)`
 - **Entry points**: **Delete saved query** on an item of **Saved** (`@list`); **Delete** in its **…** menu
   (`@item-menu`).
 - **Offered when**: the query is a saved one.
@@ -727,7 +727,7 @@ Shows the file of a saved query in the system's file manager, to open it in an e
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/reveal-file.ts › plan(context, answers)`
+- **Function**: `core/features/src/saved_query/reveal_file.rs › plan(context, answers)`
 - **Entry points**: **Reveal file** in the **…** menu of a saved query in the folder (`@item-menu`); **Reveal file**
   in the warning about a file that was skipped (`@notification`).
 - **Offered when**: the query is in the folder, or the warning names a file.
@@ -753,7 +753,7 @@ the tree island keeps the pinned ones at hand.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/saved-query/connection-list.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/saved_query/connection_list.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: read by Go to (`palette.open`) and by **Pinned** of the tree island (`nav.pin`).
 - **Reads**: Datardo's data, for the queries for me of the connection; `saved-query.read-folder`; the databases and
   collections the tree last read (`tree.show`).

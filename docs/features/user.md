@@ -117,7 +117,7 @@ Acceptance:
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/user/list.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/user/list.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: read by `user.show`.
 - **Uses**: used by `user.show`, `user.inspect`.
 - **Ported from**: `src/users.ts` (`load`, `toUser`, `roleRef`).
@@ -151,7 +151,7 @@ Acceptance:
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/user/list-roles.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/user/list_roles.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: read by `user.show`.
 - **Uses**: `user.privilege-summary`, for the text of a resource. Used by `user.show`, `user.inspect`,
   `user.role-reference`.
@@ -192,7 +192,7 @@ Acceptance:
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/user/signed-in.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/user/signed_in.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: read by `user.show`; read again by `user.change-password`, `user.revoke-role` and
   `user.delete` when they start, to say whether the user is the connection's own.
 - **Uses**: used by `user.show`, `user.change-password`, `user.revoke-role`, `user.delete`.
@@ -277,7 +277,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/user/create.ts › plan(context, answers)`
+- **Function**: `core/features/src/user/create.rs › plan(context, answers)`
 - **Entry points**: **Create user…** in the **Users** section (`@toolbar`). Go to: **Create user…**.
 - **Offered when**: the connection is not read-only.
 - **Asks**: in the dialog **New user** (`@dialog`, `runner.ask`):
@@ -340,7 +340,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/user/change-password.ts › plan(context, answers)`
+- **Function**: `core/features/src/user/change_password.rs › plan(context, answers)`
 - **Entry points**: **Password…** in the menu of a user's row (`@row-menu`) and in the inspector (`@inspector`).
 - **Offered when**: a user, on a connection that is not read-only.
 - **Asks**: in the dialog **New password for app@shop** (`@dialog`, `runner.ask`): **Password**, with **Generate**,
@@ -387,7 +387,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/user/grant-role.ts › plan(context, answers)`
+- **Function**: `core/features/src/user/grant_role.rs › plan(context, answers)`
 - **Entry points**: **Grant**, or `Enter` in its field, in the inspector of a user (`@inspector`).
 - **Offered when**: a user, on a connection that is not read-only.
 - **Asks**: nothing more: the role and its database are the values of the inspector's controls.
@@ -419,7 +419,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/user/revoke-role.ts › plan(context, answers)`
+- **Function**: `core/features/src/user/revoke_role.rs › plan(context, answers)`
 - **Entry points**: `✕` on the chip of a role in the inspector of a user (`@inspector`).
 - **Offered when**: a role of a user, on a connection that is not read-only.
 - **Reads**: `user.signed-in`, to know whether the user is the connection's own.
@@ -453,7 +453,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/user/delete.ts › plan(context, answers)`
+- **Function**: `core/features/src/user/delete.rs › plan(context, answers)`
 - **Entry points**: **Delete** in the menu of a user's row (`@row-menu`) and in the inspector (`@inspector`);
   `Delete` on a selected row (`@table`).
 - **Offered when**: a user, on a connection that is not read-only.
@@ -488,7 +488,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/user/create-role.ts › plan(context, answers)`
+- **Function**: `core/features/src/user/create_role.rs › plan(context, answers)`
 - **Entry points**: **Create role…** in the **Roles** section (`@toolbar`). Go to: **Create role…**.
 - **Offered when**: the connection is not read-only.
 - **Asks**: in the dialog **New role** (`@dialog`, `runner.ask`):
@@ -537,7 +537,7 @@ Replaces the privileges and the inherited roles of a custom role.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/user/edit-role.ts › plan(context, answers)`
+- **Function**: `core/features/src/user/edit_role.rs › plan(context, answers)`
 - **Entry points**: **Edit…** in the menu of a custom role's row (`@row-menu`) and in the inspector (`@inspector`);
   `Enter` on a selected row (`@table`).
 - **Offered when**: a custom role, on a connection that is not read-only. A built-in role cannot be edited.
@@ -579,7 +579,7 @@ Acceptance:
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/user/delete-role.ts › plan(context, answers)`
+- **Function**: `core/features/src/user/delete_role.rs › plan(context, answers)`
 - **Entry points**: **Delete** in the menu of a custom role's row (`@row-menu`) and in the inspector
   (`@inspector`); `Delete` on a selected row (`@table`).
 - **Offered when**: a custom role, on a connection that is not read-only.
@@ -614,8 +614,8 @@ and the names a field for a role suggests.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/user/role-reference.ts › roleLabel(role, database)`, with `› roleName(role)`, `›
-  roleArgument(role, database)`, `› suggestedRoles(customRoles)` and `› existsOnlyInAdmin(name)`
+- **Function**: `core/features/src/user/role_reference.rs › role_label(role, database)`, with `› role_name(role)`,
+  `› role_argument(role, database)`, `› suggested_roles(custom_roles)` and `› exists_only_in_admin(name)`
 - **Uses**: used by `user.show`, `user.inspect`, `user.create`, `user.grant-role`, `user.revoke-role`,
   `user.create-role`, `user.edit-role`.
 - **Ported from**: `src/users.ts` (`rolesArg`, `refText`); `src/webview/users.ts` (`roleLabel`, `roleKey`,
@@ -657,7 +657,8 @@ The text of a resource, and the one line that says what a role grants.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/user/privilege-summary.ts › privilegeSummary(role)`, with `› resourceText(resource)`
+- **Function**: `core/features/src/user/privilege_summary.rs › privilege_summary(privileges, roles)`, with
+  `› resource_text(resource)`
 - **Uses**: used by `user.list-roles`, `user.show`, `user.inspect`.
 - **Ported from**: `src/users.ts` (`resourceText`); `src/webview/users.ts` (`privilegeSummary`).
 

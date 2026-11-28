@@ -67,7 +67,7 @@ The things used last, most recent first: what Go to lists before anything is typ
 
 - **Kind**: Read
 - **Engine**: Any
-- **Function**: `src/features/palette/recent.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/palette/recent.rs › request(context, args)` and `› parse(replies)`
 - **Entry points**: none of its own: `palette.open` and `home.jump-back-in` show it.
 - **Request**: the list of recent places kept in Datardo's data. Nothing is asked of a deployment.
 - **Parse**: the entries, most recent first, each with what it shows (`tab.same-target`), its title (`tab.title`), the
@@ -99,7 +99,7 @@ Turns the text typed into the sources to look in and the text to look for.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/palette/sources.ts › sources(text, state)`
+- **Function**: `core/features/src/palette/sources.rs › sources(typed, input)`
 - **Inputs**: the text of the field; what the window knows: the open tabs, the saved connections and which are
   connected, the current connection, the names read by `palette.find-collections`, the saved queries, the commands.
 - **Output**: the sources to look in, the text to look for (the *terms*: the text split at spaces), and the
@@ -160,7 +160,7 @@ finds them without a delay.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/palette/find-collections.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/palette/find_collections.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none: it runs the first time Go to opens after a MongoDB connection connected.
 - **Request**: `db.adminCommand({ listDatabases: 1, nameOnly: true })`, then for each database
   `db.getSiblingDB("<name>").getCollectionInfos({}, { nameOnly: true, authorizedCollections: true })`, one database
@@ -199,7 +199,7 @@ Looks for keys by a part of their name, with a scan that is stopped early so tha
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/palette/find-keys.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/palette/find_keys.rs › request(context, args)` and `› parse(replies)`
 - **Entry points**: none: Go to starts it when the keys are among its sources (`palette.sources`).
 - **Offered when**: the current connection is a connected Redis connection, and the text to look for has at least 2
   characters, or 1 after the prefix `:` *(Datardo's choices)*. The database is the one of the active tab when that
@@ -253,7 +253,7 @@ text always gives the same list.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/palette/rank.ts › rank(terms, candidates)`
+- **Function**: `core/features/src/palette/rank.rs › rank(terms, candidates)`
 - **Inputs**: the terms (`palette.sources`); the candidates, each with its name, its context, and three facts:
   whether it is open in a tab, whether it is among the recent places (`palette.recent`), whether it belongs to the
   current connection.
@@ -318,7 +318,7 @@ Opens what is selected in the list, with or without leaving the list.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/palette/open-result.ts › plan(context, answers)`
+- **Function**: `core/features/src/palette/open_result.rs › plan(context, answers)`
 - **Entry points**: on a row of Go to's list: `Enter` or a click; `Ctrl+Enter`, a click with `Ctrl` or with the
   middle button, to open without leaving the list.
 - **Plan**: none of its own: it starts the feature of the row, with what the row names:
@@ -375,7 +375,7 @@ macOS is made from it, and the documentation of the keys is generated from it.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/palette/commands.ts › commands(features, platform)`
+- **Function**: `core/features/src/palette/commands.rs › commands(features, platform, state)`
 - **Inputs**: the features, each with what its card writes in **Commands** and **Entry points**; the platform.
 - **Output**: the commands, each with its identifier, its title, its default key or none, the engine of its
   feature, and where its key works.
@@ -468,7 +468,7 @@ Starts the feature of a command on what the user is looking at.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/palette/run-command.ts › plan(context, answers)`
+- **Function**: `core/features/src/palette/run_command.rs › plan(context, answers)`
 - **Entry points**: a command chosen in Go to (`palette.open-result`); its key (`palette.key-press`); its entry of
   the system's menu bar on macOS (`window.app-menu`).
 - **Offered when**: Go to lists a command when its feature is for every engine, or for the engine of the current

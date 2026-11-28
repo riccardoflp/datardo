@@ -96,7 +96,7 @@ The form of a task: what it saves, where, under which name, when, and how many o
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/task/edit.ts › plan(context, answers)`
+- **Function**: `core/features/src/task/edit.rs › plan(context, answers)`
 - **Entry points**: **New task…** in the toolbar of the page (`@toolbar`) and in its empty state (`@empty-state`);
   **Edit** on a task (`@item-menu`), and a double click on it (`@list`); **Schedule…** in the context menu of a
   database, a collection or a view of the tree (`@tree-menu`) and in the menu of the connection island
@@ -188,8 +188,8 @@ The times a schedule gives, in local time, also on the days daylight saving star
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/task/next-runs.ts › nextRuns(schedule, after, count)`, with `nextRun(schedule, after)`,
-  `previousRun(schedule, at)` and `describeSchedule(schedule)`.
+- **Function**: `core/features/src/task/next_runs.rs › next_runs(schedule, after, count, zone)`, with
+  `nextRun(schedule, after)`, `previousRun(schedule, at)` and `describeSchedule(schedule)`.
 - **Uses**: nothing; used by `task.show`, `task.edit`, `task.due`, `task.run`.
 - **Ported from**: Mongoster's card task.next-runs (`src/shared/schedule.ts › nextRun`, `› previousRun`, `› nextRuns`,
   `› describeSchedule`).
@@ -238,7 +238,7 @@ Whether a task has a run to do now, and whether that run was missed because Data
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/task/due.ts › dueRun(task, state, now)`, with `nextTaskRun(task, state)` and
+- **Function**: `core/features/src/task/due.rs › due_run(task, state, now, zone)`, with `nextTaskRun(task, state)` and
   `addRun(state, run)`.
 - **Uses**: `task.next-runs`; used by `task.run`, `task.missed`, `task.show` (the next run).
 - **Ported from**: Mongoster's card task.due (`src/shared/schedule.ts › dueRun`, `› runsCountFrom`, `› nextTaskRun`,
@@ -275,7 +275,7 @@ The name of the file or folder each run writes, from the task's file name patter
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/task/file-names.ts › outputName(task, date, connectionName)`, with
+- **Function**: `core/features/src/task/file_names.rs › output_name(source, date, connection_name, zone)`, with
   `patternError(pattern)`.
 - **Uses**: nothing; used by `task.edit` (the example name) and `task.run`, which adds a number when the name exists.
 - **Ported from**: Mongoster's card task.file-names (`src/shared/schedule.ts › outputName`, `› expandPattern`,
@@ -320,7 +320,7 @@ or folder in the task's folder.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/task/run.ts › plan(context, answers)`
+- **Function**: `core/features/src/task/run.rs › plan(context, answers)`
 - **Entry points**: the schedule, checked by the scheduler of the main process 3 seconds after Datardo starts and then
   every 15 seconds, which sends this feature's intent for each task that is due (no place); **Run now** on a task
   (`@list`), with the tooltip *Run it once now (the schedule stays as it is)*.
@@ -389,7 +389,7 @@ Stops the run of a task and deletes what it wrote so far.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/task/cancel.ts › plan(context, answers)`
+- **Function**: `core/features/src/task/cancel.rs › plan(context, answers)`
 - **Entry points**: **Cancel** on a running task, in the place of **Run now** (`@list`), with the tooltip *Stop the
   run: what it wrote so far is deleted*.
 - **Offered when**: the task is running.
@@ -420,8 +420,8 @@ anything else.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/task/retention.ts › plan(context, answers)`, choosing with `outputsToDelete(outputs,
-  keep)`.
+- **Function**: `core/features/src/task/retention.rs › plan(context, answers)`, choosing with
+  `outputsToDelete(outputs, keep)`.
 - **Entry points**: none of its own: the end of every successful run (`task.run`); the number is the form's **Keep**
   (`task.edit`).
 - **Reads**: the list of outputs of the task in its state, and what is at each output's path on disk.
@@ -482,7 +482,7 @@ A run whose time came while Datardo was closed, or the computer was asleep: reco
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/task/missed.ts › plan(context, answers)`
+- **Function**: `core/features/src/task/missed.rs › plan(context, answers)`
 - **Entry points**: the scheduler's check, 3 seconds after Datardo starts and every 15 seconds; the form's option **Run
   a missed run when Datardo starts**, with the tooltip *If Datardo was closed (or the computer asleep) at the time of
   a run, it runs once when it is open again*.
@@ -512,7 +512,7 @@ The switch of a task, or **Enabled** in the form, stops or starts a task's runs 
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/task/enable.ts › plan(context, answers)`
+- **Function**: `core/features/src/task/enable.rs › plan(context, answers)`
 - **Entry points**: the switch of a task in the list (`@list`), with the tooltip *Enabled: click to disable* or
   *Disabled: click to enable*; **Enabled** in the form (`task.edit`).
 - **Asks**: nothing.
@@ -541,7 +541,7 @@ Deletes the task and its run log, and leaves the files it wrote.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/task/delete.ts › plan(context, answers)`
+- **Function**: `core/features/src/task/delete.rs › plan(context, answers)`
 - **Entry points**: **Delete** on a task (`@item-menu`), with the tooltip *Delete the task (the files it wrote stay)*;
   `Delete` on the selected item of the list (`@list`).
 - **Asks**: nothing more than the confirmation.
@@ -599,7 +599,7 @@ menu and showing the window again are `window.tray`.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/task/tray.ts › keepsRunning(settings, tasks)`
+- **Function**: `core/features/src/task/tray.rs › keeps_running(settings, tasks)`
 - **Settings**: `datardo.task.keepRunningInTray` (default off).
 - **Uses**: nothing; used by `window.tray`, `window.quit`, `task.show` (the note about the tray).
 - **Ported from**: Mongoster's card task.tray (`src/standalone/main.ts › keepInTray`, `src/scheduler.ts ›

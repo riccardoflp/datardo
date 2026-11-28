@@ -43,7 +43,7 @@ Renames a field, or moves it to another field path, in the documents matching th
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/field/rename.ts › plan(context, answers)`
+- **Function**: `core/features/src/field/rename.rs › plan(context, answers)`
 - **Entry points**: **Rename field…** in the menu of a column header (`@column-menu`), with the tooltip *$rename in
   the documents matching the filter*. Go to: **Rename field…**, on the column of the selected cell.
 - **Offered when**: see *Where* above.
@@ -124,7 +124,7 @@ Removes a field from the documents matching the filter, also from every element 
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/field/remove.ts › plan(context, answers)`
+- **Function**: `core/features/src/field/remove.rs › plan(context, answers)`
 - **Entry points**: **Remove field…** in the menu of a column header (`@column-menu`), with the tooltip *$unset in
   the documents matching the filter*. Go to: **Remove field…**, on the column of the selected cell.
 - **Offered when**: see *Where* above; also on a field of the elements of an expanded array (`items[].sku`).
@@ -191,7 +191,7 @@ Converts the values of a field to another BSON type with `$convert`, keeping the
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/field/convert-type.ts › plan(context, answers)`
+- **Function**: `core/features/src/field/convert_type.rs › plan(context, answers)`
 - **Entry points**: **Convert type…** in the menu of a column header (`@column-menu`), with the tooltip *Convert the
   values ($convert) in the documents matching the filter*. Go to: **Convert type…**, on the column of the selected
   cell.
@@ -266,7 +266,7 @@ Decides whether a field path can be changed by a column action, and whether a ne
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/field/path-rules.ts › fieldPathError(path)` and `› renameError(from, to)`
+- **Function**: `core/features/src/field/path_rules.rs › field_path_error(path)` and `› rename_error(from, to)`
 - **Uses**: used by `field.rename` (the field, and the new name as it is typed), `field.remove` and
   `field.convert-type`.
 - **Ported from**: field.path-rules; `src/fieldActions.ts` (`fieldPathError`, `renameError`).
@@ -306,7 +306,7 @@ An update by field path cannot go through an array: `$rename` fails on the whole
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/field/array-guard.ts › noArrayParents(path)` and `› and(...parts)`
+- **Function**: `core/features/src/field/array_guard.rs › no_array_parents(path)` and `› and(parts)`
 - **Uses**: used by `field.rename-plan`, `field.remove-plan`, `field.convert-plan` and `field.type-counts`.
 - **Ported from**: field.array-guard; `src/fieldActions.ts` (`noArrayParents`, `and`).
 
@@ -339,7 +339,7 @@ out.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/field/rename-plan.ts › renamePlan(filter, from, to)`
+- **Function**: `core/features/src/field/rename_plan.rs › rename_plan(filter, from, to)`
 - **Uses**: `field.array-guard`. Used by `field.rename`.
 - **Ported from**: field.rename-plan; `src/fieldActions.ts` (`renameField`).
 
@@ -375,7 +375,7 @@ The filter and the update of **Remove field…**, for a field and for a field of
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/field/remove-plan.ts › removePlan(filter, field, array?)`
+- **Function**: `core/features/src/field/remove_plan.rs › remove_plan(filter, field, array)`
 - **Uses**: `field.array-guard`. Used by `field.remove`.
 - **Ported from**: field.remove-plan; `src/fieldActions.ts` (`removeField`).
 
@@ -413,7 +413,7 @@ The filter and the update pipeline of **Convert type…**, and the types it offe
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/field/convert-plan.ts › convertPlan(filter, field, type)` and `› CONVERT_TYPES`
+- **Function**: `core/features/src/field/convert_plan.rs › convert_plan(filter, field, type_)` and `› CONVERT_TYPES`
 - **Uses**: `field.array-guard`. Used by `field.convert-type`.
 - **Ported from**: field.convert-plan; `src/fieldActions.ts` (`convertField`, `notYet`, `CONVERT_TYPES`).
 
@@ -460,7 +460,7 @@ The pipeline that counts the BSON types of a field, shown in the list of **Conve
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/field/type-counts.ts › typeCountsPipeline(filter, field)`
+- **Function**: `core/features/src/field/type_counts.rs › type_counts_pipeline(filter, field)`
 - **Uses**: `field.array-guard`. Used by `field.convert-type`.
 - **Ported from**: field.type-counts; `src/fieldActions.ts` (`typeCounts`).
 
@@ -485,8 +485,8 @@ After a rename the column keeps its layout under the new name; after a removal i
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/field/layout-follows.ts › renamedLayout(layout, from, to?)` and
-  `› renamedKey(key, from, to?)`
+- **Function**: `core/features/src/field/layout_follows.rs › renamed_layout(layout, from, to)` and
+  `› renamed_key(key, from, to)`
 - **Uses**: `table.columns` (the layout it changes, and the expanded columns, which are renamed the same way and
   saved with it). Used by `field.rename` and `field.remove`.
 - **Ported from**: field.layout-follows; `src/shared/columns.ts` (`renameInLayout`, `renamedKey`),

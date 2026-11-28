@@ -123,7 +123,7 @@ Lists the keys of a database that match a pattern and a type, a page at a time, 
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/key/scan.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/key/scan.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: the keys tab (`key.show`) and **Scan more** (`@toolbar`, `@empty-state`). The
   tool `redis_scan_keys` of the MCP server lists keys in the same way, with numbers of its own (`mcp.server`).
 - **Reads**: with the arguments database, pattern, type and cursor:
@@ -173,7 +173,7 @@ finds the keys that contain it.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/key/pattern.ts › pattern(input)`
+- **Function**: `core/features/src/key/pattern.rs › pattern(input)`
 - **Settings**: `datardo.key.separator`, which ends a namespace (`:` by default).
 - **Uses**: used by `key.scan`, `key.show`, `key.delete-by-pattern`, `key.export`, and by the filters of
   `value.show`.
@@ -222,7 +222,7 @@ keys costs the server only what the user looks at.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/key/details.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/key/details.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: the table of the keys tab, 150 ms *(Datardo's choice)* after it stops
   scrolling, for the rows on screen that have not been read.
 - **Reads**: one pipeline with `PTTL <key>` and `MEMORY USAGE <key>` for each of those keys. `MEMORY USAGE` is sent
@@ -259,7 +259,7 @@ far, and the page says so.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/key/sort.ts › sortedKeys(rows, column, direction)`
+- **Function**: `core/features/src/key/sort.rs › sorted_keys(rows, column, direction)`
 - **Entry points**: a click on a column header of the table (`@table`): ascending, descending, then scan order
   again; **Sort ascending**, **Sort descending** and **Scan order** in the header's menu (`@column-menu`).
 - **Uses**: `key.details`, `server.show`.
@@ -348,7 +348,7 @@ Scans again from the start with the same pattern and type, and forgets what was 
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/refresh.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/refresh.rs › plan(context, answers)`
 - **Entry points**: **Refresh** in the toolbar (`@toolbar`); `F5` in a keys tab; Go to as **Refresh keys**.
 - **Offered when**: a keys tab is active.
 - **Reads**: `key.scan` from cursor 0.
@@ -430,7 +430,7 @@ Writes when a key expires as the user reads it: how long is left, and the date.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/key/format-expiry.ts › expiryText(expiresAt, now)`
+- **Function**: `core/features/src/key/format_expiry.rs › expiry_text(expires_at, now, zone)`
 - **Uses**: used by `key.show`, `key.inspect`, `key.details`, `key.set-expiry`, `value.show`.
 - **Ported from**: *New in Datardo*
 
@@ -471,7 +471,7 @@ Reads the duration typed in **Set expiry** and in **New key** as a number of sec
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/key/parse-duration.ts › seconds(text)`
+- **Function**: `core/features/src/key/parse_duration.rs › seconds(typed)`
 - **Uses**: used by `key.set-expiry` and `key.new`.
 - **Ported from**: *New in Datardo*
 
@@ -511,7 +511,7 @@ Opens one key in a tab of its own, where its value has all the room of the main 
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/open.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/open.rs › plan(context, answers)`
 - **Entry points**: a double click or `Enter` on a row of the keys tab (`@table`); **Open** in the row's context
   menu (`@row-menu`); **Open in a tab** in the inspector island (`@inspector`); a click on a pinned key of the tree
   (`@tree`); a key found in Go to (`palette.open`); Go to as **Open key…**, which asks the name; the tool
@@ -553,7 +553,7 @@ empty, so the form asks for the first field, element, member or entry.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/new.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/new.rs › plan(context, answers)`
 - **Entry points**: **New key** in the toolbar of the keys tab (`@toolbar`) and on an empty database
   (`@empty-state`); **New key…** in the context menu of a database or a namespace of the tree (`@tree-menu`); Go to
   as **New key…**.
@@ -619,7 +619,7 @@ so.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/rename.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/rename.rs › plan(context, answers)`
 - **Entry points**: **Rename…** in the context menu of a row (`@row-menu`), in the inspector island (`@inspector`)
   and in the toolbar of a key tab (`@toolbar`); `F2` on a row (`@table`); Go to as **Rename key…**.
 - **Offered when**: on a connection that is not read-only, with one key selected or a key tab active; also on a key
@@ -668,7 +668,7 @@ Makes a copy of a key, with its value and its expiry, under another name or in a
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/copy.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/copy.rs › plan(context, answers)`
 - **Entry points**: **Copy to…** in the context menu of a row (`@row-menu`), in the inspector island (`@inspector`)
   and in the toolbar of a key tab (`@toolbar`); Go to as **Copy key to…**.
 - **Offered when**: on a connection that is not read-only, with one key selected or a key tab active.
@@ -715,7 +715,7 @@ Makes a key expire after a time, or at a date.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/set-expiry.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/set_expiry.rs › plan(context, answers)`
 - **Entry points**: **Set expiry…** in the context menu of a row (`@row-menu`), in the inspector island
   (`@inspector`) and in the toolbar of a key tab (`@toolbar`); Go to as **Set expiry…**.
 - **Offered when**: on a connection that is not read-only, with one key selected or a key tab active; also on a key
@@ -760,7 +760,7 @@ Removes the expiry of a key, so that the server no longer deletes it.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/persist.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/persist.rs › plan(context, answers)`
 - **Entry points**: **Make persistent** in the context menu of a row (`@row-menu`), in the inspector island
   (`@inspector`) and in the toolbar of a key tab (`@toolbar`); Go to as **Make key persistent**.
 - **Offered when**: on a connection that is not read-only, on a key that has an expiry; also on a key of a module's
@@ -795,7 +795,7 @@ Deletes one key, after a confirmation.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/delete.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/delete.rs › plan(context, answers)`
 - **Entry points**: **Delete key…** in the context menu of a row (`@row-menu`), in the inspector island
   (`@inspector`) and in the toolbar of a key tab (`@toolbar`); `Delete` on a row while one row is selected
   (`@table`); Go to as **Delete key…**.
@@ -845,7 +845,7 @@ Deletes the keys selected in the table, after one confirmation.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/delete-selected.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/delete_selected.rs › plan(context, answers)`
 - **Entry points**: **Delete…** in the selection bar (`@selection-bar`); **Delete 37 keys…** in the context menu of
   a selected row (`@row-menu`); `Delete` while more than one row is selected (`@table`). A selection of one key is
   `key.delete`.
@@ -887,7 +887,7 @@ Deletes every key of a database that matches a pattern, and a type if one is cho
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/delete-by-pattern.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/delete_by_pattern.rs › plan(context, answers)`
 - **Entry points**: **Delete by pattern…** under **More** in the toolbar of the keys tab (`@toolbar`); **Delete
   keys by pattern…** in the context menu of a database or a namespace of the tree (`@tree-menu`); Go to as **Delete
   keys by pattern…**.
@@ -949,7 +949,7 @@ Puts the name of a key, or of the selected keys, on the clipboard.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/copy-name.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/copy_name.rs › plan(context, answers)`
 - **Entry points**: **Copy name** in the context menu of a row (`@row-menu`), in the inspector island
   (`@inspector`) and in the toolbar of a key tab (`@toolbar`); `Ctrl+C` on a row (`@table`); **Copy names** in the
   selection bar (`@selection-bar`); Go to as **Copy key name**.
@@ -980,7 +980,7 @@ Writes keys to a file of Redis commands that creates them again: on this server,
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/export.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/export.rs › plan(context, answers)`
 - **Entry points**: **Export keys…** under **More** in the toolbar of the keys tab (`@toolbar`); **Export…** in the
   context menu of a row (`@row-menu`) and in the selection bar (`@selection-bar`); **Export keys…** in the context
   menu of a database or a namespace of the tree (`@tree-menu`); Go to as **Export keys…**.
@@ -1037,7 +1037,7 @@ The format of an exported key: the Redis commands that create it again, with its
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/key/export-text.ts › exportText(key)`
+- **Function**: `core/features/src/key/export_text.rs › export_text(key)`
 - **Uses**: `value.quote`; used by `key.export` and `value.copy`; read back by `key.import-parse`.
 - **Ported from**: *New in Datardo*
 
@@ -1092,7 +1092,7 @@ Creates the keys of a file that `key.export` wrote, in the database of the tab.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/import.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/import.rs › plan(context, answers)`
 - **Entry points**: **Import keys…** under **More** in the toolbar of the keys tab (`@toolbar`) and on an empty
   database (`@empty-state`); **Import keys…** in the context menu of a database of the tree (`@tree-menu`); Go to
   as **Import keys…**.
@@ -1150,7 +1150,7 @@ written, so that importing a file can never run a command the user did not expec
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/key/import-parse.ts › importedKeys(text)`
+- **Function**: `core/features/src/key/import_parse.rs › imported_keys(file_text)`
 - **Uses**: reads what `key.export-text` writes; used by `key.import`.
 - **Ported from**: *New in Datardo*
 
@@ -1209,7 +1209,7 @@ Shows the keys of another database of the same server.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/key/switch-database.ts › plan(context, answers)`
+- **Function**: `core/features/src/key/switch_database.rs › plan(context, answers)`
 - **Entry points**: the database of the path of a keys tab or a key tab, whose menu lists the databases
   (`@scope-bar`); a database of the tree (`@tree`); Go to as **Switch database…**.
 - **Offered when**: the connection is a connected Redis one.

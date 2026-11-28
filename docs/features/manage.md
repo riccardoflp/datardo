@@ -23,7 +23,7 @@ opens that collection.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/manage/create-database.ts › plan(context, answers)`
+- **Function**: `core/features/src/manage/create_database.rs › plan(context, answers)`
 - **Entry points**: **Create database…** in the menu of the connection island (`@connection-island`) and the **+**
   button at the head of the databases in the tree island (`@tree`). Go to: **Create database…**.
 - **Offered when**: the current connection is a MongoDB connection, connected and not read-only.
@@ -66,7 +66,7 @@ Creates a collection in a database, with options such as capped or time series.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/manage/create-collection.ts › plan(context, answers)`
+- **Function**: `core/features/src/manage/create_collection.rs › plan(context, answers)`
 - **Entry points**: **Create collection…** in the context menu of a database (`@tree-menu`), and the **+** button on
   the database's node (`@tree`). Go to: **Create collection…**, in the database of the active tab, or after picking
   one.
@@ -114,7 +114,7 @@ color, its exclusion from searches and its formatting rules follow the new name.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/manage/rename-collection.ts › plan(context, answers)`
+- **Function**: `core/features/src/manage/rename_collection.rs › plan(context, answers)`
 - **Entry points**: **Rename collection…** in the context menu of a collection (`@tree-menu`). Go to: **Rename
   collection…**, for the collection of the active tab.
 - **Offered when**: a collection, not a view, of a connection that is not read-only.
@@ -170,7 +170,7 @@ confirmation.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/manage/drop-collection.ts › plan(context, answers)`
+- **Function**: `core/features/src/manage/drop_collection.rs › plan(context, answers)`
 - **Entry points**: **Drop…** in the context menu of a collection or a view (`@tree-menu`). Go to: **Drop
   collection…**, for the collection or view of the active tab.
 - **Offered when**: a collection or a view of a connection that is not read-only.
@@ -230,7 +230,7 @@ Drops a database with all its collections, after the user types its name.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/manage/drop-database.ts › plan(context, answers)`
+- **Function**: `core/features/src/manage/drop_database.rs › plan(context, answers)`
 - **Entry points**: **Drop database…** in the context menu of a database (`@tree-menu`). Go to: **Drop database…**,
   for the database of the active tab, or after picking one.
 - **Offered when**: a database of a connection that is not read-only.
@@ -287,7 +287,7 @@ The names Datardo refuses while they are typed, before asking MongoDB, whose mes
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/manage/name-rules.ts › nameError(kind, name)`
+- **Function**: `core/features/src/manage/name_rules.rs › name_error(kind, name)`
 - **Uses**: used by `manage.create-database`, `manage.create-collection`, `manage.rename-collection`.
 - **Ported from**: manage.name-rules; `src/manage.ts` (`databaseNameError`, `collectionNameError`).
 
@@ -329,7 +329,7 @@ the validation rules of a collection.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/manage/read-options.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/manage/read_options.rs › request(context, args)` and `› parse(replies)`
 - **Entry points**: read by `manage.definition` and `manage.validation` when they open and after a save; the tool
   `collection_options` of the MCP server (`mcp.server`).
 - **Uses**: used by `manage.definition`, `manage.validation`, `manage.edit-view`, `manage.edit-validation`.
@@ -409,7 +409,7 @@ Applies the source and the pipeline typed in the Definition section to the view.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/manage/edit-view.ts › plan(context, answers)`
+- **Function**: `core/features/src/manage/edit_view.rs › plan(context, answers)`
 - **Entry points**: **Save** in the toolbar of the Definition section (`@toolbar`); `Ctrl+S` in its editor
   (`@editor`).
 - **Offered when**: the tab is of a view, the connection is not read-only, and the text differs from what was read.
@@ -514,7 +514,7 @@ Applies the validator, the validation level and the validation action typed in t
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/manage/edit-validation.ts › plan(context, answers)`
+- **Function**: `core/features/src/manage/edit_validation.rs › plan(context, answers)`
 - **Entry points**: **Save** in the toolbar of the Validation section (`@toolbar`); `Ctrl+S` in its editor
   (`@editor`).
 - **Offered when**: the tab is of a collection, the connection is not read-only, and the text differs from the rules
@@ -563,7 +563,7 @@ and as required the fields present in every document.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/manage/generate-json-schema.ts › jsonSchema(summary)`
+- **Function**: `core/features/src/manage/generate_json_schema.rs › json_schema(summary)`
 - **Uses**: `schema.analyze` (the summary it starts from); used by `manage.validation`.
 - **Ported from**: manage.generate-json-schema; `src/shared/schema.ts` (`toJsonSchema`, `analyzeSchema`).
 

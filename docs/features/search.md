@@ -153,7 +153,7 @@ The collections of the scope, in the order they are read and shown, each with it
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/search/collections.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/search/collections.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: `search.show`, when a search starts.
 - **Reads**:
   - with **In** at **Every database**, `db.adminCommand({ listDatabases: 1, nameOnly: true, authorizedDatabases: true
@@ -211,7 +211,7 @@ Reads each collection of the search from its first document and keeps the docume
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/search/scan.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/search/scan.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: `search.show`, after `search.collections`.
 - **Reads**: per collection, `db.orders.find({})` in batches of 500, with `.limit(1000)`, `.limit(10000)` or
   `.limit(100000)` when **Read** is not **every document**. Nothing is filtered, sorted or projected by the server.
@@ -254,7 +254,7 @@ whole values.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/search/text.ts › wanted(text, mode, matchCase)`
+- **Function**: `core/features/src/search/text.rs › wanted(typed, mode, match_case)`
 - **Uses**: nothing.
 - **Ported from**: `src/search.ts › needleOf`, `unwrap`, `escapeRe`.
 
@@ -315,7 +315,7 @@ page shows of each match.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/search/match.ts › matches(document, wanted, fieldNames)`
+- **Function**: `core/features/src/search/match_.rs › matches(document, wanted, field_names)`
 - **Uses**: `search.text`.
 - **Ported from**: `src/search.ts › matchDocument`, `leafOf`, `sameNumber`, `hit`; README, *Global search*.
 
@@ -390,7 +390,7 @@ table, sorted, changed and exported.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/search/open-in-collection.ts › plan(context, answers)`
+- **Function**: `core/features/src/search/open_in_collection.rs › plan(context, answers)`
 - **Entry points**: **Open in collection** on the head of a group and after *+12 more documents —* (`@list`), for
   every document found in that collection; **Open in collection** in the context menu of an item (`@item-menu`), for
   that document alone.
@@ -429,7 +429,7 @@ Copies the `_id` of a result, as the page shows it, to paste it in a filter or i
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/search/copy-id.ts › plan(context, answers)`
+- **Function**: `core/features/src/search/copy_id.rs › plan(context, answers)`
 - **Entry points**: **Copy _id** beside the `_id` of an item (`@list`) and in its context menu (`@item-menu`).
 - **Plan**: one app step: `copy ObjectId("65f1c0a2b3d4e5f6a7b8c9d0") to the clipboard`, the `_id` in mongosh syntax.
 - **Danger**: None.

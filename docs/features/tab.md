@@ -65,7 +65,7 @@ What a tab is called in the strip, in the name of the window and in the lists th
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/tab/title.ts › tabTitle(tab, siblings)`
+- **Function**: `core/features/src/tab/title.rs › tab_title(tab, siblings, names)`
 - **Inputs**: what the tab shows; the other tabs of its group.
 - **Output**: the title, and what is added to it when another tab of the group has the same title.
 - **Rules**:
@@ -113,7 +113,7 @@ The tabs of one connection stay together, under its name and color.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/tab/groups.ts › groups(tabs, connections)`
+- **Function**: `core/features/src/tab/groups.rs › groups(tabs, connections, options)`
 - **Inputs**: the open tabs, each with its connection or none and what it shows, in the order they hold; the saved
   connections with their names, their colors and the colors of their databases and collections (`tree.color-of`);
   which groups are collapsed.
@@ -188,7 +188,7 @@ Puts away the tabs of a connection that is not being worked on, without closing 
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/tab/collapse-group.ts › plan(context, answers)`
+- **Function**: `core/features/src/tab/collapse_group.rs › plan(context, answers)`
 - **Entry points**: a click on the label of a group (`@tab-strip`); **Collapse group** or **Expand group** in the
   context menu of the label (`@tab-menu`); Go to (**Collapse group**, **Expand group**, for the group of the active
   tab).
@@ -303,7 +303,7 @@ Shows something in a tab of the main island. What already has a tab gets no seco
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/tab/open.ts › plan(context, answers)`
+- **Function**: `core/features/src/tab/open.rs › plan(context, answers)`
 - **Entry points**: none of its own: it is what every feature that shows a page starts, with what to show. A node of
   the tree (`tree.show`), a result of Go to, an item of Home (`home.show`), a pin (`nav.pin`), the menus of the path
   (`nav.path`), an entry of the rail (`nav.rail`), a button of a notification (`runner.notify`), the tools of the MCP server that open a
@@ -355,7 +355,7 @@ Says whether something asked to be opened is already open.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/tab/same-target.ts › targetKey(target)`
+- **Function**: `core/features/src/tab/same_target.rs › target_key(target, platform)`
 - **Inputs**: what a tab shows, or what is asked to be opened.
 - **Output**: a key; two things are the same when their keys are equal.
 - **Rules**: the key is made of the kind of tab and:
@@ -404,7 +404,7 @@ Shows a tab, and makes the rest of the window follow it.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/tab/activate.ts › plan(context, answers)`
+- **Function**: `core/features/src/tab/activate.rs › plan(context, answers)`
 - **Entry points**: a click on a tab, or `Enter` on it with the focus on the strip (`@tab-strip`); `Ctrl+Tab` and
   `Ctrl+PageDown` (**Next tab**), `Ctrl+Shift+Tab` and `Ctrl+PageUp` (**Previous tab**); `Ctrl+1` to `Ctrl+8` (**Go
   to tab 1** to **Go to tab 8**) and `Ctrl+9` (**Go to last tab**); Go to, with the same titles and with every open
@@ -466,7 +466,7 @@ Closes one tab. A tab with changes that are not saved asks first.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/tab/close.ts › plan(context, answers)`
+- **Function**: `core/features/src/tab/close.rs › plan(context, answers)`
 - **Entry points**: the close button of a tab and a click with the middle button on it (`@tab-strip`); **Close** in
   its context menu (`@tab-menu`); `Ctrl+W`, for the active tab; `Delete` with the focus on a tab of the strip; on
   macOS **File › Close tab** (`@app-menu`); Go to (**Close tab**).
@@ -526,7 +526,7 @@ Closes several tabs at once.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/tab/close-many.ts › plan(context, answers)`
+- **Function**: `core/features/src/tab/close_many.rs › plan(context, answers)`
 - **Entry points**: **Close others**, **Close tabs of \<connection\>** and **Close all** in the context menu of a tab
   (`@tab-menu`); **Close tabs of \<connection\>** in the context menu of a group's label (`@tab-menu`); Go to
   (**Close other tabs**, **Close tabs of this connection**, **Close all tabs**, for the active tab).
@@ -611,7 +611,7 @@ Moves a tab to another place among the tabs of its connection.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/tab/reorder.ts › plan(context, answers)`
+- **Function**: `core/features/src/tab/reorder.rs › plan(context, answers)`
 - **Entry points**: dragging a tab along the strip (`@tab-strip`); `Ctrl+Shift+PageUp` (**Move tab left**) and
   `Ctrl+Shift+PageDown` (**Move tab right**), for the active tab; Go to with the same titles.
 - **Offered when**: the group of the tab has more than one tab.
@@ -648,7 +648,7 @@ Datardo starts with the tabs it had, in their groups and order, on the tab that 
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/tab/restore.ts › plan(context, answers)`
+- **Function**: `core/features/src/tab/restore.rs › plan(context, answers)`
 - **Entry points**: none: it saves by itself while Datardo runs and restores when Datardo starts. The setting is in
   the Settings page (`settings.page`).
 - **Plan**: while running, one app step, `save the open tabs`, 1 second *(Datardo's choice)* after the last change
@@ -706,7 +706,7 @@ Brings back the tab that was just closed, with the section and the query it had.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/tab/reopen.ts › plan(context, answers)`
+- **Function**: `core/features/src/tab/reopen.rs › plan(context, answers)`
 - **Entry points**: `Ctrl+Shift+T`; **Reopen closed tab** in the context menu of a tab (`@tab-menu`); on macOS
   **File › Reopen closed tab** (`@app-menu`); Go to (**Reopen closed tab**).
 - **Offered when**: a closed tab can be reopened. Otherwise the entries are disabled and the key does nothing.

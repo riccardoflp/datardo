@@ -20,7 +20,7 @@ fields refer to which collection.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/detect.ts › relations(collections, candidates, found)`
+- **Function**: `core/features/src/relation/detect.rs › relations(database, candidates, found)`
 - **Uses**: `relation.candidates`, `relation.fields`, `relation.read`.
 - **Ported from**: `src/shared/relations.ts › isReference`, `refKey`, `describe`; `src/relationsAnalysis.ts ›
   references`, `analyzeRelations` (DBRefs and views); README, *Relationship diagram*.
@@ -96,7 +96,7 @@ collection, the values to look up for each, and the collections to look them up 
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/candidates.ts › candidates(samples)`
+- **Function**: `core/features/src/relation/candidates.rs › candidates(samples)`
 - **Uses**: `relation.fields`, `relation.name-match`.
 - **Ported from**: `src/shared/relations.ts › candidates`, `idType`, `VALUES_TESTED`; README, *Relationship
   diagram*.
@@ -156,7 +156,7 @@ values that could be references.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/fields.ts › fields(documents)`
+- **Function**: `core/features/src/relation/fields.rs › fields(documents)`
 - **Uses**: nothing.
 - **Ported from**: `src/shared/relations.ts › sampleFields`, `refType`.
 
@@ -223,7 +223,7 @@ that lets a string or a number be looked up as a reference.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/name-match.ts › namesMatch(field, collection)`
+- **Function**: `core/features/src/relation/name_match.rs › names_match(field, collection)`
 - **Uses**: nothing.
 - **Ported from**: `src/shared/relations.ts › stem`, `singular`, `namesMatch`.
 
@@ -277,7 +277,7 @@ the tabs of that database.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/read.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/relation/read.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: by itself, when the first collection tab of a database shows its documents (in the background);
   the Relationship diagram, when it opens and with **Sample** and **Refresh**; the tool `describe_relations` of the
   MCP server (`mcp.read-data`), with a database, optionally a collection (only the references from and to it) and a
@@ -470,7 +470,7 @@ related collections are near each other.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/layout.ts › layout(graph, keysOnly)`
+- **Function**: `core/features/src/relation/layout.rs › layout(graph, keys_only)`
 - **Uses**: `relation.detect`.
 - **Ported from**: `src/shared/relations.ts › layout`, `boxHeight`, `shownFields`.
 
@@ -526,7 +526,7 @@ Copies the diagram as the text of a Mermaid `erDiagram`, to paste into a README,
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/export-mermaid.ts › plan(context, answers)`
+- **Function**: `core/features/src/relation/export_mermaid.rs › plan(context, answers)`
 - **Entry points**: **Copy Mermaid** in the toolbar of the Relationship diagram (`@toolbar`).
 - **Offered when**: the diagram has at least one collection.
 - **Plan**: one app step: `copy the Mermaid diagram of shop to the clipboard`.
@@ -589,7 +589,7 @@ Saves the diagram as a picture, with the boxes where they are on the page.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/export-svg.ts › plan(context, answers)`
+- **Function**: `core/features/src/relation/export_svg.rs › plan(context, answers)`
 - **Entry points**: **Save SVG…** in the toolbar of the Relationship diagram (`@toolbar`).
 - **Offered when**: the diagram has at least one collection.
 - **Asks**: where to save, in the system's dialog titled **Save the diagram**, with the name `shop-diagram.svg`
@@ -727,7 +727,7 @@ Works out, from the references of a database, the collection and the filter the 
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/targets.ts › referenceTargets(outgoing, path, value, database)`
+- **Function**: `core/features/src/relation/targets.rs › reference_targets(outgoing, path, value, database)`
 - **Uses**: `relation.detect`, `query.format`.
 - **Ported from**: `src/shared/references.ts › collectionReferences`, `referenceTargets`, `isReferenceValue`,
   `referenceKeys`.
@@ -782,7 +782,7 @@ a document.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/referrers.ts › referencingTargets(incoming, document)`
+- **Function**: `core/features/src/relation/referrers.rs › referencing_targets(incoming, document)`
 - **Uses**: `relation.detect`, `relation.fields`, `query.format`.
 - **Ported from**: `src/shared/references.ts › collectionReferences`, `referencingTargets`, `isReferenceValue`.
 
@@ -825,7 +825,7 @@ Opens the collection a reference leads to, filtered on the documents the value n
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/open-referenced.ts › plan(context, answers)`
+- **Function**: `core/features/src/relation/open_referenced.rs › plan(context, answers)`
 - **Entry points**: a line of **Go from here** in the inspector island (`@inspector`); `Ctrl`+click on a cell that
   holds a reference and `Ctrl+Enter` on the selected cell (`@table`); **Open referenced document** and **Open
   referenced documents** in the context menu of the cell (`@cell-menu`).
@@ -867,7 +867,7 @@ one.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/relation/open-referencing.ts › plan(context, answers)`
+- **Function**: `core/features/src/relation/open_referencing.rs › plan(context, answers)`
 - **Entry points**: a line under **Referenced by** in the inspector island (`@inspector`); an entry of the submenu
   of **Find referencing documents** in the context menu of a row (`@row-menu`).
 - **Offered when**: `relation.referrers` gives at least one target for the document.

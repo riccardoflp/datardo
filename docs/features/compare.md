@@ -163,7 +163,7 @@ documents, on both sides with different documents, or on one side only.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/compare/read.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/compare/read.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: `compare.show`, when a comparison starts.
 - **Reads**: on the left side `db.orders.find(<filter>)`, to its end, in batches of 1,000; then the same on the right
   side. The filter is the page's **Filter**, `{}` when it is empty, and is the same for both sides. The documents
@@ -209,7 +209,7 @@ Reads again, by `_id`, the documents of the differences the list shows, to say w
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/compare/read-details.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/compare/read_details.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: `compare.show`, after `compare.read`; and when a row of a document on one side only is selected.
 - **Reads**: `db.orders.find({ _id: { $in: [ … ] } })`, 500 `_id`s per query, on the left side for the first 300
   different documents and the first 300 only on the left, on the right side for the first 300 different and the
@@ -247,7 +247,7 @@ buttons write. The user sets it with **Ignore**, **Ignore field order** and **Co
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/compare/equality.ts › comparable(document, options)`
+- **Function**: `core/features/src/compare/equality.rs › comparable(document, options)`
 - **Uses**: nothing.
 - **Ported from**: compare.equality; `src/shared/compare.ts › comparable`, `normalize`, `parseIgnore`.
 
@@ -303,7 +303,7 @@ right.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/compare/field-diff.ts › fieldDiff(left, right, options)`
+- **Function**: `core/features/src/compare/field_diff.rs › field_diff(left, right, options)`
 - **Uses**: `compare.equality`, `query.format`.
 - **Ported from**: `src/shared/compare.ts › fieldDiff`, `fieldsSummary`, `typeName`; `src/webview/compare.ts ›
   diffTable`, `valueCell`.
@@ -364,7 +364,7 @@ the other side lacks it, so that the two sides agree on that `_id`.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/compare/copy-document.ts › plan(context, answers)`
+- **Function**: `core/features/src/compare/copy_document.rs › plan(context, answers)`
 - **Entry points**: the buttons on each row of the list (`@table`): **→ Right** (tooltip *Replace the right document
   with the left one*) and **← Left** (*Replace the left document with the right one*) on a different document; **→
   Right** (*Insert the document into the right collection*) and **Delete** (*Delete the document from the left
@@ -428,7 +428,7 @@ found only on that side, for all the differences of the comparison, not only tho
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/compare/make-like.ts › plan(context, answers)`
+- **Function**: `core/features/src/compare/make_like.rs › plan(context, answers)`
 - **Entry points**: **Make right like left…** and **Make left like right…** above the list of the comparison page
   (`@toolbar`).
 - **Offered when**: the comparison found at least one difference. Disabled while a comparison runs and for a side

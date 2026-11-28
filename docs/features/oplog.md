@@ -21,7 +21,7 @@ Meteor app reads those documents again.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/oplog/publish.ts › plan(context, answers)`
+- **Function**: `core/features/src/oplog/publish.rs › plan(context, answers)`
 - **Entry points**: none of its own. The runner calls it after the steps of every plan whose `publishes` is true
   (`runner.run`), and the playground after each write of a script (`oplog.playground-writes`).
 - **Offered when**: the MongoDB connection has a linked connection, and the write's database and collection are among
@@ -88,7 +88,7 @@ The **Databases and collections** of the connection form, one pattern per line, 
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/oplog/scope.ts › inScope(patterns, database, collection)`
+- **Function**: `core/features/src/oplog/scope.rs › in_scope(patterns, database, collection)`
 - **Inputs**: the patterns, the database and the collection of a write.
 - **Output**: whether the write is published.
 - **Rules**:
@@ -127,7 +127,7 @@ namespaces and on the document's dedicated channel.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/oplog/message.ts › oplogMessage(settings, collection, event)`
+- **Function**: `core/features/src/oplog/message.rs › oplog_message(settings, collection, event)`
 - **Inputs**: the connection's **Channel prefix** and **Namespaces**, the collection's name, and an event: `{ e: 'i' |
   'r', id }` or `{ e: 'u', id, fields }`.
 - **Output**: the channels and the message, or nothing.
@@ -170,8 +170,8 @@ The `f` of an update event: the fields a Meteor app reads again, computed as red
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/oplog/updated-fields.ts › updatedFields(update)`, and `documentFields(...documents)` in
-  the same module.
+- **Function**: `core/features/src/oplog/updated_fields.rs › updated_fields(update)`, and `documentFields(...documents)`
+  in the same module.
 - **Inputs**: an update: a document of operators, a replacement document or an update pipeline.
 - **Output**: the fields, or nothing when they can't be known.
 - **Rules** of `updatedFields`:
@@ -216,7 +216,7 @@ come from the documents they may have touched, read by `_id` before and after.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/oplog/changes.ts › changeEvents(before, after)`
+- **Function**: `core/features/src/oplog/changes.rs › change_events(before, after)`
 - **Inputs**: the documents before, the documents after, each by `_id`.
 - **Output**: the events, which `oplog.publish` then sends.
 - **Rules**:
@@ -250,7 +250,7 @@ The writes of a playground script are published like the others, and those of a 
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/oplog/playground-writes.ts › plan(context, answers)`
+- **Function**: `core/features/src/oplog/playground_writes.rs › plan(context, answers)`
 - **Entry points**: none of its own: running a playground (`playground.run`), when the script writes.
 - **Offered when**: the playground's connection publishes and the written collection is among its databases and
   collections, whatever the database the script uses (`db.getSiblingDB`, `session.getDatabase`).

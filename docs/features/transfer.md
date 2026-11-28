@@ -17,7 +17,7 @@ file, to read elsewhere or to import again.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/transfer/export.ts › plan(context, answers)`
+- **Function**: `core/features/src/transfer/export.rs › plan(context, answers)`
 - **Entry points**: **Export** in the toolbar of the Documents section of a collection tab (`@toolbar`), which exports
   what the table shows: the query, or the pipeline up to the stage shown; **Export N documents…** in the menu of a
   selected row (`@row-menu`) and on the selection bar (`@selection-bar`); **Export collection…** in the context menu
@@ -96,7 +96,7 @@ reads them.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/transfer/csv-write.ts › csvTable(documents, columns)`, with `csvValue(value)` and
+- **Function**: `core/features/src/transfer/csv_write.rs › csv_table(documents, columns)`, with `csvValue(value)` and
   `toCsv(table)` in the same module.
 - **Inputs**: the documents as relaxed Extended JSON, and the columns of the table (`table.columns`): the columns
   built from the documents with the expanded paths, then the user's layout, with hidden columns left out and the
@@ -142,7 +142,7 @@ Inserts the documents of a JSON, JSON Lines or CSV file, or of a file in mongosh
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/transfer/import.ts › plan(context, answers)`
+- **Function**: `core/features/src/transfer/import.rs › plan(context, answers)`
 - **Entry points**: **Import documents…** in the context menu of a collection of the tree (`@tree-menu`); Go to
   (**Import documents…**), for the collection of the active tab.
 - **Offered when**: on a collection, not on a view, not on a read-only connection.
@@ -199,7 +199,7 @@ How the text of an import file becomes documents.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/transfer/import-files.ts › parseImport(text, fileName)`
+- **Function**: `core/features/src/transfer/import_files.rs › parse_import(text, file_name)`
 - **Inputs**: the text of the file and its name.
 - **Output**: the documents, with their BSON types, or an error.
 - **Rules**:
@@ -244,7 +244,7 @@ How CSV text is read and turned into documents for an import.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/transfer/csv-read.ts › parseCsv(text)` and `csvToDocuments(rows)`
+- **Function**: `core/features/src/transfer/csv_read.rs › parse_csv(text)` and `csvToDocuments(rows)`
 - **Inputs**: the text of a CSV file.
 - **Output**: the documents as relaxed Extended JSON, or an error.
 - **Rules**:
@@ -295,7 +295,7 @@ any database on any MongoDB connection, for example from production to a local s
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/transfer/copy-collection.ts › plan(context, answers)`
+- **Function**: `core/features/src/transfer/copy_collection.rs › plan(context, answers)`
 - **Entry points**: **Copy collection to…** in the context menu of a collection or view of the tree (`@tree-menu`);
   Go to (**Copy collection to…**), for the collection of the active tab.
 - **Offered when**: on collections and views, also of read-only connections: they can be the source.
@@ -394,7 +394,7 @@ Inserts fake documents that look like a collection's, into it or into another co
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/transfer/generate.ts › plan(context, answers)`
+- **Function**: `core/features/src/transfer/generate.rs › plan(context, answers)`
 - **Entry points**: **Generate test documents…** in the context menu of a collection or view of the tree
   (`@tree-menu`); **Generate…** in the toolbar of the Schema section (`@toolbar`), enabled once an analysis with
   documents is shown; Go to (**Generate test documents…**), for the collection of the active tab.
@@ -474,8 +474,8 @@ The rules that make a generated document look like the analyzed ones, field by f
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/transfer/generate-values.ts › nextDocument(generator)`, with `generateDocuments(schema,
-  count, options)` and `seededRandom(seed)` in the same module.
+- **Function**: `core/features/src/transfer/generate_values.rs › next_document()`, with
+  `generateDocuments(schema, count, options)` and `seededRandom(seed)` in the same module.
 - **Inputs**: a schema analysis (`schema.analyze`), with or without details, and the options: a random source
   (`seededRandom(seed)`: sfc32 over a cyrb128 hash of the seed's text; without a seed the runner draws one), `nextId`
   and `now`.

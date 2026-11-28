@@ -109,7 +109,7 @@ Adds a `$match` stage at the end of the pipeline, ready to be typed over.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/add-stage.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/add_stage.rs › plan(context, answers)`
 - **Entry points**: **+** after the last card (`@list`); **Add a stage** in the text that an empty pipeline shows
   (`@empty-state`); Go to (**Add stage**).
 - **Offered when**: the pipeline editor is shown.
@@ -144,7 +144,8 @@ The starting body of a stage, by its name, so that a stage starts from something
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/stage-template.ts › stageTemplate(name)` and `› bodyAfterRename(stage, name)`
+- **Function**: `core/features/src/aggregate/stage_template.rs › stage_template(name)` and
+  `› body_after_rename(stage_name, body, name)`
 - **Entry points**: the suggestions of the name of a stage (`@list`), which list the 22 names below in this order.
 - **Uses**: `aggregate.autocomplete`.
 - **Ported from**: `src/shared/pipeline.ts` (`STAGE_TEMPLATES`), `src/webview/pipeline.ts` (the `input` listener of
@@ -205,7 +206,7 @@ Takes one stage out of the pipeline.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/remove-stage.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/remove_stage.rs › plan(context, answers)`
 - **Entry points**: **Remove stage** on the card (`@list`); **Remove stage** in the context menu of the card
   (`@item-menu`).
 - **Offered when**: the stage list is shown.
@@ -233,7 +234,7 @@ Changes the place of a stage among the others.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/move-stage.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/move_stage.rs › plan(context, answers)`
 - **Entry points**: **Move left** and **Move right** on the card (`@list`) and in its context menu (`@item-menu`). In
   the query pane (`query.position`), where the cards are one under the other, they read **Move up** and **Move down**
   *(Datardo's choice)*, on the card and in its menu.
@@ -266,7 +267,7 @@ Skips a stage without losing it, to see what the pipeline returns without it.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/toggle-stage.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/toggle_stage.rs › plan(context, answers)`
 - **Entry points**: the checkbox **Enabled (uncheck to skip this stage)** on the card (`@list`); **Disable stage** or
   **Enable stage** in the context menu of the card (`@item-menu`).
 - **Offered when**: the stage list is shown.
@@ -296,7 +297,7 @@ Empties the pipeline and shows the documents of the collection again.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/clear.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/clear.rs › plan(context, answers)`
 - **Entry points**: **Clear** in the toolbar of the pipeline editor (`@toolbar`); Go to (**Clear pipeline**).
 - **Offered when**: the pipeline editor is shown.
 - **Plan**: one app step, `remove every stage from the pipeline of orders`.
@@ -324,7 +325,7 @@ sent.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/show-stage.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/show_stage.rs › plan(context, answers)`
 - **Entry points**: the number of a stage (`@list`); the link **show full pipeline** in the line of what the table
   shows (`@toolbar`).
 - **Offered when**: the stage list is shown.
@@ -364,7 +365,7 @@ it as code.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/edit-as-text.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/edit_as_text.rs › plan(context, answers)`
 - **Entry points**: **Edit as text**, which reads **Edit as stages** while the text is shown (`@toolbar`); Go to
   (**Edit pipeline as text**, **Edit pipeline as stages**).
 - **Offered when**: the pipeline editor is shown.
@@ -403,7 +404,7 @@ Writes the stages as one mongosh text, `[ { $match: … }, … ]`, for **Edit as
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/to-text.ts › pipelineText(stages)`
+- **Function**: `core/features/src/aggregate/to_text.rs › pipeline_text(stages)`
 - **Uses**: `query.parse`, `query.format`.
 - **Ported from**: `src/shared/pipeline.ts` (`pipelineToText`, `summarizePipeline`), `src/shared/query.ts`
   (`prettyShell`).
@@ -460,7 +461,7 @@ Reads a pipeline typed or pasted as text into stages.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/from-text.ts › pipelineStages(text)`
+- **Function**: `core/features/src/aggregate/from_text.rs › pipeline_stages(pipeline, makers)`
 - **Uses**: `query.parse`, `query.format`.
 - **Ported from**: `src/shared/pipeline.ts` (`textToPipeline`).
 
@@ -503,7 +504,7 @@ Copies the pipeline as mongosh text, to paste it in a playground, in mongosh or 
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/copy.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/copy.rs › plan(context, answers)`
 - **Entry points**: **Copy** in the toolbar of the pipeline editor (`@toolbar`); Go to (**Copy pipeline**).
 - **Offered when**: the pipeline editor is shown.
 - **Plan**: one app step, `copy the pipeline of orders to the clipboard`.
@@ -532,7 +533,7 @@ Turns the stages of the editor into the pipeline the server receives, or says wh
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/build.ts › builtPipeline(stages, upTo)`
+- **Function**: `core/features/src/aggregate/build.rs › built_pipeline(stages, up_to, makers)`
 - **Uses**: `query.parse`.
 - **Ported from**: `src/queries.ts` (`buildPipeline`, `StageError`, `fromRelaxed`), `src/shared/pipeline.ts`
   (`parseStageBody`, `isWriteStage`, `misplacedFirstStages`).
@@ -589,7 +590,7 @@ Sends the pipeline, up to the stage shown, and shows a page of its output in the
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/run.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/aggregate/run.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: **Run** in the toolbar of the pipeline editor, which runs the whole pipeline (`@toolbar`);
   `Ctrl+Enter` in the body of a stage, which runs up to the stage shown, and in the text, which runs the whole pipeline
   (`@editor`); Go to (**Run pipeline**); the paging of the table and its refresh, which run it again for another page;
@@ -649,7 +650,7 @@ returning it.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/write-output.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/write_output.rs › plan(context, answers)`
 - **Entry points**: the entry points of `aggregate.run`, when the pipeline that would be sent writes.
 - **Offered when**: the last enabled stage, among those up to the stage shown, is `$out` or `$merge`
   (`aggregate.build`).
@@ -844,7 +845,7 @@ that the output can be narrowed without typing.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/drop-condition.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/drop_condition.rs › plan(context, answers)`
 - **Entry points**: dropping a cell or a column header of the table on one of the conditions offered over the pipeline
   editor while dragging (`@table`); the choices are those of the drag and drop of the query bar (`query.bar`): equals,
   not equal, from, to, in, exists, missing, is null.
@@ -896,7 +897,7 @@ A click on a column header sorts the output shown, by adding or changing a `$sor
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/sort-column.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/sort_column.rs › plan(context, answers)`
 - **Entry points**: a click on a column header of the table while the pipeline editor is shown (`@table`).
 - **Offered when**: the pipeline editor is shown.
 - **Plan**: one app step: `add the stage $sort { total: 1 } after stage 2 of the pipeline of orders`, `set stage 3
@@ -935,7 +936,7 @@ Creates a view on the collection whose definition is the pipeline up to the stag
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/save-as-view.ts › plan(context, answers)`
+- **Function**: `core/features/src/aggregate/save_as_view.rs › plan(context, answers)`
 - **Entry points**: **Save as view…** in the toolbar of the pipeline editor (`@toolbar`); Go to (**Save pipeline as
   view…**).
 - **Offered when**: the pipeline editor is shown and the connection is not read-only.

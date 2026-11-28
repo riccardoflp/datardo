@@ -117,7 +117,7 @@ lacks the command.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/server/unavailable.ts › unavailableSentence(command, error)`
+- **Function**: `core/features/src/server/unavailable.rs › unavailable_sentence(command, error)`
 - **Uses**: `server.show`, and every Read of this page.
 - **Ported from**: *New in Datardo*. The two sentences are built as those of the Monitor page for a command the
   server does not allow.
@@ -166,7 +166,7 @@ What the server reports about itself, as named values the sections show.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/server/read-info.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/server/read_info.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Overview section (`INFO`) and the Replication section (`INFO replication`).
 - **Reads**: `INFO`, which gives the default sections; or `INFO replication` for that one section.
 - **Uses**: `server.overview`, `server.replication`, `server.unavailable`.
@@ -284,7 +284,7 @@ The clients connected to the server, as rows of the Clients section.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/server/read-clients.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/server/read_clients.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Clients section.
 - **Reads**: `CLIENT LIST`.
 - **Uses**: `server.clients`, `server.unavailable`.
@@ -372,7 +372,7 @@ Closes the connection of one client of the server.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/server/kill-client.ts › plan(context, answers)`
+- **Function**: `core/features/src/server/kill_client.rs › plan(context, answers)`
 - **Entry points**: **Disconnect…** in the context menu of a row of the Clients section and on its `…` button
   (`@row-menu`); **Disconnect…** in the inspector island when a client is selected (`@inspector`).
 - **Offered when**: the connection is not read-only and the client is not the page's own. While the disconnection of
@@ -422,7 +422,7 @@ The commands the server logged as slow, and the threshold above which it logs.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/server/read-slow-log.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/server/read_slow_log.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Slow log section.
 - **Reads**: `SLOWLOG GET 1000`, the newest 1,000 entries *(Datardo's choice)*, and `SLOWLOG LEN`, at every refresh;
   `CONFIG GET slowlog-log-slower-than`, when the section is chosen and with **Refresh**.
@@ -515,7 +515,7 @@ Empties the server's slow log, to see what is slow from now on.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/server/slow-log-reset.ts › plan(context, answers)`
+- **Function**: `core/features/src/server/slow_log_reset.rs › plan(context, answers)`
 - **Entry points**: **Clear…** in the toolbar of the Slow log section (`@toolbar`); Go to (**Clear slow log…**).
 - **Offered when**: the connection is not read-only.
 - **Reads**: `SLOWLOG LEN`, for the number of entries the confirmation says.
@@ -556,7 +556,7 @@ Where the server's memory goes, by its own account, and what it advises.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/server/read-memory.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/server/read_memory.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Memory section.
 - **Reads**: `MEMORY STATS`, at every refresh; `MEMORY DOCTOR`, when the section is chosen and with **Refresh**.
   Both exist since Redis 4.0.
@@ -637,7 +637,7 @@ Examines the keys of one database, a bounded number at a time, and lists the one
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/server/largest-keys.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/server/largest_keys.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: **Find largest keys** in the Memory section, with its **Database** menu (`@toolbar`); **Examine
   100,000 more** under its table (`@toolbar`); Go to (**Find largest keys**). The rows of its table (`@table`,
   `@row-menu`).
@@ -712,7 +712,7 @@ Keeps, as keys are measured, the ones that take the most memory.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/server/rank-keys.ts › largestKeys(ranking, measured, limit)`
+- **Function**: `core/features/src/server/rank_keys.rs › largest_keys(ranking, measured, limit)`
 - **Uses**: `server.largest-keys`.
 - **Ported from**: *New in Datardo*.
 
@@ -805,7 +805,7 @@ The parameters of the server and their values, with the secrets masked before th
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/server/read-config.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/server/read_config.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the Configuration section.
 - **Reads**: `CONFIG GET *`, when the section is chosen and with **Refresh**.
 - **Uses**: `server.config`, `server.unavailable`, `console.secret-arguments`.

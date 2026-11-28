@@ -95,7 +95,7 @@ Copies one value of the inspected document, in mongosh syntax.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/copy-value.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/copy_value.rs › plan(context, answers)`
 - **Entry points**: **Copy value** in the context menu of a line of the inspector's tree (`@inspector`); `Ctrl+C` on
   the selected line.
 - **Offered when**: a line of the tree is selected, in every state of `document.inspect`.
@@ -121,7 +121,7 @@ Copies the dotted path of a field of the inspected document, to paste it into a 
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/copy-path.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/copy_path.rs › plan(context, answers)`
 - **Entry points**: **Copy field path** in the context menu of a line of the inspector's tree (`@inspector`).
 - **Offered when**: a line of the tree is selected.
 - **Plan**: no step: it writes nothing.
@@ -145,7 +145,7 @@ Reads one document by its `_id` exactly as it is stored, for the features that e
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/document/read.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/document/read.rs › request(context, args)` and `› parse(replies, args)`
 - **Reads**: `db.orders.find({ _id: ObjectId("…") }).limit(1)`, or with a projection of one top-level field
   (`db.orders.find({ _id: ObjectId("…") }, { qty: 1 }).limit(1)`) when only one value is wanted. Values are not
   promoted: an `Int32`, a `Double` and a `Long` stay apart, and a regular expression stays a BSON one.
@@ -169,7 +169,7 @@ the document.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/inline-edit.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/inline_edit.rs › plan(context, answers)`
 - **Entry points**: a double click on a cell, or `F2` on the selected cell (`@table`); **Edit value** in the context
   menu of a cell (`@cell-menu`); a double click on a value of the inspector's tree, or `F2` on it (`@inspector`). Go
   to: **Edit value**, on the selected cell.
@@ -237,7 +237,7 @@ had in the database, unless the user wrote another type explicitly.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/keep-numeric-types.ts › withKeptTypes(next, prev)`
+- **Function**: `core/features/src/document/keep_numeric_types.rs › with_kept_types(next, prev)`
 - **Uses**: `query.parse`. Used by `document.inline-edit`, with the value read from the database, and by
   `document.save`, with the document as it was opened.
 - **Ported from**: document.keep-numeric-types; `src/documentFs.ts` (`restoreTypes`).
@@ -355,7 +355,7 @@ Replaces the document in MongoDB with the text of its document tab.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/save.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/save.rs › plan(context, answers)`
 - **Entry points**: `Ctrl+S` in the editor of a document tab (`@editor`); **Save** in its toolbar (`@toolbar`). Go
   to: **Save document**.
 - **Offered when**: the active tab is a document tab of an existing document with unsaved changes, on a collection
@@ -414,7 +414,7 @@ Inserts one or more documents typed or pasted in a dialog, without a document ta
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/insert.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/insert.rs › plan(context, answers)`
 - **Entry points**: **Insert** in the toolbar of the Documents section (`@toolbar`); **Insert documents…** in the
   context menu of a collection of the tree (`@tree-menu`); **Insert** in what an empty collection shows in place of
   the table (`@empty-state`). Go to: **Insert documents…**. In the dialog, `Ctrl+Enter` or its **Insert** button
@@ -490,7 +490,7 @@ mongoexport write.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/parse-insert-text.ts › documentsOfText(text)`
+- **Function**: `core/features/src/document/parse_insert_text.rs › documents_of_text(source, makers)`
 - **Uses**: `query.parse`. Used by `document.insert`.
 - **Ported from**: document.parse-insert-text; `src/shared/formats.ts` (`parseDocuments`, `unwrapInsertCall`,
   `matchingClose`).
@@ -572,7 +572,7 @@ Inserts the document written in a document tab that was opened for a new documen
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/insert-from-tab.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/insert_from_tab.rs › plan(context, answers)`
 - **Entry points**: `Ctrl+S` in the editor of a new document's tab (`@editor`); **Insert** in its toolbar
   (`@toolbar`). The tab itself is opened by **Open in a tab** of the insert dialog (`document.open`).
 - **Offered when**: the active tab is the document tab of a new document. **Open in a tab** is offered while the
@@ -620,7 +620,7 @@ Opens the insert dialog with a copy of a document without its `_id`, to insert i
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/duplicate.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/duplicate.rs › plan(context, answers)`
 - **Entry points**: **Duplicate…** in the `…` menu of the inspector (`@inspector`, tooltip *Insert a copy without
   _id*) and in the context menu of a row (`@row-menu`). Go to: **Duplicate document…**, on the selected row.
 - **Offered when**: in **Find**, on a collection that can be changed, on a document with an `_id`.
@@ -656,7 +656,7 @@ Deletes one document after a confirmation.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/delete.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/delete.rs › plan(context, answers)`
 - **Entry points**: **Delete document** in the context menu of a row (`@row-menu`) and in the `…` menu of the
   inspector (`@inspector`); the `Delete` key on a selected cell, or while one row is selected (`@table`). Go to:
   **Delete document**, on the selected row.
@@ -705,7 +705,7 @@ Deletes the documents of the rows selected in the table, after one confirmation.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/delete-selected.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/delete_selected.rs › plan(context, answers)`
 - **Entry points**: **Delete `<n>` documents…** in the selection bar (`@selection-bar`) and in the context menu of a
   selected row (`@row-menu`), with the tooltip *After a confirmation (Delete)*; the `Delete` key while rows are
   selected (`@table`). A selection of one row is `document.delete`.
@@ -755,7 +755,7 @@ Runs **Update many** on exactly the documents selected in the table, whatever th
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/update-selected.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/update_selected.rs › plan(context, answers)`
 - **Entry points**: **Update `<n>` documents…** in the selection bar (`@selection-bar`) and in the context menu of a
   selected row (`@row-menu`), with the tooltip *Update many, with the filter on their _id*.
 - **Offered when**: in **Find**, on a collection that can be changed, when more than one row is selected and every
@@ -792,7 +792,7 @@ Applies update operators or an update pipeline to every document matching the fi
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/update-many.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/update_many.rs › plan(context, answers)`
 - **Entry points**: **Update many…** in the query bar, apart at the right of its row of tools (`@query-bar`), with the
   icon `edit` and the tooltip *Update
   every document matching the filter*; **Update `<n>` documents…** on selected rows (`document.update-selected`). Go
@@ -887,7 +887,7 @@ Deletes every document matching the filter of the query bar.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/delete-many.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/delete_many.rs › plan(context, answers)`
 - **Entry points**: **Delete many…** in the query bar, apart at the right of its row of tools (`@query-bar`), with the
   icon `trash` and the tooltip *Delete
   every document matching the filter*. Go to: **Delete many…**.
@@ -961,7 +961,7 @@ Puts a document back as it was in one of its versions in the document history, o
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/document/restore-version.ts › plan(context, answers)`
+- **Function**: `core/features/src/document/restore_version.rs › plan(context, answers)`
 - **Entry points**: on the document history page (`history.show`): **Restore…** on a write of the list (`@list`),
   **Restore this version…** in the inspector, under the version shown (`@inspector`); **Insert again…** in their
   place when the document no longer exists.

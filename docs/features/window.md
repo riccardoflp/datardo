@@ -16,7 +16,7 @@ Datardo draws its whole window and its buttons; only macOS keeps the system's ow
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/window/frame.ts › frame(platform, theme)`
+- **Function**: `core/features/src/window/frame.rs › frame(platform, theme)`
 - **Inputs**: the platform (Windows, macOS, Linux) and the theme in use (dark or light, after `window.theme`).
 - **Output**: the options the window is created with: whether the system draws a frame, who draws the buttons, the
   room the top bar leaves for the system's, the minimum size, the background color.
@@ -132,7 +132,7 @@ Linux.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/window/size.ts › plan(context, answers)`
+- **Function**: `core/features/src/window/size.rs › plan(context, answers)`
 - **Entry points**: on Windows and Linux, the buttons **Minimize** and **Maximize** or **Restore** of the top bar
   (`@top-bar`); a double click on the empty part of the top bar (`@top-bar`); on macOS the **Window** menu
   (`@app-menu`); Go to (**Minimize window**, **Maximize window**, **Restore window**). The system's own keys, and on
@@ -166,7 +166,7 @@ Datardo opens where it was closed, as large as it was, maximized if it was.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/window/remember.ts › plan(context, answers)`
+- **Function**: `core/features/src/window/remember.rs › plan(context, answers)`
 - **Entry points**: none. It runs by itself 500 ms *(Datardo's choice)* after the window was last moved or resized,
   when the window is maximized or restored, and when the window closes.
 - **Plan**: one app step, `save the size and place of the window`: the left and top of the window, its width and
@@ -196,7 +196,7 @@ Decides the size and place of the window at start, also when the display it was 
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/window/placement.ts › placement(saved, displays)`
+- **Function**: `core/features/src/window/placement.rs › placement(saved, displays)`
 - **Inputs**: what `window.remember` saved (left, top, width, height, maximized), or nothing; the work area of each
   display now connected (its left, top, width, height, without the system's taskbar or Dock), the primary one first.
 - **Output**: left, top, width, height and whether to maximize.
@@ -246,7 +246,7 @@ The colors of the window: dark, light, or as the system.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/window/theme.ts › plan(context, answers)`
+- **Function**: `core/features/src/window/theme.rs › plan(context, answers)`
 - **Entry points**: the setting in the Settings page (`settings.page`); on macOS **View › Theme** (`@app-menu`), three
   entries of which one is marked: **Follow the system**, **Dark**, **Light**; Go to (**Theme: follow the system**,
   **Theme: dark**, **Theme: light**).
@@ -293,7 +293,7 @@ Makes everything in the window larger or smaller.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/window/zoom.ts › plan(context, answers)`
+- **Function**: `core/features/src/window/zoom.rs › plan(context, answers)`
 - **Entry points**: `Ctrl+=` or `Ctrl++` (**Zoom in**), `Ctrl+-` (**Zoom out**), `Ctrl+0` (**Reset zoom**);
   `Ctrl` with the mouse wheel over the window; on macOS the **View** menu (`@app-menu`); the percentage on the
   status line, which resets it (`@status-line`); Go to with the same three titles; the setting in the Settings page.
@@ -333,7 +333,7 @@ Gives the window the whole display, without the taskbar or the Dock.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/window/full-screen.ts › plan(context, answers)`
+- **Function**: `core/features/src/window/full_screen.rs › plan(context, answers)`
 - **Entry points**: `F11` (on macOS `Ctrl+Cmd+F` and the system's green button); on macOS **View › Enter full
   screen** (`@app-menu`); on Windows and Linux, in full screen, the button **Exit full screen** of the top bar
   (`@top-bar`); Go to (**Enter full screen**, or **Exit full screen** while in it).
@@ -363,7 +363,7 @@ Starting Datardo while it is already running brings its window to the front inst
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/window/single-instance.ts › plan(context, answers)`
+- **Function**: `core/features/src/window/single_instance.rs › plan(context, answers)`
 - **Entry points**: starting Datardo again: its icon, the Start menu, the Dock, a command line.
 - **Plan**: in the instance already running, the app steps `show the window`, then `bring the window to the front`.
   The instance just started quits without creating a window and without touching the data folder.
@@ -396,7 +396,7 @@ Closing the window quits Datardo, unless scheduled tasks keep it running in the 
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/window/close.ts › plan(context, answers)`
+- **Function**: `core/features/src/window/close.rs › plan(context, answers)`
 - **Entry points**: the system's **Close** button on macOS; Datardo's **Close** button on Windows and Linux
   (`@top-bar`); `Alt+F4` on Windows and Linux; the system's window menu; Go to (**Close window**).
 - **Reads**: whether closing keeps Datardo in the tray, which `task.tray` decides.
@@ -470,7 +470,7 @@ Quits, after asking about what would be lost: changes not saved, and work still 
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/window/quit.ts › plan(context, answers)`
+- **Function**: `core/features/src/window/quit.rs › plan(context, answers)`
 - **Entry points**: `Ctrl+Q`; **Quit** in the tray icon's menu (`@tray`); on macOS **Datardo › Quit Datardo**
   (`@app-menu`); closing the window when it does not go to the tray (`window.close`); Go to (**Quit Datardo**); the
   system asking Datardo to quit (a logout, a shutdown).
@@ -574,7 +574,7 @@ Datardo downloads nothing and installs nothing: the user does
 
 - **Kind**: Read
 - **Engine**: Any
-- **Function**: `src/features/window/check-update.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/window/check_update.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: by itself when `datardo.window.checkForUpdates` is on: 10 seconds after the window shows at
   start, then every 24 hours while Datardo stays open *(Datardo's choice)*, and at once when the setting is turned
   on. **Check for updates** in About (`@dialog`) and in Go to (**Check for updates**) ask once, whatever the setting
@@ -630,7 +630,7 @@ tasks.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/window/open-data-folder.ts › plan(context, answers)`
+- **Function**: `core/features/src/window/open_data_folder.rs › plan(context, answers)`
 - **Entry points**: **Open** beside the data folder in About (`@dialog`); Go to (**Open data folder**).
 - **Plan**: one app step, `open <the data folder> in the file manager`.
 - **Rules**: the data folder is `%APPDATA%\Datardo` on Windows, `~/Library/Application Support/Datardo` on macOS and
@@ -660,7 +660,7 @@ A link of Datardo opens in the browser of the system. The window itself never sh
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/window/open-link.ts › plan(context, answers)`
+- **Function**: `core/features/src/window/open_link.rs › plan(context, answers)`
 - **Entry points**: every link the window shows: **Documentation** and **Report an issue** in About (`@dialog`) and,
   on macOS, in the **Help** menu (`@app-menu`); a link in a notification (`@notification`); a link in the text of a
   page.

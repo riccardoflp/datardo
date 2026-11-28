@@ -16,7 +16,7 @@ Starts a new connection: asks which engine it is for, and opens the connection f
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/add.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/add.rs › plan(context, answers)`
 - **Entry points**: **Add connection** on the Home page, and in the menu of a folder there, which puts the new
   connection in that folder (`@home`); **Add connection** at the bottom of the connection switcher
   (`@connection-switcher`); **Add connection** in the tree island while no connection is saved (`@tree`); **Add
@@ -56,7 +56,7 @@ Opens the connection form of a saved connection, to change anything about it.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/edit.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/edit.rs › plan(context, answers)`
 - **Entry points**: **Edit connection…** in the menu of a connection: on its card of the Home page (`@home`), on its
   line of the connection switcher (`@connection-switcher`) and on the connection island (`@connection-island`); the
   button **Edit connection…** of the Overview page (`@toolbar`); Go to (**Edit connection…**), for the current
@@ -195,7 +195,7 @@ Turns the fields of the connection form into the settings of a connection, or in
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/connection/read-form.ts › connectionFromForm(form, saved, files)`
+- **Function**: `core/features/src/connection/read_form.rs › connection_from_form(form, saved, files)`
 - **Uses**: `connection.redis-string`, `connection.string-secrets`, `connection.ssh-tunnel-target`.
 - **Refuses**: with the texts and the fields of the table below: `/connection-string`, `/host`, `/port`,
   `/database`, `/no-user`, `/file-missing`, `/ssh-host`, `/ssh-port`, `/ssh-username`, `/ssh-key`, `/srv-through-ssh`,
@@ -286,7 +286,7 @@ connection string.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/connection/redis-string.ts › redisFromString(text)` and `› redisToString(fields)`
+- **Function**: `core/features/src/connection/redis_string.rs › redis_from_string(text)` and `› redis_to_string(fields)`
 - **Ported from**: `src/redisOplog.ts › parseRedisUrl`, which Mongoster used for the redis-oplog address only. The
   database and the writing are new in Datardo.
 
@@ -339,8 +339,8 @@ it is used.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/connection/string-secrets.ts › withoutSecrets(connectionString, mode)` and `›
-  withSecrets(connectionString, secrets)`
+- **Function**: `core/features/src/connection/string_secrets.rs › without_secrets(connection_string, mode)` and
+  `› with_secrets(connection_string, secrets)`
 - **Ported from**: connection.write-file (`src/shared/connectionsFile.ts › userInfo`, `withPassword`, `urlPassword`,
   `setUriParams`). Taking the secrets of the options out is new in Datardo: Mongoster left them in the connection
   string.
@@ -386,7 +386,7 @@ Redis one, whether Redis answers.
 
 - **Kind**: Read
 - **Engine**: Any
-- **Function**: `src/features/connection/test.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/connection/test.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: **Test connection** in the connection form (`@form`).
 - **Reads**: what `connection.server-info` reads, with the time to find the server limited to 5 seconds, through the
   SSH tunnel when it is on: for MongoDB `db.adminCommand({ buildInfo: 1 })`; for Redis `HELLO`, `PING` and `INFO
@@ -427,7 +427,7 @@ link.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/save.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/save.rs › plan(context, answers)`
 - **Entry points**: **Save** and **Save and connect** in the connection form, or `Enter` in a field, which is
   **Save** (`@form`).
 - **Asks**: when the form turns **Read-only** off on a saved read-only connection, the confirmation of
@@ -476,7 +476,7 @@ Puts the saved connection string on the clipboard, password included.
 
 - **Kind**: Read
 - **Engine**: Any
-- **Function**: `src/features/connection/copy-string.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/connection/copy_string.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: **Copy connection string** in the menu of a connection (`@home`, `@connection-switcher`,
   `@connection-island`); Go to (**Copy connection string**), for the current connection.
 - **Reads**: the connection string and its password in the secret storage.
@@ -500,7 +500,7 @@ Saves a copy of a connection, with everything it has, under a new name.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/duplicate.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/duplicate.rs › plan(context, answers)`
 - **Entry points**: **Duplicate** in the menu of a connection (`@home`, `@connection-switcher`,
   `@connection-island`); Go to (**Duplicate connection**), for the current connection.
 - **Reads**: the names of the saved connections, to choose the name of the copy.
@@ -538,7 +538,7 @@ and learns what the server is.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/connect.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/connect.rs › plan(context, answers)`
 - **Entry points**: **Connect** on the card of a connection of the Home page and in its menu (`@home`); making a
   connection the current one (`nav.switch-connection`), from the connection switcher or from Go to; **Connect** on
   the connection island (`@connection-island`) and in the tree island (`@tree`) while the current connection is not
@@ -612,7 +612,7 @@ the Overview page and every feature that must know what the server can do.
 
 - **Kind**: Read
 - **Engine**: Any
-- **Function**: `src/features/connection/server-info.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/connection/server_info.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: `connection.connect`, `connection.test` and `connection.overview` use it.
 - **Reads**: MongoDB: `db.adminCommand({ buildInfo: 1 })` and `db.adminCommand({ hello: 1 })`. Redis: `INFO server`;
   for the Overview page also `INFO replication`, `INFO memory` and `INFO clients`.
@@ -644,7 +644,7 @@ Closes the client of a connection, and its SSH tunnel.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/disconnect.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/disconnect.rs › plan(context, answers)`
 - **Entry points**: **Disconnect** in the menu of a connected connection (`@home`, `@connection-switcher`,
   `@connection-island`); the button **Disconnect** of the Overview page (`@toolbar`); Go to (**Disconnect**), for
   the current connection.
@@ -677,7 +677,7 @@ from its ping.
 
 - **Kind**: Read
 - **Engine**: Any
-- **Function**: `src/features/connection/state.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/connection/state.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none to start it. Its result is shown on the connection island and on the status line for the
   current connection, with the latency; on the cards of the Home page and in the connection switcher for every
   connection, without it.
@@ -717,7 +717,7 @@ Connects again a connection that was lost, by itself at growing intervals, or at
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/reconnect.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/reconnect.rs › plan(context, answers)`
 - **Entry points**: by itself, when a ping fails (`connection.state`), when the SSH connection ends or when the
   socket of a Redis client closes; **Reconnect** on the connection island (`@connection-island`), in the menu of the
   connection (`@home`, `@connection-switcher`), on the status line (`@status-line`) and in the notification of the
@@ -758,8 +758,8 @@ The host the tunnel forwards to, and the address the client then uses.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/connection/ssh-tunnel-target.ts › tunnelTarget(engine, connectionString)` and `›
-  throughTunnel(engine, connectionString, localPort)`
+- **Function**: `core/features/src/connection/ssh_tunnel_target.rs › tunnel_target(engine, connection_string)` and
+  `› through_tunnel(engine, connection_string, local_port)`
 - **Uses**: `connection.redis-string`.
 - **Ported from**: connection.ssh-tunnel-target (`src/transport.ts › tunnelTarget`, `throughTunnel`). The rules for
   Redis are new in Datardo.
@@ -797,7 +797,7 @@ The key of an SSH server is shown for confirmation the first time, and a differe
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/trust-host-key.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/trust_host_key.rs › plan(context, answers)`
 - **Entry points**: connecting through an SSH tunnel (`connection.connect`, `connection.reconnect`) and **Test
   connection** (`connection.test`). Its two questions are dialogs (`@dialog`).
 - **Asks**: an unknown server: **Trust the SSH server <host>:<port>?**, with the detail **Its host key fingerprint
@@ -979,7 +979,7 @@ Marks everything of a connection with one of eleven preset colors or a custom on
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/set-color.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/set_color.rs › plan(context, answers)`
 - **Entry points**: **Set color…** in the menu of a connection (`@home`, `@connection-switcher`,
   `@connection-island`); **Color** in the connection form, saved with it (`@form`); Go to (**Set color…**), for the
   current connection.
@@ -1034,8 +1034,8 @@ from a text is told, and the preset nearest to a custom color, which a Compass f
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/connection/color-presets.ts › readColor(value)`, `› nearestPreset(color)` and `›
-  colorLabel(color)`
+- **Function**: `core/features/src/connection/color_presets.rs › read_color(value)`, `› nearest_preset(color)` and
+  `› color_label(color)`
 - **Uses**: `window.theme`.
 - **Ported from**: connection.nearest-preset and the colors of connection.set-color in Mongoster 0.9.0 (proposal
   0001, revision 2; `src/shared/colors.ts › PRESET_COLORS`, `normalizeHex`, `isColor`, `readColor`,
@@ -1151,7 +1151,7 @@ Groups connections in folders, on the Home page and in the connection switcher.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/move-to-folder.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/move_to_folder.rs › plan(context, answers)`
 - **Entry points**: **Move to folder…** in the menu of a connection (`@home`, `@connection-switcher`,
   `@connection-island`); **Folder** in the connection form, saved with it (`@form`); Go to (**Move to folder…**),
   for the current connection.
@@ -1182,7 +1182,7 @@ Gives a folder another name, for every connection in it.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/rename-folder.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/rename_folder.rs › plan(context, answers)`
 - **Entry points**: **Rename folder…** in the menu of a folder (`@home`, `@connection-switcher`).
 - **Asks**: the new name, in a dialog titled **Rename folder <folder>**, filled with the current name.
 - **Plan**: `rename the folder <folder> to <new name>`, an app step that changes the folder of every connection in
@@ -1209,7 +1209,7 @@ Takes a folder away and leaves its connections with no folder.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/remove-folder.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/remove_folder.rs › plan(context, answers)`
 - **Entry points**: **Remove folder (keep connections)** in the menu of a folder (`@home`, `@connection-switcher`).
 - **Plan**: `remove the folder <folder>`, an app step that takes the folder off every connection in it.
 - **Danger**: None: no confirmation, no connection is removed.
@@ -1231,7 +1231,7 @@ Removes a saved connection, with its secrets and everything Datardo keeps for it
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/remove.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/remove.rs › plan(context, answers)`
 - **Entry points**: **Remove connection** in the menu of a connection (`@home`, `@connection-switcher`,
   `@connection-island`); Go to (**Remove connection**), for the current connection.
 - **Reads**: how many operations of the undo history, how many queries saved *for me* and how many pins belong to
@@ -1304,7 +1304,7 @@ Turns on the safeguard that makes Datardo refuse every write through the connect
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/read-only.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/read_only.rs › plan(context, answers)`
 - **Entry points**: **Make read-only** in the menu of a connection (`@home`, `@connection-switcher`,
   `@connection-island`); **Read-only** in the connection form, saved with it (`@form`); Go to (**Make read-only**),
   for the current connection.
@@ -1351,7 +1351,7 @@ Turns the read-only safeguard off, after a confirmation.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/allow-changes.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/allow_changes.rs › plan(context, answers)`
 - **Entry points**: **Allow changes** in the menu of a read-only connection (`@home`, `@connection-switcher`,
   `@connection-island`); saving the connection form with **Read-only** turned off (`@form`); Go to (**Allow
   changes**), for the current connection.
@@ -1386,7 +1386,7 @@ and collections publish, and how, is `oplog.publish`.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/connection/link-redis.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/link_redis.rs › plan(context, answers)`
 - **Entry points**: **Redis connection** in the redis-oplog section of the connection form, saved with it
   (`@form`); **Link a Redis connection…** in the menu of a MongoDB connection (`@home`, `@connection-switcher`,
   `@connection-island`); Go to (**Link a Redis connection…**), for the current connection.
@@ -1428,7 +1428,7 @@ Stops publishing the writes of a MongoDB connection for redis-oplog, keeping bot
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/connection/unlink-redis.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/unlink_redis.rs › plan(context, answers)`
 - **Entry points**: **Unlink <name of the Redis connection>** in the menu of a MongoDB connection that has a linked
   one (`@home`, `@connection-switcher`, `@connection-island`); turning the redis-oplog section of the connection form
   off and saving (`@form`); removing the linked connection (`connection.remove`); Go to (**Unlink the Redis
@@ -1462,7 +1462,7 @@ and cannot go.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/secrets.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/secrets.rs › plan(context, answers)`
 - **Entry points**: every card of this area that saves, reads or removes a connection.
 - **Plan**: `save the secrets of <name>` or `delete the secrets of <name>`: app steps on the secret storage, a file
   of Datardo's data folder whose values are encrypted with a key held by the system's keychain (Electron's
@@ -1526,7 +1526,7 @@ either engine, from a file or the clipboard.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/import.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/import.rs › plan(context, answers)`
 - **Entry points**: **Import connections…** on the Home page and in the menu of a folder (`@home`,
   `@connection-switcher`); Go to (**Import connections…**).
 - **Asks**: 1. **Import connections**, with the question **Where are the connections?**: **From a file…** (the
@@ -1632,7 +1632,7 @@ without their passwords.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/connection/export.ts › plan(context, answers)`
+- **Function**: `core/features/src/connection/export.rs › plan(context, answers)`
 - **Entry points**: **Export connections…** on the Home page and in the menu of a folder (`@home`,
   `@connection-switcher`); Go to (**Export connections…**).
 - **Asks**: 1. **Export connections**, with the placeholder **Choose the connections to export**: every connection,
@@ -1702,7 +1702,7 @@ Tells the format of the text to import, and reads Datardo's and Mongoster's own 
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/connection/read-file.ts › connectionsFromText(text, passphrase)`
+- **Function**: `core/features/src/connection/read_file.rs › connections_from_text(text, passphrase, crypto)`
 - **Uses**: `connection.read-list`, `connection.read-compass`, `connection.encryption`,
   `connection.color-from-compass`, `connection.color-presets`, `connection.string-secrets`,
   `connection.redis-string`, `tree.color-of`, `tree.excluded`.
@@ -1793,7 +1793,7 @@ Reads a text with one connection string per line, of either engine, with or with
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/connection/read-list.ts › connectionsFromList(text)`
+- **Function**: `core/features/src/connection/read_list.rs › connections_from_list(text)`
 - **Uses**: `connection.tls-in-uri`, `connection.redis-string`.
 - **Ported from**: connection.read-list (`src/shared/connectionsFile.ts › parseList`, `isConnectionString`,
   `hostOf`, `tlsFromUri`, `missingSecrets`). The Redis lines are new in Datardo. The name taken from the `//`
@@ -1841,7 +1841,7 @@ Reads the connections of the file Compass writes with **Export saved connections
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/connection/read-compass.ts › connectionsFromCompass(json, passphrase)`
+- **Function**: `core/features/src/connection/read_compass.rs › connections_from_compass(entries, decrypt)`
 - **Uses**: `connection.encryption`, `connection.tls-in-uri`, `connection.color-from-compass`,
   `connection.string-secrets`.
 - **Ported from**: connection.read-compass (`src/shared/connectionsFile.ts › fromCompass`, `decryptSecrets`,
@@ -1893,7 +1893,7 @@ Gives the text of an exported file, in Datardo's format, in Compass's, or as a l
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/connection/write-file.ts › connectionsToText(connections, format, secrets, passphrase)`
+- **Function**: `core/features/src/connection/write_file.rs › connections_to_text(connections, options, crypto)`
 - **Uses**: `connection.encryption`, `connection.tls-in-uri`, `connection.color-from-compass`,
   `connection.string-secrets`, `tree.color-of`, `tree.excluded`.
 - **Ported from**: connection.write-file (`src/shared/connectionsFile.ts › serializeConnections`, `tlsIntoUri`,
@@ -1976,8 +1976,8 @@ The encryption of the passwords in an exported file, the same as Compass's, so t
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/connection/encryption.ts › encryptSecrets(text, passphrase)` and `›
-  decryptSecrets(data, passphrase)`
+- **Function**: `core/features/src/connection/encryption.rs › encrypt_secrets(texts, passphrase, crypto)` and
+  `› decrypt_secrets(data, passphrase, crypto)`
 - **Ported from**: connection.encryption (`src/shared/connectionsFile.ts › Encrypter.encrypt`, `Decrypter.decrypt`,
   `deriveKey`, `PassphraseError`).
 
@@ -2009,8 +2009,8 @@ Datardo keeps the certificate files apart from the connection string; Compass an
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/connection/tls-in-uri.ts › tlsFromUri(connectionString)` and `›
-  tlsIntoUri(connectionString, tls, withSecrets)`
+- **Function**: `core/features/src/connection/tls_in_uri.rs › tls_from_uri(connection_string)` and
+  `› tls_into_uri(connection_string, tls, key_password)`
 - **Ported from**: connection.tls-in-uri (`src/shared/connectionsFile.ts › tlsFromUri`, `tlsIntoUri`, `uriParams`,
   `setUriParams`).
 
@@ -2047,8 +2047,8 @@ and Mongoster's own formats, and turns a color back into Compass's codes.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/connection/color-from-compass.ts › colorFrom(value, keepCustom)` and `›
-  compassColor(color)`
+- **Function**: `core/features/src/connection/color_from_compass.rs › color_from(value, keep_custom)` and
+  `› compass_color(color)`
 - **Uses**: `connection.color-presets`.
 - **Ported from**: connection.color-from-compass (`src/shared/connectionsFile.ts › colorFrom`, `TO_COMPASS`), as
   Mongoster 0.9.0 has it (proposal 0001, revision 2; `FROM_COMPASS`, `TO_COMPASS`, `compassColor`).

@@ -87,7 +87,7 @@ Starts receiving the messages of one or more channels, or of every channel whose
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/pubsub/subscribe.ts › plan(context, answers)`
+- **Function**: `core/features/src/pubsub/subscribe.rs › plan(context, answers)`
 - **Entry points**: the field **Channel or pattern** with `Enter`, and **Subscribe** beside it (`@toolbar`);
   **Subscribe** on an item of **Active channels** and a double click on it (`@list`); Go to (**Subscribe to a
   channel…**), which asks for the name and the kind.
@@ -188,7 +188,7 @@ Stops receiving the messages of one channel or pattern, or of all of them.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/pubsub/unsubscribe.ts › plan(context, answers)`
+- **Function**: `core/features/src/pubsub/unsubscribe.rs › plan(context, answers)`
 - **Entry points**: `✕` on an item of **Subscriptions** and **Unsubscribe** in its context menu (`@list`,
   `@item-menu`); `Delete` on a focused item; **Unsubscribe from all** in the header of the list (`@list`); Go to
   (**Unsubscribe from all channels**).
@@ -225,7 +225,7 @@ to follow.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/pubsub/channels.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/pubsub/channels.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the list **Active channels** at the left of the Pub/Sub page (`@list`), with its own filter field
   and **Refresh**; each item has **Subscribe** (`pubsub.subscribe`) and, in its context menu (`@item-menu`),
   **Publish to this channel…** (`pubsub.publish`) and **Copy name**.
@@ -342,7 +342,7 @@ limit.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/pubsub/keep.ts › messagesAfter(state, arrived)`
+- **Function**: `core/features/src/pubsub/keep.rs › messages_after(state, arrived)`
 - **Uses**: `pubsub.messages`, `pubsub.pause`, `pubsub.clear`, `pubsub.event-rows`.
 - **Ported from**: *New in Datardo*; the rules are those of Mongoster's Watch tab (`src/webview/watch.ts › add`),
   with a limit of 10,000 in place of 1,000.
@@ -385,7 +385,7 @@ Holds the new messages without unsubscribing, so that the list stands still whil
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/pubsub/pause.ts › plan(context, answers)`
+- **Function**: `core/features/src/pubsub/pause.rs › plan(context, answers)`
 - **Entry points**: **Pause** in the toolbar, which reads **Resume (42)** while paused, with the number of messages
   held (`@toolbar`); Go to (**Pause Pub/Sub messages**, **Resume Pub/Sub messages**).
 - **Offered when**: the page has a subscription, or is paused.
@@ -418,7 +418,7 @@ Empties the list, to start watching from now.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/pubsub/clear.ts › plan(context, answers)`
+- **Function**: `core/features/src/pubsub/clear.rs › plan(context, answers)`
 - **Entry points**: **Clear** in the toolbar (`@toolbar`); Go to (**Clear Pub/Sub messages**).
 - **Offered when**: the list or the held messages are not empty.
 - **Plan**: no step to a deployment. One app step, `clear the messages of the Pub/Sub page of Cache local`.
@@ -445,7 +445,7 @@ Shows only the messages whose channel or text holds what is typed, without chang
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/pubsub/filter.ts › shownMessages(messages, filter)`
+- **Function**: `core/features/src/pubsub/filter.rs › shown_messages(messages, filter)`
 - **Entry points**: the field **Filter messages** of the toolbar (`@toolbar`), with `✕` to empty it; **Show only its
   messages** on a subscription (`pubsub.subscriptions`), which adds the subscription to the filter as a mark beside
   the field, removed with its `✕`.
@@ -527,7 +527,7 @@ Copies the selected messages, or one part of a message, to the clipboard.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/pubsub/copy.ts › plan(context, answers)`
+- **Function**: `core/features/src/pubsub/copy.rs › plan(context, answers)`
 - **Entry points**: **Copy message**, **Copy channel**, **Copy as JSON** and **Copy as PUBLISH command** in the
   context menu of a row (`@row-menu`); **Copy** in the bar of the selection, and `Ctrl+C` in the table, which copy
   the messages (`@selection-bar`); **Copy** in the inspector island (`@inspector`).
@@ -565,7 +565,7 @@ Writes the messages of the list to a file, to keep them or to read them with ano
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/pubsub/export.ts › plan(context, answers)`
+- **Function**: `core/features/src/pubsub/export.rs › plan(context, answers)`
 - **Entry points**: **Export…** in the toolbar (`@toolbar`) and in the bar of the selection (`@selection-bar`); Go to
   (**Export Pub/Sub messages…**).
 - **Offered when**: the list has at least one message.
@@ -620,7 +620,7 @@ Sends one message to a channel, for example to try what a subscriber does with i
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/pubsub/publish.ts › plan(context, answers)`
+- **Function**: `core/features/src/pubsub/publish.rs › plan(context, answers)`
 - **Entry points**: **Publish…** in the toolbar (`@toolbar`); **Publish to this channel…** in the context menu of a
   subscription and of an active channel (`@item-menu`); **Publish again…** in the context menu of a message
   (`@row-menu`) and in the inspector island (`@inspector`); Go to (**Publish a message…**).
@@ -682,7 +682,7 @@ Opens the page's connection again and subscribes again, and marks in the list wh
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/pubsub/reconnect.ts › plan(context, answers)`
+- **Function**: `core/features/src/pubsub/reconnect.rs › plan(context, answers)`
 - **Entry points**: none for the first try: it starts when the page's connection closes while the page has
   subscriptions. **Reconnect now** in the banner of the page (`@toolbar`).
 - **Plan**: `open a connection to cache.example.com:6379 for Pub/Sub`; `HELLO 3 AUTH app *** SETNAME
@@ -733,7 +733,7 @@ Datardo and those of the Meteor apps, as they reach Redis.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/pubsub/follow-oplog.ts › plan(context, answers)`
+- **Function**: `core/features/src/pubsub/follow_oplog.rs › plan(context, answers)`
 - **Entry points**: **Follow events** on the row of the linked connection in the connection island
   (`@connection-island`); Go to (**Follow redis-oplog events**); in the Pub/Sub page, the menu **Events of** of the
   toolbar, which lists **Off** and the MongoDB connections linked to this Redis connection (`@toolbar`).
@@ -802,7 +802,7 @@ Tells whether a message is an event of redis-oplog, and which operation, collect
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/pubsub/oplog-event.ts › oplogEvent(channel, message, link)`
+- **Function**: `core/features/src/pubsub/oplog_event.rs › oplog_event(channel, message, link)`
 - **Uses**: `pubsub.messages`, `pubsub.inspect`, `pubsub.event-rows`, `pubsub.follow-oplog`, `query.format`.
 - **Ported from**: *New in Datardo*. It reads back what Mongoster's oplog.message writes (`src/shared/oplog.ts ›
   oplogMessage`, `idStringify`).
@@ -864,7 +864,7 @@ redis-oplog publishes each event on several channels: the collection's, one per 
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/pubsub/event-rows.ts › rowsAfter(rows, arrived)`
+- **Function**: `core/features/src/pubsub/event_rows.rs › rows_after(rows, arrived)`
 - **Uses**: `pubsub.oplog-event`, `pubsub.messages`, `pubsub.keep`, `pubsub.inspect`.
 - **Ported from**: *New in Datardo*.
 

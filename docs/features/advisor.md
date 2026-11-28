@@ -154,7 +154,7 @@ The collections of the scope, each with its indexes, their sizes, how often each
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/advisor/read-indexes.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/advisor/read_indexes.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: read by `advisor.show`; the tool `index_advice` of the MCP server (`mcp.server`).
 - **Uses**: used by `advisor.show`, `advisor.analyze`.
 - **Ported from**: `src/advisor.ts` (`databases`, `collections`).
@@ -209,7 +209,8 @@ that has one, from the server log for the others.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/advisor/read-slow-operations.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/advisor/read_slow_operations.rs › request(context, args)` and
+  `› parse(replies, args)`
 - **Entry points**: read by `advisor.show`, after `advisor.read-indexes`; the tool `index_advice` of the MCP server
   (`mcp.server`).
 - **Uses**: `advisor.read-indexes`, for the databases, the profiled ones and the collections; the reading of a
@@ -267,7 +268,7 @@ Puts the three kinds of advice together, in the order the page and the MCP tool 
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/advisor/analyze.ts › advice(collections, operations, now)`
+- **Function**: `core/features/src/advisor/analyze.rs › advice(collections, operations, now)`
 - **Entry points**: computed by `advisor.show` after its reads; the tool `index_advice` of the MCP server
   (`mcp.server`) returns the same advice for a connection, a database or a collection.
 - **Uses**: `advisor.indexes-to-create`, `advisor.redundant-indexes`, `advisor.unused-indexes`.
@@ -307,7 +308,7 @@ per index.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/advisor/indexes-to-create.ts › indexesToCreate(collections, operations)`
+- **Function**: `core/features/src/advisor/indexes_to_create.rs › indexes_to_create(collections, operations)`
 - **Uses**: `advisor.prefix`; the grouping of slow operations by query shape of the Slow queries section of the
   Monitor page (`monitor.show`) and the index the Explain section suggests for a filter and a sort
   (`explain.show`). Used by `advisor.analyze`.
@@ -368,7 +369,7 @@ index on those keys does.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/advisor/prefix.ts › startsWith(key, prefix)`
+- **Function**: `core/features/src/advisor/prefix.rs › starts_with(key, prefix)`
 - **Uses**: used by `advisor.indexes-to-create`, `advisor.redundant-indexes`.
 - **Ported from**: `src/shared/advisor.ts` (`startsWith`).
 
@@ -414,7 +415,7 @@ memory.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/advisor/redundant-indexes.ts › redundantIndexes(collection)`
+- **Function**: `core/features/src/advisor/redundant_indexes.rs › redundant_indexes(indexes)`
 - **Uses**: `advisor.prefix`. Used by `advisor.analyze`, `advisor.unused-indexes`.
 - **Ported from**: `src/shared/advisor.ts` (`redundantWith`, `analyze`).
 
@@ -466,7 +467,7 @@ ones.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/advisor/unused-indexes.ts › unusedIndexes(collection, redundant, now)`
+- **Function**: `core/features/src/advisor/unused_indexes.rs › unused_indexes(collection, redundant, now)`
 - **Uses**: `advisor.redundant-indexes`. Used by `advisor.analyze`.
 - **Ported from**: `src/shared/advisor.ts` (`analyze`, `unusedCandidate`, `observedLongEnough`,
   `UNUSED_AFTER_MS`).
@@ -515,7 +516,7 @@ work on.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/advisor/turn-on-profiler.ts › plan(context, answers)`
+- **Function**: `core/features/src/advisor/turn_on_profiler.rs › plan(context, answers)`
 - **Entry points**: **Turn on…**, or **Turn on for shop…**, under the sources of the Index advisor page (`@toolbar`).
 - **Offered when**: the profiler of the database is off (level 0) and gave no operation, on a connection that is not
   read-only.

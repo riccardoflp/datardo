@@ -22,7 +22,7 @@ can call its tools.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/mcp/server.ts › plan(context, answers)`
+- **Function**: `core/features/src/mcp/server.rs › plan(context, answers)`
 - **Entry points**: the setting `datardo.mcp.enabled`, turned on by `mcp.setup` or in the Settings page; `POST
   http://127.0.0.1:37018/mcp` from an AI client. It has no control of its own.
 - **Offered when**: `datardo.mcp.enabled` is on; it is off by default.
@@ -109,7 +109,7 @@ replaces it when the old one may have leaked.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/mcp/access-token.ts › plan(context, answers)`
+- **Function**: `core/features/src/mcp/access_token.rs › plan(context, answers)`
 - **Entry points**: **Generate a new access token** in the dialog of `mcp.setup` (`@dialog`); Go to (**Generate a new
   MCP access token**).
 - **Asks**: nothing.
@@ -144,7 +144,7 @@ One command turns the server on and gives the configuration for the AI client in
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/mcp/setup.ts › plan(context, answers)`
+- **Function**: `core/features/src/mcp/setup.rs › plan(context, answers)`
 - **Entry points**: the state of the MCP server in the top bar (`@top-bar`, `mcp.status`); Go to (**Set up the MCP
   server for AI assistants…**); **Copy configuration…** on the notification of `mcp.change-port` (`@notification`).
 - **Asks**: a list to pick from, titled `Datardo MCP server · <status>`, with the line *Copy the configuration for
@@ -190,7 +190,7 @@ Moves the server to another port, for when 37018 is taken.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/mcp/change-port.ts › plan(context, answers)`
+- **Function**: `core/features/src/mcp/change_port.rs › plan(context, answers)`
 - **Entry points**: Go to (**Change MCP server port…**); **Change the port…** in the dialog of `mcp.setup`
   (`@dialog`); **Change port** on the warning of a taken port (`@notification`, `mcp.server`).
 - **Asks**: a number, in a dialog titled **Port of Datardo's MCP server**, with the line `On 127.0.0.1, now 37018. The
@@ -227,7 +227,7 @@ the structure, the statistics, the names of keys and the query shapes, and opens
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/mcp/read-data.ts › offeredTools(tools, settings)`, with `shapeOf`, `validatorShape`
+- **Function**: `core/features/src/mcp/read_data.rs › offered_tools(tools, read_data)`, with `shapeOf`, `validatorShape`
   and `errorText` in the same module.
 - **Settings**: `datardo.mcp.readData` (default on).
 - **Uses**: `mcp.protocol`; used by every group of tools.
@@ -320,7 +320,7 @@ The JSON-RPC 2.0 messages the server understands, and how a tool's success or fa
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/mcp/protocol.ts › answer(message, tools, info)`
+- **Function**: `core/features/src/mcp/protocol.rs › answer(message, tools, info)`
 - **Uses**: `mcp.read-data`, `mcp.log`.
 - **Ported from**: Mongoster's card mcp.protocol (`src/shared/mcp.ts › handleMessage`, `src/mcpServer.ts ›
   INSTRUCTIONS`); the batches of at most 20 messages from Mongoster 0.9.0 (`src/mcp/http.ts › handleRequest`).
@@ -377,8 +377,8 @@ arguments, with the refusals the model sees.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/mcp/arguments.ts › toolTarget(args, connections)`, with `stringArg`, `intArg`, `boolArg`,
-  `timeArg` and `resumeToken`.
+- **Function**: `core/features/src/mcp/arguments.rs › tool_target(args, connections)`, with `stringArg`, `intArg`,
+  `boolArg`, `timeArg` and `resumeToken`.
 - **Uses**: `mcp.refuse-write-stages`, `query.parse`, `connection.connect`.
 - **Ported from**: Mongoster's card mcp.arguments (`src/mcp/context.ts › toolContext`, `src/shared/mcp.ts ›
   stringArg`, `› intArg`, `› boolArg`, `src/mcp/changes.ts › parseTime`, `› resumeToken`); the refusal of the
@@ -453,7 +453,7 @@ A result must not flood the model's context, and a query or a command must not r
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/mcp/output-limits.ts › truncated(text, max)`, with the constants `MAX_OUTPUT`,
+- **Function**: `core/features/src/mcp/output_limits.rs › truncated(text, max)`, with the constants `MAX_OUTPUT`,
   `MAX_TIME_MS`, `COUNT_CAP`, `SKIP_MAX` and `MAX_BATCH`.
 - **Uses**: nothing; used by every group of tools.
 - **Ported from**: Mongoster's card mcp.output-limits (`src/shared/mcp.ts › truncate`, `src/mcp/context.ts`,
@@ -512,7 +512,7 @@ collection is refused before anything is sent.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/mcp/refuse-write-stages.ts › readPipeline(text)`
+- **Function**: `core/features/src/mcp/refuse_write_stages.rs › read_pipeline(text, makers)`
 - **Uses**: `mcp.arguments`, `aggregate.run` (how a pipeline's text is read into stages); used by `aggregate`,
   `explain_query`, `open_aggregation` and `open_explain`.
 - **Ported from**: Mongoster's card mcp.refuse-write-stages (`src/mcp/context.ts › toolContext`,
@@ -574,7 +574,7 @@ page.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/mcp/log.ts › logLine(event)`
+- **Function**: `core/features/src/mcp/log.rs › log_line(event)`
 - **Entry points**: the Log page filtered by the source **MCP** (`runner.log`); **Show the log** in the dialog of
   `mcp.setup` (`@dialog`), which opens it so.
 - **Uses**: `runner.log`, `mcp.server`, `mcp.protocol`.
@@ -618,7 +618,7 @@ documents found with a query or an aggregation.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/mcp/data-tools.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/mcp/data_tools.rs › request(context, call)` and `› parse(context, call)`
 - **Entry points**: the tools `list_connections`, `list_databases`, `list_collections`, `describe_collection`,
   `find_documents` and `aggregate` of the MCP server.
 - **Reads**: the saved connections of both engines (names, ids, engines, folders, read-only, connected),
@@ -682,7 +682,7 @@ the writes made from Datardo itself, to documents and to keys, with what was the
 
 - **Kind**: Read
 - **Engine**: Any
-- **Function**: `src/features/mcp/debugging-tools.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/mcp/debugging_tools.rs › request(context, call)` and `› parse(context, call)`
 - **Entry points**: the tools `watch_changes`, `write_history`, `datardo_writes` and `datardo_write_details` of the
   MCP server. The first two are for MongoDB; the two others read the undo history, which holds both engines.
 - **Reads**: a change stream (`watch` on a collection, a database or the deployment), `local.oplog.rs`, `hello` and
@@ -754,7 +754,7 @@ drop, and the size of a collection and of its indexes.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/mcp/performance-tools.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/mcp/performance_tools.rs › request(context, call)` and `› parse(context, call)`
 - **Entry points**: the tools `explain_query`, `slow_queries`, `current_operations`, `index_advice` and
   `collection_stats` of the MCP server.
 - **Reads**: `explain("executionStats")`, `profile: -1` (the level, without changing it), `system.profile`,
@@ -813,7 +813,7 @@ problem is the MongoDB deployment rather than the data.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/mcp/deployment-tools.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/mcp/deployment_tools.rs › request(context, call)` and `› parse(context, call)`
 - **Entry points**: the tools `server_status`, `database_stats`, `replica_set_status` and `sharding_status` of the MCP
   server.
 - **Reads**: `hello`, `buildInfo`, `serverStatus`, `listDatabases`, `dbStats`, `$collStats`, `replSetGetStatus`,
@@ -863,7 +863,7 @@ saved, and whether a MongoDB connection publishes for redis-oplog.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/mcp/data-model-tools.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/mcp/data_model_tools.rs › request(context, call)` and `› parse(context, call)`
 - **Entry points**: the tools `count_documents`, `distinct_values`, `describe_relations`, `collection_options`,
   `list_saved_queries` and `redis_oplog_status` of the MCP server. The last keeps Mongoster's name: it is a tool on a
   MongoDB connection, although its name starts like those for Redis.
@@ -932,7 +932,7 @@ The keys of a Redis database a page at a time, what a key is, and its value a pa
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/mcp/redis-key-tools.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/mcp/redis_key_tools.rs › request(context, call)` and `› parse(context, call)`
 - **Entry points**: the tools `redis_scan_keys`, `redis_key_details` and `redis_read_value` of the MCP server.
 - **Reads**: `SELECT <database>` on a client the MCP server keeps for itself, so that the database of the user's tabs
   never moves; then only `SCAN`, `TYPE`, `PTTL`, `OBJECT ENCODING`, `MEMORY USAGE`, `STRLEN`, `HLEN`, `LLEN`, `SCARD`,
@@ -1018,7 +1018,7 @@ the keys.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/mcp/redis-server-tools.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/mcp/redis_server_tools.rs › request(context, call)` and `› parse(context, call)`
 - **Entry points**: the tools `redis_server_info`, `redis_slow_log`, `redis_clients` and `redis_memory` of the MCP
   server.
 - **Reads**: only `INFO`, `SLOWLOG GET`, `SLOWLOG LEN`, `CONFIG GET slowlog-log-slower-than`, `CLIENT LIST`, `MEMORY
@@ -1070,7 +1070,7 @@ the Server page; and the undo history.
 
 - **Kind**: Read
 - **Engine**: Any
-- **Function**: `src/features/mcp/tab-tools.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/mcp/tab_tools.rs › request(context, call)` and `› parse(context, call)`
 - **Entry points**: the tools `open_query`, `open_aggregation`, `open_search`, `open_watch`, `open_monitor`,
   `open_explain`, `open_history`, `redis_open_keys`, `redis_open_key` and `redis_open_server` of the MCP server.
 - **Reads**: that the collection exists (`listCollections` with its name); `hello`, for `open_watch` to tell a

@@ -137,7 +137,7 @@ Works out which columns the table has from the documents it shows, since a colle
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/detect-columns.ts › columnsOfDocuments(documents, expanded)`
+- **Function**: `core/features/src/table/detect_columns.rs › columns_of_documents(documents, expanded)`
 - **Uses**: `table.expand`, `table.layout`, `table.rows`.
 - **Ported from**: `src/shared/columns.ts › buildColumns`, `objectsAt`, `isSubdocument`, `leaves`.
 
@@ -260,7 +260,7 @@ Lays the documents out as rows: one row per document, or one sub-row per element
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/rows.ts › rowsOfDocuments(documents, columns, firstNumber)`
+- **Function**: `core/features/src/table/rows.rs › rows_of_documents(documents, columns, first_number, formatting)`
 - **Uses**: `table.detect-columns`, `table.cell-text`, `table.page-window`, `table.format-table`.
 - **Ported from**: `src/shared/columns.ts › rowHeight`, `getAt`, `MAX_ELEMENTS`; `src/webview/main.ts › renderGrid`
   (`renderNodes`, `renderElements`, `addCell`). The colors of the rows and cells: Mongoster 0.9.0 and
@@ -337,7 +337,7 @@ without changing the query.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/expand.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/expand.rs › plan(context, answers)`
 - **Entry points**: the `▸` button in the header of a column that can be expanded (`@table`), with the tooltip *Expand
   `<key>` into columns (Alt+click: expand all levels)*, or for an array *Expand the elements of `<key>` into columns,
   one sub-row per element (Alt+click: expand all levels)*; **Expand `<key>`** and **Expand all levels of `<key>`** in
@@ -383,7 +383,7 @@ Puts an expanded sub-document or array back into one column.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/collapse.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/collapse.rs › plan(context, answers)`
 - **Entry points**: a click on the group heading of an expanded column (`@table`), with the tooltip *Collapse
   `<path>`*; **Collapse `<key>`** in the menu of a column header (`@column-menu`) and of a cell (`@cell-menu`) under
   that heading.
@@ -465,7 +465,7 @@ Changes the layout of the columns of a collection and remembers it.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/arrange-columns.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/arrange_columns.rs › plan(context, answers)`
 - **Entry points**: in the menu of a column header (`@column-menu`): **Hide `<key>`**, **Pin `<top>` to the left** or
   **Unpin `<top>`**, **Reset width**, **Reset all columns**; on a header (`@table`): dragging it onto another header
   to move it, dragging its right edge to resize it (tooltip *Drag to resize · double-click for automatic width*), a
@@ -515,7 +515,7 @@ Applies the remembered layout to the columns found in a page.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/layout.ts › arrangedColumns(columns, layout)`
+- **Function**: `core/features/src/table/layout.rs › arranged_columns(columns, layout)`
 - **Uses**: `table.detect-columns`, `table.arrange-columns`.
 - **Ported from**: `src/shared/columns.ts › applyLayout`, `moveColumn`, `pinnedLeafCount`.
 
@@ -641,7 +641,7 @@ the **Skip** and **Limit** of the query bar.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/page-window.ts › pageWindow(page, pageSize, skip, limit, count)`
+- **Function**: `core/features/src/table/page_window.rs › page_window(asked)`
 - **Uses**: `query.run`, `query.count`, `table.paging`.
 - **Ported from**: `src/webview/main.ts` (`state.skip`, `state.limit`, `renderStatus`). The **Skip** and **Limit** of
   the bar, and so the rules that join them to the page, are *New in Datardo*.
@@ -828,7 +828,7 @@ into a query, a playground, the insert dialog, a file or another tool.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/copy-as.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/copy_as.rs › plan(context, answers)`
 - **Entry points**: **Copy as** in the menu of a row (`@row-menu`) and, as **Copy 3 documents as**, in the menu of a
   selected row; **Copy as** on the selection bar (`@selection-bar`) and in the inspector island (`@inspector`); Go to,
   **Copy document as…**, which asks the format.
@@ -894,7 +894,7 @@ Writes documents in each of the formats `table.copy-as` offers.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/copy-text.ts › copyText(documents, format, collection, columns)`
+- **Function**: `core/features/src/table/copy_text.rs › copy_text(documents, format, collection, columns)`
 - **Uses**: `query.format`, `table.layout`.
 - **Ported from**: `src/shared/formats.ts › formatDocument`, `formatDocuments`, `toYaml`, `plainJson`;
   `src/shared/csv.ts › csvTable`, `toCsv`. Writing every BSON type in the mongosh, Extended JSON and JSON Lines
@@ -1087,7 +1087,7 @@ Copies the value of the selected cell in mongosh syntax.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/copy-value.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/copy_value.rs › plan(context, answers)`
 - **Entry points**: **Copy value** in the menu of a cell (`@cell-menu`), with the tooltip *mongosh syntax (Ctrl+C)*;
   `Ctrl+C` on the selected cell (`@table`); Go to, **Copy value**.
 - **Offered when**: the cell holds a value: not on an empty cell, a *… more elements* cell or the row number.
@@ -1123,7 +1123,7 @@ Copies the dotted path of the field of a cell or of a column, to type it in a fi
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/copy-path.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/copy_path.rs › plan(context, answers)`
 - **Entry points**: **Copy field path** in the menu of a cell (`@cell-menu`) and of a column header (`@column-menu`);
   Go to, **Copy field path**, on the selected cell.
 - **Offered when**: on any column but the row number.
@@ -1290,7 +1290,7 @@ Reads the page shown again, to see what changed in the database meanwhile.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/table/refresh.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/table/refresh.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: **Refresh** in the toolbar of the Documents section (`@toolbar`); `F5` while the collection tab
   has the focus; Go to, **Refresh documents**. It also runs after a write made from the tab by the features of the
   document area and of the field area.
@@ -1342,7 +1342,7 @@ table only: nothing that writes may rely on it.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/match.ts › matcherOfFilter(filter)`
+- **Function**: `core/features/src/table/match_.rs › matcher_of_filter(filter)`
 - **Uses**: `query.parse`.
 - **Ported from**: query.match (Mongoster 0.9.0, proposal 0002; `src/shared/match.ts › compileFilter`,
   `test/unit/match.test.ts`). Datardo has no matcher of query operators to start from: `search.match` looks for a
@@ -1433,8 +1433,8 @@ a cell's color over its row's.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/format-table.ts › tableFormat(rules, documents, hidden, now)`, and `›
-  colorOfCell(format, cell)` for a cell of `table.rows`
+- **Function**: `core/features/src/table/format_table.rs › table_format(rules, documents, hidden, now)`, and
+  `› color_of_cell(format, cell)` for a cell of `table.rows`
 - **Uses**: `table.match`, `query.parse`, `table.format-field`, `table.format-scopes`, `table.cell-text`,
   `connection.color-presets`.
 - **Ported from**: query.format-table (Mongoster 0.9.0 and 0.10.0, proposals 0002 and 0003;
@@ -1599,7 +1599,7 @@ Adds a rule that colors the rows, or one field's cells, of the documents matchin
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/add-format-rule.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/add_format_rule.rs › plan(context, answers)`
 - **Entry points**: **Add rule…** › **Condition…** in the head of the Formatting view (`@inspector`); **Format
   cells…** in the menu of a column header (`@column-menu`), with the tooltip *Color the cells of \<field\> when the
   document matches a condition*; Go to, **Add formatting rule…**, and **Format cells…** on the column of the selected
@@ -1656,7 +1656,7 @@ Changes the rules in the Formatting view, in place, while the table shows what e
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/edit-format-rule.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/edit_format_rule.rs › plan(context, answers)`
 - **Entry points**: in the Formatting view (`@inspector`): on a rule's line, its checkbox, its handle dragged to
   another place of its section, `Alt+Up` and `Alt+Down`, **Move up**, **Move down** and **Remove** in its `…` menu,
   **Remove rule** (`✕`); in the open rule, **Name** (`F2` on the line goes to it) and, for a condition rule, **Color
@@ -1718,7 +1718,7 @@ Shows every table without its colors, and back, without changing a rule.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/toggle-formatting.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/toggle_formatting.rs › plan(context, answers)`
 - **Entry points**: **Hide formatting** or **Show formatting** in the head of the Formatting view (`@inspector`), with
   the tooltip *Show the tables without colors; the rules stay as they are* or *Color the tables again by the rules*;
   Go to, **Hide formatting** while formatting is shown and **Show formatting** while it is hidden.
@@ -1751,8 +1751,8 @@ Which color a value of the field gets from a field rule, and what the rule's leg
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/format-field.ts › colorOfValue(rule, page, value)`, where `page` is `›
-  fieldOnPage(rule, documents)`, and `› legendOfRule(rule, documents)`
+- **Function**: `core/features/src/table/format_field.rs › color_of_value(rule, page, value)`, where `page` is
+  `› field_on_page(rule, documents)`, and `› legend_of_rule(rule, documents)`
 - **Uses**: `query.format`.
 - **Ported from**: query.format-field (Mongoster 0.10.0, proposal 0003; `src/shared/formatField.ts ›
   fieldPaint`, `fieldMode`, `resolveField`, `paletteOf`, `fieldLegend`, `valuesOf`). Knowing a value by the text of
@@ -1816,7 +1816,7 @@ Adds a field rule that colors the table by the values of one field, with no cond
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/color-by-field.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/color_by_field.rs › plan(context, answers)`
 - **Entry points**: **Color by this field** in the menu of a column header (`@column-menu`), with the tooltip *Color
   the table by the values of \<field\>: true and false, a scale for numbers and dates, a color per value*; **Add
   rule…** › **By field…** in the head of the Formatting view (`@inspector`); Go to, **Color by this field**, on the
@@ -1863,7 +1863,7 @@ values pinned to a color and the palette of the others.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/edit-field-rule.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/edit_field_rule.rs › plan(context, answers)`
 - **Entry points**: in an open field rule of the Formatting view (`@inspector`): **Field**, **Color**, **As**, **Swap
   colors**, **Scale** and its color, the two ends, **From this page**, **Palette**, the swatch of a value in the
   legend, **Unpin**, **Pin a value…**.
@@ -1923,9 +1923,9 @@ tried.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/format-scopes.ts › rulesInOrder(rules, collection)`; which tabs a change reaches,
-  `› scopeReaches(place, collection)`; what follows what, `› withoutConnection`, `› withoutDatabase`, `›
-  withoutCollection` and `› withRenamedCollection`
+- **Function**: `core/features/src/table/format_scopes.rs › rules_in_order(kept, place)`; which tabs a change reaches,
+  `› scopeReaches(place, collection)`; what follows what, `› withoutConnection`, `› withoutDatabase`,
+  `› withoutCollection` and `› withRenamedCollection`
 - **Uses**: `table.format-table`.
 - **Ported from**: query.format-rules and query.format-table, scopes (Mongoster 0.10.0, proposal 0003;
   `src/shared/formatting.ts › rulesInOrder`, `scopeOfRule`, `readScopesOff`; `src/formattingStore.ts ›
@@ -1983,7 +1983,7 @@ on `status` or `deleted` is written once.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/move-format-rule.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/move_format_rule.rs › plan(context, answers)`
 - **Entry points**: in the Formatting view (`@inspector`): a rule's line dragged into another section, before or
   after one of its rules or on its head; `…` on a rule › **Move to** (*The rule leaves this scope for another*) or
   **Copy to** (*A copy of the rule in another scope*) › **This collection**, **This database**, **This connection**,
@@ -2019,7 +2019,7 @@ Writes formatting rules to a file, to pass them to someone else; nothing of the 
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/export-formatting.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/export_formatting.rs › plan(context, answers)`
 - **Entry points**: `…` in the head of the Formatting view › **Export formatting…** (`@inspector`), with the tooltip
   *Write formatting rules to a file, to share them; nothing of the connection is in it*; Go to, **Export
   formatting…**, for the collection of the active tab.
@@ -2061,7 +2061,7 @@ Adds the formatting rules of a file to the user's own, where the user chooses; n
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/import-formatting.ts › plan(context, answers)`
+- **Function**: `core/features/src/table/import_formatting.rs › plan(context, answers)`
 - **Entry points**: `…` in the head of the Formatting view › **Import formatting…** (`@inspector`), with the tooltip
   *Add the formatting rules of a file to the ones already here*; Go to, **Import formatting…**, for the collection of
   the active tab.
@@ -2113,9 +2113,9 @@ the rules of a file are added to the rules of a scope.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/table/formatting-file.ts › formattingFileText(rules, scopes, place)`,
-  `› groupsOfFormattingFile(text)` and `› rulesWithImported(existing, incoming, newId)`; the rules themselves are read
-  by `src/shared/formatting-rules.ts › readFormatRules(value)`, which `src/storage` can use too
+- **Function**: `core/features/src/table/formatting_file.rs › formatting_file_text(rules, scopes, place)`,
+  `› groups_of_formatting_file(written)` and `› rules_with_imported(existing, incoming, new_id)`; the rules themselves
+  are read by `core/shared/src/formatting_rules.rs › read_format_rules(value)`, which `datardo-storage` can use too
 - **Uses**: `table.format-scopes`.
 - **Ported from**: query.format-transfer (Mongoster 0.10.0, proposal 0003; `src/shared/formattingFile.ts ›
   formattingFile`, `readFormattingFile`, `mergeImport`; `src/shared/formatting.ts › readFormatRules`). The name of

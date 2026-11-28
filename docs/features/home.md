@@ -99,7 +99,7 @@ Takes one thing, or everything, out of **Jump back in** and of the recent places
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/home/forget-recent.ts › plan(context, answers)`
+- **Function**: `core/features/src/home/forget_recent.rs › plan(context, answers)`
 - **Entry points**: **Remove from Jump back in** in the context menu of an item of **Jump back in**; **Clear** beside
   the heading (`@home`).
 - **Plan**: one app step: `forget shop.orders of Local as a recent place`, or, for **Clear**, `forget every recent
@@ -236,7 +236,7 @@ What a card shows for where a connection leads: enough to tell two connections a
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/home/address.ts › address(connection)`
+- **Function**: `core/features/src/home/address.rs › address(connection)`
 - **Inputs**: what the connection area keeps beside the connection for showing it: its hosts, each as it was
   written (a name or an address, and a port if one was written), whether it is an SRV name, and the host of its SSH
   tunnel if it has one. Not the connection string: this never reads the secret storage.
@@ -276,7 +276,7 @@ Narrows the cards to the connections that are looked for.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/home/filter.ts › filterConnections(text, engine, connections)`
+- **Function**: `core/features/src/home/filter.rs › filter_connections(typed, engine, connections)`
 - **Entry points**: the filter field and the engines **All**, **MongoDB**, **Redis** in the first row of Home
   (`@home`); `Ctrl+F` with the focus in Home puts the focus in the field; `Esc` in the field empties it.
 - **Inputs**: the text of the field; the engine chosen; the saved connections, each with its name, its folder, its

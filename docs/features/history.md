@@ -117,7 +117,7 @@ Checks that the document's writes can be read from an oplog, and reads the oplog
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/history/oplog-window.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/history/oplog_window.rs › request(context, args)` and `› parse(replies, args)`
 - **Reads**: `db.adminCommand({ hello: 1 })`; `db.getSiblingDB("shop").getCollectionInfos({ name: "orders" })`; then,
   together, `db.getSiblingDB("local").oplog.rs.find({}, { ts: 1, wall: 1 }).sort({ $natural: 1 }).limit(1)` and the
   same with `{ $natural: -1 }`.
@@ -151,7 +151,7 @@ Each such *read* takes up where the one before stopped.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/history/read-writes.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/history/read_writes.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: opening the page; **Refresh** in its toolbar (`@toolbar`), which starts again from the newest
   write; **Load older** after its list (`@list`), which reads the part of the oplog before what was read.
 - **Reads**: for each window, `db.getSiblingDB("local").oplog.rs.find({ ts: { $gte: Timestamp({ t: <from>, i: 0 }),
@@ -215,7 +215,7 @@ or rename of the collection.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/history/document-writes.ts › documentWrites(entry, collection, idKey)`
+- **Function**: `core/features/src/history/document_writes.rs › document_writes(entry, collection, key)`
 - **Uses**: used by `history.read-writes`, `history.versions` and `history.show`.
 - **Ported from**: `src/shared/docHistory.ts` (`documentOps`, `opKind`, `collectionCommand`, `matches`,
   `isTransactionEntry`, `session`, `idKey`, `opKey`).
@@ -273,7 +273,7 @@ Reads from the oplog entry of an update the field paths it set, those it unset a
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/history/update-changes.ts › updateChanges(o)`
+- **Function**: `core/features/src/history/update_changes.rs › update_changes(o)`
 - **Uses**: used by `history.show` and `history.versions`.
 - **Ported from**: `src/shared/docHistory.ts` (`updateChanges`), `src/webview/docHistory.ts` (`changesText`).
 
@@ -313,7 +313,7 @@ much of each version is known.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/history/versions.ts › documentHistory(writes, current)`
+- **Function**: `core/features/src/history/versions.rs › document_history(writes, current)`
 - **Uses**: `history.document-writes`, `history.update-changes`, `history.diff`. Used by `history.show` and
   `document.restore-version`.
 - **Ported from**: `src/shared/docHistory.ts` (`buildHistory`, `applyUpdate`, `revertUpdate`, `markUnknown`,
@@ -419,7 +419,7 @@ Says, field by field, what changed from one version to the next, with `?` where 
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/history/diff.ts › versionDiff(before, after)`
+- **Function**: `core/features/src/history/diff.rs › version_diff(before, after)`
 - **Uses**: `compare.equality` (when two values count as equal). Used by `history.versions`,
   `history.version-detail` and `document.restore-version`.
 - **Ported from**: `src/shared/docHistory.ts` (`versionDiff`, `diffValues`, `row`, `displayValue`),
@@ -474,7 +474,7 @@ history that wrote the same document.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/history/own-writes.ts › ownWrites(versions, recorded)`
+- **Function**: `core/features/src/history/own_writes.rs › own_writes(versions, recorded)`
 - **Uses**: the undo history, which gives the operations it recorded on one document between two times, each with
   its title, its time and what it did to the document (inserted, updated or deleted). Used by `history.show`.
 - **Ported from**: `src/docHistory.ts` (`ownWrites`, `BEFORE_MS`, `AFTER_MS`); undo.writes-of of Mongoster's
@@ -570,7 +570,7 @@ Copies the document as it was in an exact version, in mongosh syntax.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/history/copy-version.ts › plan(context, answers)`
+- **Function**: `core/features/src/history/copy_version.rs › plan(context, answers)`
 - **Entry points**: **Copy** in the inspector, under the version shown (`@inspector`).
 - **Offered when**: the version is exact. A partial version cannot be copied: its unknown values have no text.
 - **Plan**: no step: it writes nothing.

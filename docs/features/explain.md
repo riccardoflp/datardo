@@ -90,7 +90,7 @@ Acceptance:
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/explain/run.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/explain/run.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: **Explain** in the query bar and in the toolbar of the pipeline editor (`@query-bar`); showing the
   Explain section.
 - **Offered when**: the active tab is a collection tab.
@@ -143,7 +143,7 @@ From the output of the server to the verdict, the numbers and the tree of the wi
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/explain/summary.ts › explainSummary(output)`
+- **Function**: `core/features/src/explain/summary.rs › explain_summary(output)`
 - **Uses**: `explain.shards`. Used by `explain.show`, by the tools of the MCP server that explain a query
   (`mcp.server`) and by the Monitor page (`monitor.show`).
 - **Ported from**: `src/shared/explain.ts` (`summarizeExplain`, `toNode`, `findWith`, `DETAIL_KEYS`, `isClassic`),
@@ -254,7 +254,7 @@ On a sharded collection the explain has one plan per shard; each is shown with i
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/explain/shards.ts › shardNodes(stage, plannerShards)`
+- **Function**: `core/features/src/explain/shards.rs › shard_nodes(stage, planner_shards)`
 - **Uses**: used by `explain.summary`, whose tree and verdict include what it returns.
 - **Ported from**: `src/shared/explain.ts` (`shardNode`, `PlannerShards`), `test/unit/explain.test.ts`.
 
@@ -316,7 +316,7 @@ The keys of an index for a filter and a sort, by the rule of equality, sort, ran
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/explain/suggest-index.ts › suggestedIndex(filter, sort)`
+- **Function**: `core/features/src/explain/suggest_index.rs › suggested_index(filter, sort)`
 - **Uses**: used by `explain.show`, which offers it only when the explain has a COLLSCAN or an in-memory sort; by the
   Index advisor (`advisor.show`), the Monitor page (`monitor.show`) and the MCP server (`mcp.server`). Creating the
   index is `index.create`.

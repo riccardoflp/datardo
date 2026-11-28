@@ -204,7 +204,7 @@ Reads the databases of a MongoDB connection with their sizes.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/tree/list-databases.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/tree/list_databases.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: `tree.show`, `tree.refresh`, `tree.filter` and `connection.overview` use it.
 - **Reads**: `db.adminCommand({ listDatabases: 1, authorizedDatabases: true })`.
 - **Ported from**: `src/tree.ts › MongoTreeProvider.databases`.
@@ -224,7 +224,7 @@ Reads the collections, views and time series collections of one database, and fi
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/tree/list-collections.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/tree/list_collections.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: expanding a database in the tree, `tree.refresh`, `tree.filter` and
   `connection.overview` use it.
 - **Reads**: `db.getSiblingDB("<database>").getCollectionInfos({}, { nameOnly: true, authorizedCollections: true })`.
@@ -247,7 +247,7 @@ Reads the number of documents of the collections of an expanded database, and wr
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/tree/count.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/tree/count.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: expanding a database in the tree and `tree.refresh` use it.
 - **Reads**: `db.getSiblingDB("<database>").<collection>.estimatedDocumentCount()` for each collection of the
   database that is not a view, a time series collection or a system collection, for the first 500 *(Datardo's
@@ -330,7 +330,7 @@ Reads how many databases a Redis server has and how many keys each holds.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/tree/redis-databases.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/tree/redis_databases.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: `tree.show`, `tree.refresh` and `connection.overview` use it.
 - **Reads**: `INFO keyspace` and `CONFIG GET databases`.
 - **Ported from**: *New in Datardo*.
@@ -353,7 +353,7 @@ Reads a bounded number of key names of one database, from which the tree makes i
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/tree/scan-namespaces.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/tree/scan_namespaces.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: expanding a database in the tree (`@tree`); **Load more** under it (`@tree`); `tree.refresh`.
 - **Reads**: in the database of the node (`SELECT <n>` on a client of its own), `SCAN <cursor> COUNT 1000`
   *(Datardo's choice)*, from the cursor `0` or from where the last scan stopped, again and again until the server
@@ -431,7 +431,7 @@ Reads again what the tree shows, for the whole connection or for one database.
 
 - **Kind**: Read
 - **Engine**: Any
-- **Function**: `src/features/tree/refresh.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/tree/refresh.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: **Refresh** in the header of the tree island, and the button **Refresh** of a database
   (`@tree`); **Refresh** in the context menu of the heading **Databases**, of a database and of a namespace
   (`@tree-menu`); `F5` while the tree island has the focus; Go to (**Refresh the tree**). The features of other
@@ -708,7 +708,7 @@ of its tabs, to tell some collections apart inside one connection: those not to 
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/tree/set-collection-color.ts › plan(context, answers)`
+- **Function**: `core/features/src/tree/set_collection_color.rs › plan(context, answers)`
 - **Entry points**: **Set color…** in the context menu of a collection, a view, a time series collection or a GridFS
   bucket (`@tree-menu`); Go to (**Set collection color…**), for the collection, view or bucket of the active tab.
 - **Offered when**: a collection, a view, a time series collection, a system collection or a bucket, read-only
@@ -765,7 +765,7 @@ without a color of their own, and on their tabs.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/tree/set-database-color.ts › plan(context, answers)`
+- **Function**: `core/features/src/tree/set_database_color.rs › plan(context, answers)`
 - **Entry points**: **Set color…** in the context menu of a MongoDB database or of a Redis database, `db0` to `db15`
   or as many as the server has (`@tree-menu`); Go to (**Set database color…**), for the database of the active tab
   (a collection tab, a GridFS page, a keys tab or a key tab, and the pages opened on one database).
@@ -814,7 +814,7 @@ one is set, and when Datardo renames or drops what they name.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/tree/color-of.ts › colorOf(connection, target)`
+- **Function**: `core/features/src/tree/color_of.rs › color_of(connection, target)`
 - **Uses**: `connection.color-presets`, `tab.groups`.
 - **Ported from**: tree.color-of-collection and tree.collection-color-follows of Mongoster 0.9.0 and 0.10.0
   (`src/shared/collectionColors.ts › colorOf`, `scopeColor`, `ownColorOf`, `setCollectionColor`,
@@ -914,7 +914,7 @@ user does not use or does not want searched; or puts it back. The node stays in 
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/tree/exclude-from-searches.ts › plan(context, answers)`
+- **Function**: `core/features/src/tree/exclude_from_searches.rs › plan(context, answers)`
 - **Entry points**: **Exclude from searches** or **Include in searches** in the context menu of a MongoDB database,
   collection, view, time series collection or GridFS bucket (`@tree-menu`), on that node, or on the selected nodes
   when the menu was opened on one of several selected (`tree.select`); in the menu of a connection of either engine
@@ -973,7 +973,7 @@ with it: what is excluded is left out, unless it is what was asked for by name.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/tree/excluded.ts › exclusionOf(connection, target)`
+- **Function**: `core/features/src/tree/excluded.rs › exclusion_of(connection, target)`
 - **Uses**: `tree.color-of` (the key of a collection and of a bucket).
 - **Ported from**: tree.excluded and tree.exclusion-follows of Mongoster 0.9.0 (`src/shared/exclusions.ts ›
   isExcluded`, `ownExclusion`, `leaveOutExcluded`, `setExclusions`, `renameExclusion`, `dropExclusions`,

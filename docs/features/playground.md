@@ -93,7 +93,7 @@ feature wrote.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/open.ts › plan(context, answers)`
+- **Function**: `core/features/src/playground/open.rs › plan(context, answers)`
 - **Entry points**: **Playground** among the pages of a MongoDB connection in the tree island (`@tree`); **New
   playground** in the context menu of a database, a collection or a view of the tree (`@tree-menu`); Go to (**New
   playground**). Other features start it with a script: the structure comparison opens its script so.
@@ -145,7 +145,7 @@ Opens a file of mongosh code as a playground, with the connection and the databa
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/open-file.ts › plan(context, answers)`
+- **Function**: `core/features/src/playground/open_file.rs › plan(context, answers)`
 - **Entry points**: **Open…** in the toolbar of a playground tab (`@toolbar`); `Ctrl+O`; Go to (**Open playground…**);
   the playgrounds of **Jump back in** on the Home page (`@home`); `tab.restore`, with the path and no dialog.
 - **Offered when**: always.
@@ -190,7 +190,7 @@ Writes the script to its file; a playground that has none yet is saved where the
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/save.ts › plan(context, answers)`
+- **Function**: `core/features/src/playground/save.rs › plan(context, answers)`
 - **Entry points**: **Save** in the toolbar of the tab (`@toolbar`); `Ctrl+S`; **Save as…** in the context menu of the
   tab (`@tab-menu`); `Ctrl+Shift+S` *(Datardo's choice)*; Go to (**Save playground**, **Save playground as…**); the
   button **Save** of the question asked when a playground with unsaved changes is closed (`tab.close`) or Datardo
@@ -243,7 +243,7 @@ Chooses the connection a playground runs on and its default database, used until
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/target.ts › plan(context, answers)`
+- **Function**: `core/features/src/playground/target.rs › plan(context, answers)`
 - **Entry points**: the button with the connection and the database in the toolbar of the tab (`@toolbar`); Go to
   (**Change playground connection…**); asked by `playground.open`, `playground.open-file` and `playground.run` when
   the playground has no connection they can use.
@@ -289,7 +289,7 @@ and shows what it returned.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/run.ts › plan(context, answers)`
+- **Function**: `core/features/src/playground/run.rs › plan(context, answers)`
 - **Entry points**: **Run all** in the toolbar of the tab (`@toolbar`); the **Run** button beside a statement
   (`@editor`), which runs that statement; `Ctrl+Enter` in the editor (`@editor`), which runs the selected text, or the
   whole script when nothing is selected; `Ctrl+Shift+Enter` *(Datardo's choice)*, which runs the statement at the
@@ -544,7 +544,7 @@ The names a script has: `db`, collections with the methods of mongosh, cursors, 
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/runtime.ts › runtime(run)`
+- **Function**: `core/features/src/playground/runtime.rs › runtime(run)`
 - **Uses**: `playground.sessions`, `playground.writes`; used by `playground.run`, `playground.autocomplete`.
 - **Ported from**: `src/playground/shell.ts` (`Shell`, `ShellCursor`, `ShellMongo`, `helpers`); the README's item
   **Playground** (*Available*).
@@ -613,7 +613,7 @@ A script starts sessions and transactions as in mongosh, and what it leaves open
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/sessions.ts › session(runtime, options)`
+- **Function**: `core/features/src/playground/sessions.rs › session(runtime, options)`
 - **Uses**: `playground.runtime`, `playground.writes`, `oplog.publish`; used by `playground.run`, `playground.stop`.
 - **Ported from**: `src/playground/shell.ts` (`ShellSession`, `Shell.startSession`, `Shell.closeSessions`,
   `transactionOptions`); the README's item **Playground** (*Sessions and transactions*).
@@ -753,7 +753,7 @@ Ends the run of a playground at once, whatever its script is doing.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/stop.ts › plan(context, answers)`
+- **Function**: `core/features/src/playground/stop.rs › plan(context, answers)`
 - **Entry points**: **Stop** in the toolbar of the tab, in the place of **Run all** (`@toolbar`); **Cancel** beside the
   work in progress on the status line (`@status-line`); Go to (**Stop playground**). Quitting Datardo stops it too,
   after the confirmation of `window.quit`, which lists the run among the work in progress it cancels. Closing the tab
@@ -806,7 +806,7 @@ connection and a session, and inside a call the fields, operators and values the
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/autocomplete.ts › completions(text, offset, hints)`
+- **Function**: `core/features/src/playground/autocomplete.rs › completions(text, offset, hints)`
 - **Entry points**: typing in the editor of a playground (`@editor`): the list opens after `.`, `$`, `"`, `'`, `{`,
   `:`, `[` and `,`, and while a name is typed; `Ctrl+Space` opens it anywhere.
 - **Reads**: the names of the collections of the database (`listCollections` with `nameOnly: true`), sorted; a sample
@@ -879,8 +879,8 @@ is a write to documents.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/writes.ts › writeCheck(call, connection)`, which says of a call whether it is
-  sent, refused, or asked about first, and then with which name.
+- **Function**: `core/features/src/playground/writes.rs › write_check(call, connection)`, which says of a call whether
+  it is sent, refused, or asked about first, and then with which name.
 - **Uses**: `connection.read-only`, `runner.confirm`, `runner.step-text`, `manage.drop-collection` and
   `manage.drop-database` (the sentences of the confirmation), `oplog.publish`, `undo.record` (which a playground does
   not use); used by `playground.run`, `playground.runtime`, `playground.sessions`, `playground.stop`.

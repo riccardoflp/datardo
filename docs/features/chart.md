@@ -105,7 +105,7 @@ What a chart is made from, what each type uses of it, and what is wrong with it.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/chart/options.ts › chartOptions(input)`
+- **Function**: `core/features/src/chart/options.rs › chart_options(input)`
 - **Ported from**: `src/shared/chart.ts` (`ChartSpec`, `CHART_LIMITS`, `normalizeSpec`, `specError`),
   `src/webview/chartView.ts` (`setType`, `updateFields`).
 
@@ -168,7 +168,7 @@ The aggregation stages that compute a chart, put after the filter or after the p
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/chart/pipeline.ts › chartStages(options)`
+- **Function**: `core/features/src/chart/pipeline.rs › chart_stages(options)`
 - **Uses**: `chart.options`. Used by `chart.draw` and, for **Code**, by `codegen.show`.
 - **Ported from**: `src/shared/chart.ts` (`chartStages`), `test/unit/chart.test.ts`.
 
@@ -250,7 +250,7 @@ Acceptance:
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/chart/draw.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/chart/draw.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: **Draw** in the Chart section (`@toolbar`); `Enter` in a field of the section; the button of the
   query bar, which reads **Draw** while the section is shown (`@query-bar`); a change of a complete choice.
 - **Offered when**: the Chart section is shown.
@@ -301,7 +301,7 @@ Labels, series, points and the line of the chart, from the documents the aggrega
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/chart/data.ts › chartData(options, rows)`
+- **Function**: `core/features/src/chart/data.rs › chart_data(options, rows)`
 - **Uses**: `chart.options`, `query.format` (values in mongosh syntax).
 - **Ported from**: `src/shared/chart.ts` (`toChartData`, `formatLabel`, `formatDate`, `formatNumber`, `dateRange`,
   `toNumber`, `MAX_SERIES`), `src/webview/chartView.ts` (`describe`, `emptyMessage`).
@@ -374,7 +374,7 @@ documents.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/chart/filter-from-mark.ts › plan(context, answers)`
+- **Function**: `core/features/src/chart/filter_from_mark.rs › plan(context, answers)`
 - **Entry points**: a click on a mark of the chart (`@chart`), which says *Click to show the documents*.
 - **Offered when**: the chart drawn is a Bar, a Line, a Pie or a Histogram, and **Data** was **Filter** when it was
   drawn. Not for a Scatter, and not for a chart of a pipeline, whose output is not the documents of the collection.
@@ -426,7 +426,7 @@ Writes the chart as it is drawn to a PNG file.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/chart/save-picture.ts › plan(context, answers)`
+- **Function**: `core/features/src/chart/save_picture.rs › plan(context, answers)`
 - **Entry points**: **Save picture…** in the Chart section (`@toolbar`), which explains itself as *Save the chart as a
   PNG image*; Go to (**Save chart as picture…**).
 - **Offered when**: a chart is drawn.

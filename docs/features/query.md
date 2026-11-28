@@ -125,7 +125,7 @@ table, which can be made wider or narrower. The choice and the width hold for ev
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/query/position.ts › plan(context, answers)`
+- **Function**: `core/features/src/query/position.rs › plan(context, answers)`
 - **Entry points**: the toggle at the right end of the query bar's top row (`@query-bar`), with the icon
   `layout-sidebar-right` and no text, pressed while the query is put at the right; its tooltip, which is also its
   name for a screen reader, is *Query at the right of the results* while the query is above and *Query above the
@@ -280,7 +280,7 @@ the table.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/query/run.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/query/run.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: the run button of the query bar (`@query-bar`); `Ctrl+Enter` in a field of the bar, `Enter` in
   **Sort**, **Project**, **Skip**, **Limit** and in a row of the builder; Go to, **Run query**. It also runs by itself
   when a collection tab opens (`tab.open`, `tab.restore`), when the page or the page size changes, after
@@ -351,7 +351,7 @@ Says how many documents the query matches, so that the paging and the status lin
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/query/count.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/query/count.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: it runs by itself beside every `query.run`, with the same filter. A click on the count of the
   status line (`@status-line`) or on the total of the paging (`@paging`), while the total is an estimate or `?`,
   counts exactly. The tool `count_documents` of the MCP server counts the same way (`mcp.read-data`).
@@ -434,7 +434,7 @@ A collection tab comes back as it was left: its mode, its query, its page.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/query/restore.ts › restoredQuery(kept)`
+- **Function**: `core/features/src/query/restore.rs › restored_query(kept)`
 - **Entry points**: none: it is used when a collection tab is opened again (`tab.open`) or restored at the start
   (`tab.restore`).
 - **Uses**: `tab.restore`, `tab.open`, `query.run`, `table.columns`.
@@ -473,7 +473,7 @@ types. It reads the text; it never evaluates it, so nothing typed can run code.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/query/parse.ts › parsedValue(text, now, newId)`
+- **Function**: `core/features/src/query/parse.rs › parsed_value(source, now, new_id)`
 - **Uses**: `query.format`.
 - **Ported from**: `src/shared/query.ts › parseQuery`, `shellToJson5`; `src/queries.ts › toBson`, `fromRelaxed`.
   Reading `Long(…)`, `Int32(…)`, `Double(…)`, `Decimal128(…)`, `ObjectId()`, `new ObjectId(…)`, `HexData(…)`,
@@ -581,7 +581,7 @@ builder or by a drop, in the steps of a confirmation, in what is copied.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/query/format.ts › formattedValue(value, layout)`
+- **Function**: `core/features/src/query/format.rs › formatted_value(value, layout, width)`
 - **Uses**: `query.parse`.
 - **Ported from**: `src/shared/query.ts › toShell`, `prettyShell`, `formatFilter`, `formatWrapper`, `formatKey`,
   `escapeSlashes`. Writing a `Double` with a whole value as `Double(5)`, every `Int64` as `NumberLong(…)`, a symbol as
@@ -1056,7 +1056,7 @@ most, for the suggestions and for the builder.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/query/field-hints.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/query/field_hints.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none: it is read once when a collection tab opens, and again the next time suggestions are needed
   after documents were written from the tab.
 - **Reads**: a random sample of 500 documents, with their types kept apart (an `Int32` is not a `Double`).

@@ -82,7 +82,7 @@ and a command that takes long change nothing for the keys tabs, the tree island 
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/console/connect.ts › plan(context, answers)`
+- **Function**: `core/features/src/console/connect.rs › plan(context, answers)`
 - **Entry points**: none of its own: the console tab when it is first shown, the first command after the connection
   closed, and `console.stop`.
 - **Reads**: the address, TLS, SSH tunnel, user name, password and database of the saved connection
@@ -185,7 +185,7 @@ a line copied from a terminal or from Redis's documentation means the same in Da
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/console/parse-line.ts › commandArguments(line)`
+- **Function**: `core/features/src/console/parse_line.rs › command_arguments(line)`
 - **Uses**: `console.run`, `console.autocomplete`.
 - **Ported from**: *New in Datardo*. The rules are those of `sdssplitargs` in Redis's `sds.c`, which `redis-cli`
   uses.
@@ -253,7 +253,7 @@ server.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/console/run.ts › plan(context, answers)`
+- **Function**: `core/features/src/console/run.rs › plan(context, answers)`
 - **Entry points**: `Enter` in the input and **Run** beside it (`@editor`); the database menu of the console's
   toolbar, which runs `SELECT <n>` (`@toolbar`); **Run again** in the context menu of a command of the output
   (`@item-menu`), which runs it as if it were typed.
@@ -335,7 +335,7 @@ Asks the server for the flags of a command, to know whether it writes.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/console/command-flags.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/console/command_flags.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: `console.run`, the first time a command's name is run on a console's
   connection.
 - **Reads**: `COMMAND INFO <name>`, with the name in lower case: `COMMAND INFO set`. It is sent on the console's own
@@ -372,7 +372,7 @@ and with which words.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/console/classify.ts › classification(command, flags, session, connection)`
+- **Function**: `core/features/src/console/classify.rs › classification(command, flags, session, connection)`
 - **Uses**: `console.run`, `console.command-flags`, `console.session`, `pubsub.show`, `connection.read-only`.
 - **Ported from**: *New in Datardo*.
 
@@ -534,7 +534,7 @@ commands queued. The prompt and the status line show it, and `console.classify` 
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/console/session.ts › sessionAfter(session, command, reply)`
+- **Function**: `core/features/src/console/session.rs › session_after(session, command, reply)`
 - **Uses**: `console.run`, `console.classify`, `console.connect`, `console.show`.
 - **Ported from**: *New in Datardo*.
 
@@ -593,7 +593,7 @@ one.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/console/secret-arguments.ts › secretArguments(command)`
+- **Function**: `core/features/src/console/secret_arguments.rs › secret_arguments(command)`
 - **Uses**: `console.run`, `console.output`, `console.history`, `server.slow-log`, `connection.secrets`.
 - **Ported from**: *New in Datardo*.
 
@@ -645,7 +645,7 @@ that nil, an empty string, the text `nil` and the number 0 never look alike.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/console/reply.ts › replyLines(reply, command, protocol)`
+- **Function**: `core/features/src/console/reply.rs › reply_lines(reply, command, protocol)`
 - **Uses**: `console.output`, `console.copy-reply`, `console.parse-line`.
 - **Ported from**: *New in Datardo*.
 
@@ -785,7 +785,7 @@ Copies a reply, one of its values, or the command, to the clipboard.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/console/copy-reply.ts › plan(context, answers)`
+- **Function**: `core/features/src/console/copy_reply.rs › plan(context, answers)`
 - **Entry points**: **Copy reply**, **Copy value** and **Copy command** in the context menu of an item of the output
   (`@item-menu`); `Ctrl+C` with an item of the output focused and no text selected copies its reply; **Copy** in the
   inspector island for the selected value (`@inspector`).
@@ -815,7 +815,7 @@ Empties the output of the console. The history of commands, the database and an 
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/console/clear.ts › plan(context, answers)`
+- **Function**: `core/features/src/console/clear.rs › plan(context, answers)`
 - **Entry points**: **Clear output** in the console's toolbar (`@toolbar`); `Ctrl+L` in the input; Go to (**Clear
   console output**).
 - **Offered when**: a console tab is active.
@@ -843,7 +843,7 @@ yesterday. A command with a password is never kept.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/console/history.ts › historyAfter(history, line, secrets, size)`
+- **Function**: `core/features/src/console/history.rs › history_after(history, line, secrets, size)`
 - **Settings**: `datardo.console.historySize`, how many commands are kept for each connection: 500 by default
   *(Datardo's choice)*, from 0 (none) to 5,000.
 - **Uses**: `console.run`, `console.input`, `console.secret-arguments`, `console.clear-history`,
@@ -903,7 +903,7 @@ Deletes the commands kept for the console of one connection.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/console/clear-history.ts › plan(context, answers)`
+- **Function**: `core/features/src/console/clear_history.rs › plan(context, answers)`
 - **Entry points**: Go to (**Clear console history**).
 - **Offered when**: the current connection is a Redis connection.
 - **Plan**: no step to a deployment. One app step, `clear the console history of Cache local`.
@@ -930,7 +930,7 @@ The names, the summaries and the arguments of the server's commands, for autocom
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/console/command-docs.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/console/command_docs.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: the console tab, once for each time its connection is opened, without making
   the input wait.
 - **Reads**: `COMMAND DOCS`, with no argument, on a server whose version is 7.0 or later. It is sent on the
@@ -1068,7 +1068,7 @@ Ends the wait for a command that takes too long: a blocking pop, a script, a `KE
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/console/stop.ts › plan(context, answers)`
+- **Function**: `core/features/src/console/stop.rs › plan(context, answers)`
 - **Entry points**: **Stop**, which takes the place of **Run** while a command runs (`@editor`); `Esc` in the input
   with no list of suggestions open; Go to (**Stop console command**).
 - **Offered when**: a command of the console is waiting for its reply.

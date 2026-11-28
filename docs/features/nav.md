@@ -57,7 +57,7 @@ Gives the main island the room of the explorer, and back.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/nav/toggle-explorer.ts › plan(context, answers)`
+- **Function**: `core/features/src/nav/toggle_explorer.rs › plan(context, answers)`
 - **Entry points**: **Explorer** on the rail (`@rail`); `Ctrl+B`; on macOS the **View** menu (`@app-menu`); Go to
   (**Hide explorer** while it is shown, **Show explorer** while it is hidden).
 - **Plan**: one app step: `hide the explorer` or `show the explorer`.
@@ -90,7 +90,7 @@ The gap between two islands is a handle: dragging it changes how the width is sh
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/nav/resize.ts › plan(context, answers)`
+- **Function**: `core/features/src/nav/resize.rs › plan(context, answers)`
 - **Entry points**: the gap between the explorer and the main island, and the gap between the main island and the
   inspector island: dragged, double-clicked, or moved with the keyboard when it has the focus. Go to (**Reset island
   widths**).
@@ -139,7 +139,7 @@ Decides the width of each island from the width of the window, so that the main 
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/nav/layout.ts › layout(windowWidth, explorer, inspector)`
+- **Function**: `core/features/src/nav/layout.rs › layout(window_width, explorer, inspector)`
 - **Inputs**: the inner width of the window in px, after the zoom; for the explorer and for the inspector island,
   whether it is wanted (the user's choice, and for the inspector island whether the page has something to inspect:
   `nav.inspector`) and its remembered width.
@@ -230,7 +230,8 @@ The explorer shows one connection at a time. This says which.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/nav/current-connection.ts › currentConnection(activeTab, lastCurrent, connections)`
+- **Function**:
+  `core/features/src/nav/current_connection.rs › current_connection(active_tab, last_current, connections)`
 - **Inputs**: the active tab and the connection it belongs to, or none for a tab of the app; the connection that was
   last made current; the saved connections.
 - **Output**: one saved connection, or none.
@@ -340,7 +341,7 @@ line.
 
 - **Kind**: Read
 - **Engine**: Any
-- **Function**: `src/features/nav/ping.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/nav/ping.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none: it runs by itself for the current connection while it is connected: at once when it
   connects or becomes current, then every 10 seconds *(Datardo's choice)*. It does not run while the window is
   minimized or hidden in the tray.
@@ -374,7 +375,7 @@ needed.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/nav/switch-connection.ts › plan(context, answers)`
+- **Function**: `core/features/src/nav/switch_connection.rs › plan(context, answers)`
 - **Entry points**: a click on the connection island (`@connection-island`); the connection part of the status line
   (`@status-line`); the first segment of the path (`@scope-bar`); `Ctrl+Shift+O`; Go to (**Switch connection…**, and
   every connection it finds: `palette.open-result`); **Connect** and **Go to** on a card of Home, with the connection
@@ -472,7 +473,7 @@ connection.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/nav/pin.ts › plan(context, answers)`
+- **Function**: `core/features/src/nav/pin.rs › plan(context, answers)`
 - **Entry points**: **Pin** in the scope bar, which reads **Unpin** when what the active tab shows is pinned
   (`@scope-bar`); **Pin** or **Unpin** in the context menu of a node of the tree (`@tree-menu`) and of a tab
   (`@tab-menu`); on an item of the Pinned section: **Unpin**, **Move up** and **Move down** in its context menu
@@ -553,7 +554,7 @@ Goes back to the place shown before, and forward again, as a browser does.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/nav/back.ts › plan(context, answers)`
+- **Function**: `core/features/src/nav/back.rs › plan(context, answers)`
 - **Entry points**: **Back** and **Forward** in the scope bar (`@scope-bar`); `Alt+Left` and `Alt+Right` (on macOS
   `Cmd+[` and `Cmd+]`); the back and forward buttons of a mouse; on macOS the **Go** menu (`@app-menu`); Go to
   (**Back**, **Forward**).
@@ -679,7 +680,7 @@ console.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/nav/copy-path.ts › plan(context, answers)`
+- **Function**: `core/features/src/nav/copy_path.rs › plan(context, answers)`
 - **Entry points**: **Copy path** in the scope bar (`@scope-bar`); **Copy path** in the context menu of a tab
   (`@tab-menu`); Go to (**Copy path**).
 - **Offered when**: the active tab belongs to a connection.
@@ -717,7 +718,7 @@ on staging and on production, the same keys on two caches.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/nav/open-on-another-connection.ts › plan(context, answers)`
+- **Function**: `core/features/src/nav/open_on_another_connection.rs › plan(context, answers)`
 - **Entry points**: **Open on another connection** in the scope bar (`@scope-bar`) and in the context menu of a tab
   (`@tab-menu`); Go to (**Open on another connection…**).
 - **Offered when**: the active tab is a collection tab, a keys tab or a key tab, and at least one other saved
@@ -864,7 +865,7 @@ selection or the formatting rules.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/nav/toggle-inspector.ts › plan(context, answers)`
+- **Function**: `core/features/src/nav/toggle_inspector.rs › plan(context, answers)`
 - **Entry points**: **Hide inspector** in the island's first row (`@inspector`); `Ctrl+Shift+B`; on macOS the
   **View** menu (`@app-menu`); Go to (**Hide inspector** while it is shown, **Show inspector** while it is hidden).
   For the views, on a page that offers Formatting (`nav.inspector`): **Selection** and **Formatting** in the island's

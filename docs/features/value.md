@@ -133,7 +133,7 @@ chooses wins over what it decides.
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/value/format.ts › shown(bytes, choice, form)`
+- **Function**: `core/features/src/value/format.rs › shown(bytes, choice, form)`
 - **Entry points**: **Text**, **JSON** and **Hex** in the toolbar of a string (`@toolbar`), in the inspector island
   of an item (`@inspector`) and in `value.item-editor` (`@editor`).
 - **Uses**: used by `value.show`, `value.item-editor`, `value.copy`, `value.typed-bytes`.
@@ -232,7 +232,7 @@ exported file show it, and so that `redis-cli` and the console read the same byt
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/value/quote.ts › quoted(bytes, where)`
+- **Function**: `core/features/src/value/quote.rs › quoted(bytes, place)`
 - **Uses**: used by every plan of the keys and values areas, by `key.export-text`, `key.copy-name`, `value.copy`.
 - **Ported from**: *New in Datardo*
 
@@ -282,7 +282,7 @@ Turns the text of an editor back into bytes, by the format it was typed in, chan
 
 - **Kind**: Derivation
 - **Engine**: Redis
-- **Function**: `src/features/value/typed-bytes.ts › typedBytes(text, format, original)`
+- **Function**: `core/features/src/value/typed_bytes.rs › typed_bytes(text, format, original)`
 - **Uses**: `value.format`; used by `value.item-editor`, `value.save-string`, `key.new`, and every card here that
   asks for a value.
 - **Ported from**: *New in Datardo*
@@ -372,7 +372,7 @@ or has become something else.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/value/check.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/value/check.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: every write of this area, and `value.refresh`.
 - **Reads**: `TYPE <key>`. `none` means the key is gone; a type other than the one the view shows means it changed.
 - **Uses**: used by every operation of this area and by `value.show`.
@@ -393,7 +393,7 @@ Reads the size of a value in its own unit, for the key's lines and the notes of 
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/value/count.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/value/count.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: `value.show`, in the same pipeline as the first page, and after each write.
 - **Reads**: by type: `STRLEN <key>` for a string, `HLEN <key>` for a hash, `LLEN <key>` for a list, `SCARD <key>`
   for a set, `ZCARD <key>` for a sorted set, `XLEN <key>` for a stream.
@@ -415,7 +415,7 @@ Reads the bytes of a string: whole when it is small, a part at a time when it is
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/value/read-string.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/value/read_string.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** and **Load the whole value** under the editor of a
   large string (`@toolbar`).
 - **Reads**: `STRLEN <key>`, then:
@@ -450,7 +450,7 @@ Replaces the value of a string with what the editor holds, keeping the key's exp
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/save-string.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/save_string.rs › plan(context, answers)`
 - **Entry points**: **Save** in the toolbar of a string (`@toolbar`); `Ctrl+S` in its editor (`@editor`); Go to as
   **Save value**. **Revert** puts back the value as it was loaded and writes nothing.
 - **Offered when**: on a connection that is not read-only, when the whole value is loaded and the editor's bytes
@@ -499,7 +499,7 @@ Reads the fields of a hash a page at a time, all of them or those whose name mat
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/value/read-hash.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/value/read_hash.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** (`@table`); `Enter` in **Filter fields**
   (`@toolbar`).
 - **Reads**: `HSCAN <key> <cursor> MATCH <pattern> COUNT 200`, from cursor 0. `MATCH` is there only with a filter;
@@ -531,7 +531,7 @@ Adds a field with its value to a hash, never over a field that is there.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/add-field.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/add_field.rs › plan(context, answers)`
 - **Entry points**: **Add field** in the toolbar of a hash (`@toolbar`); Go to as **Add field…**.
 - **Offered when**: on a connection that is not read-only, in the key tab of a hash.
 - **Asks**: the form **Add a field to user:7**: **Field** and **Value**, each typed as text, JSON or hexadecimal
@@ -570,7 +570,7 @@ Changes the value of one field of a hash, from its cell.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/edit-field.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/edit_field.rs › plan(context, answers)`
 - **Entry points**: `Enter` in the editor of a **Value** cell (`value.item-editor`, `@editor`).
 - **Offered when**: on a connection that is not read-only, in the key tab of a hash.
 - **Asks**: the new value, in the editor. When the value in the database is no longer the one shown: **visits of
@@ -612,7 +612,7 @@ removed under the old one, in one transaction.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/rename-field.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/rename_field.rs › plan(context, answers)`
 - **Entry points**: `Enter` in the editor of a **Field** cell (`@editor`), opened by a double click or `F2`;
   **Rename field…** in the row's context menu (`@row-menu`).
 - **Offered when**: on a connection that is not read-only, in the key tab of a hash.
@@ -653,7 +653,7 @@ Removes one field of a hash, or the selected ones.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/remove-fields.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/remove_fields.rs › plan(context, answers)`
 - **Entry points**: **Remove…** in the row's context menu (`@row-menu`) and in the selection bar
   (`@selection-bar`); `Delete` on the selected rows (`@table`).
 - **Offered when**: on a connection that is not read-only, in the key tab of a hash, with a row selected.
@@ -693,7 +693,7 @@ Reads the elements of a list a page at a time, from either end or from an index.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/value/read-list.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/value/read_list.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** (`@table`); **From the head** and **From the
   tail**, and `Enter` in **Go to index** (`@toolbar`).
 - **Reads**: with `LLEN <key>` in the same pipeline:
@@ -726,7 +726,7 @@ Adds an element at the head or at the tail of a list.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/push-element.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/push_element.rs › plan(context, answers)`
 - **Entry points**: **Push…** in the toolbar of a list (`@toolbar`); Go to as **Push element…**.
 - **Offered when**: on a connection that is not read-only, in the key tab of a list.
 - **Asks**: the form **Push to queue:mail**: **Element**, typed as text, JSON or hexadecimal
@@ -761,7 +761,7 @@ Changes the element at one index of a list.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/edit-element.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/edit_element.rs › plan(context, answers)`
 - **Entry points**: `Enter` in the editor of an **Element** cell (`value.item-editor`, `@editor`).
 - **Offered when**: on a connection that is not read-only, in the key tab of a list.
 - **Asks**: the new element, in the editor.
@@ -799,7 +799,7 @@ equal elements.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/remove-elements.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/remove_elements.rs › plan(context, answers)`
 - **Entry points**: **Remove…** in the row's context menu (`@row-menu`) and in the selection bar
   (`@selection-bar`); `Delete` on the selected rows (`@table`).
 - **Offered when**: on a connection that is not read-only, in the key tab of a list, with a row selected.
@@ -850,7 +850,7 @@ Keeps a range of a list and removes the rest.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/trim-list.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/trim_list.rs › plan(context, answers)`
 - **Entry points**: **Trim…** in the toolbar of a list (`@toolbar`); Go to as **Trim list…**.
 - **Offered when**: on a connection that is not read-only, in the key tab of a list.
 - **Asks**: the form **Trim queue:mail**: **Keep the elements from index** (default `0`) **to** (default `-1`, the
@@ -889,7 +889,7 @@ Reads the members of a set a page at a time, all of them or those that match a f
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/value/read-set.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/value/read_set.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** (`@table`); `Enter` in **Filter members**
   (`@toolbar`).
 - **Reads**: `SSCAN <key> <cursor> MATCH <pattern> COUNT 200`, from cursor 0, with `MATCH` only with a filter, made
@@ -913,7 +913,7 @@ Adds a member to a set.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/add-member.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/add_member.rs › plan(context, answers)`
 - **Entry points**: **Add member** in the toolbar of a set (`@toolbar`); Go to as **Add member…**.
 - **Offered when**: on a connection that is not read-only, in the key tab of a set.
 - **Asks**: the form **Add a member to tags**: **Member**, typed as text, JSON or hexadecimal
@@ -948,7 +948,7 @@ Removes one member of a set, or the selected ones.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/remove-members.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/remove_members.rs › plan(context, answers)`
 - **Entry points**: **Remove…** in the row's context menu (`@row-menu`) and in the selection bar
   (`@selection-bar`); `Delete` on the selected rows (`@table`).
 - **Offered when**: on a connection that is not read-only, in the key tab of a set, with a row selected.
@@ -987,7 +987,7 @@ them or those in a range of scores.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/value/read-sorted-set.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/value/read_sorted_set.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** (`@table`); **Lowest first** and **Highest
   first**, and `Enter` in **Min score** or **Max score** (`@toolbar`).
 - **Reads**: with `ZCARD <key>` in the same pipeline:
@@ -1025,7 +1025,7 @@ Adds a member with its score to a sorted set, never changing the score of a memb
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/add-scored-member.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/add_scored_member.rs › plan(context, answers)`
 - **Entry points**: **Add member** in the toolbar of a sorted set (`@toolbar`); Go to as **Add member…**.
 - **Offered when**: on a connection that is not read-only, in the key tab of a sorted set.
 - **Asks**: the form **Add a member to board**: **Member**, typed as text, JSON or hexadecimal
@@ -1063,7 +1063,7 @@ Changes the score of one member of a sorted set, from its cell.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/change-score.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/change_score.rs › plan(context, answers)`
 - **Entry points**: `Enter` in the editor of a **Score** cell (`value.item-editor`, `@editor`).
 - **Offered when**: on a connection that is not read-only, in the key tab of a sorted set.
 - **Asks**: the new score, in the editor. When the score in the database is no longer the one shown: **The score
@@ -1103,7 +1103,7 @@ Removes one member of a sorted set, or the selected ones.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/remove-scored-members.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/remove_scored_members.rs › plan(context, answers)`
 - **Entry points**: **Remove…** in the row's context menu (`@row-menu`) and in the selection bar
   (`@selection-bar`); `Delete` on the selected rows (`@table`).
 - **Offered when**: on a connection that is not read-only, in the key tab of a sorted set, with a row selected.
@@ -1141,7 +1141,7 @@ dates.
 
 - **Kind**: Read
 - **Engine**: Redis
-- **Function**: `src/features/value/read-stream.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/value/read_stream.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** (`@table`); **Newest first** and **Oldest
   first**, and `Enter` in **From** or **To** (`@toolbar`).
 - **Reads**: with `XLEN <key>` in the same pipeline:
@@ -1180,7 +1180,7 @@ Appends an entry to a stream.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/add-entry.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/add_entry.rs › plan(context, answers)`
 - **Entry points**: **Add entry** in the toolbar of a stream (`@toolbar`); **Add a copy…** in the context menu of
   an entry (`@row-menu`), which opens the form with that entry's pairs; Go to as **Add entry…**.
 - **Offered when**: on a connection that is not read-only, in the key tab of a stream.
@@ -1225,7 +1225,7 @@ Deletes one entry of a stream, or the selected ones.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/delete-entries.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/delete_entries.rs › plan(context, answers)`
 - **Entry points**: **Delete entry…** in the row's context menu (`@row-menu`); **Remove…** in the selection bar
   (`@selection-bar`); `Delete` on the selected rows (`@table`).
 - **Offered when**: on a connection that is not read-only, in the key tab of a stream, with a row selected.
@@ -1265,7 +1265,7 @@ Keeps the newest entries of a stream, by number or from an ID, and deletes the o
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/trim-stream.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/trim_stream.rs › plan(context, answers)`
 - **Entry points**: **Trim…** in the toolbar of a stream (`@toolbar`); Go to as **Trim stream…**.
 - **Offered when**: on a connection that is not read-only, in the key tab of a stream.
 - **Asks**: the form **Trim events**: **Keep the newest** with a number of entries (the default choice, empty), or
@@ -1356,7 +1356,7 @@ that would write it.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/copy.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/copy.rs › plan(context, answers)`
 - **Entry points**: **Copy** in the toolbar of a string (`@toolbar`), which opens **Value**, **As hexadecimal** and
   **As a command**; **Copy**, **Copy as hexadecimal** and **Copy as command** in the context menu of a cell
   (`@cell-menu`) and of a row (`@row-menu`); **Copy** and **Copy as command** in the selection bar
@@ -1406,7 +1406,7 @@ Reads the key and its value again, as they are now.
 
 - **Kind**: Operation
 - **Engine**: Redis
-- **Function**: `src/features/value/refresh.ts › plan(context, answers)`
+- **Function**: `core/features/src/value/refresh.rs › plan(context, answers)`
 - **Entry points**: **Refresh** in the toolbar of a key tab (`@toolbar`); `F5` in a key tab; Go to as **Refresh
   value**.
 - **Offered when**: a key tab is active.

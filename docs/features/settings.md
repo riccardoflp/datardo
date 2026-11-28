@@ -16,7 +16,7 @@ Every feature that depends on a setting reads it through one function, which alw
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/settings/read.ts › settingValue(schema, stored, name)`
+- **Function**: `core/features/src/settings/read.rs › setting_value(schema, stored, name)`
 - **Inputs**: the schema of the settings; the stored values; the full name of a setting.
 - **Output**: the value to use, of the type the schema declares.
 - **Rules**:
@@ -48,7 +48,7 @@ Says, while the user types, whether a value is accepted, and why not.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/settings/validate.ts › settingProblem(schema, name, value)`
+- **Function**: `core/features/src/settings/validate.rs › setting_problem(schema, name, value)`
 - **Inputs**: the schema; the name of a setting; the value typed, as text.
 - **Output**: nothing when the value is accepted, or the message to show under the field.
 - **Rules**:
@@ -119,7 +119,7 @@ A change in the Settings page is saved and takes effect at once, without a **Sav
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/settings/change.ts › plan(context, answers)`
+- **Function**: `core/features/src/settings/change.rs › plan(context, answers)`
 - **Entry points**: every control of the Settings page (`@form`); the features that have a control of their own for
   one setting start it too (the theme in the menu bar on macOS, the zoom keys, **Change MCP server port…**).
 - **Offered when**: `settings.json` can be written (it is not of a newer version).
@@ -153,7 +153,7 @@ Puts a setting back to its default.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/settings/reset.ts › plan(context, answers)`
+- **Function**: `core/features/src/settings/reset.rs › plan(context, answers)`
 - **Entry points**: **Reset** beside a setting that is not at its default (`@form`); **Reset all settings…** in the
   toolbar of the Settings page (`@toolbar`); Go to (**Reset all settings…**).
 - **Offered when**: at least one setting is not at its default, for **Reset all settings…**.

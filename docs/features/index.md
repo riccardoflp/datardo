@@ -121,7 +121,7 @@ was used, and how far a build in progress is.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/index/list.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/index/list.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: read by `index.show`, `index.dialog` and `advisor.show`; the tools `describe_collection` and
   `collection_stats` of the MCP server (`mcp.server`).
 - **Uses**: used by `index.show`, `index.inspect`, `index.dialog`, `index.edit`.
@@ -173,7 +173,7 @@ an error.
 
 - **Kind**: Read
 - **Engine**: MongoDB
-- **Function**: `src/features/index/list-search.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/index/list_search.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: read by `index.show` and `index.search-dialog`; the tool `describe_collection` of the MCP server.
 - **Uses**: `index.search-checks` (a server without search); used by `index.show`, `index.inspect`,
   `index.create-search`.
@@ -207,7 +207,7 @@ What the **Properties** column says about an index, from its keys and options.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/properties.ts › badges(index)`
+- **Function**: `core/features/src/index/properties.rs › badges(index)`
 - **Uses**: `index.change-plan` (the keys as `createIndex` takes them), `index.wildcard-checks`; used by
   `index.show`, `index.inspect`.
 - **Ported from**: `src/webview/indexes.ts` (`badges`, `formatSeconds`, `formatBytes`).
@@ -303,8 +303,8 @@ The command that creates an index or a search index, as text to copy, shown whil
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/command.ts › indexCommand(collection, definition)` and `›
-  searchIndexCommand(collection, name, type, definition, update)`
+- **Function**: `core/features/src/index/command.rs › index_command(collection, definition)` and
+  `› search_index_command(collection, input)`
 - **Uses**: `index.change-plan` (the normalized definition), `query.format` (values in mongosh syntax); used by
   `index.dialog`, `index.search-dialog`, `index.inspect`, `index.edit`.
 - **Ported from**: `src/shared/indexes.ts` (`indexCommand`), `src/shared/searchIndexes.ts` (`searchIndexCommand`).
@@ -427,7 +427,7 @@ Creates an index on the collection from the index dialog, empty or filled with k
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/create.ts › plan(context, answers)`
+- **Function**: `core/features/src/index/create.rs › plan(context, answers)`
 - **Entry points**: **Create index…** in the toolbar of the Indexes section (`@toolbar`); **Create…** beside the
   index the Explain section suggests (`explain.show`), **Create index…** on an advice of the Index advisor
   (`advisor.show`) and in the details of a slow query of the Monitor page (`monitor.show`): each opens the dialog
@@ -511,7 +511,7 @@ again, after a confirmation, never leaving the collection without the index when
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/edit.ts › plan(context, answers)`
+- **Function**: `core/features/src/index/edit.rs › plan(context, answers)`
 - **Entry points**: **Edit…** in the menu of a row of the Indexes section (`@row-menu`) and in the inspector
   (`@inspector`), with the tooltip *Change the definition of the index*; `Enter` on a selected row (`@table`).
 - **Offered when**: every index but `_id_`, on a connection that is not read-only.
@@ -578,7 +578,7 @@ use it again.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/hide.ts › plan(context, answers)`
+- **Function**: `core/features/src/index/hide.rs › plan(context, answers)`
 - **Entry points**: **Hide** (*Stop queries from using this index without dropping it*) or **Unhide** (*Let queries
   use this index again*) in the menu of a row of the Indexes section (`@row-menu`) and in the inspector
   (`@inspector`); the same buttons on an advice of the Index advisor (`advisor.show`). **Hidden** in the index dialog
@@ -615,7 +615,7 @@ Drops an index after a confirmation that suggests hiding it first.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/drop.ts › plan(context, answers)`
+- **Function**: `core/features/src/index/drop.rs › plan(context, answers)`
 - **Entry points**: **Drop** in the menu of a row of the Indexes section (`@row-menu`) and in the inspector
   (`@inspector`); `Delete` on a selected row (`@table`); **Drop…** on an advice of the Index advisor
   (`advisor.show`).
@@ -731,7 +731,7 @@ Creates an Atlas Search or Vector Search index from its name, type and definitio
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/create-search.ts › plan(context, answers)`
+- **Function**: `core/features/src/index/create_search.rs › plan(context, answers)`
 - **Entry points**: **Create search index…** beside **Search indexes** in the Indexes section (`@toolbar`). Go to:
   **Create search index…**, for the collection of the active tab.
 - **Offered when**: a collection, not a view, of a connection that is not read-only, on a server that has search.
@@ -785,7 +785,7 @@ then.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/edit-search.ts › plan(context, answers)`
+- **Function**: `core/features/src/index/edit_search.rs › plan(context, answers)`
 - **Entry points**: **Edit…** in the menu of a row of **Search indexes** (`@row-menu`) and in the inspector
   (`@inspector`), with the tooltip *Change the definition of the index: it is built again in the background*; `Enter`
   on a selected row (`@table`).
@@ -821,7 +821,7 @@ Drops a search index after a confirmation; the server removes it in the backgrou
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/drop-search.ts › plan(context, answers)`
+- **Function**: `core/features/src/index/drop_search.rs › plan(context, answers)`
 - **Entry points**: **Drop** in the menu of a row of **Search indexes** (`@row-menu`) and in the inspector
   (`@inspector`); `Delete` on a selected row (`@table`).
 - **Offered when**: the index is not `DELETING`, on a connection that is not read-only.
@@ -857,8 +857,8 @@ again, and lists what changed. `index.edit` and the steps of a structure compari
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/change-plan.ts › indexChange(current, next)`, with `› editableDefinition(name,
-  key, reported)`, `› normalized(definition)` and `› generatedName(keys)`
+- **Function**: `core/features/src/index/change_plan.rs › index_change(current, next)`, with
+  `› editable_definition(name, key, reported)`, `› normalized(definition)` and `› generated_name(keys)`
 - **Uses**: used by `index.edit`, `index.dialog`, `index.duplicate`, `index.command`, `index.properties`,
   `structure.show`.
 - **Ported from**: index.change-plan; `src/shared/indexes.ts` (`planIndexChange`, `normalizeSpec`, `editableSpec`,
@@ -917,7 +917,8 @@ decides, and what it accepts depends on its version.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/wildcard-checks.ts › wildcardWarnings(definition)`, with `› isWildcard(field)`
+- **Function**: `core/features/src/index/wildcard_checks.rs › wildcard_warnings(definition)`, with
+  `› is_wildcard(field)`
 - **Uses**: `index.change-plan` (the normalized definition); used by `index.dialog`, `index.properties`.
 - **Ported from**: index.wildcard-checks; `src/shared/indexes.ts` (`wildcardWarnings`, `isWildcard`,
   `misspelledWildcards`).
@@ -969,9 +970,9 @@ The checks Datardo makes before sending a search index, and how a refusal of the
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/search-checks.ts › typeMismatch(type, definition)`, with `›
-  definitionType(definition)`, `› isSearchUnsupported(error)`, `› isSearchUnreachable(error)` and `›
-  searchErrorText(message)`
+- **Function**: `core/features/src/index/search_checks.rs › type_mismatch(type_, definition)`, with
+  `› definition_type(definition)`, `› is_search_unsupported(error)`, `› is_search_unreachable(error)` and
+  `› search_error_text(message)`
 - **Uses**: used by `index.create-search`, `index.edit-search`, `index.drop-search`, `index.list-search`.
 - **Ported from**: index.search-checks; `src/shared/searchIndexes.ts`, `src/searchIndexes.ts` (`explain`).
 
@@ -1028,7 +1029,7 @@ index, its vector fields and filter fields.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/search-summary.ts › searchSummary(type, definition)`
+- **Function**: `core/features/src/index/search_summary.rs › search_summary(type_, definition)`
 - **Uses**: used by `index.show`.
 - **Ported from**: `src/shared/searchIndexes.ts` (`summarizeSearchDefinition`, `mappedPaths`, `vectorFields`).
 
@@ -1071,8 +1072,9 @@ How the buttons and boxes of the search index dialog write the definition, and h
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/index/search-form.ts › staticDefinition(fields)`, `› withFieldMapped(definition, path,
-  on, fields)`, `› vectorForm(definition)` and `› withVectorForm(definition, form)`
+- **Function**: `core/features/src/index/search_form.rs › static_definition(fields)`,
+  `› with_field_mapped(definition, path, on, fields)`, `› vector_form(definition)` and
+  `› with_vector_form(definition, form)`
 - **Uses**: used by `index.search-dialog`.
 - **Ported from**: `src/shared/searchIndexes.ts` (`dynamicDefinition`, `staticDefinition`, `setMapped`,
   `searchFieldTypes`, `mappedPaths`, `vectorCandidates`, `readVectorForm`, `writeVectorForm`).

@@ -17,9 +17,9 @@ can be undone later, also after Datardo is closed and started again.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/undo/record.ts › plan(context, answers)`. The runner calls it twice for one plan: before
-  the first step, when it answers with the reads that keep what the `keeps` of the plan's `undo` names; and after the
-  last step, with the same documents or keys read again, when it returns the plan that saves the operation, or
+- **Function**: `core/features/src/undo/record.rs › plan(context, answers)`. The runner calls it twice for one plan:
+  before the first step, when it answers with the reads that keep what the `keeps` of the plan's `undo` names; and after
+  the last step, with the same documents or keys read again, when it returns the plan that saves the operation, or
   nothing.
 - **Entry points**: none of its own. The runner calls it for every plan whose `undo` names what to keep
   (`runner.run`).
@@ -135,7 +135,7 @@ deleted.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/undo/kept.ts › keptRecords(records)`
+- **Function**: `core/features/src/undo/kept.rs › kept_records(records)`
 - **Inputs**: the records `{ id, before, after }` or `{ key, before, after }`. `before` is the document as stored
   before the write, or the key's dump, `PTTL` and type, or `null` when it did not exist. `after` is the fingerprint
   read after the write, `null` when the document or the key does not exist. The fingerprint of a document is the SHA-1
@@ -194,7 +194,7 @@ confirmation of a write carries about undo, and what a feature reads to decide h
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/undo/note.ts › undoNote(connection, undo, count, settings)`, which returns
+- **Function**: `core/features/src/undo/note.rs › undo_note(connection, undo, count, settings)`, which returns
   `{ recorded, why, line }`.
 - **Inputs**: the connection of the write, the plan's `undo` (`{ keeps }` or `{ cannot }`), the number of documents or
   keys the plan announces, the `datardo.undo` settings.
@@ -304,7 +304,7 @@ it will be after the undo.
 
 - **Kind**: Read
 - **Engine**: Any
-- **Function**: `src/features/undo/details.ts › request(context, args)` and `› parse(reply)`
+- **Function**: `core/features/src/undo/details.rs › request(context, args)` and `› parse(replies, args)`
 - **Entry points**: a click or `Enter` on a row of the **Undo history** page (`@table`).
 - **Offered when**: the operation is not undone.
 - **Reads**: the operation's file, and the first 100 of its documents as they are now, with `db.orders.find({ _id: {
@@ -345,7 +345,7 @@ the answer decides what the undo asks.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/undo/changed-since.ts › changedSince(records, current)`
+- **Function**: `core/features/src/undo/changed_since.rs › changed_since(records, current)`
 - **Inputs**: the records of the operation (`undo.kept`) and the same documents or keys as they are now: documents
   read by `_id` with every BSON type, keys read with `DUMP` and `PTTL`.
 - **Output**: the records changed since, the question to ask and the line of the confirmation.
@@ -400,7 +400,7 @@ be undone (redo).
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/undo/revert.ts › plan(context, answers)`
+- **Function**: `core/features/src/undo/revert.rs › plan(context, answers)`
 - **Entry points**: **Undo** on a row of the **Undo history** page (`@table`); **Undo** in the notification of a
   write (`@notification`, `undo.notification`); `undo.last`.
 - **Offered when**: the operation is not undone.
@@ -470,7 +470,7 @@ The steps an undo sends, and what it records of its own, from the operation's re
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/undo/revert-plan.ts › revertSteps(records, changed, choice, title)`
+- **Function**: `core/features/src/undo/revert_plan.rs › revert_steps(input, changed, choice, title)`
 - **Inputs**: the records of the operation, the records changed since (`undo.changed-since`), the answer to **Undo
   all** or **Undo unchanged only**, the operation's title.
 - **Output**: the steps, what the undo keeps for its own record, the undo's title.
@@ -539,7 +539,7 @@ Undoes the newest operation that isn't undone yet, without opening the page.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/undo/last.ts › plan(context, answers)`
+- **Function**: `core/features/src/undo/last.rs › plan(context, answers)`
 - **Entry points**: **Undo last change** in the toolbar of the **Undo history** page (`@toolbar`); Go to (**Undo last
   change**).
 - **Offered when**: always.
@@ -572,7 +572,7 @@ Deletes every recorded operation and its file.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/undo/clear.ts › plan(context, answers)`
+- **Function**: `core/features/src/undo/clear.rs › plan(context, answers)`
 - **Entry points**: **Clear history…** in the toolbar of the **Undo history** page (`@toolbar`); Go to (**Clear undo
   history**).
 - **Reads**: the list of operations, for their number.
@@ -603,7 +603,7 @@ Deletes one operation from the undo history, so that its file no longer takes sp
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/undo/remove.ts › plan(context, answers)`
+- **Function**: `core/features/src/undo/remove.rs › plan(context, answers)`
 - **Entry points**: **✕** on a row of the **Undo history** page (`@table`), with the tooltip *Remove from the history
   (the operation can no longer be undone)*; `Delete` on the row.
 - **Offered when**: on every row, also an undone one.
@@ -629,7 +629,7 @@ folder stays small.
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/undo/limits.ts › plan(context, answers)`
+- **Function**: `core/features/src/undo/limits.rs › plan(context, answers)`
 - **Entry points**: none: it runs when Datardo starts, after each operation is saved, and when a `datardo.undo`
   setting changes.
 - **Reads**: the list of operations and the files of the folder of the undo history.
@@ -668,7 +668,7 @@ Given the operations and the limits, which ones stay.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `src/features/undo/prune-order.ts › keptOperations(operations, now, limits)`
+- **Function**: `core/features/src/undo/prune_order.rs › kept_operations(operations, now, limits)`
 - **Inputs**: the operations with their `time` and `size` (bytes of the compressed file, 0 once undone); now; the
   limits `maxBytes`, `maxDays`, `maxEntries`.
 - **Output**: the operations kept; the others are dropped with their files.
@@ -707,7 +707,7 @@ it to say that a write in the oplog was made by Datardo.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/undo/writes-of.ts › writesOf(operations, records, target, id, from, to)`
+- **Function**: `core/features/src/undo/writes_of.rs › writes_of(history, place, id, range)`
 - **Inputs**: the connection, database and collection; the document's `_id`; a range of time; the operations of the
   undo history and the records of their files.
 - **Output**: `{ title, time, kind }` per operation, `kind` being `inserted`, `updated` or `deleted`.
@@ -745,7 +745,7 @@ Turns the undo history off for one connection, for example one whose bulk writes
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/undo/per-connection.ts › plan(context, answers)`
+- **Function**: `core/features/src/undo/per_connection.rs › plan(context, answers)`
 - **Entry points**: **Stop keeping undo history** and **Keep undo history** in the menu of the connection island
   (`@connection-island`), in the context menu of a connection in the connection switcher (`@connection-switcher`) and
   of its card on Home (`@home`); Go to, with the same two titles, for the current connection.
@@ -783,7 +783,7 @@ When a connection is removed, its recorded operations are deleted with it, since
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/features/undo/forget-connection.ts › plan(context, answers)`
+- **Function**: `core/features/src/undo/forget_connection.rs › plan(context, answers)`
 - **Entry points**: none of its own: `connection.remove` puts its step in its own plan.
 - **Reads**: the list of operations, for those of the connection.
 - **Plan**: `delete the 12 operations of <name> from the undo history`: their files are deleted and the list is
