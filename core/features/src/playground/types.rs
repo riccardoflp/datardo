@@ -108,9 +108,3 @@ pub fn started_tab<'a>(context: &'a Context, args: &JsonObject) -> Option<Playgr
         Some(named) => playground_tab(&context.state, Some(&TabId::from(named))),
     }
 }
-
-/// The button of a playground: `Local › shop`, followed by `(read-only)` on a read-only connection.
-#[must_use]
-pub fn target_label(connection: &str, database: &str, read_only: bool) -> String {
-    format!("{connection} › {database}{}", if read_only { " (read-only)" } else { "" })
-}

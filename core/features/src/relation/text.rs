@@ -74,7 +74,7 @@ pub mod mcp {
 /// `text.diagram`.
 #[allow(missing_docs)]
 pub mod diagram {
-    use super::{group_thousands, js_number_text, plural};
+    use super::group_thousands;
 
     pub const PAGE: &str = "Relationship diagram";
     /// The name of the second row of the toolbar for the accessibility tree.
@@ -83,65 +83,16 @@ pub mod diagram {
     pub fn title(database: &str) -> String {
         format!("Diagram: {database}")
     }
-    #[must_use]
-    pub fn collections(count: f64) -> String {
-        plural(count, "collection", "collections")
-    }
-    #[must_use]
-    pub fn relations(count: f64) -> String {
-        plural(count, "relation", "relations")
-    }
-    #[must_use]
-    pub fn views(count: f64) -> String {
-        plural(count, "view", "views")
-    }
-    #[must_use]
-    pub fn sampled_per(sample: f64) -> String {
-        format!("{} documents sampled per collection", group_thousands(sample))
-    }
-    pub const SAMPLE: &str = "Sample";
-    pub const SAMPLE_HINT: &str = "Documents read per collection to find the fields and the references";
-    pub const KEYS_ONLY: &str = "Keys only";
-    pub const KEYS_ONLY_HINT: &str = "Show only _id, unique fields and the fields of the relations";
-    pub const REFRESH: &str = "Refresh";
-    pub const REFRESH_HINT: &str = "Sample the collections again";
-    pub const ZOOM_OUT: &str = "−";
-    pub const ZOOM_OUT_HINT: &str = "Zoom out";
-    pub const ZOOM_IN: &str = "+";
-    pub const ZOOM_IN_HINT: &str = "Zoom in";
-    pub const FIT: &str = "Fit";
-    pub const FIT_HINT: &str = "Fit the diagram in the tab";
-    pub const RESET_LAYOUT: &str = "Reset layout";
-    pub const RESET_LAYOUT_HINT: &str = "Put the collections back where the automatic layout places them";
-    pub const COPY_MERMAID: &str = "Copy Mermaid";
-    pub const COPY_MERMAID_HINT: &str = "Copy the diagram as a Mermaid erDiagram (for Markdown, GitHub, docs)";
-    pub const SAVE_SVG: &str = "Save SVG…";
-    pub const SAVE_SVG_HINT: &str = "Save the diagram as an SVG image";
-    #[must_use]
-    pub fn list(count: f64) -> String {
-        format!("Relations ({})", js_number_text(count))
-    }
-    pub const NO_RELATIONS: &str = "No field of the sampled documents refers to another collection.";
-    #[must_use]
-    pub fn empty(database: &str) -> String {
-        format!("{database} has no collections.")
-    }
     pub const LOADING: &str = "Sampling the collections…";
     #[must_use]
     pub fn documents(count: f64) -> String {
         format!("{} docs", group_thousands(count))
     }
-    pub const VIEW: &str = "view";
     #[must_use]
     pub fn more_fields(count: f64) -> String {
         format!("+{} more fields", group_thousands(count))
     }
     pub const EMPTY_BOX: &str = "empty, or not readable";
-    pub const SEVERAL_MARK: &str = "N";
-    #[must_use]
-    pub fn share(percent: f64) -> String {
-        format!("in {}% of the sampled documents", js_number_text(percent))
-    }
     #[must_use]
     pub fn select_step(collection: &str, database: &str) -> String {
         format!("select {collection} in the diagram of {database}")

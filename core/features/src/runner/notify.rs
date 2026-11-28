@@ -1,89 +1,11 @@
 //! Ported from `src/features/runner/notify.ts`
 //! Feature: runner.notify. Short messages at the bottom right of the window that say what just happened and offer what
-//! follows, without taking the focus. `view` says which show and how; the runner writes them.
-
-use super::text;
-use datardo_shared::feature::{Level, NotificationAction};
-use datardo_shared::state::runner::{Notification, NotificationLevel};
-use serde::{Deserialize, Serialize};
-
-/// *info* and *success* go away after 6 seconds (Datardo's choice).
-pub const GOES_AWAY_AFTER_MS: u64 = 6000;
-
-/// At most 3 notifications show at once (Datardo's choice).
-pub const SHOWN_AT_ONCE: usize = 3;
+//! follows, without taking the focus. The window draws them; the runner writes them, and [`notifies_the_system`] says
+//! when the end of some work is also a notification of the system.
 
 /// Work that ran longer than 30 seconds also notifies the system while the window is not in front (Datardo's
 /// choice).
 pub const SYSTEM_NOTIFICATION_AFTER_MS: f64 = 30_000.0;
-
-/// How a screen reader is told of a notification.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Announce {
-    /// At once.
-    Assertive,
-    /// Politely.
-    Polite,
-}
-
-/// One notification as it shows.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NotificationView {
-    /// Its identifier.
-    pub id: String,
-    /// Its level.
-    pub level: NotificationLevel,
-    /// Its text.
-    pub text: String,
-    /// Its buttons.
-    pub actions: Vec<NotificationAction>,
-    /// A screen reader is told of an *error* at once, of the others politely.
-    pub announce: Announce,
-    /// *×3* when the same message arrived three times within 30 seconds.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub times: Option<String>,
-    /// What **Details** shows.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub details: Option<String>,
-    /// When it goes away by itself; never for *warning* and *error*.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub goes_away_after_ms: Option<u64>,
-    /// Its line of the Log.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub log_line: Option<u64>,
-    /// The element it carries, when a feature draws it (`undo.notification@notification`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub element: Option<String>,
-}
-
-/// Feature: runner.notify. The notifications shown, the newest at the bottom.
-#[must_use]
-#[allow(clippy::cast_precision_loss)]
-pub fn view(notifications: &[Notification]) -> Vec<NotificationView> {
-    let first = notifications.len().saturating_sub(SHOWN_AT_ONCE);
-    notifications
-        .get(first..)
-        .unwrap_or_default()
-        .iter()
-        .map(|notification| {
-            let goes_away = matches!(notification.level, Level::Info | Level::Success);
-            NotificationView {
-                id: notification.id.clone(),
-                level: notification.level,
-                text: notification.text.clone(),
-                actions: notification.actions.clone().unwrap_or_default(),
-                announce: if notification.level == Level::Error { Announce::Assertive } else { Announce::Polite },
-                times: (notification.count > 1).then(|| text::times(notification.count as f64)),
-                details: notification.details.clone(),
-                goes_away_after_ms: goes_away.then_some(GOES_AWAY_AFTER_MS),
-                log_line: notification.log_line,
-                element: notification.element.clone(),
-            }
-        })
-        .collect()
-}
 
 /// Some work that ended: how long it ran, whether the window is in front, and the setting
 /// `datardo.runner.systemNotifications`.
@@ -109,62 +31,8 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn notification(number: u64, level: Level, text: &str) -> Notification {
-        Notification {
-            id: format!("n{number}"),
-            level,
-            text: text.to_owned(),
-            feature: None,
-            details: None,
-            actions: None,
-            element: None,
-            count: 1,
-            time: 0.0,
-            log_line: Some(number),
-        }
-    }
-
     mod runner_notify {
         use super::*;
-
-        #[test]
-        fn lets_info_and_success_go_away_after_6_seconds_and_keeps_warnings_and_errors() {
-            let all: Vec<Notification> = [Level::Info, Level::Success, Level::Warning, Level::Error]
-                .into_iter()
-                .enumerate()
-                .map(|(at, level)| notification(at as u64, level, "text"))
-                .collect();
-            let away =
-                |shown: Vec<NotificationView>| shown.iter().map(|item| item.goes_away_after_ms).collect::<Vec<_>>();
-            assert_eq!(away(view(&all[..2])), [Some(6000), Some(6000)]);
-            assert_eq!(away(view(&all[2..])), [None, None]);
-        }
-
-        #[test]
-        fn shows_at_most_3_at_once_the_newest_at_the_bottom() {
-            let all: Vec<Notification> = ["one", "two", "three", "four"]
-                .into_iter()
-                .enumerate()
-                .map(|(at, text)| notification(at as u64, Level::Warning, text))
-                .collect();
-            assert_eq!(view(&all).iter().map(|item| item.text.as_str()).collect::<Vec<_>>(), ["two", "three", "four"]);
-        }
-
-        #[test]
-        fn counts_the_same_message_on_the_one_shown() {
-            let mut same = notification(1, Level::Warning, "Same.");
-            same.count = 3;
-            assert_eq!(view(&[same])[0].times.as_deref(), Some("×3"));
-        }
-
-        #[test]
-        fn tells_a_screen_reader_of_an_error_at_once_and_of_the_others_politely() {
-            let all = [notification(1, Level::Error, "Failed."), notification(2, Level::Info, "Done.")];
-            assert_eq!(
-                view(&all).iter().map(|item| item.announce).collect::<Vec<_>>(),
-                [Announce::Assertive, Announce::Polite]
-            );
-        }
 
         #[test]
         fn tells_the_system_when_work_longer_than_30_seconds_ends_while_the_window_is_not_in_front() {

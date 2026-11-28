@@ -41,13 +41,15 @@ pub fn features() -> Vec<RunnableFeature> {
 /// events of the strip, as the area's app actions would after `tab.open`, `tab.activate` and `tab.close`.
 #[cfg(test)]
 pub(crate) mod testing {
+    use super::groups::{GroupLabel, GroupOptions, group_connections, groups};
     use super::open::draft_of;
     use super::restore::{Session, restored_session, session_of};
     use super::same_target::target_key;
     use super::strip::path_of;
     use super::title::{no_names, titled_tabs};
-    use super::types::{read_memory, read_tab_shows};
+    use super::types::{connection_name, read_memory, read_tab_shows};
     use crate::nav::back::visit;
+    use datardo_shared::color::ConnectionColor;
     use datardo_shared::connection::{ConnectionStateName, ConnectionView, SavedConnection, no_secrets_saved};
     use datardo_shared::engine_request::EngineName;
     use datardo_shared::feature::{
@@ -512,6 +514,65 @@ pub(crate) mod testing {
             section: tab.section.clone(),
         }
     }
+
+    /// A tab of a group of the strip, as the tests read it: its title, its color and whether it is active.
+    #[derive(Clone, PartialEq, Debug)]
+    pub(crate) struct DrawnTab {
+        /// Its title, told apart from those of the other tabs.
+        pub title: String,
+        /// The color of its icon.
+        pub color: Option<ConnectionColor>,
+        /// Whether it is the active tab.
+        pub active: bool,
+    }
+
+    /// A group of the strip, as the tests read it.
+    #[derive(Clone, PartialEq, Debug)]
+    pub(crate) struct DrawnGroup {
+        /// The connection; none for the app's group.
+        pub connection: Option<ConnectionId>,
+        /// Its label; none for the app's group.
+        pub label: Option<GroupLabel>,
+        /// Whether it is collapsed.
+        pub collapsed: bool,
+        /// How many tabs it has.
+        pub count: usize,
+        /// The tabs it draws.
+        pub tabs: Vec<DrawnTab>,
+    }
+
+    /// The groups of the strip (`tab.groups`) with the options the state gives them, and the tabs each draws.
+    pub(crate) fn drawn_groups(state: &AppState) -> Vec<DrawnGroup> {
+        let names = |id: &ConnectionId| Some(connection_name(state, id));
+        let titles = titled_tabs(&state.tabs.tabs, &names);
+        let options = GroupOptions {
+            collapsed: state.tabs.collapsed.clone(),
+            active: state.tabs.active.clone(),
+            current: state.nav.current.clone(),
+        };
+        groups(&state.tabs.tabs, &group_connections(state), &options)
+            .into_iter()
+            .map(|group| DrawnGroup {
+                connection: group.connection,
+                label: group.label,
+                collapsed: group.collapsed,
+                count: group.tabs.len(),
+                tabs: group
+                    .shown
+                    .iter()
+                    .map(|tab| DrawnTab {
+                        title: titles
+                            .iter()
+                            .find(|(id, _)| *id == tab.id)
+                            .map(|(_, title)| title.clone())
+                            .unwrap_or_default(),
+                        color: group.colors.get(tab.id.as_str()).cloned(),
+                        active: state.tabs.active.as_ref() == Some(&tab.id),
+                    })
+                    .collect(),
+            })
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -551,12 +612,8 @@ mod tests {
     }
 
     #[test]
-    fn writes_the_plans_and_the_strip_as_the_typescript_does() {
+    fn writes_the_plans_as_the_typescript_does() {
         let expected = fixtures();
-        let mut h = Harness::four_tabs();
-        h.start(collapse_group::FEATURE, json!({ "connection": "cache-local" }));
-        assert_eq!(to_json(&strip::view(&h.state)), expected["strip"]);
-
         let mut one = Harness::of(vec![local()]);
         let playground = json!({ "kind": "playground", "connection": "local", "title": "" });
         let args = json!({ "shows": playground, "section": "Run", "background": true });

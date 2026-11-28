@@ -308,34 +308,8 @@ pub mod another {
 
 /// The texts of `inspector`.
 pub mod inspector {
-    use datardo_shared::js::js_number_text;
-
-    /// *Hide inspector*
-    pub const HIDE: &str = "Hide inspector";
-
-    /// *Selection*
-    pub const SELECTION: &str = "Selection";
-
-    /// *Formatting*
-    pub const FORMATTING: &str = "Formatting";
-
     /// *Views of the inspector*
     pub const VIEWS: &str = "Views of the inspector";
-
-    /// *Nothing selected*
-    pub const NOTHING_SELECTED: &str = "Nothing selected";
-
-    /// `${String(count)} selected`
-    #[must_use]
-    pub fn selected(count: f64) -> String {
-        format!("{} selected", js_number_text(count))
-    }
-
-    /// *Retry*
-    pub const RETRY: &str = "Retry";
-
-    /// *Loading*
-    pub const LOADING: &str = "Loading";
 }
 
 /// The texts of `statusLine`.

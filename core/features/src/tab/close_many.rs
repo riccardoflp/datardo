@@ -113,8 +113,7 @@ pub const FEATURE: OperationFeature = OperationFeature { id: "tab.close-many", p
 mod tests {
     use super::*;
     use crate::tab::reopen::FEATURE as REOPEN;
-    use crate::tab::strip::view as strip;
-    use crate::tab::testing::{Harness, collection, document, local};
+    use crate::tab::testing::{Harness, collection, document, drawn_groups, local};
     use datardo_shared::json::to_json;
     use datardo_shared::state::tabs::TabsEvent;
     use serde_json::json;
@@ -138,7 +137,7 @@ mod tests {
             assert_eq!(outcome["plan"]["title"], "Close tabs of Local");
             assert_eq!(h.titles(), ["Home", "Keys"]);
             let names: Vec<Option<String>> =
-                strip(&h.state).groups.into_iter().map(|group| group.label.map(|label| label.label.name)).collect();
+                drawn_groups(&h.state).into_iter().map(|group| group.label.map(|label| label.name)).collect();
             assert_eq!(names, [None, Some("Cache local".to_owned())]);
         }
 

@@ -98,95 +98,12 @@ pub mod record_text {
 
 /// The texts of `pageText`.
 pub mod page_text {
-    use crate::undo::text::counted;
-    use datardo_shared::text_units::group_thousands;
 
     /// *Undo history*
     pub const TITLE: &str = "Undo history";
 
     /// *Opening a page writes nothing.*
     pub const OPENS_NOTHING: &str = "Opening a page writes nothing.";
-
-    /// *Filter by connection, target or operation*
-    pub const FILTER: &str = "Filter by connection, target or operation";
-
-    /// *Undo last change*
-    pub const UNDO_LAST: &str = "Undo last change";
-
-    /// *Settings*
-    pub const SETTINGS: &str = "Settings";
-
-    /// *Clear history…*
-    pub const CLEAR: &str = "Clear history…";
-
-    /// *The undo history is off (setting datardo.undo.enabled): new changes aren't recorded.*
-    pub const OFF: &str = "The undo history is off (setting datardo.undo.enabled): new changes aren't recorded.";
-
-    /// The columns of the table.
-    pub const COLUMNS: [&str; 5] = ["when", "target", "operation", "changes", "size"];
-
-    /// *Undo*
-    pub const UNDO: &str = "Undo";
-
-    /// *Undoing…*
-    pub const UNDOING: &str = "Undoing…";
-
-    /// *Put the documents back as they were before this operation*
-    pub const UNDO_DOCUMENTS: &str = "Put the documents back as they were before this operation";
-
-    /// *Put the keys back as they were before this operation*
-    pub const UNDO_KEYS: &str = "Put the keys back as they were before this operation";
-
-    /// *✕*
-    pub const REMOVE: &str = "✕";
-
-    /// *Remove from the history (the operation can no longer be undone)*
-    pub const REMOVE_TOOLTIP: &str = "Remove from the history (the operation can no longer be undone)";
-
-    /// *undone*
-    pub const UNDONE: &str = "undone";
-
-    /// `Undone ${when}`
-    #[must_use]
-    pub fn undone_at(when: &str) -> String {
-        format!("Undone {when}")
-    }
-
-    /// *No operations yet: changes made from Datardo to documents and keys show up here, to undo them.*
-    pub const EMPTY: &str =
-        "No operations yet: changes made from Datardo to documents and keys show up here, to undo them.";
-
-    /// *No operations match the filter.*
-    pub const NO_MATCH: &str = "No operations match the filter.";
-
-    /// `yesterday ${time}`
-    #[must_use]
-    pub fn yesterday(time: &str) -> String {
-        format!("yesterday {time}")
-    }
-
-    /// `${counted(operations, 'operation')} · ${used} of ${most}`
-    #[must_use]
-    pub fn summary(operations: f64, used: &str, most: &str) -> String {
-        format!("{} · {used} of {most}", counted(operations, "operation"))
-    }
-
-    /// `${groupThousands(count)} shown`
-    #[must_use]
-    pub fn shown(count: f64) -> String {
-        format!("{} shown", group_thousands(count))
-    }
-
-    /// `Kept for ${counted(days, 'day')}, up to ${counted(operations, 'operation')} and ${size}; operations of more than ${groupThousands(documents)} documents or keys aren't recorded.`
-    #[must_use]
-    pub fn limits(days: f64, operations: f64, size: &str, documents: f64) -> String {
-        format!(
-            "Kept for {}, up to {} and {size}; operations of more than {} documents or keys aren't recorded.",
-            counted(days, "day"),
-            counted(operations, "operation"),
-            group_thousands(documents)
-        )
-    }
 }
 
 /// The texts of `detailsText`.

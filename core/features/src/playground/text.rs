@@ -2,7 +2,6 @@
 //! The text of the interface of the playground area, word for word as its cards write it (R10.1). Each object of the
 //! TypeScript `text` is a module here; a text with parts is a function.
 
-use datardo_shared::js::js_number_text;
 use datardo_shared::text_units::group_thousands;
 
 #[allow(clippy::float_cmp)]
@@ -10,26 +9,8 @@ fn counted(count: f64, one: &str, many: &str) -> String {
     format!("{} {}", group_thousands(count), if count == 1.0 { one } else { many })
 }
 
-/// What a playground does, said before its first run.
-pub const WHAT_IT_DOES: &str = "A playground runs what its script says. Dropping a collection or a database is confirmed first; every other write runs as written. Nothing a playground does is recorded in the undo history.";
-
 /// playground.show.
 pub mod show {
-    /// **Run all**.
-    pub const RUN_ALL: &str = "Run all";
-    /// Its tooltip.
-    pub const RUN_ALL_TOOLTIP: &str =
-        "Run the script (Ctrl+Enter). Drops are confirmed first; nothing is recorded in the undo history.";
-    /// **Stop**.
-    pub const STOP: &str = "Stop";
-    /// The tooltip of the target.
-    pub const TARGET_TOOLTIP: &str = "Connection and default database of this playground";
-    /// **Open…**.
-    pub const OPEN: &str = "Open…";
-    /// **Save**.
-    pub const SAVE: &str = "Save";
-    /// **Run**.
-    pub const RUN: &str = "Run";
     /// The name of the toolbar.
     pub const TOOLBAR: &str = "Playground";
     /// The name of the editor.
@@ -43,12 +24,6 @@ pub mod show {
     /// The line between the script and the results.
     pub const SPLIT: &str = "Resize the script and the results";
 
-    /// The name of a Run button.
-    #[must_use]
-    pub fn run_statement(line: u64) -> String {
-        format!("Run the statement at line {line}")
-    }
-
     /// The mark of the line a run failed at.
     #[must_use]
     pub fn failed_line(line: u64) -> String {
@@ -58,31 +33,7 @@ pub mod show {
 
 /// playground.results.
 pub mod results {
-    use super::{counted, js_number_text};
 
-    /// Before the first run.
-    pub const BEFORE_FIRST_RUN: &str = "Run a playground with Ctrl+Enter.";
-    /// What a playground does.
-    pub const WHAT_IT_DOES: &str = super::WHAT_IT_DOES;
-    /// On a read-only connection.
-    pub const READ_ONLY: &str =
-        "The connection is read-only: the script can read, and every write it makes is refused.";
-    /// A run with no value.
-    pub const NO_VALUE: &str = "The script ran; its last statement has no value.";
-    /// An empty cursor.
-    pub const NO_DOCUMENTS: &str = "No documents.";
-    /// **Output**.
-    pub const OUTPUT: &str = "Output";
-    /// The link to a line.
-    pub const SHOW_LINE: &str = "Show the line in the playground";
-    /// **Table**.
-    pub const TABLE: &str = "Table";
-    /// **JSON**.
-    pub const JSON: &str = "JSON";
-    /// **Copy**.
-    pub const COPY: &str = "Copy";
-    /// **Copy as JSON**.
-    pub const COPY_JSON: &str = "Copy as JSON";
     /// Once copied.
     pub const COPIED: &str = "Copied to the clipboard";
     /// A run stopped.
@@ -90,46 +41,6 @@ pub mod results {
     /// A process gone before its script ended.
     pub const OUT_OF_MEMORY: &str =
         "The playground's process ended before the script did: it may have run out of memory.";
-
-    /// `Running Playground 1 on Local › shop…`.
-    #[must_use]
-    pub fn running(title: &str, connection: &str, database: &str) -> String {
-        format!("Running {title} on {connection} › {database}…")
-    }
-
-    /// `Playground 1 · Local › shop · 38 ms`.
-    #[must_use]
-    pub fn summary(title: &str, connection: &str, database: &str, duration_ms: f64) -> String {
-        format!("{title} · {connection} › {database} · {} ms", js_number_text(duration_ms))
-    }
-
-    /// `2 documents`.
-    #[must_use]
-    pub fn documents(count: f64) -> String {
-        counted(count, "document", "documents")
-    }
-
-    /// `200 documents (first 200; add .limit() or .toArray() for others)`.
-    #[must_use]
-    pub fn first_documents(count: f64) -> String {
-        format!(
-            "{} (first {}; add .limit() or .toArray() for others)",
-            counted(count, "document", "documents"),
-            js_number_text(count)
-        )
-    }
-
-    /// `Showing 1000 of 1500 documents.`.
-    #[must_use]
-    pub fn showing(shown: f64, count: f64) -> String {
-        format!("Showing {} of {} documents.", js_number_text(shown), js_number_text(count))
-    }
-
-    /// `line 4`.
-    #[must_use]
-    pub fn line(line: u64) -> String {
-        format!("line {line}")
-    }
 }
 
 /// playground.open.

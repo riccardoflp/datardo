@@ -5,20 +5,11 @@
 pub mod strip {
     use datardo_shared::js::js_number_text;
 
-    /// *Tabs*
-    pub const LABEL: &str = "Tabs";
-
-    /// *All tabs*
-    pub const ALL_TABS: &str = "All tabs";
-
     /// `Close ${title}`
     #[must_use]
     pub fn close(title: &str) -> String {
         format!("Close {title}")
     }
-
-    /// *unsaved changes*
-    pub const UNSAVED: &str = "unsaved changes";
 
     /// `${String(count)} ${count === 1 ? 'tab' : 'tabs'}`
     #[must_use]
@@ -26,51 +17,12 @@ pub mod strip {
         format!("{} {}", js_number_text(count), if count == 1.0 { "tab" } else { "tabs" })
     }
 
-    /// `${name}, ${String(count)} ${count === 1 ? 'tab' : 'tabs'}`
-    #[must_use]
-    pub fn collapsed_label(name: &str, count: f64) -> String {
-        format!("{name}, {} {}", js_number_text(count), if count == 1.0 { "tab" } else { "tabs" })
-    }
-
     /// The state a group's dot says.
-    pub mod states {
-        /// *connected*
-        pub const FILLED: &str = "connected";
-
-        /// *not connected*
-        pub const RING: &str = "not connected";
-
-        /// *failed*
-        pub const ERROR: &str = "failed";
-    }
+    pub mod states {}
 }
 
 /// The texts of `kinds`.
-pub mod kinds {
-    /// *app tab*
-    pub const APP: &str = "app tab";
-
-    /// *collection tab*
-    pub const COLLECTION: &str = "collection tab";
-
-    /// *document tab*
-    pub const DOCUMENT: &str = "document tab";
-
-    /// *keys tab*
-    pub const KEYS: &str = "keys tab";
-
-    /// *key tab*
-    pub const KEY: &str = "key tab";
-
-    /// *page tab*
-    pub const PAGE: &str = "page tab";
-
-    /// *playground tab*
-    pub const PLAYGROUND: &str = "playground tab";
-
-    /// *console tab*
-    pub const CONSOLE: &str = "console tab";
-}
+pub mod kinds {}
 
 /// The texts of `titles`.
 pub mod titles {

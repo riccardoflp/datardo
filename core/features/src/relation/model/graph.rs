@@ -165,7 +165,7 @@ mod tests {
     /// `read.ts` they check; what they check of `describe_relations` is ported with `model/describe.ts`.
     mod relation_read {
         use super::super::*;
-        use crate::relation::model::drawing::{DrawingOptions, drawing};
+        use crate::relation::model::rows::is_empty_box;
         use crate::relation::testing::{diagram_fixture, oid, sampled};
         use datardo_shared::json::to_json;
         use serde_json::json;
@@ -256,9 +256,8 @@ mod tests {
             let found: Vec<String> =
                 graph.relations.iter().map(|each| format!("{}.{}→{}", each.from, each.field, each.to)).collect();
             assert_eq!(found, ["orders.customerId→customers"]);
-            let drawn = drawing(&graph, DrawingOptions { keys_only: false, moved: &[], selection: None });
-            let secrets_box = drawn.boxes.iter().find(|each| each.placed.name == "secrets");
-            assert_eq!(secrets_box.and_then(|each| each.last.as_deref()), Some("empty, or not readable"));
+            let secrets_box = graph.collections.iter().find(|each| each.name == "secrets");
+            assert!(secrets_box.is_some_and(is_empty_box));
         }
 
         #[test]

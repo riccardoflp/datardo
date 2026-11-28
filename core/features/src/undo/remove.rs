@@ -35,8 +35,6 @@ pub const REMOVE: OperationFeature = OperationFeature { id: "undo.remove", plan 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::task::testing::{ROME, at};
-    use crate::undo::show::{ShowState, view};
     use crate::undo::state::history::{UndoEvent, UndoState, reduce_undo};
     use crate::undo::testing::{
         NOW, app_state_with, assert_json, cache, context_of, entry, local, plan_of, step_texts, steps_of, undo_with,
@@ -87,22 +85,13 @@ mod tests {
         }
 
         #[test]
-        fn counts_one_operation_less_and_the_space_of_its_file_less_in_the_summary() {
+        fn leaves_one_operation_less_and_the_space_of_its_file_less_in_the_history() {
             let entries = vec![entry(&json!({})), entry(&json!({ "id": "op-2", "size": 1024 }))];
-            let settings = app_state_with(undo_with(vec![]), &[]).settings;
-            let now = at(&[2026, 11, 19, 14]);
-            let summary = |undo: &UndoState| {
-                view(&ShowState { undo, connections: &[], settings: &settings, now, zone: ROME })
-                    .unwrap()
-                    .toolbar
-                    .summary
-                    .text
-            };
-            let before = summary(&undo_with(entries.clone()));
             let undo =
                 reduce_undo(undo_with(entries), &UndoEvent::Removed { operations: vec![OperationId::from("op-1")] });
-            assert_eq!(before, "2 operations · 3.0 KB of 100 MB");
-            assert_eq!(summary(&undo), "1 operation · 1.0 KB of 100 MB");
+            let ids: Vec<&str> = undo.entries.iter().map(|each| each.id.as_str()).collect();
+            assert_eq!(ids, ["op-2"]);
+            assert_eq!(undo.entries.iter().map(|each| each.size).sum::<u64>(), 1024);
         }
 
         #[test]
