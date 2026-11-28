@@ -7,8 +7,9 @@
 //! The variables a test gives: `DATARDO_DATA`, the data folder, as for the application; `DATARDO_TEST_WINDOW`, the
 //! folder of the page (`out/window` of the working folder by default); `DATARDO_TEST_KEYCHAIN`, the 64 hexadecimal
 //! digits of the key a keychain would hold, without which no keychain encrypts and the secrets stay in memory (D26).
-//! `DATARDO_TEST=1` and `DATARDO_TEST_UPDATE_ADDRESS` are read by the core as by the application.
+//! `DATARDO_TEST=1` starts the test features and connections of the runner's tests (`features.rs`).
 
+pub mod features;
 pub mod http;
 pub mod shell;
 
@@ -105,23 +106,27 @@ async fn serve(data_folder: PathBuf) -> ExitCode {
     let shell = Arc::new(TestShell::new(home));
     let version = env!("CARGO_PKG_VERSION").to_owned();
     let program = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("datardo"));
-    let started = RealCore::start(CoreOptions {
-        data_folder: data_folder.clone(),
-        version: version.clone(),
-        runtime: runtime(),
-        shell: Arc::clone(&shell) as Arc<dyn Shell>,
-        cipher: Box::new(cipher()),
-        // The secrets of the Electron application are read with no keychain: a test never asks the user's.
-        electron: Box::new(|| match platform() {
-            datardo_shared::feature::Platform::Macos => ElectronScheme::MacOs { password: None },
-            datardo_shared::feature::Platform::Windows => ElectronScheme::Windows { key: None },
-            datardo_shared::feature::Platform::Linux => ElectronScheme::Linux { password: None },
-        }),
-        features: Arc::new(AppFeatures),
-        playground_program: program,
-        events: events.clone(),
-        zone: crate::zone::system_zone(),
-    });
+    let testing = std::env::var("DATARDO_TEST").is_ok_and(|value| value == "1");
+    let started = RealCore::start_with(
+        CoreOptions {
+            data_folder: data_folder.clone(),
+            version: version.clone(),
+            runtime: runtime(),
+            shell: Arc::clone(&shell) as Arc<dyn Shell>,
+            cipher: Box::new(cipher()),
+            // The secrets of the Electron application are read with no keychain: a test never asks the user's.
+            electron: Box::new(|| match platform() {
+                datardo_shared::feature::Platform::Macos => ElectronScheme::MacOs { password: None },
+                datardo_shared::feature::Platform::Windows => ElectronScheme::Windows { key: None },
+                datardo_shared::feature::Platform::Linux => ElectronScheme::Linux { password: None },
+            }),
+            features: Arc::new(AppFeatures),
+            playground_program: program,
+            events: events.clone(),
+            zone: crate::zone::system_zone(),
+        },
+        |ports| if testing { features::with_test_features(ports) } else { ports },
+    );
     let core = match started {
         Ok(core) => core,
         Err(error) => {

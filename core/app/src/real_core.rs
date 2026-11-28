@@ -134,6 +134,18 @@ impl RealCore {
     /// # Errors
     /// When two areas name an action alike.
     pub fn start(options: CoreOptions) -> Result<Arc<Self>, String> {
+        Self::start_with(options, |ports| ports)
+    }
+
+    /// Starts the core as [`RealCore::start`] does, with the runner's ports changed by `ports` first: the test bridge
+    /// adds the features and the connections of the UI tests there.
+    ///
+    /// # Errors
+    /// When two areas name an action alike.
+    pub fn start_with(
+        options: CoreOptions,
+        ports: impl FnOnce(RunnerPorts) -> RunnerPorts,
+    ) -> Result<Arc<Self>, String> {
         let platform = platform();
         let state = AppStateHolder::new(initial_state(), options.events);
         state.dispatch(AppEvent::App(AppInfoEvent::Started {
@@ -161,7 +173,7 @@ impl RealCore {
         datardo_storage::modes::close_data_folder_with(&options.data_folder, &mut said, &mut change_mode);
         let registry = app_actions(&services)?;
         let oplog = crate::oplog::OplogClientsPort::new(Arc::downgrade(&services));
-        let runner = Runner::new(RunnerPorts {
+        let runner = Runner::new(ports(RunnerPorts {
             features: options.features,
             engines: Arc::new(WithPubSub {
                 inner: Arc::new(WithConsoles {
@@ -182,7 +194,7 @@ impl RealCore {
             feeds: Some(Arc::new(FeedsPort(Arc::clone(&services.engines)))),
             fed_summary: Some(Arc::new(datardo_features::transfer::ends::summary::fed_summary)),
             ends_with_own_message: Some(crate::transfer_steps::own_message_port()),
-        });
+        }));
         services.set_runner(&runner);
         crate::areas::load_settings(&services);
         crate::connections::load(&services, options.electron);
