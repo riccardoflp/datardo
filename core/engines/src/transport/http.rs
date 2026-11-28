@@ -62,9 +62,13 @@ fn address_of(url: &str) -> Option<Address> {
     Some(Address { secure, host, port, path: path.split('#').next().unwrap_or("/").to_owned() })
 }
 
-/// The address a redirect leads to, from the one it came from.
+/// The address a redirect leads to, from the one it came from; none from `https` to `http`, which would send the rest
+/// of the exchange in clear.
 fn redirected(from: &Address, location: &str) -> Option<String> {
-    if location.starts_with("http://") || location.starts_with("https://") {
+    if location.starts_with("http://") {
+        return (!from.secure).then(|| location.to_owned());
+    }
+    if location.starts_with("https://") {
         return Some(location.to_owned());
     }
     let scheme = if from.secure { "https" } else { "http" };
@@ -227,6 +231,8 @@ mod tests {
         assert_eq!((local.host.as_str(), local.port), ("127.0.0.1", 9));
         assert_eq!(address_of("file:///etc/passwd"), None);
         assert_eq!(redirected(&local, "/x").as_deref(), Some("http://127.0.0.1:9/x"));
+        assert_eq!(redirected(&github, "http://example.com/"), None, "never from https to http");
+        assert_eq!(redirected(&github, "https://example.com/").as_deref(), Some("https://example.com/"));
     }
 
     async fn serve(reply: &'static str) -> String {
