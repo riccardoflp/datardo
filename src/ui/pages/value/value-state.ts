@@ -28,14 +28,14 @@ export function selectedCount(tab: ValueTab): number {
 }
 
 /**
- * Whether more of the value can be read: a scan not ended, a next page; while a refresh's scan has found nothing yet,
- * what it was before.
+ * Whether more of the value can be read: a scan not read whole (going on, or paused for **Load more**), a next page;
+ * while a refresh's scan has found nothing yet, what it was before.
  */
 export function hasMore(tab: ValueTab): boolean {
   if (tab.moreBefore !== undefined) {
     return tab.moreBefore;
   }
-  return (tab.scan !== undefined && tab.scan.ended === undefined) || tab.next !== undefined;
+  return (tab.scan !== undefined && tab.scan.ended !== 'whole') || tab.next !== undefined;
 }
 
 /** The state of `value.show`, from what the tab keeps. */

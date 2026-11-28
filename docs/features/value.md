@@ -497,19 +497,23 @@ Acceptance:
 
 Reads the fields of a hash a page at a time, all of them or those whose name matches a filter.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Redis
-- **Function**: `core/features/src/value/read_hash.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/value/read_hash.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** (`@table`); `Enter` in **Filter fields**
   (`@toolbar`).
 - **Reads**: `HSCAN <key> <cursor> MATCH <pattern> COUNT 200`, from cursor 0. `MATCH` is there only with a filter;
   what is typed in **Filter fields** becomes the pattern as for keys (`key.pattern`): `nick` gives `*nick*`. In the
-  compact form, `HSCAN <key> 0 COUNT 20`. On Redis 7.4 or later, with each reply, `HPTTL <key> FIELDS <n> <field>
-  …` for its fields, for the **Expiry** column.
-- **After**: the page calls it again with the reply's cursor until the cursor is 0, or this run found 200 fields or
-  more, or this run made 100 calls *(Datardo's choice)*, about 20,000 fields scanned; then **Load more** continues.
-  A field returned twice is listed once. A small hash, which the server keeps in one piece, comes whole in the first
-  reply whatever the `COUNT`. Fields come in the server's order, which is no order.
+  compact form, `HSCAN <key> 0 COUNT 20`, and nothing more. On Redis 7.4 or later, or when the version is not
+  known, after each reply with fields not listed before, `HPTTL <key> FIELDS <n> <field> …` for them, for the
+  **Expiry** column.
+- **After**: the core calls it again with the reply's cursor, and sends the page the rows each call adds (with each
+  field's time left), until the cursor is 0, or this run found 200 fields or more, or this run made 100 calls
+  *(Datardo's choice)*, about 20,000 fields scanned; then **Load more** continues from where it stopped: the core
+  keeps where the scan is until the tab closes. A field returned twice is listed once. A small hash, which the server
+  keeps in one piece, comes whole in the first reply whatever the `COUNT`. Fields come in the server's order, which
+  is no order.
 - **Uses**: `key.pattern`, `value.count`, `value.format`.
 - **Ported from**: *New in Datardo*
 
@@ -887,15 +891,17 @@ Acceptance:
 
 Reads the members of a set a page at a time, all of them or those that match a filter.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Redis
-- **Function**: `core/features/src/value/read_set.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/value/read_set.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** (`@table`); `Enter` in **Filter members**
   (`@toolbar`).
 - **Reads**: `SSCAN <key> <cursor> MATCH <pattern> COUNT 200`, from cursor 0, with `MATCH` only with a filter, made
   into a pattern as for keys (`key.pattern`). In the compact form, `SSCAN <key> 0 COUNT 20`.
-- **After**: as for a hash (`value.read-hash`): a run stops at cursor 0, at 200 members found or more, or after
-  100 calls; **Load more** continues; a member returned twice is listed once; the order is the server's.
+- **After**: as for a hash (`value.read-hash`): the core calls it again with the reply's cursor and sends the page
+  the rows each call adds; a run stops at cursor 0, at 200 members found or more, or after 100 calls; **Load more**
+  continues from where it stopped; a member returned twice is listed once; the order is the server's.
 - **Uses**: `key.pattern`, `value.count`, `value.format`.
 - **Ported from**: *New in Datardo*
 

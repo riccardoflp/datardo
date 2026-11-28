@@ -105,12 +105,15 @@
   },
   "hash-expiry": {
     "args": {
-      "expiryOf": [
+      "cursor": "0",
+      "waiting": [
         {
-          "hex": "6e69636b6e616d65"
+          "field": { "__datardo_bytes": "bmlja25hbWU=" },
+          "value": { "__datardo_bytes": "QWRh" }
         },
         {
-          "hex": "6e616d65"
+          "field": { "__datardo_bytes": "bmFtZQ==" },
+          "value": { "__datardo_bytes": "QWRhIExvdmVsYWNl" }
         }
       ]
     },

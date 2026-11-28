@@ -227,9 +227,6 @@ export function serverIsAtLeast(context: Context, at: KeyAt, least: readonly num
   return server?.engine !== 'redis' || server.redisVersion === '' || isVersionAtLeast(server.redisVersion, least);
 }
 
-/** The Redis version that has `HPTTL` and `HPEXPIRE`: an expiry for each field of a hash. */
-export const fieldExpiryVersion: readonly number[] = [7, 4];
-
 /**
  * What is typed in **Filter fields** or **Filter members** as a pattern, as `key.pattern` makes one: empty is no
  * filter; a text with `*`, `?`, `[` or `\` is a pattern as typed; any other text is found anywhere, `*<text>*`.

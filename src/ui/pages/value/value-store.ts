@@ -8,7 +8,6 @@ import { useSyncExternalStore } from 'react';
 import { noSelection, type KeySelection } from '../../../features/key/select';
 import type { Format } from '../../../features/value/format';
 import type { EditedCell } from '../../../features/value/item-editor';
-import type { ScanState } from '../../../features/value/read-hash';
 import type { GroupsState } from '../../../features/value/stream-groups';
 import type { StringLoad } from '../../../features/value/read-string';
 import type { ValueRow } from '../../../features/value/show';
@@ -39,6 +38,19 @@ export interface EditorLine {
   readonly text: string;
 }
 
+/**
+ * The scan of a hash or a set, which the core carries call after call (D84): the calls whose rows the tab has, how
+ * its run ended, and whether the rows shown are still those read before a refresh.
+ */
+export interface ValueScan {
+  /** The calls of the whole scan whose rows the tab has: a step of no more calls is left. */
+  readonly calls: number;
+  /** `whole`: the cursor came back 0; `paused`: **Load more** goes on; absent while the run goes on. */
+  readonly ended?: 'whole' | 'paused';
+  /** The rows shown are those read before a refresh, until the scan finds a row or its run ends. */
+  readonly before?: boolean;
+}
+
 /** What one key tab keeps of its value. */
 export interface ValueTab {
   readonly where: ValueWhere;
@@ -58,7 +70,7 @@ export interface ValueTab {
   readonly changedWhileRead?: boolean;
   /** The rows read, in the server's order, and the scan of a hash or a set. */
   readonly rows: readonly ValueRow[];
-  readonly scan?: ScanState<ValueRow>;
+  readonly scan?: ValueScan;
   /** Whether **Load more** was offered before a refresh, while its scan has found no row yet and the rows stay. */
   readonly moreBefore?: boolean;
   /** The arguments of **Load more** for a list, a sorted set or a stream; none when everything is loaded. */

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import * as count from '../../../src/features/value/count';
-import * as readHash from '../../../src/features/value/read-hash';
 import * as readString from '../../../src/features/value/read-string';
 import { keyContext, readCommands, utf8 } from './context';
 import { recordedRead } from './replies';
@@ -105,64 +104,5 @@ describe('value.read-string', () => {
   it('reads the value again from the start when its length changed', () => {
     const part = readString.parse([7, utf8('changed')], { length: 3 * 1_048_576, offset: 1_048_576 });
     expect(part.changed).toBe(true);
-  });
-});
-
-describe('value.read-hash', () => {
-  const context = keyContext('value.read-hash');
-
-  it('scans user:7 with HSCAN user:7 0 COUNT 200, and parses the recorded reply', () => {
-    expect(readCommands(readHash.request(context, {}))).toEqual(['HSCAN user:7 0 COUNT 200']);
-    const scan = recordedRead('hash-scan');
-    const page = readHash.parse(scan.replies, scan.args);
-    expect('items' in page && page.items.map((each) => [text(each.field), text(each.value)])).toEqual([
-      ['nickname', 'Ada'],
-      ['name', 'Ada Lovelace'],
-      ['age', '36'],
-    ]);
-  });
-
-  it('filters with MATCH *nick*', () => {
-    expect(readCommands(readHash.request(context, { filter: 'nick' }))).toEqual([
-      'HSCAN user:7 0 MATCH *nick* COUNT 200',
-    ]);
-  });
-
-  it('stops a run at 200 found, and Load more goes on from the cursor', () => {
-    const items = Array.from({ length: 200 }, (_, index) => ({ field: utf8(`f${String(index)}`), value: utf8('v') }));
-    const paused = readHash.afterScanPage(
-      readHash.scanStart<readHash.HashField>(),
-      { cursor: '4096', items },
-      (each) => each.field,
-    );
-    expect(paused.ended).toBe('paused');
-    expect(readHash.nextScanArgs(paused, '')).toBeUndefined();
-    expect(readHash.nextScanArgs(readHash.nextRun(paused), '')).toEqual({ form: 'full', cursor: '4096', filter: '' });
-  });
-
-  it('stops a run that finds nothing after 100 calls, and offers Load more', () => {
-    let state = readHash.scanStart<{ readonly field: Uint8Array }>();
-    for (let call = 0; call < 100; call += 1) {
-      state = readHash.afterScanPage(state, { cursor: '17', items: [] }, (each) => each.field);
-    }
-    expect(state.calls).toBe(100);
-    expect(state.ended).toBe('paused');
-  });
-
-  it('reads the expiry of each field with HPTTL, from the recorded reply', () => {
-    const expiry = recordedRead('hash-expiry');
-    expect(readCommands(readHash.request(context, expiry.args))).toEqual(['HPTTL user:7 FIELDS 2 nickname name']);
-    const parsed = readHash.parse(expiry.replies, expiry.args);
-    const expiries = 'expiries' in parsed ? parsed.expiries : [];
-    expect(expiries[0]).toBeGreaterThan(0);
-    expect(expiries[1]).toBeUndefined();
-  });
-
-  it('lists an item returned by two replies once, a field of HSCAN as a member of SSCAN', () => {
-    const name = (each: Uint8Array): Uint8Array => each;
-    const first = readHash.afterScanPage(readHash.scanStart<Uint8Array>(), { cursor: '5', items: [utf8('red')] }, name);
-    const second = readHash.afterScanPage(first, { cursor: '0', items: [utf8('red'), utf8('blue')] }, name);
-    expect(second.items.map(text)).toEqual(['red', 'blue']);
-    expect(second.ended).toBe('whole');
   });
 });

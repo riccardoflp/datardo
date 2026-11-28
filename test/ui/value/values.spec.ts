@@ -201,6 +201,41 @@ test.describe('value.show', () => {
   });
 });
 
+test.describe('value.read-hash', () => {
+  test('a hash of 1,000 fields stops its first run, Load more reads the rest, and a field shows its expiry', async () => {
+    test.setTimeout(120_000);
+    await withRedis(async (client) => {
+      const fields: Record<string, string> = {};
+      for (let index = 0; index < 1000; index += 1) {
+        fields[`f${String(index)}`] = 'v';
+      }
+      await client.hSet(`${prefix}:big`, fields);
+      await client.sendCommand(['HPEXPIRE', `${prefix}:big`, '600000', 'FIELDS', '1', 'f7']);
+    });
+    const window = await launch();
+    await openKey(window, 'big');
+    await expect(
+      window.getByRole('region', { name: 'Value' }).getByText('1,000 fields', { exact: true }),
+    ).toBeVisible();
+    const loadMore = window.locator('[data-feature="value.read-hash@table"]');
+    await expect(loadMore).toBeEnabled();
+    const shownRows = async (): Promise<number> => Number(await items(window).getAttribute('aria-rowcount')) - 1;
+    let shown = await shownRows();
+    expect(shown).toBeGreaterThanOrEqual(200);
+    expect(shown).toBeLessThan(1000);
+    while (shown < 1000) {
+      await expect(loadMore).toBeEnabled();
+      await loadMore.click();
+      const before = shown;
+      await expect.poll(shownRows).toBeGreaterThan(before);
+      shown = await shownRows();
+    }
+    await expect(loadMore).toBeHidden();
+    await expect(items(window)).toHaveAttribute('aria-rowcount', '1001');
+    await expect(items(window).getByRole('columnheader')).toHaveText(['Field', 'Value', 'Expiry']);
+  });
+});
+
 test.describe('value.save-string', () => {
   test('a string changed and Ctrl+S is saved, and Revert puts back the value loaded', async () => {
     test.setTimeout(120_000);
