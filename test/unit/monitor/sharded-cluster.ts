@@ -1,0 +1,135 @@
+/**
+ * The cluster of a mongos with 2 shards and 3 sharded collections, as the core gives it to the Sharding section after a
+ * full read (`monitor.read-sharding`) of the replies of `core/features/src/monitor/sharding_replies.rs`, at 14:00 on
+ * 17 November 2026: `shop.orders` has chunks to move, the two other collections are balanced.
+ */
+import type { ShardedCluster } from '../../../src/features/monitor/parts/sharding-records';
+
+export const fullCluster: ShardedCluster = {
+  version: '8.0.4',
+  configServer: 'cfg/c1:27019,c2:27019,c3:27019',
+  balancer: {
+    mode: 'full',
+    inRound: false,
+    rounds: 1204,
+    window: { start: '23:00', stop: '06:00' },
+    chunkSizeMb: 128,
+    secondaryThrottle: false,
+    settings: {
+      _id: 'balancer',
+      mode: 'full',
+      stopped: false,
+      activeWindow: { start: '23:00', stop: '06:00' },
+      _secondaryThrottle: false,
+    },
+  },
+  migrations: { done: 4, failed: 1, failedRounds: 2 },
+  routers: { active: 1, total: 2 },
+  shards: [
+    {
+      name: 'shard01',
+      host: 'shard01/s1a:27018,s1b:27018',
+      replicaSet: 'shard01',
+      members: ['s1a:27018', 's1b:27018'],
+      state: 1,
+      draining: false,
+      zones: ['east'],
+      chunks: 13,
+      dataSize: 3222274048,
+      documents: 30500,
+      primaryOf: ['admin2', 'shop'],
+      record: {
+        _id: 'shard01',
+        host: 'shard01/s1a:27018,s1b:27018',
+        state: { $numberInt: '1' },
+        tags: ['east'],
+        topologyTime: { $date: { $numberLong: '1767225600000' } },
+      },
+    },
+    {
+      name: 'shard02',
+      host: 's2a:27018',
+      members: ['s2a:27018'],
+      state: 1,
+      draining: false,
+      zones: ['west'],
+      chunks: 14,
+      dataSize: 1073741824,
+      documents: 10000,
+      primaryOf: ['logs'],
+      record: { _id: 'shard02', host: 's2a:27018', state: { $numberInt: '1' }, tags: ['west'] },
+    },
+  ],
+  collections: [
+    {
+      namespace: 'logs.events',
+      key: '{ ts: 1 }',
+      unique: false,
+      balancing: true,
+      chunks: [
+        ['shard02', 3],
+        ['shard03', 1],
+      ],
+      totalChunks: 4,
+      jumbo: 1,
+      data: [],
+      zones: [],
+      verdict: { compliant: true },
+      record: {
+        _id: 'logs.events',
+        uuid: { $binary: { base64: 'AAAAAAAAAAAAAAAAAAAAAC==', subType: '04' } },
+        key: { ts: { $numberInt: '1' } },
+        unique: false,
+        lastmodEpoch: { $oid: '000000000000000000000003' },
+      },
+    },
+    {
+      namespace: 'shop.orders',
+      key: '{ customerId: 1, _id: "hashed" }',
+      unique: false,
+      balancing: true,
+      chunks: [
+        ['shard01', 12],
+        ['shard02', 11],
+      ],
+      totalChunks: 23,
+      jumbo: 0,
+      data: [
+        { shard: 'shard01', size: 3221225472, count: 30000 },
+        { shard: 'shard02', size: 1073741824, count: 10000 },
+      ],
+      zones: [
+        { zone: 'east', min: '{ customerId: MinKey() }', max: '{ customerId: 500 }' },
+        { zone: 'north', min: '{ customerId: 500 }', max: '{ customerId: MaxKey() }' },
+      ],
+      verdict: { compliant: false, violation: 'chunksImbalance' },
+      record: {
+        _id: 'shop.orders',
+        uuid: { $binary: { base64: 'AAAAAAAAAAAAAAAAAAAAAA==', subType: '04' } },
+        key: { customerId: { $numberInt: '1' }, _id: 'hashed' },
+        unique: false,
+      },
+    },
+    {
+      namespace: 'shop.users',
+      key: '{ _id: 1 }',
+      unique: true,
+      balancing: false,
+      chunks: [['shard01', 1]],
+      totalChunks: 1,
+      jumbo: 0,
+      data: [{ shard: 'shard01', size: 1048576, count: 500 }],
+      zones: [],
+      verdict: { compliant: true },
+      record: {
+        _id: 'shop.users',
+        uuid: { $binary: { base64: 'AAAAAAAAAAAAAAAAAAAAAB==', subType: '04' } },
+        key: { _id: { $numberInt: '1' } },
+        unique: true,
+        noBalance: true,
+      },
+    },
+  ],
+  zones: ['east', 'north', 'west'],
+  errors: [],
+};

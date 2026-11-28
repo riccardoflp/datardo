@@ -185,11 +185,7 @@ pub fn reads_of(section: MonitorSection, reason: ReadReason, input: &ReadsInput)
         )),
         MonitorSection::Stats => reads.extend(stats_reads(reason, input)),
         MonitorSection::Replication => {
-            reads.push(need(
-                MonitorPart::Replication,
-                "monitor.read-replication",
-                json!({ "connection": connection, "step": "hello" }),
-            ));
+            reads.push(need(MonitorPart::Replication, "monitor.read-replication", json!({ "connection": connection })));
             reads.push(need(
                 MonitorPart::Oplog,
                 "monitor.read-oplog",
@@ -200,7 +196,7 @@ pub fn reads_of(section: MonitorSection, reason: ReadReason, input: &ReadsInput)
             reads.push(need(
                 MonitorPart::Sharding,
                 "monitor.read-sharding",
-                json!({ "connection": connection, "step": "hello", "full": reason != ReadReason::Auto }),
+                json!({ "connection": connection, "full": reason != ReadReason::Auto }),
             ));
             reads.push(need(
                 MonitorPart::ShardingEvents,

@@ -1,34 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import { oplogRow } from '../../../src/features/monitor/oplog-summary';
 import type { ReplicaSetRead } from '../../../src/features/monitor/read-replication';
-import { members } from '../../../src/features/monitor/replication-lag';
+import type { ReplicaMember } from '../../../src/features/monitor/replication-lag';
 import { lagTone, memberRow, view, type ReplicationState } from '../../../src/features/monitor/replication';
 import type { MonitorConnection } from '../../../src/features/monitor/types';
-import type { Json } from '../../../src/shared/engine-request';
 import { connectionId } from '../../../src/shared/ids';
-import { date, int, now, timestamp } from './context';
+import { int, now, timestamp } from './context';
 
 const connection: MonitorConnection = { id: connectionId('c-local'), name: 'Local', readOnly: false, mongos: false };
 
-function member(id: number, state: string, optime: string, extra: Record<string, Json> = {}): Json {
+/** A healthy member, `lagSeconds` behind the primary, as the core pairs it (`monitor.replication-lag`). */
+function member(id: number, state: string, lagSeconds: number, extra: Partial<ReplicaMember> = {}): ReplicaMember {
   return {
-    _id: int(id),
+    id,
     name: `db${String(id + 1)}.example.net:27017`,
-    stateStr: state,
-    health: int(1),
-    optimeDate: date(optime),
+    state,
+    healthy: true,
+    self: false,
+    lastApplied: now - lagSeconds * 1000,
+    lagSeconds,
+    hidden: false,
+    arbiter: false,
+    tags: [],
     ...extra,
   };
 }
 
-function set(statusMembers: readonly Json[], configMembers: readonly Json[] = []): ReplicaSetRead {
+function set(members: readonly ReplicaMember[]): ReplicaSetRead {
   return {
     setName: 'rs0',
     primary: 'db1.example.net:27017',
     term: 12,
     protocolVersion: 1,
     election: { timeoutMillis: 10_000, heartbeatMillis: 2000, chainingAllowed: true },
-    members: members(statusMembers, configMembers),
+    members,
     oplog: {
       kind: 'read',
       value: { size: 100, maxSize: 1000, count: 5, first: now - 86_400_000, windowSeconds: 86_400 },
@@ -49,11 +54,7 @@ function state(replicaSet: ReplicaSetRead, extra: Partial<ReplicationState> = {}
   };
 }
 
-const healthy = [
-  member(0, 'PRIMARY', '2026-11-17T14:00:00Z', { self: true }),
-  member(1, 'SECONDARY', '2026-11-17T14:00:00Z'),
-  member(2, 'SECONDARY', '2026-11-17T14:00:00Z'),
-];
+const healthy = [member(0, 'PRIMARY', 0, { self: true }), member(1, 'SECONDARY', 0), member(2, 'SECONDARY', 0)];
 
 describe('monitor.replication', () => {
   it('shows Members 3 / 3 healthy and 1 primary · 2 secondary for three healthy members', () => {
@@ -74,15 +75,7 @@ describe('monitor.replication', () => {
   });
 
   it('shows a secondary 12 seconds behind in the warning color, 75 seconds behind as 1m 15s in the danger color', () => {
-    const behind = (seconds: number) =>
-      view(
-        state(
-          set([
-            member(0, 'PRIMARY', '2026-11-17T14:00:00Z'),
-            member(1, 'SECONDARY', new Date(Date.parse('2026-11-17T14:00:00Z') - seconds * 1000).toISOString()),
-          ]),
-        ),
-      );
+    const behind = (seconds: number) => view(state(set([member(0, 'PRIMARY', 0), member(1, 'SECONDARY', seconds)])));
     const twelve = behind(12);
     expect(twelve.kind === 'replica-set' ? twelve.members.rows[1] : undefined).toMatchObject({
       lag: '12 s',
@@ -99,10 +92,7 @@ describe('monitor.replication', () => {
   it('leaves a member delayed by 3,600 seconds out of the lag tile, and notes delayed 1h 0m', () => {
     const shown = view(
       state(
-        set(
-          [member(0, 'PRIMARY', '2026-11-17T14:00:00Z'), member(1, 'SECONDARY', '2026-11-17T13:00:00Z')],
-          [{ _id: int(1), priority: int(0), hidden: true, secondaryDelaySecs: int(3600) }],
-        ),
+        set([member(0, 'PRIMARY', 0), member(1, 'SECONDARY', 3600, { priority: 0, hidden: true, delaySeconds: 3600 })]),
       ),
     );
     const tiles = shown.kind === 'replica-set' ? shown.tiles : [];
@@ -163,15 +153,10 @@ describe('monitor.replication', () => {
   });
 
   it('shows a heartbeat 4 seconds before the read as 4 s ago, and — for the member Datardo is connected to', () => {
-    const [self, other] = members(
-      [
-        member(0, 'PRIMARY', '2026-11-17T14:00:00Z', { self: true }),
-        member(1, 'SECONDARY', '2026-11-17T14:00:00Z', { lastHeartbeat: date('2026-11-17T13:59:56Z'), pingMs: int(2) }),
-      ],
-      [],
-    );
-    expect(self === undefined ? '' : memberRow(self, now).heartbeat).toBe('—');
-    expect(other === undefined ? undefined : memberRow(other, now)).toMatchObject({
+    const self = member(0, 'PRIMARY', 0, { self: true });
+    const other = member(1, 'SECONDARY', 0, { lastHeartbeat: now - 4000, pingMs: 2 });
+    expect(memberRow(self, now).heartbeat).toBe('—');
+    expect(memberRow(other, now)).toMatchObject({
       heartbeat: '4 s ago',
       ping: '2 ms',
     });

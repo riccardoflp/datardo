@@ -922,9 +922,10 @@ Acceptance:
 
 The kind of server, the members of its replica set with their configuration, and the size and window of the oplog.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: MongoDB
-- **Function**: `core/features/src/monitor/read_replication.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/monitor/read_replication.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: the Replication section; the tool `replica_set_status` of the MCP server.
 - **Reads**:
   1. `db.adminCommand({ hello: 1 })`: a mongos when `msg` is `isdbgrid`; a standalone server when it has no
@@ -936,6 +937,9 @@ The kind of server, the members of its replica set with their configuration, and
      `count` of the oplog.
   4. `db.getSiblingDB("local").oplog.rs.find({}, { ts: 1, wall: 1 }).sort({ $natural: 1 }).limit(1)` and the same
      with `{ $natural: -1 }`: the first and the last entry.
+- **After**: the core goes on from `hello` to steps 2 to 4 when it found a replica set, and sends the section the kind
+  of server and the replica set together, once the last call answered; a newer read of the section stops the one in
+  progress. Started with a step (`monitor.step-down` reads `hello` once it ran), it reads that step alone.
 - **Uses**: `monitor.replication-lag`.
 - **Ported from**: `src/monitor.ts › loadReplication`; `src/replication.ts › replMembers`, `helloMembers`.
 
@@ -1227,9 +1231,10 @@ Acceptance:
 The kind of server and, through a mongos, its shards, sharded collections, chunks, zones, balancer and the
 migrations of the last 24 hours.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: MongoDB
-- **Function**: `core/features/src/monitor/read_sharding.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/monitor/read_sharding.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: the Sharding section; the tool `sharding_status` of the MCP server.
 - **Reads**: first `db.adminCommand({ hello: 1 })`. When `msg` is not `isdbgrid` the server is not a mongos: it is a
   config server when `hello` has `configsvr`; else, in a replica set, `db.adminCommand({ shardingState: 1 })` says
@@ -1259,6 +1264,14 @@ migrations of the last 24 hours.
   step 13 failed (a server before 6.0.3), `db.getSiblingDB("shop").orders.aggregate([{ $collStats: { storageStats:
   {} } }, { $project: { shard: 1, "storageStats.size": 1, "storageStats.count": 1 } }])`, which gives one document
   per shard.
+- **After**: the core goes on from step to step (`shardingState` in a replica set; through a mongos the 13 requests,
+  those of the collections 8 at a time on a full read, then `getShardMap` when `serverStatus` did not name the config
+  servers), and sends the section the kind of server and the cluster together, once the last call answered. The core
+  keeps the cluster of the last full read until the tab closes: a read that is not full (the automatic refresh) goes on
+  from it and is merged with it (rule 9), and keeps it for the next; a full read (when the section is chosen,
+  **Refresh**) starts afresh and keeps its own. A newer read of the section stops the one in progress. Started with a
+  step (the tool `sharding_status`, `monitor.set-balancer` and `monitor.set-collection-balancing` once they ran), it
+  reads that step alone.
 - **Uses**: `query.format`.
 - **Ported from**: `src/sharding.ts › shardingStatus`, `formatShardKey`, `parseShardHost`.
 

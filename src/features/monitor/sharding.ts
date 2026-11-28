@@ -32,7 +32,7 @@ import type { MonitorConnection } from './types';
 export interface ShardingState {
   readonly connection: MonitorConnection;
   readonly server?: PartRead<ShardingServer>;
-  /** The cluster, merged with the last full read (`mergeSharding`). */
+  /** The cluster, which the core merges with the last full read (`monitor.read-sharding`, rule 9). */
   readonly cluster?: ShardedCluster;
   /** When the cluster was read, in milliseconds since 1970. */
   readonly readAt: number;

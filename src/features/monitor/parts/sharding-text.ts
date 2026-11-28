@@ -135,17 +135,6 @@ export const shardingText = {
     uneven: 'uneven',
     largestHolds: (percent: string) => `The largest shard holds ${percent}% of the data`,
   },
-  parts: {
-    shards: 'shards (listShards)',
-    balancer: 'balancer (balancerStatus)',
-    settings: 'settings (config.settings)',
-    collections: 'sharded collections (config.collections)',
-    chunks: 'chunks (config.chunks)',
-    zones: 'zones (config.tags)',
-    migrations: 'migrations (config.changelog)',
-    data: 'data per shard ($shardedDataDistribution, $collStats)',
-    verdicts: 'balancer status of the collections (balancerCollectionStatus, clusterManager role)',
-  },
   notEverything:
     'Not everything could be read (the cluster’s state needs the clusterMonitor role, the balancer status of each collection clusterManager):',
   standalone: (server: string) => `${server} is a standalone server: it is not part of a sharded cluster.`,

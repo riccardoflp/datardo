@@ -1,9 +1,10 @@
 //! Ported from `src/features/monitor/parts/sharding-reading.ts`
-//! The reads of `monitor.read-sharding` one after the other, as the Sharding section and the tool `sharding_status`
-//! send them: `hello`; then `shardingState` in a replica set, or, through a mongos, the 13 requests of the cluster,
-//! the steps `collections` of a full read (8 namespaces each), and `getShardMap` when `serverStatus` did not name the
-//! config servers. Each step is given what the previous ones answered ([`ShardingProgress`]); [`next_sharding_read`]
-//! says what follows, and nothing once everything is read; [`sharding_of`] puts the answers together.
+//! The steps of `monitor.read-sharding` one after the other, as its run reads them (`read_sharding.rs › next`, whose
+//! tests go through them) and the tool `sharding_status` sends them one by one: `hello`; then `shardingState` in a
+//! replica set, or, through a mongos, the 13 requests of the cluster, the steps `collections` of a full read (8
+//! namespaces each), and `getShardMap` when `serverStatus` did not name the config servers. Each step is given what the
+//! previous ones answered ([`ShardingProgress`]); [`next_sharding_read`] says what follows, and nothing once everything
+//! is read; [`sharding_of`] puts the answers together.
 
 use super::failure::PartRead;
 use super::sharding_records::ShardedCluster;
@@ -122,120 +123,4 @@ pub fn sharding_of(progress: &ShardingProgress) -> ShardingResult {
         complete.config_server = progress.shard_map.clone().flatten();
     }
     ShardingResult { server: Some(server), cluster: Some(complete) }
-}
-
-#[cfg(test)]
-mod tests {
-    mod monitor_read_sharding {
-        use super::super::*;
-        use crate::connection::testing::assert_match;
-        use crate::monitor::read_sharding::sharding_read;
-        use crate::monitor::sharding_replies::{
-            cluster_replies, compliant, hello_mongos, imbalanced, shard_map, sharding_state,
-        };
-        use crate::monitor::testing::{NOW, failed, recorded};
-        use datardo_shared::json::to_json;
-
-        fn input() -> ShardingInput {
-            ShardingInput { connection: ConnectionId::from("c-cluster"), full: true, at: NOW }
-        }
-
-        /// The progress after answering `replies` to the step `args`.
-        fn answered(progress: ShardingProgress, args: Option<Json>, replies: &[Json]) -> ShardingProgress {
-            let args = args.expect("Expected a step.");
-            with_sharding_reply(progress, sharding_read(replies, &args))
-        }
-
-        #[test]
-        fn stops_after_hello_on_a_standalone_server_and_after_sharding_state_in_a_replica_set() {
-            let first = next_sharding_read(&input(), &nothing_sharded());
-            assert_eq!(first, Some(json!({ "connection": "c-cluster", "step": "hello" })));
-            let standalone = answered(nothing_sharded(), first.clone(), &[recorded("hello-standalone")]);
-            assert_eq!(next_sharding_read(&input(), &standalone), None);
-            assert_match(
-                &sharding_of(&standalone).server,
-                &json!({ "kind": "read", "value": { "kind": "standalone" } }),
-            );
-
-            let member = answered(nothing_sharded(), first, &[recorded("hello-replica-set")]);
-            let state = next_sharding_read(&input(), &member);
-            assert_eq!(
-                state,
-                Some(json!({ "connection": "c-cluster", "step": "sharding-state", "me": "localhost:27017" }))
-            );
-            let shard = answered(member, state, &[sharding_state()]);
-            assert_eq!(next_sharding_read(&input(), &shard), None);
-            assert_eq!(
-                to_json(&sharding_of(&shard)),
-                json!({ "server": { "kind": "read", "value": { "kind": "shard-member", "me": "localhost:27017",
-                    "shard": "shard01", "configServer": "cfg/c1:27019,c2:27019" } } })
-            );
-        }
-
-        #[test]
-        fn stops_after_hello_when_hello_fails() {
-            let progress =
-                answered(nothing_sharded(), Some(json!({ "step": "hello" })), &[failed("connection refused", None)]);
-            assert_eq!(next_sharding_read(&input(), &progress), None);
-            assert_eq!(sharding_of(&progress).cluster, None);
-        }
-
-        #[test]
-        fn reads_the_cluster_through_a_mongos_then_the_collections_of_a_full_read_then_nothing_more() {
-            let mongos = answered(nothing_sharded(), Some(json!({ "step": "hello" })), &[hello_mongos()]);
-            let cluster_args = next_sharding_read(&input(), &mongos);
-            assert_eq!(
-                cluster_args,
-                Some(json!({ "connection": "c-cluster", "step": "cluster", "at": js_number(NOW) }))
-            );
-            let read = answered(mongos, cluster_args, &cluster_replies(&[]));
-            let collections = next_sharding_read(&input(), &read);
-            assert_eq!(
-                collections,
-                Some(json!({ "connection": "c-cluster", "step": "collections",
-                    "verdicts": ["logs.events", "shop.orders", "shop.users"], "collStats": [] }))
-            );
-            let done = answered(read, collections, &[compliant(), imbalanced(), compliant()]);
-            assert_eq!(next_sharding_read(&input(), &done), None);
-            let result = sharding_of(&done);
-            let orders = result
-                .cluster
-                .as_ref()
-                .and_then(|cluster| cluster.collections.as_ref())
-                .and_then(|collections| collections.iter().find(|each| each.namespace == "shop.orders"));
-            assert_eq!(
-                to_json(&orders.and_then(|orders| orders.verdict.clone())),
-                json!({ "compliant": false, "violation": "chunksImbalance" })
-            );
-        }
-
-        #[test]
-        fn sends_no_collections_step_on_a_read_that_is_not_full() {
-            let mongos = answered(nothing_sharded(), Some(json!({ "step": "hello" })), &[hello_mongos()]);
-            let read =
-                answered(mongos, Some(json!({ "step": "cluster", "at": js_number(NOW) })), &cluster_replies(&[]));
-            assert_eq!(next_sharding_read(&ShardingInput { full: false, ..input() }, &read), None);
-            let result = sharding_of(&read);
-            assert_eq!(result.cluster.and_then(|cluster| cluster.collections).map(|each| each.len()), Some(3));
-        }
-
-        #[test]
-        fn asks_get_shard_map_last_when_server_status_does_not_name_the_config_servers_and_keeps_its_answer() {
-            let mongos = answered(nothing_sharded(), Some(json!({ "step": "hello" })), &[hello_mongos()]);
-            let read = answered(
-                mongos,
-                Some(json!({ "step": "cluster", "at": js_number(NOW) })),
-                &cluster_replies(&[(8, json!({ "ok": 1 }))]),
-            );
-            let partial = ShardingInput { full: false, ..input() };
-            let map = next_sharding_read(&partial, &read);
-            assert_eq!(map, Some(json!({ "connection": "c-cluster", "step": "shard-map" })));
-            let done = answered(read, map, &[shard_map()]);
-            assert_eq!(next_sharding_read(&partial, &done), None);
-            assert_eq!(
-                sharding_of(&done).cluster.and_then(|cluster| cluster.config_server).as_deref(),
-                Some("cfg/c1:27019,c2:27019,c3:27019")
-            );
-        }
-    }
 }
