@@ -1,77 +1,124 @@
 /**
- * `server.largest-keys` in the window: the calls of a search one after the other (`SCAN`, then `MEMORY USAGE` of the
- * keys it returned, and `TYPE` of the ranking at the end), each a Read the runner carries out, until the search ends,
- * **Cancel** stops it after the call in flight, or a newer search starts. Also what the inspector island reads of the
- * key selected in its table (`key.inspect:read`), and the search Go to asks for (**Find largest keys**).
+ * `server.largest-keys` in the window: the search is a read the core carries call after call (`SCAN`, then `MEMORY
+ * USAGE` of the keys it returned, and `TYPE` of the ranking at the end, D84), whose steps come as they are read and
+ * which the window keeps and draws. **Examine 100,000 more** resumes it; **Cancel** stops it after the call in flight;
+ * a newer search stops the older. Also what the inspector island reads of the key selected in its table
+ * (`key.inspect:read`), and the search Go to asks for (**Find largest keys**).
  */
 import type { InspectedKey } from '../../../features/key/inspect';
 import {
-  afterMeasure,
-  afterScan,
-  afterTypes,
-  callArgs,
-  cancelSearch,
   databaseWithMostKeys,
-  examineMore,
   largestKeysAsk,
   largestKeysAskOf,
-  nextCall,
-  startSearch,
-  type LargestKeysReply,
   type LargestKeysSearch,
+  type SearchEnd,
 } from '../../../features/server/largest-keys';
-import { bytesOfHex, valueOf } from '../../../features/server/types';
+import { emptyRanking, type Ranking } from '../../../features/server/rank-keys';
+import { bytesOfHex, valueOf, type Unavailable } from '../../../features/server/types';
 import { unavailableSentence } from '../../../features/server/unavailable';
+import type { ReadDelta } from '../../../shared/bridge';
+import { featureId } from '../../../shared/ids';
 import type { AppState } from '../../../shared/state';
 import { messageOf, startOn } from './server-reads';
 import { changeServerTab, serverTabOf, type ServerTab } from './server-store';
 
-/** The search after a reply of one of its calls. */
-function searchAfter(search: LargestKeysSearch, reply: LargestKeysReply, now: number): LargestKeysSearch {
-  switch (reply.step) {
-    case 'scan':
-      return afterScan(search, reply.page, now);
-    case 'measure':
-      return afterMeasure(search, reply.measured, now);
-    case 'type':
-      return afterTypes(search, reply.types);
-  }
+/** What a step of the search sends (`LargestKeysDelta` of `core/features/src/server/largest_keys.rs`). */
+interface LargestKeysDelta {
+  /** The ranking so far, when the step measured keys: it comes whole, ranked. */
+  readonly ranking?: Ranking;
+  readonly returned: number;
+  readonly runMs: number;
+  readonly types?: Readonly<Record<string, string>>;
+  readonly ending?: 'all' | 'bound';
+  readonly ended?: SearchEnd;
+  readonly unavailable?: Unavailable;
+  readonly calls: number;
+  /** The run of the tab it belongs to, as {@link startRun} numbered it. */
+  readonly tabRun?: number;
 }
 
-/** Makes the calls of a run one after the other, until it ends, it is cancelled or a newer run starts. */
-async function continueSearch(tab: string, run: number): Promise<void> {
-  for (;;) {
-    const state = serverTabOf(tab);
-    const search = state?.largest.search;
-    const call = search === undefined ? undefined : nextCall(search);
-    if (state === undefined || search === undefined || call === undefined || state.largest.run !== run) {
-      return;
+/** The identifier of a tab's search: it starts with the tab's, so that the core drops it when the tab closes. */
+function largestRead(tab: string): string {
+  return `${tab}:largest-keys`;
+}
+
+/** Keeps a step of the search: one of an older run, or one the tab has already (the last also ends the read), is left. */
+function applyStep(tab: string, delta: LargestKeysDelta): void {
+  changeServerTab(tab, (before) => {
+    const search = before.largest.search;
+    if (search === undefined || delta.tabRun !== before.largest.run || delta.calls <= search.calls) {
+      return before;
     }
-    const result = await startOn(
-      state,
-      'server.largest-keys',
-      'toolbar',
-      callArgs(call, state.connection, search.database),
-    );
-    const now = Date.now();
-    changeServerTab(tab, (before) => {
-      const current = before.largest.search;
-      if (before.largest.run !== run || current === undefined) {
-        return before;
-      }
-      const after =
-        result.kind === 'read'
-          ? searchAfter(current, result.result as LargestKeysReply, now)
-          : call.step === 'type'
-            ? afterTypes(current, [])
-            : {
-                ...current,
-                ended: 'unavailable' as const,
-                unavailable: unavailableSentence('', messageOf(result) ?? ''),
-              };
-      return { ...before, largest: { ...before.largest, search: after } };
-    });
+    const after: LargestKeysSearch = {
+      ...search,
+      ranking: delta.ranking ?? search.ranking,
+      returned: delta.returned,
+      runMs: delta.runMs,
+      calls: delta.calls,
+      ...(delta.types === undefined ? {} : { types: delta.types }),
+      ...(delta.ending === undefined ? {} : { ending: delta.ending }),
+      ...(delta.ended === undefined ? {} : { ended: delta.ended }),
+      ...(delta.unavailable === undefined ? {} : { unavailable: delta.unavailable }),
+    };
+    return { ...before, largest: { ...before.largest, search: after } };
+  });
+}
+
+const suffix = ':largest-keys';
+let hearing = false;
+
+/** Hears the steps of the searches, once: each goes to the tab whose search it is. */
+function hearSteps(): void {
+  if (hearing) {
+    return;
   }
+  hearing = true;
+  window.datardo.onRead((delta: ReadDelta) => {
+    if (delta.read.endsWith(suffix) && delta.result !== null && typeof delta.result === 'object') {
+      applyStep(delta.read.slice(0, -suffix.length), delta.result as LargestKeysDelta);
+    }
+  });
+}
+
+/**
+ * Starts the search's read in the core, or resumes it, and follows how it ends. A read that failed ends the search
+ * with its message, unless it was the `TYPE` at the end: the run then ends as it would have, with no types.
+ */
+async function continueSearch(tab: string, run: number, resume: boolean): Promise<void> {
+  const state = serverTabOf(tab);
+  const search = state?.largest.search;
+  if (state === undefined || search === undefined || state.largest.run !== run) {
+    return;
+  }
+  hearSteps();
+  const result = await window.datardo.start({
+    feature: featureId('server.largest-keys'),
+    target: { kind: 'connection', connection: state.connection },
+    place: 'toolbar',
+    args: { connection: state.connection, database: search.database, tabRun: run },
+    read: largestRead(tab),
+    ...(resume ? { resume } : {}),
+  });
+  if (result.kind === 'read') {
+    if (result.result !== null && typeof result.result === 'object') {
+      applyStep(tab, result.result as LargestKeysDelta);
+    }
+    return;
+  }
+  if (result.kind === 'cancelled') {
+    return;
+  }
+  changeServerTab(tab, (before) => {
+    const current = before.largest.search;
+    if (before.largest.run !== run || current === undefined || current.ended !== undefined) {
+      return before;
+    }
+    const ended: LargestKeysSearch =
+      current.ending === undefined
+        ? { ...current, ended: 'unavailable', unavailable: unavailableSentence('', messageOf(result) ?? '') }
+        : { ...current, ended: current.ending };
+    return { ...before, largest: { ...before.largest, search: ended } };
+  });
 }
 
 /** The database the search is on: the one chosen in the menu, else the one with the most keys. */
@@ -81,7 +128,7 @@ function databaseOf(state: ServerTab): number {
 }
 
 /** Starts a run of the search, with the search the tab asks for. */
-function startRun(tab: string, change: (state: ServerTab) => LargestKeysSearch | undefined): void {
+function startRun(tab: string, resume: boolean, change: (state: ServerTab) => LargestKeysSearch | undefined): void {
   let run = 0;
   changeServerTab(tab, (state) => {
     const search = change(state);
@@ -92,32 +139,52 @@ function startRun(tab: string, change: (state: ServerTab) => LargestKeysSearch |
     const { largest: _unselected, ...selected } = state.selected;
     return { ...state, selected, largest: { ...state.largest, run, search } };
   });
-  void continueSearch(tab, run);
+  void continueSearch(tab, run, resume);
 }
 
 /** **Find largest keys**: a new search of the database chosen, from cursor 0. */
 export function findLargestKeys(tab: string): void {
-  startRun(tab, (state) => {
+  startRun(tab, false, (state) => {
     const database = databaseOf(state);
-    const keys = valueOf(state.keyspace)?.databases.find((each) => each.database === database)?.keys;
-    return startSearch(database, keys, Date.now());
+    const aboutKeys = valueOf(state.keyspace)?.databases.find((each) => each.database === database)?.keys;
+    return {
+      database,
+      ...(aboutKeys === undefined ? {} : { aboutKeys }),
+      ranking: emptyRanking,
+      returned: 0,
+      runMs: 0,
+      calls: 0,
+    };
   });
 }
 
-/** **Examine 100,000 more**: another run from the cursor the last stopped at, with the ranking so far. */
+/** **Examine 100,000 more**: the core goes on from where the last run stopped, with the ranking so far. */
 export function examineMoreKeys(tab: string): void {
-  startRun(tab, (state) =>
-    state.largest.search === undefined ? undefined : examineMore(state.largest.search, Date.now()),
-  );
+  startRun(tab, true, (state) => {
+    const search = state.largest.search;
+    if (search?.ended !== 'bound' && search?.ended !== 'cancelled') {
+      return undefined;
+    }
+    const { ended: _ended, ending: _ending, types: _types, ...rest } = search;
+    return rest;
+  });
 }
 
-/** **Cancel**: the search stops after the call in flight; the ranking so far stays. */
+/** **Cancel**: the core stops the search after the call in flight and keeps where it was; the ranking so far stays. */
 export function cancelLargestKeys(tab: string): void {
+  void window.datardo.stopRead(largestRead(tab), false);
   changeServerTab(tab, (state) => {
     const search = state.largest.search;
     return search === undefined
       ? state
-      : { ...state, largest: { ...state.largest, run: state.largest.run + 1, search: cancelSearch(search) } };
+      : {
+          ...state,
+          largest: {
+            ...state.largest,
+            run: state.largest.run + 1,
+            search: search.ended === undefined ? { ...search, ended: 'cancelled' } : search,
+          },
+        };
   });
 }
 

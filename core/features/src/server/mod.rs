@@ -39,7 +39,7 @@ pub fn features() -> Vec<RunnableFeature> {
         read("server.read-slow-log", read_slow_log::request, read_slow_log::parse),
         operation("server.slow-log-reset", slow_log_reset::plan),
         read("server.read-memory", read_memory::request, read_memory::parse),
-        read("server.largest-keys", largest_keys::request, largest_keys::parse),
+        RunnableFeature::Continuing(largest_keys::LARGEST_KEYS_READ),
         read("server.read-config", read_config::request, read_config::parse),
     ]
 }

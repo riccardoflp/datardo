@@ -5,25 +5,25 @@
 //! <cursor> COUNT 500` until the cursor is 0, after each reply `MEMORY USAGE <key> SAMPLES 5` for each key it returned,
 //! and at the end `TYPE <key>` for each key of the result. `KEYS` is never sent. A run stops at the first of: every key
 //! examined, 100,000 keys examined, 30 seconds (checked after each reply of `SCAN`); **Examine 100,000 more** goes on
-//! from the cursor with the ranking so far. Each call is one read; [`next_call`] says which follows. It changes
-//! nothing, so it is allowed on a read-only connection.
+//! from the cursor with the ranking so far. The core makes the calls one after the other ([`next`], D84) and sends the
+//! page, after each, the counters of its line and the ranking when it changed. It changes nothing, so it is allowed on
+//! a read-only connection.
 
-use super::rank_keys::{MeasuredKey, MeasuredSize, RANKED_KEYS_LIMIT, Ranking, empty_ranking, largest_keys};
-use super::read_info::KeyspaceDatabase;
+use super::rank_keys::{MeasuredKey, MeasuredSize, RANKED_KEYS_LIMIT, Ranking, largest_keys};
 use super::show::open_plan;
-use super::text;
 use super::types::{
-    PartRead, ServerSection, Unavailable, UnavailableKind, args_of, bytes_of_hex, failure_of, hex_of,
-    holds_without_case, read_part, redis_of, server_command_bytes, text_arg, text_arg_or, text_of, whole_arg,
+    PartRead, ServerSection, Unavailable, UnavailableKind, bytes_of_hex, failure_of, hex_of, holds_without_case,
+    read_part, redis_of, server_command_bytes, text_arg, text_of, whole_arg,
 };
 use super::unavailable::{part_of, unavailable_sentence};
-use crate::runner::step_text::command_line;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisReply};
-use datardo_shared::feature::{After, Context, Decided, FailedRequests, Outcome, ReadRequest, ReadStart, Reply, run};
+use datardo_shared::feature::{
+    After, Context, ContinuingRead, Decided, FailedRequests, Outcome, ReadFeature, ReadNext, ReadRequest, ReadStart,
+    ReadStep, Reply, run,
+};
 use datardo_shared::ids::ConnectionId;
-use datardo_shared::js::{js_number_text, serialize_opt_js_number, to_fixed};
-use datardo_shared::json::{Bytes, Json, JsonObject, js_number, serialize_js_number, to_json};
-use datardo_shared::text_units::group_thousands;
+use datardo_shared::json::{Bytes, Json, serialize_js_number, to_json};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -39,34 +39,6 @@ pub const KEYS_PER_RUN: f64 = 100_000.0;
 /// How long a run goes on, in ms, checked after each reply of `SCAN` (Datardo's choice).
 pub const RUN_TIME_LIMIT_MS: f64 = 30_000.0;
 
-/// One call of a search: a `SCAN`, the `MEMORY USAGE` of the keys it returned, or the `TYPE` of the keys found.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-#[serde(tag = "step", rename_all = "lowercase")]
-pub enum LargestKeysCall {
-    /// `SCAN <cursor> COUNT 500`.
-    Scan {
-        /// The cursor.
-        cursor: String,
-    },
-    /// `MEMORY USAGE` of each key, the names in hexadecimal.
-    Measure {
-        /// The names in hexadecimal.
-        keys: Vec<String>,
-    },
-    /// `TYPE` of each key, the names in hexadecimal.
-    Type {
-        /// The names in hexadecimal.
-        keys: Vec<String>,
-    },
-}
-
-fn keys_arg(args: &Json) -> Vec<Vec<u8>> {
-    match args_of(Some(args)).and_then(|args| args.get("keys")) {
-        Some(Json::Array(keys)) => keys.iter().filter_map(Json::as_str).map(bytes_of_hex).collect(),
-        _ => Vec::new(),
-    }
-}
-
 /// The key of `state.runner.remembered` under which Go to's **Find largest keys** asks the page to search.
 pub const LARGEST_KEYS_ASK: &str = "server.largest-keys";
 
@@ -78,17 +50,6 @@ pub struct LargestKeysAsk {
     /// When it was asked, in ms since 1970.
     #[serde(serialize_with = "serialize_js_number")]
     pub asked: f64,
-}
-
-/// A search asked of the page, from what `state.runner.remembered` holds; `None` when it holds none.
-#[must_use]
-pub fn largest_keys_ask_of(remembered: Option<&Json>) -> Option<LargestKeysAsk> {
-    let connection = text_arg(remembered, "connection");
-    let asked = args_of(remembered).and_then(|args| args.get("asked")).and_then(Json::as_f64);
-    match asked {
-        Some(asked) if !connection.is_empty() => Some(LargestKeysAsk { connection, asked }),
-        _ => None,
-    }
 }
 
 /// Go to's **Find largest keys**, started with no call: the Server page of the connection on its Memory section, and
@@ -108,35 +69,137 @@ fn asked_from_go_to(context: &Context) -> Decided<Outcome> {
     Ok(run(plan))
 }
 
-/// Feature: server.largest-keys — one call, `{ connection, database, step, cursor }` for a `SCAN`, or `{ connection,
-/// database, step, keys }` with the names in hexadecimal for `MEMORY USAGE` and `TYPE`, all in one round trip.
+/// Which call of a search comes next.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SearchCall {
+    /// `SCAN <cursor> COUNT 500`.
+    #[default]
+    Scan,
+    /// `MEMORY USAGE` of each key the last `SCAN` returned.
+    Measure,
+    /// `TYPE` of each key of the ranking, at the end of a run.
+    Type,
+}
+
+/// How a run ended: every key examined, a bound reached, cancelled, or a command the server refused.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SearchEnd {
+    /// `all`.
+    All,
+    /// `bound`.
+    Bound,
+    /// `cancelled`: the page says it, once it stopped the read.
+    Cancelled,
+    /// `unavailable`.
+    Unavailable,
+}
+
+/// Where a search is, as the arguments of its next call carry it (D84), beside the `connection`, the `database` and the
+/// `tabRun` the page started it with: what the page never needs.
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LargestKeysCarried {
+    /// The call to make.
+    #[serde(default)]
+    pub call: SearchCall,
+    /// The cursor of the next `SCAN`.
+    #[serde(default)]
+    pub cursor: String,
+    /// The ranking so far.
+    #[serde(default)]
+    pub ranking: Ranking,
+    /// The keys of the last `SCAN`, still to be measured, in hexadecimal.
+    #[serde(default)]
+    pub pending: Vec<String>,
+    /// The keys `SCAN` returned, in every run.
+    #[serde(default)]
+    pub returned: f64,
+    /// The keys `SCAN` returned in this run.
+    #[serde(default)]
+    pub returned_this_run: f64,
+    /// When this run started, in ms (`context.now` of its first call).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_started_at: Option<f64>,
+    /// How the run ends once `pending` is measured and the types are read (`all` or `bound`); set by the reply of
+    /// `SCAN` that reached it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ending: Option<SearchEnd>,
+    /// The calls of the whole search.
+    #[serde(default)]
+    pub calls: u64,
+    /// The first call of a run that **Examine 100,000 more** started: the run's counters and its time start again.
+    #[serde(default)]
+    pub resume: bool,
+}
+
+/// The fields of [`LargestKeysCarried`], which the arguments of the next call replace.
+const CARRIED: [&str; 10] = [
+    "call",
+    "cursor",
+    "ranking",
+    "pending",
+    "returned",
+    "returnedThisRun",
+    "runStartedAt",
+    "ending",
+    "calls",
+    "resume",
+];
+
+fn carried_of(args: &Json) -> LargestKeysCarried {
+    serde_json::from_value(args.clone()).unwrap_or_default()
+}
+
+/// The end a run goes to: that of a run before is not this run's, but every key examined stays so.
+fn ending_of(carried: &LargestKeysCarried) -> Option<SearchEnd> {
+    match carried.ending {
+        Some(SearchEnd::Bound) if carried.resume => None,
+        ending => ending,
+    }
+}
+
+/// The call the arguments make: a resume after the types of a run that reached its bound scans on from the cursor.
+fn call_of(carried: &LargestKeysCarried) -> SearchCall {
+    match carried.call {
+        SearchCall::Type if ending_of(carried).is_none() => SearchCall::Scan,
+        SearchCall::Measure if carried.pending.is_empty() => SearchCall::Scan,
+        call => call,
+    }
+}
+
+/// Feature: server.largest-keys — one call of the search, as the arguments carry it (`SCAN`, the `MEMORY USAGE` of
+/// the keys pending, or the `TYPE` of the ranking), all in one round trip, on the `database` of the search. Started
+/// with no `connection`, it is Go to's **Find largest keys**.
 ///
 /// # Errors
-/// Those of the plan that opens the page, when it is started with no call.
+/// Those of the plan that opens the page, when it is started with no connection.
 pub fn request(context: &Context, args: &Json) -> Decided<ReadStart> {
-    if args_of(Some(args)).and_then(|args| args.get("step")).is_none() {
+    let connection = text_arg(Some(args), "connection");
+    if connection.is_empty() {
         return asked_from_go_to(context).map(ReadStart::Outcome);
     }
-    let connection = ConnectionId::from(text_arg(Some(args), "connection"));
+    let connection = ConnectionId::from(connection);
     // A database past what a request can name is the last one it can: no server has that many.
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let database = whole_arg(Some(args), "database", 0.0) as u32;
-    let keys = keys_arg(args);
+    let carried = carried_of(args);
     let word = |text: &str| Bytes::from_text(text);
-    let commands: Vec<Vec<Bytes>> = match text_arg(Some(args), "step").as_str() {
-        "measure" => keys
-            .into_iter()
+    let commands: Vec<Vec<Bytes>> = match call_of(&carried) {
+        SearchCall::Measure => carried
+            .pending
+            .iter()
             .map(|key| {
-                vec![word("MEMORY"), word("USAGE"), Bytes(key), word("SAMPLES"), word(&MEMORY_SAMPLES.to_string())]
+                let key = Bytes(bytes_of_hex(key));
+                vec![word("MEMORY"), word("USAGE"), key, word("SAMPLES"), word(&MEMORY_SAMPLES.to_string())]
             })
             .collect(),
-        "type" => keys.into_iter().map(|key| vec![word("TYPE"), Bytes(key)]).collect(),
-        _ => vec![vec![
-            word("SCAN"),
-            word(&text_arg_or(Some(args), "cursor", "0")),
-            word("COUNT"),
-            word(&SCAN_COUNT.to_string()),
-        ]],
+        SearchCall::Type => carried.ranking.keys.iter().map(|key| vec![word("TYPE"), key.name.clone()]).collect(),
+        SearchCall::Scan => {
+            let cursor = if carried.cursor.is_empty() { "0" } else { carried.cursor.as_str() };
+            vec![vec![word("SCAN"), word(cursor), word("COUNT"), word(&SCAN_COUNT.to_string())]]
+        }
     };
     Ok(ReadStart::Request(ReadRequest::Engine {
         requests: commands
@@ -232,27 +295,32 @@ fn measured_of(replies: &[Reply], keys: Vec<Vec<u8>>) -> PartRead<Vec<MeasuredKe
     )
 }
 
-/// Feature: server.largest-keys — what one call gave.
+/// Feature: server.largest-keys — what one call gave, by the call the arguments make.
 #[must_use]
 pub fn parse_reply(replies: &[Reply], args: &Json) -> LargestKeysReply {
-    let keys = keys_arg(args);
-    match text_arg(Some(args), "step").as_str() {
-        "measure" => LargestKeysReply::Measure { measured: measured_of(replies, keys) },
-        "type" => LargestKeysReply::Type {
-            types: keys
+    let carried = carried_of(args);
+    match call_of(&carried) {
+        SearchCall::Measure => LargestKeysReply::Measure {
+            measured: measured_of(replies, carried.pending.iter().map(|key| bytes_of_hex(key)).collect()),
+        },
+        SearchCall::Type => LargestKeysReply::Type {
+            types: carried
+                .ranking
+                .keys
                 .iter()
                 .enumerate()
                 .filter_map(|(index, key)| {
                     let reply = replies.get(index);
-                    (failure_of(reply).is_none() && reply.is_some()).then(|| (hex_of(key), text_of(redis_of(reply))))
+                    (failure_of(reply).is_none() && reply.is_some())
+                        .then(|| (hex_of(key.name.as_slice()), text_of(redis_of(reply))))
                 })
                 .collect(),
         },
-        _ => LargestKeysReply::Scan { page: part_of("SCAN", replies.first(), scan_page) },
+        SearchCall::Scan => LargestKeysReply::Scan { page: part_of("SCAN", replies.first(), scan_page) },
     }
 }
 
-/// Feature: server.largest-keys — what one call gave, as its JSON.
+/// Feature: server.largest-keys — what one call gave, as the JSON [`next`] reads.
 ///
 /// # Errors
 /// Never.
@@ -260,274 +328,223 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
     Ok(to_json(&parse_reply(replies, args)))
 }
 
-/// How a run ended: every key examined, a bound reached, cancelled, or a command the server refused.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum SearchEnd {
-    /// `all`.
-    All,
-    /// `bound`.
-    Bound,
-    /// `cancelled`.
-    Cancelled,
-    /// `unavailable`.
-    Unavailable,
-}
-
-/// A search of one database. Never kept with the tab.
+/// What a step of the search sends to the page: the counters of its line, the ranking when it changed, the types at
+/// the end, how the run ended, and which run of the tab it is (`tabRun`, as the page gave it). The ranking is at most
+/// 100 keys: it comes whole, so the page ranks nothing.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct LargestKeysSearch {
-    /// The database.
-    #[serde(serialize_with = "serialize_js_number")]
-    pub database: f64,
-    /// The `keys` of the database in `INFO` when the search started: the number after *about*.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "serialize_opt_js_number")]
-    pub about_keys: Option<f64>,
-    /// The cursor of the next `SCAN`.
-    pub cursor: String,
-    /// The ranking so far.
-    pub ranking: Ranking,
+pub struct LargestKeysDelta {
+    /// The ranking so far, when this step measured keys.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ranking: Option<Ranking>,
     /// The keys `SCAN` returned, in every run.
     #[serde(serialize_with = "serialize_js_number")]
     pub returned: f64,
-    /// The keys `SCAN` returned in this run.
-    #[serde(serialize_with = "serialize_js_number")]
-    pub returned_this_run: f64,
-    /// When this run started, in ms.
-    #[serde(serialize_with = "serialize_js_number")]
-    pub run_started_at: f64,
-    /// How long this run has gone on, in ms, at its last reply.
+    /// How long this run has gone on, in ms, when this step's call was made.
     #[serde(serialize_with = "serialize_js_number")]
     pub run_ms: f64,
-    /// The keys of the last `SCAN`, still to be measured.
-    pub pending: Vec<Bytes>,
-    /// How the run ends once `pending` is measured (`all` or `bound`); set by the reply of `SCAN` that reached it.
+    /// The type of each key of the ranking, by the hexadecimal of its name, once `TYPE` answered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub types: Option<BTreeMap<String, String>>,
+    /// How the run ends once the types are read: what the page shows if `TYPE` cannot be read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ending: Option<SearchEnd>,
-    /// How it ended.
+    /// How the run ended; none while it goes on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ended: Option<SearchEnd>,
     /// The command the server refused.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unavailable: Option<Unavailable>,
-    /// The type of each key found, by the hexadecimal of its name; absent until `TYPE` answered.
+    /// The calls of the whole search: a step the page already has is left.
+    pub calls: u64,
+    /// Which run of the tab this is, as the page started it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub types: Option<BTreeMap<String, String>>,
+    pub tab_run: Option<Json>,
 }
 
-/// A search that starts on a database, with the number of its keys `INFO` gave.
+/// A part read back from its JSON (`{ kind: 'read', value }` or `{ kind: 'unavailable', unavailable }`).
+fn part_read_of<T: DeserializeOwned>(json: Option<&Json>) -> Option<PartRead<T>> {
+    let json = json?;
+    match json.get("kind")?.as_str()? {
+        "read" => serde_json::from_value(json.get("value").cloned().unwrap_or(Json::Null)).ok().map(PartRead::Read),
+        "unavailable" => serde_json::from_value(json.get("unavailable")?.clone()).ok().map(PartRead::Unavailable),
+        _ => None,
+    }
+}
+
+/// The arguments of the next call: those given (the connection, the database, the run of the tab), with where the
+/// search is.
+fn next_args(args: &Json, carried: &LargestKeysCarried) -> Json {
+    let mut next = args.as_object().cloned().unwrap_or_default();
+    for name in CARRIED {
+        next.remove(name);
+    }
+    if let Json::Object(carried) = to_json(carried) {
+        next.extend(carried);
+    }
+    Json::Object(next)
+}
+
+/// A step that sends `delta` and makes the next call at once.
+fn going_on(delta: &LargestKeysDelta, args: &Json, carried: &LargestKeysCarried) -> ReadStep {
+    ReadStep { delta: to_json(delta), next: ReadNext::Continue(next_args(args, carried)) }
+}
+
+/// The end of a run, reached at `end`: the `TYPE` of the ranking first, when it has keys; then the end of the search,
+/// or a pause **Examine 100,000 more** goes on from.
+fn ended(mut delta: LargestKeysDelta, args: &Json, mut carried: LargestKeysCarried, end: SearchEnd) -> ReadStep {
+    carried.pending = Vec::new();
+    if carried.call != SearchCall::Type && !carried.ranking.keys.is_empty() {
+        delta.ending = Some(end);
+        carried.call = SearchCall::Type;
+        carried.ending = Some(end);
+        return going_on(&delta, args, &carried);
+    }
+    delta.ended = Some(end);
+    carried.call = SearchCall::Scan;
+    carried.ending = Some(end);
+    let next = match end {
+        SearchEnd::Bound => ReadNext::Pause(next_args(args, &carried)),
+        SearchEnd::All | SearchEnd::Cancelled | SearchEnd::Unavailable => ReadNext::End,
+    };
+    ReadStep { delta: to_json(&delta), next }
+}
+
+/// The end of a search whose command the server refused: the ranking so far stays on the page.
+fn refused(mut delta: LargestKeysDelta, unavailable: Unavailable) -> ReadStep {
+    delta.ended = Some(SearchEnd::Unavailable);
+    delta.unavailable = Some(unavailable);
+    ReadStep { delta: to_json(&delta), next: ReadNext::End }
+}
+
+/// Feature: server.largest-keys — what a call sends and what follows it. A `SCAN` sends the keys returned so far and
+/// measures those it returned next; their `MEMORY USAGE` sends the ranking after them; once the cursor is 0, 100,000
+/// keys were returned in this run, or this run has gone on 30 seconds (`context.now`), the `TYPE` of the ranking ends
+/// the run: the search ends, or pauses for **Examine 100,000 more**. A command the server refuses ends it.
 #[must_use]
-pub fn start_search(database: f64, about_keys: Option<f64>, now: f64) -> LargestKeysSearch {
-    LargestKeysSearch {
-        database,
-        about_keys,
-        cursor: "0".to_owned(),
-        ranking: empty_ranking(),
-        returned: 0.0,
-        returned_this_run: 0.0,
-        run_started_at: now,
-        run_ms: 0.0,
-        pending: Vec::new(),
+pub fn next(context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let given = carried_of(args);
+    let call = call_of(&given);
+    let started = match given.run_started_at {
+        Some(started) if !given.resume => started,
+        _ => context.now,
+    };
+    let mut carried = LargestKeysCarried {
+        call,
+        returned_this_run: if given.resume { 0.0 } else { given.returned_this_run },
+        run_started_at: Some(started),
+        ending: ending_of(&given),
+        calls: given.calls + 1,
+        resume: false,
+        ..given
+    };
+    let run_ms = context.now - started;
+    let mut delta = LargestKeysDelta {
+        ranking: None,
+        returned: carried.returned,
+        run_ms,
+        types: None,
         ending: None,
         ended: None,
         unavailable: None,
-        types: None,
-    }
-}
-
-/// The search after a reply of `SCAN`: the keys to measure, and whether the run ends once they are.
-#[must_use]
-pub fn after_scan(search: &LargestKeysSearch, page: &PartRead<ScanPage>, now: f64) -> LargestKeysSearch {
-    let run_ms = now - search.run_started_at;
-    let page = match page {
-        PartRead::Unavailable(unavailable) => {
-            return LargestKeysSearch {
-                run_ms,
-                ended: Some(SearchEnd::Unavailable),
-                unavailable: Some(unavailable.clone()),
-                ..search.clone()
+        calls: carried.calls,
+        tab_run: args.get("tabRun").cloned(),
+    };
+    match call {
+        SearchCall::Scan => {
+            let page = match part_read_of::<ScanPage>(result.get("page")) {
+                Some(PartRead::Read(page)) => page,
+                Some(PartRead::Unavailable(unavailable)) => return refused(delta, unavailable),
+                None => return ReadStep { delta: Json::Null, next: ReadNext::End },
             };
-        }
-        PartRead::Read(page) => page,
-    };
-    let count = page.keys.len() as f64;
-    let returned_this_run = search.returned_this_run + count;
-    let ending = if page.cursor == "0" {
-        Some(SearchEnd::All)
-    } else if returned_this_run >= KEYS_PER_RUN || run_ms >= RUN_TIME_LIMIT_MS {
-        Some(SearchEnd::Bound)
-    } else {
-        None
-    };
-    let next = LargestKeysSearch {
-        cursor: page.cursor.clone(),
-        returned: search.returned + count,
-        returned_this_run,
-        run_ms,
-        pending: page.keys.clone(),
-        ending: ending.or(search.ending),
-        ..search.clone()
-    };
-    match ending {
-        Some(ending) if page.keys.is_empty() => LargestKeysSearch { ended: Some(ending), ..next },
-        _ => next,
-    }
-}
-
-/// The search after the `MEMORY USAGE` of the keys of the last `SCAN`: the ranking grows.
-#[must_use]
-pub fn after_measure(search: &LargestKeysSearch, measured: &PartRead<Vec<MeasuredKey>>, now: f64) -> LargestKeysSearch {
-    let run_ms = now - search.run_started_at;
-    let measured = match measured {
-        PartRead::Unavailable(unavailable) => {
-            return LargestKeysSearch {
-                run_ms,
-                pending: Vec::new(),
-                ended: Some(SearchEnd::Unavailable),
-                unavailable: Some(unavailable.clone()),
-                ..search.clone()
+            let count = page.keys.len() as f64;
+            carried.returned += count;
+            carried.returned_this_run += count;
+            delta.returned = carried.returned;
+            let reached = if page.cursor == "0" {
+                Some(SearchEnd::All)
+            } else if carried.returned_this_run >= KEYS_PER_RUN || run_ms >= RUN_TIME_LIMIT_MS {
+                Some(SearchEnd::Bound)
+            } else {
+                None
             };
+            carried.cursor = page.cursor;
+            carried.ending = reached;
+            carried.pending = page.keys.iter().map(|key| hex_of(key.as_slice())).collect();
+            match reached {
+                Some(end) if carried.pending.is_empty() => ended(delta, args, carried, end),
+                _ => {
+                    if !carried.pending.is_empty() {
+                        carried.call = SearchCall::Measure;
+                    }
+                    going_on(&delta, args, &carried)
+                }
+            }
         }
-        PartRead::Read(measured) => measured,
-    };
-    let ranking = largest_keys(&search.ranking, measured, RANKED_KEYS_LIMIT);
-    let base = LargestKeysSearch { ranking, run_ms, pending: Vec::new(), ..search.clone() };
-    match search.ending {
-        None => base,
-        Some(ending) => LargestKeysSearch { ended: Some(ending), ..base },
-    }
-}
-
-/// The search once `TYPE` answered for the keys found.
-#[must_use]
-pub fn after_types(search: &LargestKeysSearch, types: &[(String, String)]) -> LargestKeysSearch {
-    LargestKeysSearch { types: Some(types.iter().cloned().collect()), ..search.clone() }
-}
-
-/// The search once **Cancel** was pressed: it stops after the reply in progress, with the ranking so far.
-#[must_use]
-pub fn cancel_search(search: &LargestKeysSearch) -> LargestKeysSearch {
-    match search.ended {
-        None => LargestKeysSearch { ended: Some(SearchEnd::Cancelled), pending: Vec::new(), ..search.clone() },
-        Some(_) => search.clone(),
-    }
-}
-
-/// **Examine 100,000 more**: a new run from the cursor, with the same bounds and the ranking so far.
-#[must_use]
-pub fn examine_more(search: &LargestKeysSearch, now: f64) -> LargestKeysSearch {
-    if !matches!(search.ended, Some(SearchEnd::Bound | SearchEnd::Cancelled)) {
-        return search.clone();
-    }
-    LargestKeysSearch {
-        ended: None,
-        ending: None,
-        types: None,
-        returned_this_run: 0.0,
-        run_started_at: now,
-        run_ms: 0.0,
-        ..search.clone()
-    }
-}
-
-/// The next call of a search, or `None` when it has nothing more to send.
-#[must_use]
-pub fn next_call(search: &LargestKeysSearch) -> Option<LargestKeysCall> {
-    if !search.pending.is_empty() && search.ended.is_none() {
-        return Some(LargestKeysCall::Measure {
-            keys: search.pending.iter().map(|key| hex_of(key.as_slice())).collect(),
-        });
-    }
-    if search.ended.is_none() {
-        return Some(LargestKeysCall::Scan { cursor: search.cursor.clone() });
-    }
-    let typed = matches!(search.ended, Some(SearchEnd::All | SearchEnd::Bound));
-    (typed && search.types.is_none() && !search.ranking.keys.is_empty()).then(|| LargestKeysCall::Type {
-        keys: search.ranking.keys.iter().map(|key| hex_of(key.name.as_slice())).collect(),
-    })
-}
-
-/// The arguments of a call, for `request`: `{ connection, database, step, … }`.
-#[must_use]
-pub fn call_args(call: &LargestKeysCall, connection: &str, database: f64) -> Json {
-    let mut args = JsonObject::new();
-    args.insert("connection".to_owned(), Json::from(connection));
-    args.insert("database".to_owned(), js_number(database));
-    if let Json::Object(fields) = to_json(call) {
-        args.extend(fields);
-    }
-    Json::Object(args)
-}
-
-/// The line over the table: work in progress, how far the search went, or the sentence of a refused command.
-#[must_use]
-pub fn search_line(search: &LargestKeysSearch) -> String {
-    let database = format!("db{}", js_number_text(search.database));
-    let about = search.about_keys.map_or_else(|| text::MISSING.to_owned(), group_thousands);
-    let seconds = to_fixed(search.run_ms / 1000.0, 1);
-    let failed = if search.ranking.failed > 0 {
-        format!(" {}", text::largest_keys::failed(search.ranking.failed as f64))
-    } else {
-        String::new()
-    };
-    match search.ended {
-        None => text::largest_keys::progress(&database, search.returned, &about),
-        Some(SearchEnd::All) if search.returned == 0.0 => text::largest_keys::no_keys(&database),
-        Some(SearchEnd::All) => format!("{}{failed}", text::largest_keys::all(search.returned, &database, &seconds)),
-        Some(SearchEnd::Bound) => {
-            format!("{}{failed}", text::largest_keys::bound(search.returned, &about, &database, &seconds))
+        SearchCall::Measure => {
+            let measured = match part_read_of::<Vec<MeasuredKey>>(result.get("measured")) {
+                Some(PartRead::Read(measured)) => measured,
+                Some(PartRead::Unavailable(unavailable)) => return refused(delta, unavailable),
+                None => return ReadStep { delta: Json::Null, next: ReadNext::End },
+            };
+            carried.ranking = largest_keys(&carried.ranking, &measured, RANKED_KEYS_LIMIT);
+            carried.pending = Vec::new();
+            delta.ranking = Some(carried.ranking.clone());
+            match carried.ending {
+                Some(end) => ended(delta, args, carried, end),
+                None => {
+                    carried.call = SearchCall::Scan;
+                    going_on(&delta, args, &carried)
+                }
+            }
         }
-        Some(SearchEnd::Cancelled) => {
-            format!("{}{failed}", text::largest_keys::stopped(search.returned, &about, &database))
-        }
-        Some(SearchEnd::Unavailable) => {
-            search.unavailable.as_ref().map(|unavailable| unavailable.sentence.clone()).unwrap_or_default()
+        SearchCall::Type => {
+            let types: Vec<(String, String)> =
+                result.get("types").and_then(|types| serde_json::from_value(types.clone()).ok()).unwrap_or_default();
+            delta.types = Some(types.into_iter().collect());
+            let end = carried.ending.unwrap_or(SearchEnd::All);
+            ended(delta, args, carried, end)
         }
     }
 }
 
-/// A key's name as the table writes it: as text when it is UTF-8, as the console writes a string otherwise.
-#[must_use]
-pub fn key_name(name: &[u8]) -> String {
-    match std::str::from_utf8(name) {
-        // As `TextDecoder` reads it, without its byte order mark.
-        Ok(text) => text.strip_prefix('\u{feff}').unwrap_or(text).to_owned(),
-        // A name that is not valid UTF-8 is not an error: it is written with its bytes escaped.
-        Err(_) => command_line(&[Bytes(name.to_vec())]),
-    }
-}
-
-/// The database the **Database** menu starts on: the one with the most keys.
-#[must_use]
-pub fn database_with_most_keys(databases: &[KeyspaceDatabase]) -> Option<f64> {
-    databases
-        .iter()
-        .fold(None, |most: Option<&KeyspaceDatabase>, each| match most {
-            Some(most) if each.keys.unwrap_or(0.0) <= most.keys.unwrap_or(0.0) => Some(most),
-            _ => Some(each),
-        })
-        .map(|most| most.database)
-}
+/// `server.largest-keys`: the search of the largest keys of a Server page, call after call in the core (D84).
+pub const LARGEST_KEYS_READ: ContinuingRead =
+    ContinuingRead { read: ReadFeature { id: "server.largest-keys", request, parse, after: None }, next };
 
 #[cfg(test)]
 mod tests {
     mod server_largest_keys {
         use super::super::*;
-        use crate::connection::testing::assert_match;
-        use crate::server::read_info;
-        use crate::server::testing::{bytes, cache_local, commands_of, context_on_local, failed, json_of, recorded};
+        use crate::connection::testing::{assert_json, assert_match, from_json};
+        use crate::server::testing::{
+            cache_local, cache_production, commands_of, context_on, context_on_local, failed, json_of, recorded,
+            server_state,
+        };
         use crate::server::types::size_text;
         use datardo_shared::feature::Step;
         use serde_json::json;
         use std::collections::HashSet;
 
-        fn context() -> Context {
-            context_on_local("server.largest-keys")
+        fn context_at(now: f64) -> Context {
+            Context { now, ..context_on_local("server.largest-keys") }
         }
 
         fn local() -> String {
             cache_local().saved.id.to_string()
+        }
+
+        /// The arguments the page starts a search with.
+        fn started(database: u32) -> Json {
+            json!({ "connection": local(), "database": database, "tabRun": 1 })
+        }
+
+        /// The arguments of a resume, as the runner makes them from those kept and those the page gives.
+        fn resumed(kept: &Json, tab_run: u64) -> Json {
+            let mut more = kept.clone();
+            more["resume"] = json!(true);
+            more["tabRun"] = json!(tab_run);
+            more
         }
 
         /// A database of `count` keys `k1` … whose size is their number, scanned 500 at a time; some keys vanish.
@@ -535,13 +552,15 @@ mod tests {
             count: u64,
             vanished: HashSet<String>,
             sent: Vec<String>,
-            /// The time, in ms, each reply of SCAN takes.
+            /// The time, in ms, each call of SCAN takes.
             scan_ms: f64,
+            /// The time, in ms, of the next call.
+            clock: f64,
         }
 
         impl Server {
             fn new(count: u64) -> Self {
-                Self { count, vanished: HashSet::new(), sent: Vec::new(), scan_ms: 10.0 }
+                Self { count, vanished: HashSet::new(), sent: Vec::new(), scan_ms: 10.0, clock: 0.0 }
             }
         }
 
@@ -549,14 +568,14 @@ mod tests {
             RedisReply::Bytes(value.into())
         }
 
-        fn reply(server: &mut Server, context: &Context, args: &Json) -> Vec<Reply> {
-            let commands = commands_of(&request(context, args));
+        fn reply(server: &mut Server, commands: &[String]) -> Vec<Reply> {
             server.sent.extend(commands.iter().cloned());
             commands
                 .iter()
                 .map(|command| {
                     let words: Vec<&str> = command.split(' ').collect();
                     if words[0] == "SCAN" {
+                        server.clock += server.scan_ms;
                         let from: u64 = words[1].parse().unwrap();
                         let count = 500.min(server.count.saturating_sub(from));
                         let keys = (0..count).map(|index| text(&format!("k{}", from + index + 1))).collect();
@@ -576,33 +595,56 @@ mod tests {
                 .collect()
         }
 
-        /// Runs a search until it has nothing more to send, or `stop_after` keys were returned and Cancel is pressed.
-        fn drive(server: &mut Server, from: LargestKeysSearch, stop_after: Option<f64>) -> LargestKeysSearch {
-            let context = context();
-            let mut search = from;
-            let mut clock = search.run_started_at;
-            while let Some(call) = next_call(&search) {
-                let args = call_args(&call, &local(), search.database);
-                let read = parse_reply(&reply(server, &context, &args), &args);
-                search = match &read {
-                    LargestKeysReply::Scan { page } => {
-                        clock += server.scan_ms;
-                        after_scan(&search, page, clock)
-                    }
-                    LargestKeysReply::Measure { measured } => after_measure(&search, measured, clock),
-                    LargestKeysReply::Type { types } => after_types(&search, types),
-                };
-                if stop_after.is_some_and(|stop| search.returned >= stop) && search.pending.is_empty() {
-                    search = cancel_search(&search);
-                }
-            }
-            search
+        /// What a run sent to the page: each delta, and how it ended.
+        struct Run {
+            deltas: Vec<LargestKeysDelta>,
+            next: ReadNext,
         }
 
-        fn measured_of_read(read: &LargestKeysReply) -> PartRead<Vec<MeasuredKey>> {
-            match read {
-                LargestKeysReply::Measure { measured } => measured.clone(),
-                _ => PartRead::Read(Vec::new()),
+        impl Run {
+            fn last(&self) -> &LargestKeysDelta {
+                self.deltas.last().unwrap()
+            }
+
+            /// The ranking as the page has it: the last one sent.
+            fn ranking(&self) -> Ranking {
+                self.deltas.iter().rev().find_map(|delta| delta.ranking.clone()).unwrap_or_default()
+            }
+
+            /// The arguments the runner keeps: those of a pause, or of the call **Cancel** stopped.
+            fn kept(&self) -> Json {
+                match &self.next {
+                    ReadNext::Pause(args) | ReadNext::Continue(args) => args.clone(),
+                    ReadNext::End => panic!("ended"),
+                }
+            }
+        }
+
+        /// Makes the calls of a run as the runner does, each with the time it is made, until it pauses or ends, or
+        /// until `stop_after` keys were measured: then **Cancel** stops the call that would follow, whose arguments
+        /// the runner keeps.
+        fn drive(server: &mut Server, from: Json, stop_after: Option<u64>) -> Run {
+            let mut args = from;
+            let mut deltas = Vec::new();
+            loop {
+                let context = context_at(server.clock);
+                let read = request(&context, &args);
+                let replies = reply(server, &commands_of(&read));
+                let result = parse(&replies, &args).unwrap();
+                let step = next(&context, &result, &args);
+                if !step.delta.is_null() {
+                    deltas.push(from_json::<LargestKeysDelta>(step.delta));
+                }
+                match step.next {
+                    ReadNext::Continue(more) => {
+                        let measured = deltas.iter().rev().find_map(|delta| delta.ranking.as_ref());
+                        if stop_after.is_some_and(|stop| measured.is_some_and(|ranking| ranking.examined >= stop)) {
+                            return Run { deltas, next: ReadNext::Continue(more) };
+                        }
+                        args = more;
+                    }
+                    other => return Run { deltas, next: other },
+                }
             }
         }
 
@@ -610,11 +652,15 @@ mod tests {
             sent.iter().filter(|each| each.starts_with(start)).count()
         }
 
+        fn names(ranking: &Ranking) -> Vec<String> {
+            ranking.keys.iter().map(|key| String::from_utf8_lossy(key.name.as_slice()).into_owned()).collect()
+        }
+
         #[test]
         fn on_12_500_keys_scan_0_count_500_and_its_followers_until_0_one_memory_usage_per_key_at_most_100_type_no_keys()
         {
             let mut server = Server::new(12_500);
-            let search = drive(&mut server, start_search(0.0, Some(12_500.0), 0.0), None);
+            let run = drive(&mut server, started(0), None);
             let scans: Vec<&String> = server.sent.iter().filter(|each| each.starts_with("SCAN")).collect();
             assert_eq!(scans[0], "SCAN 0 COUNT 500");
             assert_eq!(scans.len(), 25);
@@ -623,14 +669,19 @@ mod tests {
             assert!(server.sent.iter().any(|each| each == "MEMORY USAGE k1 SAMPLES 5"));
             assert_eq!(count_starting(&server.sent, "TYPE"), 100);
             assert_eq!(count_starting(&server.sent, "KEYS"), 0);
-            assert_eq!(search.ended, Some(SearchEnd::All));
-            assert_eq!(search_line(&search), "Examined all 12,500 keys of db0 in 0.3 s.");
+            assert_eq!(run.next, ReadNext::End);
+            let last = run.last();
+            assert_eq!(last.ended, Some(SearchEnd::All));
+            assert_eq!((last.returned, last.run_ms), (12_500.0, 250.0));
+            assert_eq!(last.types.as_ref().map(BTreeMap::len), Some(100));
+            // The line goes on while it runs: each call sends what SCAN returned so far, none ended.
+            assert!(run.deltas[..run.deltas.len() - 1].iter().all(|delta| delta.ended.is_none()));
+            assert_eq!(run.deltas[0].returned, 500.0);
         }
 
         #[test]
         fn each_call_is_sent_on_the_database_of_the_search() {
-            let args = call_args(&LargestKeysCall::Scan { cursor: "0".to_owned() }, &local(), 3.0);
-            let read = request(&context(), &args);
+            let read = request(&context_at(0.0), &started(3));
             let Ok(ReadStart::Request(ReadRequest::Engine { requests, .. })) = read else {
                 panic!("Expected a read, got {read:?}");
             };
@@ -639,19 +690,19 @@ mod tests {
 
         #[test]
         fn on_1_204_311_keys_it_stops_at_100_000_with_100_rows_and_the_line_of_a_bound_reached() {
-            // The rows of the table and the control (`largestKeysView`, of `server/memory.ts`) stay in TypeScript.
+            // The rows of the table, the line and the control (`largestKeysView`, of `server/memory.ts`) are drawn in
+            // TypeScript from what the deltas give.
             let mut server = Server::new(1_204_311);
-            let search = drive(&mut server, start_search(0.0, Some(1_204_311.0), 0.0), None);
-            assert_eq!(search.ended, Some(SearchEnd::Bound));
-            assert_eq!(search.returned, 100_000.0);
-            assert_eq!(search.ranking.keys.len(), 100);
+            let run = drive(&mut server, started(0), None);
+            let last = run.last();
+            assert_eq!(last.ended, Some(SearchEnd::Bound));
+            assert_eq!((last.returned, last.run_ms), (100_000.0, 2000.0));
+            assert!(matches!(run.next, ReadNext::Pause(_)));
+            let ranking = run.ranking();
+            assert_eq!(ranking.keys.len(), 100);
+            assert_eq!(ranking.keys[0].name, Bytes::from("k100000"));
             assert_eq!(
-                search_line(&search),
-                "Examined 100,000 of about 1,204,311 keys of db0 in 2.0 s. Larger keys may be among the others."
-            );
-            assert_eq!(search.ranking.keys[0].name, Bytes::from("k100000"));
-            assert_eq!(
-                search.types.as_ref().and_then(|types| types.get(&hex_of(b"k100000"))).map(String::as_str),
+                last.types.as_ref().and_then(|types| types.get(&hex_of(b"k100000"))).map(String::as_str),
                 Some("string")
             );
         }
@@ -659,144 +710,153 @@ mod tests {
         #[test]
         fn examine_100_000_more_sends_scan_with_the_last_cursor_and_a_larger_key_takes_its_place_in_the_table() {
             let mut server = Server::new(1_204_311);
-            let first = drive(&mut server, start_search(0.0, Some(1_204_311.0), 0.0), None);
+            let first = drive(&mut server, started(0), None);
             server.sent.clear();
-            let second = drive(&mut server, examine_more(&first, 50_000.0), None);
+            server.clock = 50_000.0;
+            let second = drive(&mut server, resumed(&first.kept(), 2), None);
             assert_eq!(server.sent[0], "SCAN 100000 COUNT 500");
-            assert_eq!(second.returned, 200_000.0);
-            assert_eq!(second.ranking.keys[0].bytes, 200_000.0);
-            assert_eq!(second.ended, Some(SearchEnd::Bound));
+            let last = second.last();
+            assert_eq!(last.returned, 200_000.0);
+            assert_eq!(second.ranking().keys[0].bytes, 200_000.0);
+            assert_eq!(second.ranking().examined, 200_000);
+            assert_eq!(last.ended, Some(SearchEnd::Bound));
+            // A run of its own: 100,000 more keys, its own time, the run of the tab that started it.
+            assert_eq!(last.run_ms, 2000.0);
+            assert_eq!(last.tab_run, Some(json!(2)));
+            assert!(second.deltas[0].calls > first.last().calls);
         }
 
         #[test]
         fn a_search_that_reaches_30_seconds_stops_after_the_reply_in_progress_with_the_same_line_and_its_own_count() {
             let mut server = Server { scan_ms: 1000.0, ..Server::new(1_204_311) };
-            let search = drive(&mut server, start_search(0.0, Some(1_204_311.0), 0.0), None);
-            assert_eq!(search.ended, Some(SearchEnd::Bound));
-            assert_eq!(search.returned, 15_000.0);
-            assert_eq!(count_starting(&server.sent, "MEMORY"), 15_000);
-            assert_eq!(
-                search_line(&search),
-                "Examined 15,000 of about 1,204,311 keys of db0 in 30.0 s. Larger keys may be among the others."
-            );
+            let run = drive(&mut server, started(0), None);
+            let last = run.last();
+            assert_eq!(last.ended, Some(SearchEnd::Bound));
+            // The 31st SCAN is made at 30 s: its keys are measured, then the run stops.
+            assert_eq!(last.returned, 15_500.0);
+            assert_eq!(count_starting(&server.sent, "MEMORY"), 15_500);
+            assert_eq!(count_starting(&server.sent, "SCAN"), 31);
+            assert_eq!(last.run_ms, 31_000.0);
+            assert!(matches!(run.next, ReadNext::Pause(_)));
         }
 
         #[test]
         fn cancel_after_37_500_keys_leaves_the_table_with_the_ranking_of_those_37_500() {
-            // Whether the view offers **Examine 100,000 more** (`largestKeysView`) stays in TypeScript.
+            // The page marks the search cancelled itself once it stopped the read (`stopRead`): the runner then keeps
+            // the arguments of the call it stopped, and **Examine 100,000 more** makes that call again.
             let mut server = Server::new(1_204_311);
-            let search = drive(&mut server, start_search(0.0, Some(1_204_311.0), 0.0), Some(37_500.0));
-            assert_eq!(search.ended, Some(SearchEnd::Cancelled));
-            assert_eq!(search.ranking.examined, 37_500);
-            assert_eq!(search.ranking.keys[0].bytes, 37_500.0);
-            assert_eq!(search_line(&search), "Stopped after 37,500 of about 1,204,311 keys of db0.");
-            assert!(next_call(&search).is_none());
+            let run = drive(&mut server, started(0), Some(37_500));
+            let ranking = run.ranking();
+            assert_eq!(ranking.examined, 37_500);
+            assert_eq!(ranking.keys[0].bytes, 37_500.0);
+            assert_eq!(run.last().returned, 37_500.0);
+            assert!(run.deltas.iter().all(|delta| delta.ended.is_none()));
+            server.sent.clear();
+            let more = drive(&mut server, resumed(&run.kept(), 2), Some(37_600));
+            assert_eq!(server.sent[0], "SCAN 37500 COUNT 500");
+            assert_eq!(more.ranking().keys[0].bytes, 38_000.0);
         }
 
         #[test]
         fn a_key_deleted_between_scan_and_memory_usage_is_in_no_row_and_stops_nothing() {
             let mut server = Server { vanished: ["k1000", "k999"].map(str::to_owned).into(), ..Server::new(1000) };
-            let search = drive(&mut server, start_search(0.0, Some(1000.0), 0.0), None);
-            assert_eq!(search.ended, Some(SearchEnd::All));
-            assert_eq!(search.ranking.skipped, 2);
-            assert_eq!(search.ranking.keys[0].bytes, 998.0);
+            let run = drive(&mut server, started(0), None);
+            assert_eq!(run.last().ended, Some(SearchEnd::All));
+            let ranking = run.ranking();
+            assert_eq!(ranking.skipped, 2);
+            assert_eq!(ranking.keys[0].bytes, 998.0);
+            assert!(!names(&ranking).contains(&"k1000".to_owned()));
         }
 
         #[test]
-        fn a_key_the_user_may_not_read_is_counted_and_the_line_says_so() {
-            let keys = [hex_of(b"a"), hex_of(b"secret:b")];
-            let args = json!({ "connection": local(), "database": 0, "step": "measure", "keys": keys });
-            let read = parse_reply(
-                &[Reply::Redis(RedisReply::Number(10.0)), failed("NOPERM No permissions to access a key")],
-                &args,
-            );
-            assert!(matches!(&read, LargestKeysReply::Measure { measured: PartRead::Read(_) }));
-            let search = after_measure(
-                &LargestKeysSearch {
-                    pending: Vec::new(),
-                    ending: Some(SearchEnd::All),
-                    returned: 2.0,
-                    ..start_search(0.0, Some(2.0), 0.0)
-                },
-                &measured_of_read(&read),
-                1000.0,
-            );
+        fn a_key_the_user_may_not_read_is_counted_and_stops_nothing() {
+            let args = json!({
+                "connection": local(), "database": 0, "call": "measure", "cursor": "0", "ending": "all", "returned": 2,
+                "runStartedAt": 0, "pending": [hex_of(b"a"), hex_of(b"secret:b")],
+            });
             assert_eq!(
-                search_line(&search),
-                "Examined all 2 keys of db0 in 1.0 s. 1 key could not be measured: the user of this connection may not read them."
+                commands_of(&request(&context_at(0.0), &args)),
+                ["MEMORY USAGE a SAMPLES 5", "MEMORY USAGE secret:b SAMPLES 5"]
             );
+            let replies = [Reply::Redis(RedisReply::Number(10.0)), failed("NOPERM No permissions to access a key")];
+            let step = next(&context_at(1000.0), &parse(&replies, &args).unwrap(), &args);
+            let delta: LargestKeysDelta = from_json(step.delta);
+            assert_match(&delta.ranking, &json!({ "examined": 1, "failed": 1 }));
+            assert_eq!(delta.ending, Some(SearchEnd::All));
+            let ReadNext::Continue(typed) = step.next else { panic!("no types read") };
+            assert_eq!(commands_of(&request(&context_at(1000.0), &typed)), ["TYPE a"]);
         }
 
         #[test]
         fn memory_usage_refused_for_the_command_stops_the_search_with_its_sentence_scan_refused_gives_its_own() {
-            let args = json!({ "connection": local(), "database": 0, "step": "measure", "keys": [hex_of(b"a")] });
-            let read =
-                parse_reply(&[failed("NOPERM User app has no permissions to run the 'memory|usage' command")], &args);
-            let search = after_measure(&start_search(0.0, Some(1.0), 0.0), &measured_of_read(&read), 5.0);
-            assert_eq!(search.ended, Some(SearchEnd::Unavailable));
-            assert!(search_line(&search).starts_with("MEMORY USAGE needs a user that may run it: "));
-            let scan = parse_reply(
-                &[failed("NOPERM User app has no permissions to run the 'scan' command")],
-                &json!({ "step": "scan" }),
-            );
-            let page = match scan {
-                LargestKeysReply::Scan { page } => page,
-                _ => PartRead::Read(ScanPage { cursor: "0".to_owned(), keys: Vec::new() }),
-            };
-            let stopped = after_scan(&start_search(0.0, Some(1.0), 0.0), &page, 5.0);
-            assert!(search_line(&stopped).starts_with("SCAN needs a user that may run it: "));
+            let args = json!({ "connection": local(), "database": 0, "call": "measure", "pending": [hex_of(b"a")] });
+            let replies = [failed("NOPERM User app has no permissions to run the 'memory|usage' command")];
+            let step = next(&context_at(5.0), &parse(&replies, &args).unwrap(), &args);
+            assert_eq!(step.next, ReadNext::End);
+            let delta: LargestKeysDelta = from_json(step.delta);
+            assert_eq!(delta.ended, Some(SearchEnd::Unavailable));
+            assert!(delta.unavailable.unwrap().sentence.starts_with("MEMORY USAGE needs a user that may run it: "));
+            let scan = [failed("NOPERM User app has no permissions to run the 'scan' command")];
+            let step = next(&context_at(5.0), &parse(&scan, &started(0)).unwrap(), &started(0));
+            assert_eq!(step.next, ReadNext::End);
+            let delta: LargestKeysDelta = from_json(step.delta);
+            assert!(delta.unavailable.unwrap().sentence.starts_with("SCAN needs a user that may run it: "));
+        }
+
+        #[test]
+        fn on_cache_production_the_search_runs() {
+            // **Delete key…** of a row is `key.delete`'s, which refuses it on a read-only connection.
+            let production = context_on("server.largest-keys", &cache_production(), server_state());
+            let args = json!({ "connection": cache_production().saved.id.as_str(), "database": 0 });
+            assert_eq!(commands_of(&request(&production, &args)), ["SCAN 0 COUNT 500"]);
         }
 
         #[test]
         fn an_empty_database_shows_db0_has_no_keys_and_sends_one_scan() {
-            // That the view has no table (`largestKeysView`) stays in TypeScript.
             let mut server = Server::new(0);
-            let search = drive(&mut server, start_search(0.0, None, 0.0), None);
+            let run = drive(&mut server, started(0), None);
             assert_eq!(server.sent, ["SCAN 0 COUNT 500"]);
-            assert_eq!(search_line(&search), "db0 has no keys.");
-            assert!(search.ranking.keys.is_empty());
-        }
-
-        #[test]
-        fn the_database_menu_starts_on_the_database_of_info_with_the_most_keys() {
-            // The menu itself (`largestKeysView`) stays in TypeScript.
-            let info = read_info::parse_part(&[bytes(
-                "# Keyspace\r\ndb0:keys=12,expires=0\r\ndb3:keys=1204311,expires=0\r\n",
-            )]);
-            let databases = info.value().map(|report| report.databases.clone()).unwrap_or_default();
-            assert_eq!(database_with_most_keys(&databases), Some(3.0));
-            assert_eq!(database_with_most_keys(&[]), None);
+            assert_eq!(run.next, ReadNext::End);
+            assert_eq!(run.deltas.len(), 1);
+            assert_eq!((run.last().ended, run.last().returned), (Some(SearchEnd::All), 0.0));
+            assert!(run.ranking().keys.is_empty());
         }
 
         #[test]
         fn the_recorded_replies_of_redis_7_4_rank_server_large_first_with_its_type() {
-            let scan = parse_reply(&[recorded("redis-7.4-server-scan.json")], &json!({ "step": "scan" }));
-            let LargestKeysReply::Scan { page } = &scan else { panic!("Expected a scan, got {scan:?}") };
-            let mut search = after_scan(&start_search(15.0, Some(4.0), 0.0), page, 10.0);
-            let measure_args = json!({
-                "connection": local(),
-                "database": 15,
-                "step": "measure",
-                "keys": search.pending.iter().map(|key| hex_of(key.as_slice())).collect::<Vec<_>>(),
-            });
             let each = |reply: Reply| match reply {
                 Reply::Redis(RedisReply::Array(items)) => items.into_iter().map(Reply::Redis).collect::<Vec<_>>(),
                 other => vec![other],
             };
-            let measured = parse_reply(&each(recorded("redis-7.4-server-memory-usage.json")), &measure_args);
-            search = after_measure(&search, &measured_of_read(&measured), 20.0);
-            let mut type_args = measure_args.clone();
-            type_args["step"] = json!("type");
-            let typed = parse_reply(&each(recorded("redis-7.4-server-type.json")), &type_args);
-            let LargestKeysReply::Type { types } = &typed else { panic!("Expected types, got {typed:?}") };
-            search = after_types(&search, types);
-            let rows: Vec<(String, String, String)> = search
-                .ranking
+            let first = started(15);
+            let scan = parse(&[recorded("redis-7.4-server-scan.json")], &first).unwrap();
+            let ReadNext::Continue(measure) = next(&context_at(0.0), &scan, &first).next else {
+                panic!("nothing to measure")
+            };
+            let replies = each(recorded("redis-7.4-server-memory-usage.json"));
+            let measured = next(&context_at(10.0), &parse(&replies, &measure).unwrap(), &measure);
+            let ReadNext::Continue(typed) = measured.next else { panic!("no types read") };
+            let ranking = from_json::<LargestKeysDelta>(measured.delta).ranking.unwrap();
+            // The types were recorded in the order SCAN returned the keys; TYPE asks them in the order of the ranking.
+            let scanned = commands_of(&request(&context_at(10.0), &measure));
+            let recorded_types = each(recorded("redis-7.4-server-type.json"));
+            let replies: Vec<Reply> = commands_of(&request(&context_at(20.0), &typed))
+                .iter()
+                .map(|asked| {
+                    let key = asked.trim_start_matches("TYPE ");
+                    let at = scanned.iter().position(|each| each.split(' ').nth(2) == Some(key)).unwrap();
+                    recorded_types[at].clone()
+                })
+                .collect();
+            let types = next(&context_at(20.0), &parse(&replies, &typed).unwrap(), &typed);
+            assert_eq!(types.next, ReadNext::End);
+            let types = from_json::<LargestKeysDelta>(types.delta).types.unwrap();
+            let rows: Vec<(String, String, String)> = ranking
                 .keys
                 .iter()
                 .map(|key| {
-                    let kind = search.types.as_ref().and_then(|types| types.get(&hex_of(key.name.as_slice())));
-                    (key_name(key.name.as_slice()), kind.cloned().unwrap_or_default(), size_text(key.bytes))
+                    let kind = types.get(&hex_of(key.name.as_slice())).cloned().unwrap_or_default();
+                    (String::from_utf8_lossy(key.name.as_slice()).into_owned(), kind, size_text(key.bytes))
                 })
                 .collect();
             assert_eq!(
@@ -809,25 +869,27 @@ mod tests {
                 ]
                 .map(|(key, kind, memory)| (key.to_owned(), kind.to_owned(), memory.to_owned()))
             );
-            assert_eq!(next_call(&search), None);
         }
 
         #[test]
-        fn a_name_that_is_not_valid_utf_8_is_written_as_the_console_writes_a_string() {
-            let name = [0x6b_u8, 0xff];
-            let args = json!({ "connection": local(), "database": 0, "step": "measure", "keys": [hex_of(&name)] });
-            let measured = parse_reply(&[Reply::Redis(RedisReply::Number(42.0))], &args);
-            let search = after_measure(
-                &LargestKeysSearch { ending: Some(SearchEnd::All), returned: 1.0, ..start_search(0.0, Some(1.0), 0.0) },
-                &measured_of_read(&measured),
-                1.0,
-            );
-            assert_eq!(key_name(search.ranking.keys[0].name.as_slice()), "\"k\\xff\"");
+        fn a_type_that_fails_gives_no_type_and_the_run_ends_as_it_would_have() {
+            let args = json!({
+                "connection": local(), "database": 0, "call": "type", "cursor": "0", "ending": "all", "runStartedAt": 0,
+                "ranking": {
+                    "keys": [{ "name": json_of(&Bytes::from("a")), "bytes": 3 }],
+                    "examined": 1, "skipped": 0, "failed": 0,
+                },
+            });
+            let step = next(&context_at(5.0), &parse(&[failed("NOPERM")], &args).unwrap(), &args);
+            assert_eq!(step.next, ReadNext::End);
+            let delta: LargestKeysDelta = from_json(step.delta);
+            assert_eq!(delta.types, Some(BTreeMap::new()));
+            assert_eq!(delta.ended, Some(SearchEnd::All));
         }
 
         #[test]
         fn go_to_s_find_largest_keys_opens_the_page_on_its_memory_section_and_asks_it_to_search_sending_nothing() {
-            let context = context();
+            let context = context_on_local("server.largest-keys");
             let outcome = request(&context, &Json::Null);
             assert!(commands_of(&outcome).is_empty());
             let Ok(ReadStart::Outcome(Outcome::Run { plan })) = &outcome else {
@@ -850,22 +912,26 @@ mod tests {
         }
 
         #[test]
-        fn a_reply_is_the_json_of_the_window() {
-            let args = json!({ "step": "measure", "keys": [hex_of(b"a"), hex_of(b"b")] });
-            let read = parse(&[Reply::Redis(RedisReply::Number(3.0)), Reply::Redis(RedisReply::Null)], &args).unwrap();
-            assert_eq!(
-                read,
-                json!({
-                    "step": "measure",
-                    "measured": {
-                        "kind": "read",
-                        "value": [{ "name": json_of(&Bytes::from("a")), "size": 3 }, { "name": json_of(&Bytes::from("b")), "size": null }],
+        fn a_delta_is_the_json_of_the_page() {
+            let mut server = Server::new(2);
+            let run = drive(&mut server, started(0), None);
+            let name = |text: &str| json_of(&Bytes::from(text));
+            assert_json(
+                &run.deltas,
+                &json!([
+                    { "returned": 2, "runMs": 0, "calls": 1, "tabRun": 1 },
+                    {
+                        "ranking": {
+                            "keys": [{ "name": name("k2"), "bytes": 2 }, { "name": name("k1"), "bytes": 1 }],
+                            "examined": 2, "skipped": 0, "failed": 0,
+                        },
+                        "returned": 2, "runMs": 10, "ending": "all", "calls": 2, "tabRun": 1,
                     },
-                })
-            );
-            assert_eq!(
-                call_args(&LargestKeysCall::Scan { cursor: "17".to_owned() }, "c-1", 2.0),
-                json!({ "connection": "c-1", "database": 2, "step": "scan", "cursor": "17" })
+                    {
+                        "returned": 2, "runMs": 10, "types": { hex_of(b"k1"): "string", hex_of(b"k2"): "string" },
+                        "ended": "all", "calls": 3, "tabRun": 1,
+                    },
+                ]),
             );
         }
     }

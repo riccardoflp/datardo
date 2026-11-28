@@ -218,18 +218,6 @@ export function bytesOfHex(hex: string): Uint8Array {
   return Uint8Array.from(pairs, (pair) => Number.parseInt(pair, 16));
 }
 
-/** Bytes compared as bytes, the shorter first when one starts the other. */
-export function compareBytes(one: Uint8Array, other: Uint8Array): number {
-  const length = Math.min(one.length, other.length);
-  for (let index = 0; index < length; index += 1) {
-    const difference = (one[index] ?? 0) - (other[index] ?? 0);
-    if (difference !== 0) {
-      return difference;
-    }
-  }
-  return one.length - other.length;
-}
-
 /** A number of bytes as a size (by 1,024, one decimal: `512 B`, `1.2 GB`), or `—` when it is missing. */
 export function sizeOrMissing(bytes: number | undefined): string {
   return bytes === undefined ? text.missing : sizeText(bytes);

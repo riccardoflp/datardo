@@ -245,6 +245,55 @@ test.describe('server.largest-keys', () => {
     await expect(inspector.getByText(`${prefix}:big`).last()).toBeVisible();
     await bothThemes(window);
   });
+
+  test('a run stops at 100,000 keys and Examine 100,000 more goes on; Cancel keeps the ranking and can go on', async () => {
+    test.setTimeout(240_000);
+    // 150,000 keys in a database of their own, so that the search of db8 above examines all of its keys.
+    const many = 150_000;
+    const database = 9;
+    const client = createClient({ url: redisUrl, database });
+    await client.connect();
+    try {
+      for (let from = 0; from < many; from += 1000) {
+        const pairs = Array.from({ length: 1000 }, (_, index) => [`${prefix}:many:${String(from + index)}`, 'x']);
+        await client.mSet(pairs as [string, string][]);
+      }
+      await client.set(`${prefix}:many:big`, 'y'.repeat(20_000));
+      const { window } = await launch();
+      await addRedis(window);
+      await openServer(window);
+      await choose(window, 'Memory');
+      await window.getByRole('combobox', { name: 'Database' }).selectOption(String(database));
+      const part = window.getByRole('region', { name: 'Largest keys' });
+      const more = part.getByRole('button', { name: 'Examine 100,000 more' });
+      await part.locator('[data-feature="server.largest-keys@toolbar"]').first().click();
+      await expect(part.getByText(/^Examined [\d,]+ of about 150,001 keys of db9 in [\d.]+ s\./u)).toBeVisible({
+        timeout: 120_000,
+      });
+      const grid = part.getByRole('grid', { name: 'Largest keys' });
+      await expect(grid.getByRole('row').nth(1)).toContainText(`${prefix}:many:`);
+      await more.click();
+      await expect(part.getByText(/^Examined all 150,001 keys of db9/u)).toBeVisible({ timeout: 120_000 });
+      await expect(more).toBeHidden();
+      await expect(grid.getByRole('row').nth(1)).toContainText(`${prefix}:many:big`);
+
+      await part.locator('[data-feature="server.largest-keys@toolbar"]').first().click();
+      await part.getByRole('button', { name: 'Cancel' }).click();
+      await expect(part.getByText(/^Stopped after [\d,]+ of about 150,001 keys of db9\./u)).toBeVisible();
+      await expect(part.getByRole('button', { name: 'Cancel' })).toBeHidden();
+      await more.click();
+      await expect(part.getByText(/^Examined (all 150,001|[\d,]+ of about 150,001) keys of db9/u)).toBeVisible({
+        timeout: 120_000,
+      });
+    } finally {
+      for await (const keys of client.scanIterator({ MATCH: `${prefix}:many:*`, COUNT: 5000 })) {
+        if (keys.length > 0) {
+          await client.unlink(keys);
+        }
+      }
+      client.destroy();
+    }
+  });
 });
 
 test.describe('server.replication', () => {

@@ -635,9 +635,10 @@ Acceptance:
 
 Examines the keys of one database, a bounded number at a time, and lists the ones that take the most memory.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Redis
-- **Function**: `core/features/src/server/largest_keys.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/server/largest_keys.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: **Find largest keys** in the Memory section, with its **Database** menu (`@toolbar`); **Examine
   100,000 more** under its table (`@toolbar`); Go to (**Find largest keys**). The rows of its table (`@table`,
   `@row-menu`).
@@ -651,6 +652,12 @@ Examines the keys of one database, a bounded number at a time, and lists the one
   It stops at the first of: the cursor 0 (every key was examined); 100,000 keys examined; 30 seconds, checked after
   each reply of `SCAN`. All of 500, 5, 100,000 and 30 are *Datardo's choice*; `SAMPLES 5` is also the server's own
   default.
+- **After**: the core makes the calls one after the other and sends the page, after each, the keys returned so far
+  and the time of the run, the ranking whenever keys were measured, the types at the end, and how the run ended
+  (with the sentence of a command the server refused). It keeps where the search is (the cursor, the ranking, the
+  run's counters) until the tab closes: a run that reached a bound pauses, and **Examine 100,000 more** goes on from
+  there with a run of its own; **Cancel** stops after the call in flight and keeps it, so that **Examine 100,000
+  more** makes it again. A newer search stops the older one.
 - **Commands**: `server.largest-keys`
 - **Uses**: `server.rank-keys`, `server.memory`, `server.unavailable`, `key.inspect`, `key.open`, `key.delete`,
   `runner.progress`, `runner.cancel`.
