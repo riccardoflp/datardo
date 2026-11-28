@@ -12,12 +12,11 @@ use super::clients::{CLIENT_COLUMNS, ClientSort, INITIAL_CLIENT_SORT, SortDirect
 use super::read_clients::{client_id_request, parse_client_id};
 use super::slow_log::SlowLogOrder;
 use super::text;
-use super::types::{PartRead, SERVER_SECTIONS, ServerSection, clock_text, text_arg};
+use super::types::{PartRead, SERVER_SECTIONS, ServerSection, text_arg};
 use super::unavailable::is_read_by_auto_refresh;
 use crate::nav::types::app_plan;
 use crate::palette::sources::connection_page_shows;
 use crate::tab::open::{OpenRequest, plan_of};
-use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::{ConnectionRequest, EngineName, EngineRequest};
 use datardo_shared::feature::{
     Answers, Context, Decided, FailedRequests, OperationFeature, Outcome, ReadFeature, ReadNeed, ReadRequest,
@@ -29,7 +28,6 @@ use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::Record;
 use datardo_shared::state::connections::saved_connection;
 use datardo_shared::state::tabs::TabMemory;
-use datardo_shared::zone::LocalZone;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -86,18 +84,6 @@ impl ServerPart {
             Self::Keyspace => "keyspace",
             Self::Config => "config",
         }
-    }
-}
-
-/// The element of each section in the section bar, from the card of the section.
-fn section_element(section: ServerSection) -> &'static str {
-    match section {
-        ServerSection::Overview => "server.overview@section-bar",
-        ServerSection::Clients => "server.clients@section-bar",
-        ServerSection::SlowLog => "server.slow-log@section-bar",
-        ServerSection::Memory => "server.memory@section-bar",
-        ServerSection::Replication => "server.replication@section-bar",
-        ServerSection::Configuration => "server.config@section-bar",
     }
 }
 
@@ -246,121 +232,6 @@ pub fn reply_arrived(requests: &PartRequests, part: ServerPart, number: u64) -> 
     PartRequests {
         sent: requests.sent.clone(),
         waiting: requests.waiting.iter().copied().filter(|each| *each != part).collect(),
-    }
-}
-
-/// What the page is drawn from, besides its section.
-#[derive(Clone, PartialEq, Debug)]
-pub struct ServerPageState {
-    /// The connection.
-    pub connection: ConnectionView,
-    /// The section.
-    pub section: ServerSection,
-    /// **Auto**.
-    pub auto: AutoInterval,
-    /// When the section was last read.
-    pub last_read_at: Option<f64>,
-}
-
-/// A section in the section bar.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct SectionTab {
-    /// The section.
-    pub section: ServerSection,
-    /// Its name.
-    pub label: String,
-    /// Whether it is chosen.
-    pub chosen: bool,
-    /// Its element.
-    pub element: String,
-}
-
-/// A choice of **Auto**.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct AutoChoice {
-    /// The interval.
-    pub value: AutoInterval,
-    /// Its label.
-    pub label: String,
-}
-
-/// **Auto** of the toolbar.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct AutoView {
-    /// **Auto**.
-    pub label: String,
-    /// The interval.
-    pub value: AutoInterval,
-    /// The choices.
-    pub choices: Vec<AutoChoice>,
-}
-
-/// The toolbar of the page.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ServerToolbar {
-    /// **Auto**.
-    pub auto: AutoView,
-    /// **Refresh**.
-    pub refresh: String,
-    /// The time of the last read.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub last_read: Option<String>,
-}
-
-/// What the section bar and the toolbar of the page show, and the status line's **Read-only**.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ServerPageView {
-    /// **Server**.
-    pub title: String,
-    /// The section bar.
-    pub section_bar: Vec<SectionTab>,
-    /// The toolbar.
-    pub toolbar: ServerToolbar,
-    /// *The connection Cache production is read-only.*: the tooltip of **Disconnect…** and **Clear…**.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub read_only: Option<String>,
-}
-
-/// Feature: server.show — what the section bar and the toolbar show.
-#[must_use]
-pub fn view(state: &ServerPageState, zone: &LocalZone) -> ServerPageView {
-    ServerPageView {
-        title: text::PAGE.to_owned(),
-        section_bar: SERVER_SECTIONS
-            .iter()
-            .map(|section| SectionTab {
-                section: *section,
-                label: text::section(*section).to_owned(),
-                chosen: *section == state.section,
-                element: section_element(*section).to_owned(),
-            })
-            .collect(),
-        toolbar: ServerToolbar {
-            auto: AutoView {
-                label: text::toolbar::AUTO.to_owned(),
-                value: state.auto,
-                choices: AUTO_INTERVALS
-                    .iter()
-                    .map(|value| AutoChoice {
-                        value: *value,
-                        label: if *value == 0 {
-                            text::toolbar::OFF.to_owned()
-                        } else {
-                            text::toolbar::seconds(f64::from(*value))
-                        },
-                    })
-                    .collect(),
-            },
-            refresh: text::toolbar::REFRESH.to_owned(),
-            last_read: state.last_read_at.map(|at| clock_text(at, zone)),
-        },
-        read_only: state
-            .connection
-            .saved
-            .read_only
-            .then(|| crate::runner::text::read_only(&state.connection.saved.name)),
     }
 }
 
@@ -540,8 +411,7 @@ mod tests {
         use crate::server::commands::commands;
         use crate::server::slow_log::plan as slow_log_plan;
         use crate::server::testing::{
-            ZONE, at, cache_local, cache_production, commands_of, context_on, context_on_local, failed, json_of,
-            plan_of, server_state,
+            at, cache_local, commands_of, context_on, context_on_local, failed, json_of, plan_of, server_state,
         };
         use crate::server::unavailable::part_of;
         use datardo_shared::engine_request::RedisReply;
@@ -723,51 +593,6 @@ mod tests {
             let keys: Vec<String> =
                 reads_of(ServerSection::SlowLog, ReadReason::Auto, &input).into_iter().map(|each| each.key).collect();
             assert_eq!(keys, ["slow-log"]);
-        }
-
-        #[test]
-        fn shows_the_section_bar_auto_at_5_s_with_off_2_s_5_s_and_15_s_refresh_and_the_time_of_the_last_read() {
-            let state = ServerPageState {
-                connection: cache_local(),
-                section: FIRST_SECTION,
-                auto: DEFAULT_AUTO,
-                last_read_at: Some(at(14, 2, 11)),
-            };
-            let shown = view(&state, &ZONE);
-            assert_eq!(shown.title, "Server");
-            let bar: Vec<(String, bool, String)> =
-                shown.section_bar.iter().map(|each| (each.label.clone(), each.chosen, each.element.clone())).collect();
-            let expected = [
-                ("Overview", true, "server.overview@section-bar"),
-                ("Clients", false, "server.clients@section-bar"),
-                ("Slow log", false, "server.slow-log@section-bar"),
-                ("Memory", false, "server.memory@section-bar"),
-                ("Replication", false, "server.replication@section-bar"),
-                ("Configuration", false, "server.config@section-bar"),
-            ]
-            .map(|(label, chosen, element)| (label.to_owned(), chosen, element.to_owned()));
-            assert_eq!(bar, expected);
-            assert_eq!(
-                json_of(&shown.toolbar.auto),
-                json!({ "label": "Auto", "value": 5, "choices": [
-                    { "value": 0, "label": "Off" }, { "value": 2, "label": "2 s" },
-                    { "value": 5, "label": "5 s" }, { "value": 15, "label": "15 s" },
-                ] })
-            );
-            assert_eq!(shown.toolbar.refresh, "Refresh");
-            assert_eq!(shown.toolbar.last_read.as_deref(), Some("14:02:11"));
-            assert_eq!(shown.read_only, None);
-        }
-
-        #[test]
-        fn on_cache_production_the_page_says_the_connection_cache_production_is_read_only() {
-            let state = ServerPageState {
-                connection: cache_production(),
-                section: ServerSection::Clients,
-                auto: 5,
-                last_read_at: None,
-            };
-            assert_eq!(view(&state, &ZONE).read_only.as_deref(), Some("The connection Cache production is read-only."));
         }
 
         #[test]

@@ -195,7 +195,7 @@ mod tests {
     mod server_read_slow_log {
         use super::super::*;
         use crate::connection::testing::assert_match;
-        use crate::server::slow_log::threshold_line;
+        use crate::server::slow_log::threshold_time;
         use crate::server::testing::{cache_local, commands_of, context_on_local, failed, json_of, recorded};
         use datardo_shared::engine_request::MapTag;
         use datardo_shared::js::text_decode;
@@ -327,22 +327,17 @@ mod tests {
         #[test]
         fn a_threshold_of_10000_is_10_ms_0_every_command_1_off() {
             let part = json!({ "part": "entries-and-threshold" });
-            let line = |value: &str| {
+            let threshold = |value: &str| {
                 let read = parse_read(
                     &[redis(RedisReply::Array(Vec::new())), redis(number(0.0)), threshold_reply(value)],
                     &part,
                 );
-                threshold_line(read.threshold.as_ref())
+                json_of(&read.threshold)
             };
-            assert_eq!(
-                line("10000").as_deref(),
-                Some("The server logs the commands that take longer than 10 ms (slowlog-log-slower-than 10000).")
-            );
-            assert_eq!(line("0").as_deref(), Some("The server logs every command (slowlog-log-slower-than 0)."));
-            assert_eq!(
-                line("-1").as_deref(),
-                Some("The slow log is off (slowlog-log-slower-than -1): no command is logged.")
-            );
+            assert_eq!(threshold("10000"), json!({ "kind": "read", "value": { "microseconds": 10000 } }));
+            assert_eq!(threshold_time(10_000.0), "10 ms");
+            assert_eq!(threshold("0"), json!({ "kind": "read", "value": { "microseconds": 0 } }));
+            assert_eq!(threshold("-1"), json!({ "kind": "read", "value": { "microseconds": -1 } }));
             let flat = parse_read(
                 &[
                     redis(RedisReply::Array(Vec::new())),
@@ -385,9 +380,10 @@ mod tests {
                 &part,
             );
             assert!(managed.entries.as_ref().is_some_and(|entries| entries.value().is_some()));
-            assert_eq!(
-                threshold_line(managed.threshold.as_ref()).as_deref(),
-                Some("The threshold is not known: This server does not allow CONFIG GET: ERR unknown command 'CONFIG'")
+            assert_match(
+                &managed.threshold,
+                &json!({ "kind": "unavailable",
+                         "unavailable": { "sentence": "This server does not allow CONFIG GET: ERR unknown command 'CONFIG'" } }),
             );
         }
     }

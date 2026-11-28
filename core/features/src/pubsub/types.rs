@@ -11,7 +11,7 @@ use datardo_shared::js::date_parts;
 use datardo_shared::json::{Bytes, Json, serialize_js_number};
 use datardo_shared::state::AppState;
 use datardo_shared::target::Target;
-use datardo_shared::text_units::{group_thousands, js_trim};
+use datardo_shared::text_units::js_trim;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -389,35 +389,6 @@ pub fn shown_format(bytes: &[u8]) -> ShownFormat {
     if bytes.len() <= JSON_MOST_BYTES && is_json(&text) { ShownFormat::Json } else { ShownFormat::Text }
 }
 
-/// A value on one line is cut after this many characters, with `…` (`value.format`, compact; Datardo's choice).
-pub const LINE_MOST_CHARACTERS: usize = 200;
-
-/// A value in hexadecimal on one line shows this many bytes, then `…` and its length (Datardo's choice).
-pub const LINE_MOST_BYTES: usize = 32;
-
-/// Bytes on one line, as `value.format` writes them compact: text with `↵` and `→`, or pairs of hexadecimal digits.
-#[must_use]
-pub fn line_text(bytes: &[u8]) -> String {
-    if shown_format(bytes) == ShownFormat::Hex {
-        let pairs = bytes.iter().take(LINE_MOST_BYTES).map(|byte| format!("{byte:02x}")).collect::<Vec<_>>().join(" ");
-        return if bytes.len() > LINE_MOST_BYTES {
-            format!("{pairs} … ({} bytes)", group_thousands(bytes.len() as f64))
-        } else {
-            pairs
-        };
-    }
-    // `/\r?\n|\r/gu` as `↵`, then `\t` as `→`.
-    let text = text_of(bytes).unwrap_or_default().replace("\r\n", "↵").replace(['\n', '\r'], "↵").replace('\t', "→");
-    let characters: Vec<char> = text.chars().collect();
-    if characters.len() > LINE_MOST_CHARACTERS {
-        let mut cut: String = characters.iter().take(LINE_MOST_CHARACTERS).collect();
-        cut.push('…');
-        cut
-    } else {
-        text
-    }
-}
-
 /// The text a value is searched and copied as: its text, or its hexadecimal digits when it is shown in hexadecimal.
 #[must_use]
 pub fn searched_text(bytes: &[u8]) -> String {
@@ -575,12 +546,6 @@ pub fn clock_text(milliseconds: f64, offset_minutes: i64) -> String {
     format!("{}:{}:{}", time.hours, time.minutes, time.seconds)
 }
 
-/// The number of messages, by the cards' words: *1 message*, *1,204 messages*.
-#[must_use]
-pub fn messages_text(count: usize) -> String {
-    format!("{} {}", group_thousands(count as f64), if count == 1 { "message" } else { "messages" })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -596,12 +561,9 @@ mod tests {
     }
 
     #[test]
-    fn writes_bytes_on_one_line() {
-        assert_eq!(line_text(&[0, 255, 65]), "00 ff 41");
-        assert_eq!(line_text(b"a\r\nb\rc\nd\te"), "a↵b↵c↵d→e");
+    fn shows_bytes_that_parse_as_json_as_json() {
         assert_eq!(shown_format(b" {\"a\":1}"), ShownFormat::Json);
         assert_eq!(shown_format(b"{nope"), ShownFormat::Text);
-        assert_eq!(line_text(&[0; 40]), format!("{} … (40 bytes)", vec!["00"; 32].join(" ")));
     }
 
     #[test]

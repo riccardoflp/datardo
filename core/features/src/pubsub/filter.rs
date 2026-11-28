@@ -7,10 +7,9 @@
 //! marks a gap stays shown, since the messages it warns of may be the very ones looked for.
 
 use super::types::{
-    EventRow, Message, MessageFilter, NamedSubscription, Row, is_through, messages_text, name_text, operation_text,
-    searched_text,
+    EventRow, Message, MessageFilter, NamedSubscription, Row, is_through, name_text, operation_text, searched_text,
 };
-use datardo_shared::text_units::{group_thousands, is_js_space, js_trim};
+use datardo_shared::text_units::{is_js_space, js_trim};
 
 /// No filter: every row is shown.
 #[must_use]
@@ -80,18 +79,11 @@ pub fn message_count(rows: &[Row]) -> usize {
     rows.iter().filter(|row| !matches!(row, Row::Gap(_))).count()
 }
 
-/// The line of the counts (rule 6): *37 of 1,204 messages* while a filter is on, *1,204 messages* without.
-#[must_use]
-pub fn counts_text(shown: usize, all: usize, filtering: bool) -> String {
-    if filtering { format!("{} of {}", group_thousands(shown as f64), messages_text(all)) } else { messages_text(all) }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::pubsub::keep::{messages_after, resumed_kept};
-    use crate::pubsub::messages::{MessagesInput, view as messages};
-    use crate::pubsub::testing::{NOW, arrived, arrived_at, bytes, kept_with, page_of};
+    use crate::pubsub::testing::{NOW, arrived, arrived_at, bytes, kept_with};
     use crate::pubsub::types::{Kept, OplogLink, SubscriptionKind};
 
     fn three() -> Kept {
@@ -132,12 +124,8 @@ mod tests {
         }
 
         #[test]
-        fn shows_the_list_with_no_message_matches_the_filter_when_nothing_matches() {
-            let mut page = page_of();
-            page.kept = three();
-            page.fields.filter = text("refund");
-            let view = messages(&MessagesInput { page: &page, now: NOW, read_only: None, range: None });
-            assert_eq!(view.empty.as_deref(), Some("No message matches the filter."));
+        fn shows_no_message_when_nothing_matches_the_filter() {
+            assert!(shown(&text("refund"), &three().listed).is_empty());
         }
 
         #[test]
@@ -191,12 +179,6 @@ mod tests {
             assert_eq!(shown(&text("update qty"), &linked), vec![1]);
             assert_eq!(shown(&text("\"abc\""), &linked), vec![1]);
             assert_eq!(shown(&text("hello"), &linked), vec![2]);
-        }
-
-        #[test]
-        fn says_37_of_1_204_messages_while_a_filter_is_on_and_1_204_messages_without() {
-            assert_eq!(counts_text(37, 1204, true), "37 of 1,204 messages");
-            assert_eq!(counts_text(1204, 1204, false), "1,204 messages");
         }
     }
 }

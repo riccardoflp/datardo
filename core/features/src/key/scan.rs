@@ -489,14 +489,6 @@ pub const SCAN_READ: ContinuingRead = ContinuingRead {
     next,
 };
 
-/// The keys scanned, about: the calls made times 500, never more than `DBSIZE`.
-#[must_use]
-#[allow(clippy::cast_precision_loss)]
-pub fn scanned_about(state: &ScanState) -> f64 {
-    let scanned = (state.calls * SCAN_COUNT) as f64;
-    state.total.map_or(scanned, |total| scanned.min(total))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

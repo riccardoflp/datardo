@@ -10,9 +10,6 @@ fn count(number: f64, one: &str, many: &str) -> String {
 
 /// The texts of `show`.
 pub mod show {
-    use crate::pubsub::text::count;
-    use datardo_shared::js::js_number_text;
-    use datardo_shared::text_units::group_thousands;
 
     /// *Pub/Sub*
     pub const TITLE: &str = "Pub/Sub";
@@ -34,69 +31,6 @@ pub mod show {
 
     /// *Subscribe*
     pub const SUBSCRIBE: &str = "Subscribe";
-
-    /// *Filter messages*
-    pub const FILTER: &str = "Filter messages";
-
-    /// *Events of*
-    pub const EVENTS_OF: &str = "Events of";
-
-    /// *Off*
-    pub const OFF: &str = "Off";
-
-    /// *Export…*
-    pub const EXPORT: &str = "Export…";
-
-    /// *Publish…*
-    pub const PUBLISH: &str = "Publish…";
-
-    /// *● Listening*
-    pub const LISTENING: &str = "● Listening";
-
-    /// *❚❚ Paused*
-    pub const PAUSED: &str = "❚❚ Paused";
-
-    /// `❚❚ Paused · ${groupThousands(held)} new`
-    #[must_use]
-    pub fn paused_new(held: f64) -> String {
-        format!("❚❚ Paused · {} new", group_thousands(held))
-    }
-
-    /// *○ Connecting…*
-    pub const CONNECTING: &str = "○ Connecting…";
-
-    /// *■ Disconnected*
-    pub const DISCONNECTED: &str = "■ Disconnected";
-
-    /// `■ Disconnected · trying again in ${String(seconds)} s`
-    #[must_use]
-    pub fn retrying_in(seconds: f64) -> String {
-        format!("■ Disconnected · trying again in {} s", js_number_text(seconds))
-    }
-
-    /// *■ Not subscribed*
-    pub const NOT_SUBSCRIBED: &str = "■ Not subscribed";
-
-    /// *■ Not connected*
-    pub const NOT_CONNECTED: &str = "■ Not connected";
-
-    /// *Connect*
-    pub const CONNECT: &str = "Connect";
-
-    /// `${count(subscriptions, 'subscription', 'subscriptions')} · ${messages}`
-    #[must_use]
-    pub fn counts(subscriptions: f64, messages: &str) -> String {
-        format!("{} · {messages}", count(subscriptions, "subscription", "subscriptions"))
-    }
-
-    /// *Read-only*
-    pub const READ_ONLY: &str = "Read-only";
-
-    /// `The connection ${connection} is read-only.`
-    #[must_use]
-    pub fn read_only_publish(connection: &str) -> String {
-        format!("The connection {connection} is read-only.")
-    }
 
     /// `${mongo} has no channel prefix: the pattern * receives every message of ${redis}, not only the events of redis-oplog.`
     #[must_use]
@@ -197,19 +131,6 @@ pub mod unsubscribe {
 
 /// The texts of `pause`.
 pub mod pause {
-    use datardo_shared::text_units::group_thousands;
-
-    /// *Pause*
-    pub const PAUSE: &str = "Pause";
-
-    /// *Resume*
-    pub const RESUME: &str = "Resume";
-
-    /// `Resume (${groupThousands(held)})`
-    #[must_use]
-    pub fn resume_held(held: f64) -> String {
-        format!("Resume ({})", group_thousands(held))
-    }
 
     /// *Pause Pub/Sub messages*
     pub const PAUSE_TITLE: &str = "Pause Pub/Sub messages";
@@ -235,14 +156,9 @@ pub mod pause {
 
 /// The texts of `clear`.
 pub mod clear {
-    /// *Clear*
-    pub const CLEAR: &str = "Clear";
 
     /// *Clear Pub/Sub messages*
     pub const TITLE: &str = "Clear Pub/Sub messages";
-
-    /// *Empty the list. The messages are not kept anywhere else.*
-    pub const TOOLTIP: &str = "Empty the list. The messages are not kept anywhere else.";
 
     /// `clear the messages of the Pub/Sub page of ${connection}`
     #[must_use]
@@ -257,21 +173,6 @@ pub mod clear {
 /// The texts of `copy`.
 pub mod copy {
     use crate::pubsub::text::count;
-
-    /// *Copy message*
-    pub const MESSAGE: &str = "Copy message";
-
-    /// *Copy channel*
-    pub const CHANNEL: &str = "Copy channel";
-
-    /// *Copy as JSON*
-    pub const JSON: &str = "Copy as JSON";
-
-    /// *Copy as PUBLISH command*
-    pub const COMMAND: &str = "Copy as PUBLISH command";
-
-    /// *Copy*
-    pub const COPY: &str = "Copy";
 
     /// *Copy messages*
     pub const TITLE: &str = "Copy messages";
@@ -454,16 +355,6 @@ pub mod publish {
 
 /// The texts of `reconnect`.
 pub mod reconnect {
-    /// `The Pub/Sub connection closed at ${time}. Messages published since then are not received: Redis does not keep them.`
-    #[must_use]
-    pub fn banner(time: &str) -> String {
-        format!(
-            "The Pub/Sub connection closed at {time}. Messages published since then are not received: Redis does not keep them."
-        )
-    }
-
-    /// *Reconnect now*
-    pub const RECONNECT_NOW: &str = "Reconnect now";
 
     /// *Subscribe again*
     pub const TITLE: &str = "Subscribe again";
@@ -528,38 +419,9 @@ pub mod follow {
 
 /// The texts of `subscriptions`.
 pub mod subscriptions {
-    /// *Subscriptions*
-    pub const HEADER: &str = "Subscriptions";
-
-    /// *Unsubscribe from all*
-    pub const UNSUBSCRIBE_ALL: &str = "Unsubscribe from all";
 
     /// The texts of `kinds`.
-    pub mod kinds {
-        /// *channel*
-        pub const CHANNEL: &str = "channel";
-
-        /// *pattern*
-        pub const PATTERN: &str = "pattern";
-    }
-
-    /// *Subscribing…*
-    pub const SUBSCRIBING: &str = "Subscribing…";
-
-    /// *Unsubscribe*
-    pub const UNSUBSCRIBE: &str = "Unsubscribe";
-
-    /// *Show only its messages*
-    pub const SHOW_ONLY: &str = "Show only its messages";
-
-    /// *Publish to this channel…*
-    pub const PUBLISH_TO: &str = "Publish to this channel…";
-
-    /// *Copy name*
-    pub const COPY_NAME: &str = "Copy name";
-
-    /// *No subscriptions.*
-    pub const NONE: &str = "No subscriptions.";
+    pub mod kinds {}
 }
 
 /// The texts of `channels`.
@@ -621,58 +483,6 @@ pub mod messages {
     use crate::pubsub::text::count;
     use datardo_shared::text_units::group_thousands;
 
-    /// *Time*
-    pub const TIME: &str = "Time";
-
-    /// *Channel*
-    pub const CHANNEL: &str = "Channel";
-
-    /// *Message*
-    pub const MESSAGE: &str = "Message";
-
-    /// *Operation*
-    pub const OPERATION: &str = "Operation";
-
-    /// *Collection*
-    pub const COLLECTION: &str = "Collection";
-
-    /// *Document*
-    pub const DOCUMENT: &str = "Document";
-
-    /// *Fields*
-    pub const FIELDS: &str = "Fields";
-
-    /// `through the pattern ${pattern}`
-    #[must_use]
-    pub fn through_pattern(pattern: &str) -> String {
-        format!("through the pattern {pattern}")
-    }
-
-    /// rows === 1 ? 'The list keeps the last 10,000 messages: 1 older one was dropped.' : `The list keeps the last 10,000 messages: ${groupThousands(rows)} older ones were dropped.`
-    #[must_use]
-    pub fn dropped(rows: f64) -> String {
-        if rows == 1.0 {
-            "The list keeps the last 10,000 messages: 1 older one was dropped.".to_owned()
-        } else {
-            format!("The list keeps the last 10,000 messages: {} older ones were dropped.", group_thousands(rows))
-        }
-    }
-
-    /// *Publish again…*
-    pub const PUBLISH_AGAIN: &str = "Publish again…";
-
-    /// *Subscribe to this channel*
-    pub const SUBSCRIBE_TO: &str = "Subscribe to this channel";
-
-    /// `${groupThousands(rows)} selected`
-    #[must_use]
-    pub fn selected(rows: f64) -> String {
-        format!("{} selected", group_thousands(rows))
-    }
-
-    /// *Clear selection*
-    pub const CLEAR_SELECTION: &str = "Clear selection";
-
     /// `${groupThousands(rows)} new`
     #[must_use]
     pub fn new_rows(rows: f64) -> String {
@@ -684,15 +494,6 @@ pub mod messages {
     pub fn announce(rows: f64) -> String {
         count(rows, "new message", "new messages")
     }
-
-    /// *Subscribe to a channel or to a pattern to see its messages. A message published before you subscribe is not shown: Redis does not keep it.*
-    pub const NOT_SUBSCRIBED: &str = "Subscribe to a channel or to a pattern to see its messages. A message published before you subscribe is not shown: Redis does not keep it.";
-
-    /// *Listening. No message has arrived yet.*
-    pub const LISTENING: &str = "Listening. No message has arrived yet.";
-
-    /// *No message matches the filter.*
-    pub const NO_MATCH: &str = "No message matches the filter.";
 }
 
 /// The texts of `inspect`.

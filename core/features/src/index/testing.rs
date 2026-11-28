@@ -85,16 +85,6 @@ pub(crate) fn recorded_list_json() -> Json {
     datardo_shared::json::to_json(&recorded_list())
 }
 
-/// An index of the recorded list.
-#[track_caller]
-pub(crate) fn recorded_index(name: &str) -> crate::index::types::IndexInfo {
-    recorded_list()
-        .indexes
-        .into_iter()
-        .find(|index| index.name == name)
-        .unwrap_or_else(|| panic!("No recorded index {name}."))
-}
-
 /// The JSON of a value.
 pub(crate) fn json_of<T: serde::Serialize>(value: &T) -> Json {
     datardo_shared::json::to_json(value)

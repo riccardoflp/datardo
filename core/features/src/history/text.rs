@@ -141,16 +141,10 @@ pub mod mismatch_text {
 /// The document history page (`history.show`).
 #[allow(missing_docs)]
 pub mod show_text {
-    use super::{WriteKind, counted};
+    use super::WriteKind;
 
     pub const COMMAND: &str = "Document history";
     pub const NO_DOCUMENT: &str = "Open a document of a collection first: a new document has no history yet.";
-    pub const OPEN_DOCUMENT: &str = "Open document";
-    pub const OPEN_DOCUMENT_TIP: &str = "Open the document as it is now in a document tab";
-    pub const REFRESH: &str = "Refresh";
-    pub const REFRESH_TIP: &str = "Read the oplog again";
-    pub const OPLOG_EMPTY: &str = "The oplog is empty.";
-    pub const CONFLICT: &str = "Some writes rebuilt from an insert lead to a different document than the one there is now (writes missing from the oplog read, or made while reading): those versions are shown from the current document instead.";
     pub const DATARDO: &str = "Datardo";
     pub const TRANSACTION: &str = "transaction";
     pub const LARGE_TRANSACTION: &str = "part of a large transaction (several oplog entries)";
@@ -173,36 +167,13 @@ pub mod show_text {
     pub const RESTORE_TIP: &str = "Replace the document as it is now with this version (after a confirmation)";
     pub const INSERT_AGAIN_TIP: &str =
         "The document was deleted: insert it again as it was in this version (after a confirmation)";
-    pub const OLDER_GONE: &str = "Older versions are no longer in the oplog.";
-    pub const LOAD_OLDER: &str = "Load older";
-    pub const LOAD_OLDER_TIP: &str = "Read the older part of the oplog";
-    pub const LOADING: &str = "Reading the oplog…";
-    pub const LOADING_OLDER: &str = "Reading older entries of the oplog…";
-    pub const EMPTY_PART: &str =
-        "No write to this document in the part of the oplog read: Load older reads further back.";
 
     /// The headers of the columns.
-    pub mod columns {
-        pub const TIME: &str = "time";
-        pub const WRITE: &str = "write";
-        pub const CHANGES: &str = "changes";
-        pub const BY: &str = "by";
-        pub const VERSION: &str = "version";
-    }
+    pub mod columns {}
 
     #[must_use]
     pub fn tab_title(id: &str) -> String {
         format!("History: {id}")
-    }
-
-    #[must_use]
-    pub fn oplog_back(date: &str, duration: &str) -> String {
-        format!("The oplog goes back to {date} ({duration}): older writes are no longer there.")
-    }
-
-    #[must_use]
-    pub fn found(writes: usize, seconds: &str) -> String {
-        format!("{} found in {seconds} s.", counted(writes, "write", None))
     }
 
     /// The name of a kind of write.
@@ -242,23 +213,6 @@ pub mod show_text {
     pub fn read_only(name: &str) -> String {
         format!("The connection {name} is read-only.")
     }
-
-    #[must_use]
-    pub fn read_back(date: &str) -> String {
-        format!("The oplog was read back to {date}. Older writes of this document may be in the rest.")
-    }
-
-    #[must_use]
-    pub fn time_limit(date: &str) -> String {
-        format!(
-            "Reading stopped at the time limit: the oplog was read back to {date}. Older writes of this document may be in the rest."
-        )
-    }
-
-    #[must_use]
-    pub fn empty_whole(date: &str) -> String {
-        format!("No write to this document is left in the oplog: it was last written before {date}.")
-    }
 }
 
 /// A version in the inspector (`history.version-detail`).
@@ -266,49 +220,11 @@ pub mod show_text {
 pub mod detail_text {
     pub const RESTORE: &str = "Restore this version…";
     pub const INSERT_AGAIN: &str = "Insert again…";
-    pub const COPY: &str = "Copy";
-    pub const COPY_TIP: &str = "Copy this version of the document";
     pub const UNKNOWN: &str = "The document at this point isn't known: it was rebuilt neither from an insert or replacement in the oplog nor back from the current document.";
-    pub const UNKNOWN_VALUE: &str = "?";
-    pub const UNKNOWN_VALUE_TIP: &str =
-        "Not known: the oplog keeps the new values of an update, not the old ones (it may also have been missing)";
-    pub const MISSING: &str = "—";
-    pub const MISSING_TIP: &str = "The field is missing";
     pub const NO_CHANGE: &str = "No field changed.";
-    pub const DOCUMENT: &str = "Document after this write";
-    pub const PARTIAL_DOCUMENT: &str = "Document after this write (partial)";
-    pub const NOTHING_SELECTED: &str = "Select a write to see what it changed.";
 
     /// The headers of the columns.
-    pub mod columns {
-        pub const FIELD: &str = "field";
-        pub const BEFORE: &str = "before";
-        pub const AFTER: &str = "after";
-    }
-
-    #[must_use]
-    pub fn heading(date: &str, timestamp: &str) -> String {
-        format!("{date} · {timestamp}")
-    }
-
-    #[must_use]
-    pub fn partial(paths: &str) -> String {
-        format!(
-            "Partial: the values marked ? aren't known ({paths}). The oplog keeps the new values of an update, not the old ones: a version is known in full from an insert or a replacement still in the oplog, or when it is the current document."
-        )
-    }
-
-    #[must_use]
-    pub fn mismatch(reason: &str) -> String {
-        format!(
-            "This write doesn't fit the version before as rebuilt ({reason}): some writes are missing from the part of the oplog read."
-        )
-    }
-
-    #[must_use]
-    pub fn datardo(title: &str) -> String {
-        format!("Written from Datardo: {title}.")
-    }
+    pub mod columns {}
 }
 
 /// Copying a version (`history.copy-version`).

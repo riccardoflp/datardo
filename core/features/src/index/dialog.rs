@@ -5,28 +5,16 @@
 //! what saving takes shown while editing. `index.create`, `index.duplicate` and `index.edit` ask through it. The texts
 //! typed in mongosh syntax are held with what `query.parse` read of them (`TextInput`).
 
-use crate::index::change_plan::{
-    IndexChange, TtlUnit, editable_definition, generated_name, index_change, index_name, normalized, ttl_parts,
-    ttl_seconds,
-};
-use crate::index::command::index_command;
+use crate::index::change_plan::{TtlUnit, normalized, ttl_parts, ttl_seconds};
 use crate::index::text;
 use crate::index::types::{
     IndexDefinition, IndexList, JsonDocument, ParsedText, TextInput, as_document, empty_input, input_of, json_text_of,
 };
-use crate::index::wildcard_checks::wildcard_warnings;
-use datardo_shared::js::{is_integer, js_entries, js_number_text, js_trim, json_text, string_to_number};
+use datardo_shared::js::{is_integer, js_entries, js_number_text, js_trim, string_to_number};
 use datardo_shared::json::{Json, JsonObject, js_number};
 use datardo_shared::mongosh_value::{WHOLE_VALUE, mongosh_value};
-use datardo_shared::text_units::group_thousands;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-
-/// The directions and index types a field of the form takes, in the order of its list.
-pub const FIELD_TYPES: [&str; 6] = ["1", "-1", "text", "2dsphere", "2d", "hashed"];
-
-/// From this many documents, creating an index says that the build takes a while.
-pub const LARGE_COLLECTION: f64 = 100_000.0;
 
 /// The options with a control of their own in the form; the others go to **More options**.
 const FORM_OPTIONS: [&str; 9] = [
@@ -518,37 +506,6 @@ pub fn with_typed(form: &IndexForm, option: TickedOption, input: TextInput) -> I
     }
 }
 
-fn creating_note(state: &IndexDialogState, definition: &IndexDefinition) -> Option<String> {
-    let indexes = state.list.as_ref().map(|list| list.indexes.as_slice()).unwrap_or_default();
-    let name = index_name(definition);
-    let keys = json_text(&Json::Object(definition.keys.clone()));
-    let named = indexes.iter().find(|index| index.name == name);
-    let same = indexes.iter().find(|index| {
-        json_text(&Json::Object(editable_definition(&index.name, &index.key, &index.options).keys)) == keys
-    });
-    let documents = state.list.as_ref().and_then(|list| list.totals.documents).unwrap_or(0.0);
-    if let Some(named) = named {
-        return Some(text::dialog::named(&named.name));
-    }
-    if let Some(same) = same {
-        return Some(text::dialog::same_keys(&same.name));
-    }
-    (documents >= LARGE_COLLECTION).then(|| text::dialog::large(&group_thousands(documents)))
-}
-
-/// Feature: index.dialog — the note: what creating meets, or what saving the change takes.
-#[must_use]
-pub fn dialog_note(state: &IndexDialogState, definition: &IndexDefinition) -> Option<String> {
-    let Some(editing) = &state.editing else {
-        return creating_note(state, definition);
-    };
-    Some(match index_change(&editing.definition, definition) {
-        IndexChange::None => text::dialog::NO_CHANGES.to_owned(),
-        IndexChange::Modify { .. } => text::dialog::IN_PLACE.to_owned(),
-        IndexChange::Recreate { changed } => text::dialog::rebuild(&changed.join(", ")),
-    })
-}
-
 /// What the dialog answers when its main button is pressed: the normalized keys and options, read.
 #[must_use]
 pub fn dialog_answers(state: &IndexDialogState) -> Option<JsonObject> {
@@ -561,167 +518,14 @@ pub fn dialog_answers(state: &IndexDialogState) -> Option<JsonObject> {
     answers.as_object().cloned()
 }
 
-/// The placeholder of **Name**: the name MongoDB would generate.
-#[must_use]
-pub fn name_placeholder(read: &DefinitionRead) -> String {
-    match read {
-        DefinitionRead::Definition { definition } => generated_name(&definition.keys),
-        DefinitionRead::Error { .. } => text::dialog::NAME_PLACEHOLDER.to_owned(),
-    }
-}
-
-/// The warnings of `index.wildcard-checks` for what the dialog says.
-#[must_use]
-pub fn dialog_warnings(read: &DefinitionRead) -> Vec<String> {
-    match read {
-        DefinitionRead::Definition { definition } => wildcard_warnings(definition),
-        DefinitionRead::Error { .. } => Vec::new(),
-    }
-}
-
-/// The command of `index.command` for what the dialog says; empty while it cannot be read.
-#[must_use]
-pub fn dialog_command(state: &IndexDialogState, read: &DefinitionRead) -> String {
-    match read {
-        DefinitionRead::Definition { definition } => index_command(&state.collection, definition),
-        DefinitionRead::Error { .. } => String::new(),
-    }
-}
-
-/// A choice of the list of directions and types.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct TypeChoice {
-    /// The value.
-    pub value: String,
-    /// What the list shows.
-    pub label: String,
-}
-
-/// A row of **Fields** as drawn: the weight only for a `text` field.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct FieldRowView {
-    /// The row.
-    #[serde(flatten)]
-    pub row: FieldRow,
-    /// The choices of its list.
-    pub types: Vec<TypeChoice>,
-    /// Whether it has a weight.
-    pub weighted: bool,
-}
-
-/// **Cancel**, or **Close** with its tooltip while the change runs.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct CancelButton {
-    /// Its label.
-    pub label: String,
-    /// Its tooltip.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hint: Option<String>,
-}
-
-/// The main button.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct MainButton {
-    /// Its label.
-    pub label: String,
-    /// Whether it can be pressed.
-    pub enabled: bool,
-}
-
-/// What the dialog shows, from the top.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct IndexDialogView {
-    /// The title.
-    pub title: String,
-    /// The mode.
-    pub mode: DialogMode,
-    /// The rows of **Fields**.
-    pub rows: Vec<FieldRowView>,
-    /// The placeholder of **Name**.
-    pub name_placeholder: String,
-    /// **Language** is shown only when a field is `text`.
-    pub language: bool,
-    /// The command.
-    pub command: String,
-    /// The warnings.
-    pub warnings: Vec<String>,
-    /// The note.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub note: Option<String>,
-    /// The error.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<String>,
-    /// Whether **Copy command** can be pressed.
-    pub copy_enabled: bool,
-    /// **Cancel**, or **Close** with its tooltip while the change runs.
-    pub cancel: CancelButton,
-    /// **Create index** or **Save changes**, **Creating…** or **Saving…** while it runs; `Ctrl+Enter` does the same.
-    pub main: MainButton,
-    /// The form cannot be changed while the change runs.
-    pub locked: bool,
-}
-
-fn row_view(row: &FieldRow) -> FieldRowView {
-    let mut values: Vec<&str> = FIELD_TYPES.to_vec();
-    if !values.contains(&row.type_.as_str()) {
-        values.push(&row.type_);
-    }
-    let types = values
-        .into_iter()
-        .map(|value| TypeChoice {
-            value: value.to_owned(),
-            label: text::dialog::type_label_of(value).unwrap_or(value).to_owned(),
-        })
-        .collect();
-    FieldRowView { row: row.clone(), types, weighted: row.type_ == "text" }
-}
-
-/// Feature: index.dialog — what the dialog shows.
-#[must_use]
-pub fn view(state: &IndexDialogState) -> IndexDialogView {
-    let read = dialog_definition(state);
-    let note = match &read {
-        DefinitionRead::Definition { definition } => dialog_note(state, definition),
-        DefinitionRead::Error { .. } => None,
-    };
-    let editing = state.editing.as_ref();
-    let unchanged = editing.is_some() && note.as_deref() == Some(text::dialog::NO_CHANGES);
-    let idle = if editing.is_none() { text::create::BUTTON } else { text::edit::BUTTON };
-    let busy = if editing.is_none() { text::dialog::CREATING } else { text::dialog::SAVING };
-    IndexDialogView {
-        title: editing
-            .map_or_else(|| text::create::title(&state.collection), |editing| text::edit::title(&editing.name)),
-        mode: state.mode,
-        rows: state.form.rows.iter().map(row_view).collect(),
-        name_placeholder: name_placeholder(&read),
-        language: state.form.rows.iter().any(|row| row.type_ == "text"),
-        command: dialog_command(state, &read),
-        warnings: dialog_warnings(&read),
-        note,
-        error: state.error.clone(),
-        copy_enabled: matches!(read, DefinitionRead::Definition { .. }),
-        cancel: if state.busy {
-            CancelButton { label: text::dialog::CLOSE.to_owned(), hint: Some(text::dialog::CLOSE_HINT.to_owned()) }
-        } else {
-            CancelButton { label: text::dialog::CANCEL.to_owned(), hint: None }
-        },
-        main: MainButton {
-            label: (if state.busy { busy } else { idle }).to_owned(),
-            enabled: !state.busy && !unchanged,
-        },
-        locked: state.busy,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     mod index_dialog {
         use super::super::*;
         use crate::connection::testing::assert_json;
         use crate::index::parts::dialog_question::{DialogAbout, dialog_about_of, dialog_of_question, dialog_question};
-        use crate::index::testing::recorded_list;
-        use crate::index::types::IndexTotals;
+        use datardo_shared::json::to_json;
+
         use datardo_shared::question::Question;
 
         fn with_rows(rows: &[(&str, &str, &str)]) -> IndexForm {
@@ -745,32 +549,18 @@ mod tests {
             }
         }
 
-        fn with_documents(documents: f64) -> IndexList {
-            IndexList { indexes: vec![], totals: IndexTotals { documents: Some(documents), ..IndexTotals::default() } }
-        }
-
         fn document(value: Json) -> JsonDocument {
             value.as_object().cloned().unwrap_or_default()
         }
 
         #[test]
-        fn shows_the_create_index_command_of_the_form_and_the_generated_name_as_the_placeholder_of_name() {
-            let form = IndexForm { unique: true, ..with_rows(&[("status", "1", ""), ("createdAt", "-1", "")]) };
-            let shown = view(&creating(form, None));
-            assert_eq!(
-                shown.command,
-                "db.getCollection(\"orders\").createIndex({ status: 1, createdAt: -1 }, { unique: true })"
-            );
-            assert_eq!(shown.name_placeholder, "status_1_createdAt_-1");
-            assert_eq!(shown.title, "Create index · orders");
-        }
-
-        #[test]
         fn writes_a_ttl_of_2_hours_as_7200_seconds_and_90_seconds_as_90() {
             let hours = with_ttl_typed(&with_rows(&[("createdAt", "1", "")]), "2", Some(TtlUnit::Hours));
-            assert!(view(&creating(hours, None)).command.contains("{ expireAfterSeconds: 7200 }"));
+            let ttl =
+                |form: IndexForm| to_json(&dialog_definition(&creating(form, None)))["definition"]["options"].clone();
+            assert_eq!(ttl(hours), json!({ "expireAfterSeconds": 7200 }));
             let seconds = with_ttl_typed(&with_rows(&[("createdAt", "1", "")]), "90", Some(TtlUnit::Seconds));
-            assert!(view(&creating(seconds, None)).command.contains("{ expireAfterSeconds: 90 }"));
+            assert_eq!(ttl(seconds), json!({ "expireAfterSeconds": 90 }));
         }
 
         #[test]
@@ -834,53 +624,6 @@ mod tests {
                     &json!({ "kind": "error", "message": "The weight of title must be a whole number from 1." }),
                 );
             }
-        }
-
-        #[test]
-        fn says_that_the_build_reads_the_documents_from_100_000_documents_not_under() {
-            let form = with_rows(&[("status", "1", "")]);
-            assert!(view(&creating(form.clone(), Some(with_documents(99_999.0)))).note.is_none());
-            assert_eq!(
-                view(&creating(form, Some(with_documents(100_000.0)))).note.as_deref(),
-                Some(
-                    "The build reads the 100,000 documents of the collection: it can take a while and loads the server."
-                )
-            );
-        }
-
-        #[test]
-        fn disables_the_main_button_which_ctrl_enter_presses_while_editing_with_no_changes_yet() {
-            let list = recorded_list();
-            let email = list.indexes.iter().find(|index| index.name == "email_1");
-            let definition = IndexDefinition {
-                keys: email.map(|email| email.key.clone()).unwrap_or_default(),
-                options: document(json!({ "unique": true })),
-            };
-            let state = open_dialog(DialogStart {
-                collection: "orders".to_owned(),
-                editing: Some(Editing { name: "email_1".to_owned(), definition }),
-                list: Some(list.clone()),
-                ..DialogStart::default()
-            });
-            assert_json(&view(&state).main, &json!({ "label": "Save changes", "enabled": false }));
-            assert_eq!(view(&state).note.as_deref(), Some("No changes yet."));
-            let hidden = IndexDialogState { form: IndexForm { hidden: true, ..state.form.clone() }, ..state.clone() };
-            assert!(view(&hidden).main.enabled);
-            assert_eq!(view(&hidden).note.as_deref(), Some("Applied to the existing index: nothing is built again."));
-        }
-
-        #[test]
-        fn becomes_close_while_the_index_is_built_leaving_the_build_running() {
-            let busy = IndexDialogState { busy: true, ..creating(with_rows(&[("status", "1", "")]), None) };
-            assert_json(
-                &view(&busy).cancel,
-                &json!({
-                    "label": "Close",
-                    "hint": "The index keeps being built: the Indexes section shows when it is done",
-                }),
-            );
-            assert_json(&view(&busy).main, &json!({ "label": "Creating…", "enabled": false }));
-            assert!(view(&busy).locked);
         }
 
         // From `test/unit/index/window.test.ts`.

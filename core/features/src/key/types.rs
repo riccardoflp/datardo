@@ -102,12 +102,6 @@ impl<'de> Deserialize<'de> for TypeFilter {
     }
 }
 
-/// Whether a type is one of the six Datardo shows.
-#[must_use]
-pub fn is_known_type(type_: &str) -> bool {
-    KnownType::of(type_).is_some()
-}
-
 /// The label of a known type: **Hash**, **Sorted set**.
 #[must_use]
 pub const fn known_label(type_: KnownType) -> &'static str {

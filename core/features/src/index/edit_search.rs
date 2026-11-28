@@ -177,21 +177,7 @@ mod tests {
         }
 
         #[test]
-        fn has_no_edit_on_an_index_that_is_deleting() {
-            let state: crate::index::show::IndexSectionState = serde_json::from_value(json!({
-                "collection": "movies",
-                "readOnly": false,
-                "now": 0,
-                "shown": true,
-                "loading": false,
-                "changing": false,
-                "searchIndexes": {
-                    "kind": "indexes",
-                    "indexes": [{ "name": "titles", "type": "search", "status": "DELETING", "definition": {} }],
-                },
-            }))
-            .unwrap();
-            assert!(crate::index::show::view(&state).unwrap().search.rows[0].menu.is_empty());
+        fn refuses_on_a_read_only_connection() {
             assert_eq!(
                 refusal_of(plan(&context_on(true, "index.edit-search"), &started(row(), "movies"))).0,
                 "index.edit-search/read-only"

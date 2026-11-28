@@ -247,12 +247,6 @@ impl TtlUnit {
             Self::Seconds => "seconds",
         }
     }
-
-    /// The unit of this name, when it is one.
-    #[must_use]
-    pub fn of(name: &str) -> Option<Self> {
-        TTL_UNITS.into_iter().find(|unit| unit.as_str() == name)
-    }
 }
 
 /// A TTL as a count of a unit.
@@ -285,7 +279,6 @@ mod tests {
     mod index_change_plan {
         use super::super::*;
         use crate::connection::testing::assert_json;
-        use crate::index::dialog::{DialogStart, Editing, dialog_note, open_dialog};
         use crate::index::testing::recorded_list;
         use serde_json::json;
 
@@ -395,18 +388,11 @@ mod tests {
         }
 
         #[test]
-        fn finds_no_change_in_an_index_read_back_from_get_indexes_and_saved_unchanged_no_changes_yet() {
+        fn finds_no_change_in_an_index_read_back_from_get_indexes_and_saved_unchanged() {
             let list = recorded_list();
             for each in &list.indexes {
                 let definition = editable_definition(&each.name, &each.key, &each.options);
                 assert_json(&index_change(&definition, &definition), &json!({ "kind": "none" }));
-                let state = open_dialog(DialogStart {
-                    collection: "orders".to_owned(),
-                    definition: Some(definition.clone()),
-                    editing: Some(Editing { name: each.name.clone(), definition: definition.clone() }),
-                    list: Some(list.clone()),
-                });
-                assert_eq!(dialog_note(&state, &definition).as_deref(), Some("No changes yet."));
             }
         }
 

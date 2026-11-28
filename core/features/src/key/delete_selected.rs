@@ -90,7 +90,7 @@ pub fn after_replies(replies: &[RedisReply], selected: usize, database: u32) -> 
 mod tests {
     use super::*;
     use crate::connection::testing::{assert_json, assert_match};
-    use crate::key::select::{KeySelection, SelectState, view};
+
     use crate::key::testing::{
         answers, cache_read_only, connected, key_context, key_context_in, name, on_database, on_database_of, plan_of,
         undo_names, words_of,
@@ -179,12 +179,7 @@ mod tests {
         }
 
         #[test]
-        fn has_no_delete_in_the_selection_bar_of_a_read_only_connection_and_refuses_there() {
-            let selection = KeySelection { keys: hexes(3).into_iter().collect(), anchor: None };
-            let shown = view(&SelectState { selection, rows: names(3), read_only: true });
-            let features: Vec<String> =
-                shown.bar.map(|bar| bar.entries.into_iter().map(|entry| entry.feature).collect()).unwrap_or_default();
-            assert!(!features.iter().any(|feature| feature == "key.delete-selected"));
+        fn refuses_on_a_read_only_connection() {
             let read_only = cache_read_only();
             let context = key_context_in(
                 "key.delete-selected",

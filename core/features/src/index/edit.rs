@@ -284,7 +284,7 @@ mod tests {
     mod index_edit {
         use super::super::*;
         use crate::connection::testing::assert_json;
-        use crate::index::dialog::{DialogStart, Editing, open_dialog, view};
+
         use crate::index::testing::{context_on, mongo_requests, notices, plan_of, refusal_of, started, value};
         use datardo_shared::engine_request::EngineRequest;
 
@@ -441,22 +441,10 @@ mod tests {
         }
 
         #[test]
-        fn disables_save_changes_and_says_no_changes_yet_without_changes() {
+        fn plans_nothing_and_says_no_changes_without_changes() {
             let shown = plan_of(plan(&context(), &saved("status_1", json!({ "status": 1 }), json!({}))));
             assert!(shown.steps.is_empty());
             assert_eq!(notices(&shown), ["No changes to the index status_1."]);
-            let definition = IndexDefinition {
-                keys: json!({ "status": 1 }).as_object().cloned().unwrap(),
-                options: JsonDocument::new(),
-            };
-            let state = open_dialog(DialogStart {
-                collection: "orders".to_owned(),
-                definition: None,
-                editing: Some(Editing { name: "status_1".to_owned(), definition }),
-                list: Some(serde_json::from_value(now()).unwrap()),
-            });
-            assert!(!view(&state).main.enabled);
-            assert_eq!(view(&state).note.as_deref(), Some("No changes yet."));
         }
 
         #[test]

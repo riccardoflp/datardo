@@ -57,10 +57,14 @@ mod tests {
         use super::super::*;
         use crate::server::show::{ReadReason, ReadsInput, ServerPart, reads_of};
         use crate::server::testing::{cache_local, failed, recorded_text};
-        use crate::server::types::{ServerSection, sentence_of};
+        use crate::server::types::ServerSection;
         use crate::server::{read_clients, read_config, read_info, read_memory, read_slow_log};
         use datardo_shared::json::Json;
         use std::collections::BTreeMap;
+
+        fn sentence_of<T>(part: Option<&PartRead<T>>) -> Option<String> {
+            part.and_then(PartRead::unavailable).map(|unavailable| unavailable.sentence.clone())
+        }
 
         const EXAMPLES: [(&str, &str, &str); 6] = [
             (

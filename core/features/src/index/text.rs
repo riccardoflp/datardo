@@ -3,7 +3,6 @@
 //! TypeScript `text` is a module; each text that takes values is a function.
 #![allow(missing_docs)]
 
-use crate::index::types::counted;
 use datardo_shared::js::js_number_text;
 
 pub const SECTION: &str = "Indexes";
@@ -30,88 +29,14 @@ pub mod commands {
 }
 
 pub mod badges {
-    use super::*;
-    pub const INDEX_TYPE: &str = "Index type";
-    pub const WILDCARD: &str = "wildcard";
-    pub const WILDCARD_HINT: &str = "Indexes every field, or every field below the path";
-    pub const NOT_WILDCARD: &str = "not a wildcard";
-    #[must_use]
-    pub fn not_wildcard_hint(keys: &str) -> String {
-        format!(
-            "{keys}: the index is on a field with that very name, not on every field. A wildcard is written $** or path.$**"
-        )
-    }
-    pub const UNIQUE: &str = "unique";
-    pub const UNIQUE_HINT: &str = "No two documents can have the same value";
-    pub const SPARSE: &str = "sparse";
-    pub const SPARSE_HINT: &str = "Only documents that have the indexed fields";
-    #[must_use]
-    pub fn ttl(time: &str) -> String {
-        format!("TTL {time}")
-    }
-    pub const TTL_HINT: &str = "Documents are deleted this long after the indexed date";
+
     pub const PARTIAL: &str = "partial";
-    #[must_use]
-    pub fn partial_hint(filter: &str) -> String {
-        format!("Only documents matching {filter}")
-    }
-    #[must_use]
-    pub fn collation(locale: &str) -> String {
-        format!("collation {locale}")
-    }
-    pub const CLUSTERED: &str = "clustered";
-    pub const CLUSTERED_HINT: &str = "The documents are stored in the order of this index";
-    pub const HIDDEN: &str = "hidden";
-    pub const HIDDEN_HINT: &str = "Not used by queries, but kept up to date";
-    pub const BUILDING: &str = "building";
-    #[must_use]
-    pub fn building_at(percent: f64) -> String {
-        format!("building {}%", js_number_text(percent))
-    }
-    pub const BUILDING_HINT: &str = "The index build is in progress";
-    pub const BUILDING_PHASE: &str = "Building";
 }
 
-pub mod wildcards {
-    #[must_use]
-    pub fn misspelled(field: &str) -> String {
-        format!(
-            "{field} isn't a wildcard: MongoDB would index a field with that very name. Write $** for every field, or path.$** for every field below a path."
-        )
-    }
-    #[must_use]
-    pub fn misplaced(field: &str) -> String {
-        format!(
-            "{field} isn't a wildcard: write $** for every field or path.$** for every field below a path, with nothing after it."
-        )
-    }
-    pub const ONLY_ONE: &str = "An index can have only one wildcard field.";
-    #[must_use]
-    pub fn direction(field: &str) -> String {
-        format!("{field}: a wildcard field is ascending or descending (1 or -1).")
-    }
-    #[must_use]
-    pub fn refused(options: &[&str]) -> String {
-        format!("A wildcard index can't be {}.", options.join(" or "))
-    }
-    #[must_use]
-    pub fn projection_with_path(field: &str) -> String {
-        format!("wildcardProjection only goes with $**: {field} already says which fields are indexed.")
-    }
-    pub const PROJECTION_ALONE: &str = "wildcardProjection is only for wildcard indexes.";
-    #[must_use]
-    pub fn compound(field: &str) -> String {
-        format!(
-            "A compound index with $** needs a wildcardProjection that leaves out its other fields, e.g. wildcardProjection: {{ {field}: 0 }}."
-        )
-    }
-}
+pub mod wildcards {}
 
 pub mod search {
-    pub mod type_names {
-        pub const SEARCH: &str = "search";
-        pub const VECTOR_SEARCH: &str = "vector search";
-    }
+    pub mod type_names {}
 
     pub const SEARCH_MISMATCH: &str = "A search index is defined by its mappings, e.g. { mappings: { dynamic: true } }; this definition has a fields list, as a vector search index has.";
     pub const VECTOR_MISMATCH: &str = "A vector search index is defined by a fields list, e.g. { fields: [{ type: \"vector\", path: \"embedding\", numDimensions: 1536, similarity: \"cosine\" }] }; this definition has mappings, as a search index has.";
@@ -160,7 +85,7 @@ pub mod search {
 }
 
 pub mod search_dialog {
-    use super::*;
+
     #[must_use]
     pub fn create_title(collection: &str) -> String {
         format!("Create search index · {collection}")
@@ -170,7 +95,6 @@ pub mod search_dialog {
         format!("Edit search index · {name}")
     }
     pub const NAME: &str = "Name";
-    pub const NAME_LOCKED: &str = "A search index keeps its name: to rename it, create another one and drop this one";
     pub const TYPE: &str = "Type";
     pub mod type_labels {
         pub const SEARCH: &str = "Search";
@@ -183,22 +107,7 @@ pub mod search_dialog {
     pub const STATIC_HINT: &str = "Index the fields of the documents one by one, with the types seen in them";
     pub const FIELDS: &str = "Fields";
     pub const FIELDS_HINT: &str = "Fields indexed one by one (static mapping), with the types seen in the documents";
-    pub const NOT_SAMPLED: &str = "Not in the documents sampled";
-    #[must_use]
-    pub fn sampled(types: &[&str], percent: f64) -> String {
-        format!("{} · in {}% of the documents sampled", types.join(" | "), js_number_text(percent))
-    }
-    pub const NO_FIELD_TO_LIST: &str = "No field of a type that can be indexed here.";
-    pub const SAMPLING: &str = "The fields of the documents are being read…";
     pub const PATH: &str = "Path";
-    #[must_use]
-    pub fn numbers(min: f64, max: f64) -> String {
-        if min == max {
-            format!("{} numbers", js_number_text(max))
-        } else {
-            format!("{}–{} numbers", js_number_text(min), js_number_text(max))
-        }
-    }
     pub const DIMENSIONS: &str = "Dimensions";
     pub const SIMILARITY: &str = "Similarity";
     pub const QUANTIZATION: &str = "Quantization";
@@ -208,29 +117,6 @@ pub mod search_dialog {
     pub const DEFINITION: &str = "Definition";
     pub const COMMAND: &str = "Command";
     #[must_use]
-    pub fn name_taken(name: &str) -> String {
-        format!("The collection already has a search index named {name}.")
-    }
-    #[must_use]
-    pub fn other_length(path: &str, seen: &str, typed: f64) -> String {
-        format!(
-            "The vectors of {path} in the documents sampled have {seen} numbers, not {}: documents whose vector has another length aren't indexed.",
-            js_number_text(typed)
-        )
-    }
-    #[must_use]
-    pub fn seen_lengths(min: f64, max: f64) -> String {
-        if min == max { js_number_text(max) } else { format!("{} to {}", js_number_text(min), js_number_text(max)) }
-    }
-    #[must_use]
-    pub fn not_vector(path: &str) -> String {
-        format!("{path} isn't an array of numbers in the documents sampled.")
-    }
-    pub const NO_FIELD_MAPPED: &str =
-        "No field is mapped: the index would find nothing. Turn on the dynamic mapping or tick some fields.";
-    pub const NO_CHANGES: &str = "No changes yet.";
-    pub const REBUILT: &str = "The index is built again with the new definition, in the background: queries keep using the current one until it is ready.";
-    #[must_use]
     pub fn fix_first(message: &str) -> String {
         format!("Fix the definition before changing it with the form: {message}")
     }
@@ -238,12 +124,10 @@ pub mod search_dialog {
     pub const CANCEL: &str = "Cancel";
     pub const CREATE: &str = "Create search index";
     pub const SAVE: &str = "Save changes";
-    pub const CREATING: &str = "Creating…";
-    pub const SAVING: &str = "Saving…";
 }
 
 pub mod show {
-    use super::*;
+
     #[must_use]
     pub fn plan(collection: &str) -> String {
         format!("Show the indexes of {collection}")
@@ -252,88 +136,19 @@ pub mod show {
     pub fn step(collection: &str) -> String {
         format!("Show the Indexes section of {collection}")
     }
-    pub const REFRESH: &str = "Refresh";
-    pub const REFRESH_HINT: &str = "Read the indexes, their sizes and their usage again";
-    #[must_use]
-    pub fn indexes(count: f64) -> String {
-        counted(count, "index", "indexes")
-    }
-    #[must_use]
-    pub fn on_disk(size: &str) -> String {
-        format!("{size} on disk")
-    }
-    #[must_use]
-    pub fn documents(count: f64) -> String {
-        counted(count, "document", "documents")
-    }
-    #[must_use]
-    pub fn never_used(count: f64) -> String {
-        format!("{} never used", js_number_text(count))
-    }
-    #[must_use]
-    pub fn counted_since(ago: &str) -> String {
-        format!("usage counted since {ago} ago")
-    }
     pub mod columns {
-        pub const NAME: &str = "Name";
         pub const KEYS: &str = "Keys";
-        pub const PROPERTIES: &str = "Properties";
-        pub const SIZE: &str = "Size";
-        pub const USAGE: &str = "Usage";
     }
 
-    #[must_use]
-    pub fn size_share(percent: f64) -> String {
-        format!("{}% of the size of the indexes", js_number_text(percent))
-    }
-    #[must_use]
-    pub fn uses(count: f64) -> String {
-        counted(count, "use", "uses")
-    }
-    #[must_use]
-    pub fn per_day(rate: &str) -> String {
-        format!("≈ {rate}/day")
-    }
-    pub const UNDER_ONE_PER_DAY: &str = "< 1/day";
-    #[must_use]
-    pub fn counted_since_hint(date: &str, ago: &str) -> String {
-        format!("Counted since {date} ({ago} ago)")
-    }
     pub const NEVER_USED_MARK: &str = "never used";
-    pub mod menu {
-        pub const EDIT: &str = "Edit…";
-        pub const DUPLICATE: &str = "Duplicate…";
-        pub const HIDE: &str = "Hide";
-        pub const UNHIDE: &str = "Unhide";
-        pub const DROP: &str = "Drop";
-    }
+    pub mod menu {}
 
-    pub const HIDE_HINT: &str = "Stop queries from using this index without dropping it";
-    pub const UNHIDE_HINT: &str = "Let queries use this index again";
     #[must_use]
     pub fn actions(name: &str) -> String {
         format!("Actions of {name}")
     }
     pub const ACTIONS_COLUMN: &str = "Actions";
     pub const SEARCH_TABLE: &str = "Search indexes of the collection";
-    pub const EDIT_HINT: &str = "Change the definition of the index";
-    pub const DUPLICATE_HINT: &str = "Create another index starting from this one";
-    pub const SEARCH_HEADING: &str = "Search indexes";
-    pub const CREATE_SEARCH: &str = "Create search index…";
-    pub const REFRESH_SEARCH_HINT: &str = "Read the search indexes and their status again";
-    #[must_use]
-    pub fn search_indexes(count: f64) -> String {
-        counted(count, "search index", "search indexes")
-    }
-    #[must_use]
-    pub fn being_built(count: f64) -> String {
-        format!("{} being built", js_number_text(count))
-    }
-    #[must_use]
-    pub fn not_working(count: f64) -> String {
-        format!("{} not working", js_number_text(count))
-    }
-    pub const NO_SEARCH_INDEXES: &str = "none yet: they are what $search and $vectorSearch query";
     pub mod search_columns {
         pub const NAME: &str = "Name";
         pub const TYPE: &str = "Type";
@@ -341,35 +156,6 @@ pub mod show {
         pub const QUERYABLE: &str = "Queryable";
         pub const DEFINITION: &str = "Definition";
     }
-
-    /// The hint of a status of a search index, when it has one.
-    #[must_use]
-    pub fn status_hint(status: &str) -> Option<&'static str> {
-        match status {
-            "READY" => Some("Built: queries use it"),
-            "PENDING" => Some("Waiting to be built"),
-            "BUILDING" => Some("Being built: until it is ready, queries use the previous definition, if any"),
-            "FAILED" => Some("The build failed: see the message in the details"),
-            "STALE" => Some(
-                "Queryable, but no longer kept up to date (e.g. the oplog moved past it): it returns stale results",
-            ),
-            "DELETING" => Some("Being dropped"),
-            "DOES_NOT_EXIST" => Some("The index can no longer be found"),
-            _ => None,
-        }
-    }
-
-    #[must_use]
-    pub fn staged(status: &str) -> String {
-        format!("new definition {status}")
-    }
-    pub const STAGED_HINT: &str = "A new definition is being built: queries use the previous one until it is ready";
-    pub const QUERYABLE: &str = "✓";
-    pub const QUERYABLE_HINT: &str = "Queries can use this index";
-    pub const NOT_QUERYABLE: &str = "✕";
-    pub const NOT_QUERYABLE_HINT: &str = "Queries on this index return no results yet";
-    pub const EDIT_SEARCH_HINT: &str = "Change the definition of the index: it is built again in the background";
-    pub const READ_ONLY: &str = "Read-only";
 }
 
 pub mod inspect {
@@ -390,44 +176,8 @@ pub mod inspect {
 }
 
 pub mod summary {
-    use super::*;
-    pub const DYNAMIC: &str = "dynamic mapping: every field";
-    #[must_use]
-    pub fn dynamic_plus(fields: &str) -> String {
-        format!("dynamic mapping, plus {fields}")
-    }
-    #[must_use]
-    pub fn fields(count: f64, fields: &str) -> String {
-        format!("{}: {fields}", counted(count, "field", "fields"))
-    }
+
     pub const NO_FIELD: &str = "no field mapped";
-    #[must_use]
-    pub fn analyzer(name: &str) -> String {
-        format!("analyzer {name}")
-    }
-    #[must_use]
-    pub fn search_analyzer(name: &str) -> String {
-        format!("search analyzer {name}")
-    }
-    #[must_use]
-    pub fn custom_analyzers(count: f64) -> String {
-        format!("{} custom {}", js_number_text(count), if count == 1.0 { "analyzer" } else { "analyzers" })
-    }
-    pub const SYNONYMS: &str = "synonyms";
-    pub const STORED_SOURCE: &str = "stored source";
-    #[must_use]
-    pub fn dimensions(count: &str) -> String {
-        format!("{count} dims")
-    }
-    #[must_use]
-    pub fn quantization(name: &str) -> String {
-        format!("{name} quantization")
-    }
-    pub const NO_VECTOR: &str = "no vector field";
-    #[must_use]
-    pub fn filter(paths: &str) -> String {
-        format!("filter: {paths}")
-    }
 }
 
 pub mod create {
@@ -531,15 +281,6 @@ pub mod dialog {
     pub const TTL_VALUE: &str = "TTL: after how long";
     pub const TTL_UNIT: &str = "TTL: unit";
     pub const FIELD_PLACEHOLDER: &str = "field, nested.field or $** for every field";
-    /// The label of a direction of a field, when it has one: `1 (ascending)`, `-1 (descending)`.
-    #[must_use]
-    pub fn type_label_of(value: &str) -> Option<&'static str> {
-        match value {
-            "1" => Some("1 (ascending)"),
-            "-1" => Some("-1 (descending)"),
-            _ => None,
-        }
-    }
 
     pub const WEIGHT_PLACEHOLDER: &str = "weight";
     pub const UP: &str = "Move up: the order of the fields is part of the index";
@@ -549,7 +290,6 @@ pub mod dialog {
     pub const ADD_FIELD_HINT: &str = "Add a field: a compound index follows the order of its fields";
     pub const OPTIONS: &str = "Options";
     pub const NAME: &str = "Name";
-    pub const NAME_PLACEHOLDER: &str = "generated from the fields";
     pub const UNIQUE: &str = "Unique";
     pub const UNIQUE_HINT: &str = "No two documents can have the same value in the indexed fields.";
     pub const SPARSE: &str = "Sparse";
@@ -573,35 +313,6 @@ pub mod dialog {
         "{ unique: true, name: \"…\", expireAfterSeconds: 3600, partialFilterExpression: { … } }";
     pub const COMMAND: &str = "Command";
     pub const COPY: &str = "Copy command";
-    pub const CANCEL: &str = "Cancel";
-    pub const CLOSE: &str = "Close";
-    pub const CLOSE_HINT: &str = "The index keeps being built: the Indexes section shows when it is done";
-    pub const CREATING: &str = "Creating…";
-    pub const SAVING: &str = "Saving…";
-    #[must_use]
-    pub fn named(name: &str) -> String {
-        format!("The collection already has an index named {name}.")
-    }
-    #[must_use]
-    pub fn same_keys(name: &str) -> String {
-        format!(
-            "The index {name} already has these keys: MongoDB takes a second one only with a different collation, partial filter, sparse or unique."
-        )
-    }
-    #[must_use]
-    pub fn large(documents: &str) -> String {
-        format!(
-            "The build reads the {documents} documents of the collection: it can take a while and loads the server."
-        )
-    }
-    pub const NO_CHANGES: &str = "No changes yet.";
-    pub const IN_PLACE: &str = "Applied to the existing index: nothing is built again.";
-    #[must_use]
-    pub fn rebuild(changed: &str) -> String {
-        format!(
-            "MongoDB can't change the {changed} of an existing index: it will be dropped and built again, after a confirmation."
-        )
-    }
     pub const NO_FIELD: &str = "Add at least one field to index.";
     #[must_use]
     pub fn twice(field: &str) -> String {

@@ -169,12 +169,11 @@ pub fn no_prefix_notice(mongo: &ConnectionView, redis: &ConnectionView) -> Optio
 mod tests {
     use super::*;
     use crate::pubsub::keep::{kept_with_link, messages_after};
-    use crate::pubsub::messages::{MessagesInput, view as messages};
     use crate::pubsub::testing::{
         NOW, app_link, arrived, arrived_at, bytes, cache_local, cache_production, changed, kept_with, local, page_of,
         plan_of, pubsub_context, pubsub_state, pubsub_state_with, refusal_code, step_texts,
     };
-    use crate::pubsub::types::{Kept, PageConnection, Subscription};
+    use crate::pubsub::types::{Kept, PageConnection, Row, Subscription};
     use datardo_shared::feature::first_answers;
     use datardo_shared::json::to_json;
 
@@ -187,13 +186,19 @@ mod tests {
         follow_on(mongo, vec![], &Answers::new())
     }
 
+    /// The rows of the events kept: their operation, collection, document and fields.
     fn rows_of(kept: Kept) -> Vec<Vec<String>> {
-        let mut page = page_of();
-        page.kept = kept;
-        messages(&MessagesInput { page: &page, now: NOW, read_only: None, range: None })
-            .rows
-            .into_iter()
-            .map(|row| row.cells)
+        kept.listed
+            .iter()
+            .filter_map(|row| match row {
+                Row::Event(row) => Some(vec![
+                    to_json(&row.event.operation).as_str().unwrap_or_default().to_owned(),
+                    row.event.collection.clone(),
+                    row.event.document.clone(),
+                    row.event.fields.as_deref().unwrap_or_default().join(", "),
+                ]),
+                _ => None,
+            })
             .collect()
     }
 
@@ -228,10 +233,7 @@ mod tests {
                     arrived_at("app:orders::abc", update.as_bytes(), NOW + 1.0, None),
                 ],
             );
-            assert_eq!(
-                rows_of(kept).into_iter().map(|cells| cells[1..].to_vec()).collect::<Vec<_>>(),
-                vec![vec!["update", "orders", "\"abc\"", "qty"]]
-            );
+            assert_eq!(rows_of(kept), vec![vec!["update", "orders", "\"abc\"", "qty"]]);
         }
 
         #[test]
@@ -239,7 +241,7 @@ mod tests {
             let insert = r#"{"e":"i","d":{"_id":"Xq7Lm","name":"Ada"}}"#;
             let kept =
                 messages_after(&kept_with_link(&kept_with(&[]), Some(&app_link())), &[arrived("app:users", insert)]);
-            assert_eq!(rows_of(kept)[0][1..4], ["insert".to_owned(), "users".to_owned(), "\"Xq7Lm\"".to_owned()]);
+            assert_eq!(rows_of(kept)[0][0..3], ["insert".to_owned(), "users".to_owned(), "\"Xq7Lm\"".to_owned()]);
         }
 
         #[test]

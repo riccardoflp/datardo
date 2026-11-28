@@ -6,25 +6,19 @@
 //! it. The text typed is read by `query.parse` in the window and arrives here as `ParsedText`.
 
 use crate::index::change_plan::stable;
-use crate::index::command::{SearchCommandInput, search_index_command};
 use crate::index::search_checks::default_search_name;
 use crate::index::search_form::{
-    QUANTIZATIONS, SIMILARITIES, VectorForm, dynamic_definition, mapped_paths, search_field_types, static_definition,
-    vector_form, with_field_mapped, with_vector_form,
+    VectorForm, dynamic_definition, static_definition, vector_form, with_field_mapped, with_vector_form,
 };
-use crate::index::search_summary::mapped_fields;
 use crate::index::text;
 use crate::index::types::{
     JsonDocument, ParsedText, SampledField, SearchIndexList, SearchIndexType, TextInput, as_document, input_of,
 };
-use datardo_shared::js::{js_trim, math_round};
+use datardo_shared::js::js_trim;
 use datardo_shared::json::{Json, JsonObject, to_json};
 use datardo_shared::mongosh_value::{WHOLE_VALUE, mongosh_value};
 use datardo_shared::question::{Choice, Field, PickOne, Question, TextField};
 use serde::{Deserialize, Serialize};
-
-/// The BSON types of the fields `$vectorSearch` can pre-filter on.
-const FILTER_TYPES: [&str; 9] = ["string", "int", "long", "double", "decimal", "bool", "date", "objectId", "binData"];
 
 /// The index being edited: its name and type cannot change.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -323,78 +317,6 @@ pub fn with_vector(
     if next.error.is_none() { SearchDialogState { dimensions_typed, ..next } } else { next }
 }
 
-/// The name an empty **Name** gets.
-#[must_use]
-pub fn search_name(state: &SearchDialogState) -> String {
-    let name = js_trim(&state.name);
-    if name.is_empty() { default_search_name(state.type_).to_owned() } else { name.to_owned() }
-}
-
-fn vector_notes(state: &SearchDialogState, definition: &JsonDocument) -> Vec<String> {
-    let form = vector_form(definition);
-    let field = state.fields.as_deref().unwrap_or_default().iter().find(|each| each.path == form.path);
-    let Some(field) = field.filter(|_| !form.path.is_empty()) else {
-        return Vec::new();
-    };
-    let Some(vector) = field.vector else {
-        return vec![text::search_dialog::not_vector(&form.path)];
-    };
-    let Some(typed) = form.num_dimensions else {
-        return Vec::new();
-    };
-    if vector.min == vector.max && typed == vector.max {
-        return Vec::new();
-    }
-    vec![text::search_dialog::other_length(
-        &form.path,
-        &text::search_dialog::seen_lengths(vector.min, vector.max),
-        typed,
-    )]
-}
-
-fn nothing_mapped(definition: &JsonDocument) -> bool {
-    definition.get("mappings").and_then(as_document).is_some_and(|mappings| {
-        mappings.get("dynamic") != Some(&Json::Bool(true)) && mapped_fields(definition).is_none()
-    })
-}
-
-/// Whether the definition typed differs from the one of the index being edited.
-#[must_use]
-pub fn has_changes(state: &SearchDialogState) -> bool {
-    let (Some(editing), Some(definition)) = (&state.editing, typed_definition(state)) else {
-        return true;
-    };
-    stable(&Json::Object(definition.clone())) != stable(&Json::Object(editing.definition.clone()))
-}
-
-/// Feature: index.search-dialog — the notes, which warn without refusing.
-#[must_use]
-pub fn search_dialog_notes(state: &SearchDialogState) -> Vec<String> {
-    let mut notes = Vec::new();
-    let name = search_name(state);
-    if state.editing.is_none()
-        && let Some(SearchIndexList::Indexes { indexes }) = &state.search_indexes
-        && indexes.iter().any(|index| index.name == name)
-    {
-        notes.push(text::search_dialog::name_taken(&name));
-    }
-    let definition = typed_definition(state);
-    if let Some(definition) = definition {
-        if state.type_ == SearchIndexType::VectorSearch {
-            notes.extend(vector_notes(state, definition));
-        }
-        if state.type_ == SearchIndexType::Search && nothing_mapped(definition) {
-            notes.push(text::search_dialog::NO_FIELD_MAPPED.to_owned());
-        }
-    }
-    if state.editing.is_some() {
-        notes.push(
-            if has_changes(state) { text::search_dialog::REBUILT } else { text::search_dialog::NO_CHANGES }.to_owned(),
-        );
-    }
-    notes
-}
-
 fn text_field(key: &str, label: &str, default: String, placeholder: Option<&str>) -> Field {
     Field::Text(TextField {
         key: key.to_owned(),
@@ -468,249 +390,12 @@ pub fn search_dialog_answers(state: &SearchDialogState) -> JsonObject {
     answers
 }
 
-/// A box of **Fields** or **Filter fields**.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-pub struct SearchFieldRow {
-    /// The path.
-    pub path: String,
-    /// Whether it is ticked.
-    pub ticked: bool,
-    /// The search types it would get, for **Fields**.
-    pub types: Vec<String>,
-    /// Its tooltip.
-    pub tooltip: String,
-    /// Whether it can be ticked.
-    pub enabled: bool,
-}
-
-/// An array of numbers **Path** suggests, with its length.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-pub struct VectorPath {
-    /// The path.
-    pub path: String,
-    /// Its label: `1536 numbers`.
-    pub label: String,
-}
-
-/// The **Name** of the dialog.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-pub struct SearchNameView {
-    /// The name typed.
-    pub value: String,
-    /// What it shows while empty.
-    pub placeholder: String,
-    /// Whether it cannot change.
-    pub locked: bool,
-    /// Why it cannot.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hint: Option<String>,
-}
-
-/// The **Type** of the dialog.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-pub struct SearchTypeView {
-    /// The type.
-    pub value: SearchIndexType,
-    /// Whether it cannot change.
-    pub locked: bool,
-}
-
-/// The vector part of the dialog: the form, the arrays **Path** suggests and the rows of **Filter fields**.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SearchVectorView {
-    /// The form.
-    #[serde(flatten)]
-    pub form: VectorForm,
-    /// The arrays of numbers sampled.
-    pub paths: Vec<VectorPath>,
-    /// The rows of **Filter fields**.
-    pub filter_rows: Vec<SearchFieldRow>,
-}
-
-/// The main button of the dialog.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-pub struct SearchDialogButton {
-    /// Its label.
-    pub label: String,
-    /// Whether it can be pressed.
-    pub enabled: bool,
-}
-
-/// What the search index dialog shows.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SearchDialogView {
-    /// The title.
-    pub title: String,
-    /// **Name**.
-    pub name: SearchNameView,
-    /// **Type**.
-    #[serde(rename = "type")]
-    pub type_: SearchTypeView,
-    /// The rows of **Fields**.
-    pub fields: Vec<SearchFieldRow>,
-    /// What the list of fields says when it is empty.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fields_empty: Option<String>,
-    /// The vector part, for a vector search index.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub vector: Option<SearchVectorView>,
-    /// The similarities to choose from.
-    pub similarities: Vec<String>,
-    /// The quantizations to choose from.
-    pub quantizations: Vec<String>,
-    /// The definition as typed.
-    pub definition: String,
-    /// The command, to copy.
-    pub command: String,
-    /// The notes.
-    pub notes: Vec<String>,
-    /// The error.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<String>,
-    /// The main button.
-    pub button: SearchDialogButton,
-}
-
-fn field_row(field: Option<&SampledField>, path: &str, ticked: bool, enabled: bool) -> SearchFieldRow {
-    let types = search_field_types(field);
-    let tooltip = match field {
-        None => text::search_dialog::NOT_SAMPLED.to_owned(),
-        Some(field) => {
-            let sampled: Vec<&str> = field.types.iter().map(String::as_str).collect();
-            text::search_dialog::sampled(&sampled, math_round(field.ratio.unwrap_or(1.0) * 100.0))
-        }
-    };
-    SearchFieldRow { path: path.to_owned(), ticked, types, tooltip, enabled }
-}
-
-/// The rows of **Fields**: the sampled fields that can be indexed, then those mapped and not sampled.
-#[must_use]
-pub fn search_field_rows(state: &SearchDialogState, definition: Option<&JsonDocument>) -> Vec<SearchFieldRow> {
-    let mapped = definition.map(mapped_paths).unwrap_or_default();
-    let sampled: Vec<&SampledField> = state
-        .fields
-        .as_deref()
-        .unwrap_or_default()
-        .iter()
-        .filter(|field| !search_field_types(Some(field)).is_empty())
-        .collect();
-    let enabled = definition.is_some();
-    let mut rows: Vec<SearchFieldRow> = sampled
-        .iter()
-        .map(|field| field_row(Some(field), &field.path, mapped.contains(&field.path), enabled))
-        .collect();
-    rows.extend(
-        mapped
-            .iter()
-            .filter(|path| !sampled.iter().any(|field| &field.path == *path))
-            .map(|path| field_row(None, path, true, enabled)),
-    );
-    rows
-}
-
-/// The rows of **Filter fields**: the sampled fields of a type that can be filtered on, not vectors.
-#[must_use]
-pub fn filter_rows(state: &SearchDialogState, form: &VectorForm, enabled: bool) -> Vec<SearchFieldRow> {
-    let sampled: Vec<&SampledField> = state
-        .fields
-        .as_deref()
-        .unwrap_or_default()
-        .iter()
-        .filter(|field| {
-            field.vector.is_none() && field.types.iter().any(|type_| FILTER_TYPES.contains(&type_.as_str()))
-        })
-        .collect();
-    let mut rows: Vec<SearchFieldRow> = sampled
-        .iter()
-        .map(|field| field_row(Some(field), &field.path, form.filters.contains(&field.path), enabled))
-        .collect();
-    rows.extend(
-        form.filters
-            .iter()
-            .filter(|path| !sampled.iter().any(|field| &field.path == *path))
-            .map(|path| field_row(None, path, true, enabled)),
-    );
-    rows
-}
-
-fn vector_part(state: &SearchDialogState, definition: Option<&JsonDocument>) -> SearchVectorView {
-    let form = vector_form(definition.unwrap_or(&JsonDocument::new()));
-    let paths = vector_paths(state.fields.as_deref())
-        .into_iter()
-        .map(|field| VectorPath {
-            path: field.path.clone(),
-            label: text::search_dialog::numbers(
-                field.vector.map_or(0.0, |vector| vector.min),
-                field.vector.map_or(0.0, |vector| vector.max),
-            ),
-        })
-        .collect();
-    let filter_rows = filter_rows(state, &form, definition.is_some());
-    SearchVectorView { form, paths, filter_rows }
-}
-
-/// Feature: index.search-dialog — what the dialog shows for its state.
-#[must_use]
-pub fn view(state: &SearchDialogState) -> SearchDialogView {
-    let definition = typed_definition(state);
-    let editing = state.editing.is_some();
-    let search = state.type_ == SearchIndexType::Search;
-    let fields = if search { search_field_rows(state, definition) } else { Vec::new() };
-    let fields_empty = if state.fields.is_none() {
-        Some(text::search_dialog::SAMPLING)
-    } else if fields.is_empty() {
-        Some(text::search_dialog::NO_FIELD_TO_LIST)
-    } else {
-        None
-    };
-    let label = match (editing, state.busy) {
-        (true, true) => text::search_dialog::SAVING,
-        (true, false) => text::search_dialog::SAVE,
-        (false, true) => text::search_dialog::CREATING,
-        (false, false) => text::search_dialog::CREATE,
-    };
-    SearchDialogView {
-        title: if editing {
-            text::search_dialog::edit_title(&state.name)
-        } else {
-            text::search_dialog::create_title(&state.collection)
-        },
-        name: SearchNameView {
-            value: state.name.clone(),
-            placeholder: default_search_name(state.type_).to_owned(),
-            locked: editing,
-            hint: editing.then(|| text::search_dialog::NAME_LOCKED.to_owned()),
-        },
-        type_: SearchTypeView { value: state.type_, locked: editing },
-        fields_empty: fields_empty.filter(|_| search).map(str::to_owned),
-        fields,
-        vector: (state.type_ == SearchIndexType::VectorSearch).then(|| vector_part(state, definition)),
-        similarities: SIMILARITIES.iter().map(|each| (*each).to_owned()).collect(),
-        quantizations: QUANTIZATIONS.iter().map(|each| (*each).to_owned()).collect(),
-        definition: state.definition.text.clone(),
-        command: search_index_command(
-            &state.collection,
-            &SearchCommandInput {
-                name: search_name(state),
-                type_: state.type_,
-                definition: definition.cloned().unwrap_or_default(),
-                update: editing,
-            },
-        ),
-        notes: search_dialog_notes(state),
-        error: state.error.clone(),
-        button: SearchDialogButton { label: label.to_owned(), enabled: !state.busy && has_changes(state) },
-    }
-}
-
 #[cfg(test)]
 mod tests {
     mod index_search_dialog {
         use super::super::*;
-        use crate::connection::testing::{assert_json, assert_match, from_json};
-        use crate::index::types::VectorLengths;
+        use crate::connection::testing::{assert_json, from_json};
+
         use datardo_shared::js::json_text;
         use serde_json::json;
 
@@ -737,18 +422,9 @@ mod tests {
         #[test]
         fn fills_a_new_vector_index_with_the_path_embedding_and_its_1536_dimensions() {
             let state = switched_type(&opened(None), SearchIndexType::VectorSearch);
-            let shown = view(&state);
-            let vector = shown.vector.clone().unwrap();
-            assert_eq!(vector.form.path, "embedding");
-            assert_eq!(vector.form.num_dimensions, Some(1536.0));
-            assert_json(&vector.paths, &json!([{ "path": "embedding", "label": "1536 numbers" }]));
             assert_json(
                 &typed_definition(&state),
                 &json!({ "fields": [{ "type": "vector", "path": "embedding", "numDimensions": 1536, "similarity": "cosine" }] }),
-            );
-            assert_eq!(
-                shown.definition,
-                "{ fields: [{ type: \"vector\", path: \"embedding\", numDimensions: 1536, similarity: \"cosine\" }] }"
             );
         }
 
@@ -759,9 +435,6 @@ mod tests {
                 &typed_definition(&state),
                 &json!({ "mappings": { "dynamic": true, "fields": { "title": { "type": "string" } } } }),
             );
-            let shown = view(&state);
-            let row = shown.fields.iter().find(|each| each.path == "title");
-            assert_match(&row, &json!({ "ticked": true, "tooltip": "string · in 87% of the documents sampled" }));
         }
 
         #[test]
@@ -777,41 +450,9 @@ mod tests {
                 &switched_type(&opened(None), SearchIndexType::VectorSearch),
                 typed(json!({ "fields": [vector] })),
             );
-            assert_eq!(view(&state).vector.map(|vector| vector.form.quantization), Some("scalar".to_owned()));
-        }
-
-        #[test]
-        fn notes_vectors_of_another_length_and_still_lets_the_index_be_saved() {
-            let state = with_vector(
-                &switched_type(&opened(None), SearchIndexType::VectorSearch),
-                &VectorFormChange { num_dimensions: Some(768.0), ..VectorFormChange::default() },
-                None,
-            );
             assert_eq!(
-                search_dialog_notes(&state),
-                [
-                    "The vectors of embedding in the documents sampled have 1536 numbers, not 768: documents whose vector has another length aren't indexed."
-                ]
-            );
-            assert_json(&view(&state).button, &json!({ "label": "Create search index", "enabled": true }));
-            let ranged = SearchDialogState {
-                fields: Some(vec![SampledField {
-                    path: "embedding".to_owned(),
-                    types: vec!["array".to_owned()],
-                    ratio: None,
-                    vector: Some(VectorLengths { min: 384.0, max: 1536.0 }),
-                }]),
-                ..state
-            };
-            assert!(search_dialog_notes(&ranged)[0].contains("have 384 to 1536 numbers, not 768"));
-        }
-
-        #[test]
-        fn notes_that_nothing_is_mapped_for_mappings_dynamic_false() {
-            let state = with_definition_typed(&opened(None), typed(json!({ "mappings": { "dynamic": false } })));
-            assert_eq!(
-                search_dialog_notes(&state),
-                ["No field is mapped: the index would find nothing. Turn on the dynamic mapping or tick some fields."]
+                typed_definition(&state).map(|typed| vector_form(typed).quantization),
+                Some("scalar".to_owned())
             );
         }
 
@@ -825,23 +466,12 @@ mod tests {
         }
 
         #[test]
-        fn fixes_the_name_and_the_type_when_editing_and_enables_save_changes_once_the_definition_differs() {
+        fn keeps_the_type_when_editing() {
             let editing: EditedSearchIndex = from_json(
                 json!({ "name": "titles", "type": "search", "definition": { "mappings": { "dynamic": true } } }),
             );
             let state = opened(Some(editing));
-            let shown = view(&state);
-            assert_eq!(shown.title, "Edit search index · titles");
-            assert!(shown.name.locked && shown.type_.locked);
             assert_eq!(switched_type(&state, SearchIndexType::VectorSearch), state);
-            assert_json(&shown.button, &json!({ "label": "Save changes", "enabled": false }));
-            assert_eq!(shown.notes, ["No changes yet."]);
-            let changed = with_definition_typed(&state, typed(json!({ "mappings": { "dynamic": false } })));
-            assert!(view(&changed).button.enabled);
-            assert_eq!(
-                view(&changed).command,
-                "db.getCollection(\"movies\").updateSearchIndex(\"titles\", { mappings: { dynamic: false } })"
-            );
         }
 
         // From `test/unit/index/window.test.ts`.

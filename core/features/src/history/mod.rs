@@ -120,32 +120,4 @@ pub(crate) mod testing {
     pub(crate) fn write(fields: Json) -> DocumentWrite {
         from_json(merged(json!({ "t": 100, "i": 1, "position": -1 }), &fields))
     }
-
-    /// The writes of a document inserted and updated twice, the last of them in a transaction.
-    pub(crate) fn three_writes() -> Vec<DocumentWrite> {
-        let int = |value: i64| json!({ "$numberInt": value.to_string() });
-        vec![
-            write(
-                json!({ "t": 10, "wall": 10_000, "op": "i", "o": { "_id": int(7), "status": "new", "note": "gift" } }),
-            ),
-            write(json!({
-                "t": 20,
-                "wall": 20_000,
-                "op": "u",
-                "o": { "$v": int(2), "diff": { "u": { "status": "paid" }, "d": { "note": false } } },
-                "o2": { "_id": int(7) },
-            })),
-            write(json!({
-                "t": 30,
-                "position": 0,
-                "wall": 30_000,
-                "op": "u",
-                "o": { "$v": int(2), "diff": { "u": { "status": "shipped" } } },
-                "o2": { "_id": int(7) },
-                "group": "transaction",
-                "session": "UUID(\"6a\")",
-                "transactionNumber": "NumberLong(4)",
-            })),
-        ]
-    }
 }

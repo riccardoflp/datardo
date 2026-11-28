@@ -12,12 +12,6 @@ use datardo_shared::feature::{Answers, AppStep, Context, Decided, NO_DANGER, Out
 use datardo_shared::state::connections::saved_connection;
 use serde_json::json;
 
-/// Whether **Clear** is offered: the list or the held messages are not empty.
-#[must_use]
-pub fn is_clear_offered(page: &PubSubPage) -> bool {
-    !page.kept.listed.is_empty() || !page.kept.held.is_empty()
-}
-
 /// Feature: pubsub.clear — the app step `clear the messages of the Pub/Sub page of Cache local`.
 ///
 /// # Errors
@@ -64,7 +58,7 @@ pub fn cleared_page(page: &PubSubPage) -> PubSubPage {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pubsub::pause::{pause_label, paused_page};
+    use crate::pubsub::pause::paused_page;
     use crate::pubsub::testing::{
         NOW, cache_local, listening_to_orders as listening, plan_of, pubsub_context, pubsub_state, with_arrived,
     };
@@ -73,7 +67,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn leaves_none_of_1_204_listed_and_42_held_and_the_button_reads_resume_with_no_number_when_paused() {
+        fn leaves_none_of_1_204_listed_and_42_held_and_stays_paused() {
             let page = with_arrived(&paused_page(&with_arrived(&listening(), 1204, NOW)), 42, NOW);
             assert_eq!((page.kept.listed.len(), page.kept.held.len()), (1204, 42));
             let mut selected = page.clone();
@@ -82,7 +76,7 @@ mod tests {
             let cleared = cleared_page(&selected);
             assert_eq!((cleared.kept.listed.len(), cleared.kept.held.len(), cleared.fields.selected.len()), (0, 0, 0));
             assert_eq!(cleared.fields.inspected, None);
-            assert_eq!(pause_label(&cleared), "Resume");
+            assert!(cleared.kept.paused);
         }
 
         #[test]

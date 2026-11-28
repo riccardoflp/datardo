@@ -11,7 +11,6 @@ use datardo_shared::js::{date_parse, is_js_space, json_text, serialize_opt_js_nu
 use datardo_shared::json::{Json, JsonObject, js_number, json_bytes, serialize_js_number};
 use datardo_shared::state::tabs::{TabShows, active_tab_of};
 use datardo_shared::target::Target;
-use datardo_shared::text_units::group_thousands;
 use serde::{Deserialize, Serialize};
 
 /// A document of JSON: an object that is not an array.
@@ -598,12 +597,6 @@ pub fn write_step(subject: &IndexSubject, request: MongoRequest, on_failure: Opt
     }
 }
 
-/// A whole number with a comma every three digits and the word after it, singular for 1: `1,204 uses`.
-#[must_use]
-pub fn counted(value: f64, one: &str, many: &str) -> String {
-    format!("{} {}", group_thousands(value), if value == 1.0 { one } else { many })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -618,12 +611,6 @@ mod tests {
             json!({ "a": 1, "b": { "$numberLong": "9007199254740993" }, "c": { "$date": { "$numberLong": "5" } },
                 "d": [1.5] })
         );
-    }
-
-    #[test]
-    fn counts_with_commas() {
-        assert_eq!(counted(1204.0, "use", "uses"), "1,204 uses");
-        assert_eq!(counted(1.0, "use", "uses"), "1 use");
     }
 
     #[test]
