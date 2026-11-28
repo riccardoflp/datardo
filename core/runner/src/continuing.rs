@@ -13,6 +13,7 @@ use datardo_shared::bridge::IntentResult;
 use datardo_shared::feature::{ContinuingRead, ReadNext, ReadStart, ReadStep};
 use datardo_shared::json::Json;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// How many calls one run of a continuing read may make, so that a mistake cannot loop forever.
@@ -37,9 +38,15 @@ struct Slot {
 pub struct ContinuingReads {
     slots: Mutex<HashMap<String, Slot>>,
     generations: Mutex<u64>,
+    onces: AtomicU64,
 }
 
 impl ContinuingReads {
+    /// A number of its own for a read started without an identifier.
+    fn once(&self) -> u64 {
+        self.onces.fetch_add(1, Ordering::Relaxed)
+    }
+
     /// Takes the slot for a new run: the run in progress under this identifier stops. Returns its generation, what
     /// stops it, and what a resume goes on with.
     fn take(&self, read: &str, parent: Option<&CancellationToken>) -> (u64, CancellationToken, Option<Json>) {
@@ -141,7 +148,8 @@ impl Runner {
         args: Json,
         handle: &ReadHandle,
     ) -> Result<IntentResult, Thrown> {
-        let read = handle.read.clone().unwrap_or_else(|| format!("{}:once", feature.read.id));
+        // A read without an identifier is its own: no other read stops it.
+        let read = handle.read.clone().unwrap_or_else(|| format!("{}:once:{}", feature.read.id, self.reads().once()));
         let (generation, cancel, kept) = self.reads().take(&read, session.cancel.as_ref());
         let mut args = match kept {
             Some(kept) if handle.resume => resumed(kept, &args),
@@ -179,7 +187,7 @@ impl Runner {
                 }
             };
             let result = (feature.read.parse)(&replies, &args).inspect_err(|_| self.reads().end(&read, generation))?;
-            let ReadStep { delta, next } = (feature.next)(&result, &args);
+            let ReadStep { delta, next } = (feature.next)(&session.context, &result, &args);
             if !delta.is_null() {
                 if handle.read.is_some() {
                     self.ports().state.send_read(&read, &delta);

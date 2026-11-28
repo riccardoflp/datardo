@@ -911,8 +911,8 @@ for `webpki-roots`.
 ## D84 — A Read can go on in the core, call after call
 
 A Read whose page needs several calls (a scan's cursor, the next page of a value, the sections of Monitor) is a
-**continuing read**: a Read with `next(result, args)`, which says what each call sends to the window (its delta, or
-nothing for a call that only prepares the next) and what follows it: another call at once with the arguments it gives
+**continuing read**: a Read with `next(context, result, args)`, which says what each call sends to the window (its
+delta, or nothing for a call that only prepares the next) and what follows it: another call at once with the arguments it gives
 (`Continue`), an end that **Scan more** or the like can resume with the arguments it gives (`Pause`), or the end
 (`End`). The runner makes the calls one after the other, in one item of work, and sends each
 delta to the window as it comes, on the channel `datardo:read`, with the identifier the window gave the read

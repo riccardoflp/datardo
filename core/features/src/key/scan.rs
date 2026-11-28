@@ -418,7 +418,7 @@ fn next_args(args: &Json, cursor: &str, carried: &ScanCarried) -> Json {
 /// comes back 0 (the end) or its run found 500 keys, made 200 calls or filled the table (a pause **Scan more** goes on
 /// from).
 #[must_use]
-pub fn next(result: &Json, args: &Json) -> ReadStep {
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
     let asked = scan_args(args);
     let carried = carried_of(args);
     let (page, types) = match &carried.page {
@@ -534,10 +534,10 @@ mod tests {
 
     /// One step of the scan from `args`: the page, then the types of its keys when no type is asked and it has keys.
     fn step(args: &Json, page: &ScanPage, types: &[&str]) -> (ScanDelta, ReadNext) {
-        let mut step = next(&to_json(page), args);
+        let mut step = next(&context(), &to_json(page), args);
         if step.delta.is_null() {
             let ReadNext::Continue(typed) = &step.next else { panic!("no types read") };
-            step = next(&json!({ "types": types }), typed);
+            step = next(&context(), &json!({ "types": types }), typed);
         }
         (from_json(step.delta), step.next)
     }
@@ -676,7 +676,7 @@ mod tests {
             let first = parse_page(&redis(recorded_replies("scan-plain")), &typed).unwrap();
             assert_eq!(first.exact, Some(ExactKey { name: name("user:7"), type_: "hash".to_owned() }));
             let with_others = ScanPage { keys: vec![name("a:user:7:b"), name("user:7")], ..first };
-            let types = next(&to_json(&with_others), &typed);
+            let types = next(&context(), &to_json(&with_others), &typed);
             assert_eq!(types.delta, Json::Null);
             assert_eq!(
                 sent(&continuing_request(&context(), &args_of(&types.next)).unwrap()),

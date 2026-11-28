@@ -564,8 +564,8 @@ pub enum ReadNext {
 pub struct ContinuingRead {
     /// The Read of one call.
     pub read: ReadFeature,
-    /// What a call sends and what follows it, from its result and its arguments.
-    pub next: fn(&Json, &Json) -> ReadStep,
+    /// What a call sends and what follows it, from the context, its result and its arguments.
+    pub next: fn(&Context, &Json, &Json) -> ReadStep,
 }
 
 /// A feature the runner can start by its identifier.
