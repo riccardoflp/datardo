@@ -710,7 +710,11 @@ MILESTONES = [
                  "176 its Views import). Each becomes a continuing read, area by area: `key` first, then `value`, `monitor`, "
                  "`server`, `pubsub`, `table`, `query`, `aggregate`, `document`, `index`, `tree` and the others; each "
                  "area's TypeScript copy goes with its unit tests, and its UI tests keep passing. `key.scan` is done: the "
-                 "core carries the scan and sends the rows each call adds; `key.scan:types` is gone.",
+                 "core carries the scan and sends the rows each call adds; `key.scan:types` is gone. `value` is done: the "
+                 "scan of a hash or a set (with `HPTTL` for the **Expiry** column), the parts of a string, the pages "
+                 "of a list, a sorted set and a stream (with the older commands of a sorted set) and the pending "
+                 "entries of a stream's group go on in the core, and **Load more** resumes them; the window still "
+                 "gives `value.count` the type `value.check` read.",
                  "**`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, "
                  "with the message as its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by "
                  "nothing, and some pages say it their own way (`server.clients`, `server.slow-log`). The controls "

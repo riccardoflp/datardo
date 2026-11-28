@@ -313,6 +313,7 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 
 ### Fixed
 
+- **Load more** is offered again under a hash or a set whose scan paused after 200 items or 100 calls.
 - Nothing moves when the pointer passes over it: **Add connection** and the buttons of the explorer, the buttons of a
   line of the tree, and the close button of a tab kept their place and size only some of the time.
 - A field of one line, such as the filter of the query bar, no longer shows a scroll bar when its text is longer than
