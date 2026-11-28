@@ -2,16 +2,20 @@
 //! Feature: pubsub.channels
 //!
 //! Lists the channels that have at least one subscriber right now, with how many, so that the user sees what there is
-//! to follow. Three commands, on the connection's ordinary client and not on the page's own, each read on its own so
-//! that one refused by the server leaves the others: `PUBSUB CHANNELS` (with the list's filter as a pattern), then
-//! `PUBSUB NUMSUB` with the first 200 channels by name, and `PUBSUB NUMPAT`. The arguments say which: `{ command:
+//! to follow. Three commands, on the connection's ordinary client and not on the page's own, one per call of a read
+//! that goes on in the core (D84): `PUBSUB CHANNELS` (with the list's filter as a pattern), then `PUBSUB NUMSUB` with
+//! the first 200 channels by name, and `PUBSUB NUMPAT`. Each call sends what it read as it comes; a command the server
+//! refuses is read as its message (`refused`), so that it leaves the others. The arguments say which call: `{ command:
 //! 'channels', filter }`, `{ command: 'numsub', channels }` (their names in hexadecimal) or `{ command: 'numpat' }`;
-//! `sent` numbers the requests, so that a reply that arrives after a newer request was sent is dropped.
+//! `sent` numbers the window's requests, and each call says it again, so that a reply that arrives after a newer
+//! request was sent is dropped.
 
 use super::text;
 use super::types::{Subscription, SubscriptionKind, bytes_of, bytes_of_hex, hex_of, name_text, page_connection_of};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisReply, RedisRequest, redis_command_bytes};
-use datardo_shared::feature::{Context, Decided, ReadFeature, ReadRequest, ReadStart, Reply};
+use datardo_shared::feature::{
+    Context, ContinuingRead, Decided, FailedRequests, ReadFeature, ReadNext, ReadRequest, ReadStart, ReadStep, Reply,
+};
 use datardo_shared::json::{Bytes, Json, to_json};
 use datardo_shared::state::JsNumber;
 use datardo_shared::text_units::js_trim;
@@ -30,8 +34,11 @@ pub const REFRESH_EVERY_MS: f64 = 5000.0;
 /// Each command may take this long, in milliseconds (R9.2).
 pub const CHANNELS_TIME_LIMIT_MS: u64 = 5000;
 
-/// Feature: pubsub.channels, as the runner starts it.
-pub const CHANNELS: ReadFeature = ReadFeature { id: "pubsub.channels", request: start, parse: parse_json, after: None };
+/// Feature: pubsub.channels, as the runner starts it: its three commands, one call each.
+pub const CHANNELS: ContinuingRead = ContinuingRead {
+    read: ReadFeature { id: "pubsub.channels", request: start, parse: parse_json, after: None },
+    next,
+};
 
 /// What the read is asked: one of its three commands.
 #[derive(Clone, PartialEq, Debug, Serialize)]
@@ -181,7 +188,7 @@ pub fn request(context: &Context, args: &Json) -> ReadRequest {
             }]
         })
         .unwrap_or_default();
-    ReadRequest::Engine { requests, failed_requests: None }
+    ReadRequest::Engine { requests, failed_requests: Some(FailedRequests::AreReplies) }
 }
 
 fn start(context: &Context, args: &Json) -> Decided<ReadStart> {
@@ -251,8 +258,51 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<ChannelsRead> {
     })
 }
 
+/// The command a call sent, as its reply names it.
+fn command_of(args: &ChannelsArgs) -> &'static str {
+    match args {
+        ChannelsArgs::Channels { .. } => "channels",
+        ChannelsArgs::Numsub { .. } => "numsub",
+        ChannelsArgs::Numpat { .. } => "numpat",
+    }
+}
+
+/// What a call gives: the reply of its command, or `{ command, sent, refused }` with the server's message when the
+/// server refused it.
 fn parse_json(replies: &[Reply], args: &Json) -> Decided<Json> {
+    if let Some(Reply::Failed { message, .. }) = replies.first() {
+        let asked = args_of(args);
+        return Ok(serde_json::json!({
+            "command": command_of(&asked),
+            "sent": JsNumber(asked.sent()),
+            "refused": message,
+        }));
+    }
     parse(replies, args).map(|read| to_json(&read))
+}
+
+/// What follows a call: `PUBSUB NUMSUB` with the channels `PUBSUB CHANNELS` listed (or `PUBSUB NUMPAT` when it listed
+/// none), then `PUBSUB NUMPAT`, then the end. A refused `PUBSUB CHANNELS` ends the read: the list says why.
+#[must_use]
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let asked = args_of(args);
+    let sent = JsNumber(asked.sent());
+    let refused = result.get("refused").is_some();
+    let next = match asked {
+        ChannelsArgs::Channels { .. } if refused => ReadNext::End,
+        ChannelsArgs::Channels { .. } => {
+            let names: Vec<Bytes> =
+                result.get("names").and_then(|names| serde_json::from_value(names.clone()).ok()).unwrap_or_default();
+            ReadNext::Continue(to_json(&if names.is_empty() {
+                ChannelsArgs::Numpat { sent: Some(sent) }
+            } else {
+                count_args(&names, sent.0)
+            }))
+        }
+        ChannelsArgs::Numsub { .. } => ReadNext::Continue(to_json(&ChannelsArgs::Numpat { sent: Some(sent) })),
+        ChannelsArgs::Numpat { .. } => ReadNext::End,
+    };
+    ReadStep { delta: result.clone(), next }
 }
 
 /// The arguments that count the channels listed: their names in hexadecimal.
@@ -422,6 +472,56 @@ mod tests {
     mod pubsub_channels {
         use super::*;
 
+        /// One call of the read: what it sends, and the arguments of the next call, or `None` at the end.
+        fn call(replies: &[Reply], args: &Json) -> (Json, Option<Json>) {
+            let context = pubsub_context("pubsub.channels", pubsub_state(vec![]), &cache_local());
+            let result = (CHANNELS.read.parse)(replies, args).unwrap();
+            let step = (CHANNELS.next)(&context, &result, args);
+            match step.next {
+                ReadNext::Continue(next) => (step.delta, Some(next)),
+                ReadNext::Pause(_) | ReadNext::End => (step.delta, None),
+            }
+        }
+
+        fn refusal(message: &str) -> Vec<Reply> {
+            vec![Reply::Failed { message: message.to_owned(), code: Some(json!("NOPERM")) }]
+        }
+
+        #[test]
+        fn goes_on_in_the_core_from_pubsub_channels_to_pubsub_numsub_with_the_channels_then_to_pubsub_numpat() {
+            let first = json!({ "command": "channels", "filter": "", "sent": 4 });
+            let (listed, numsub) = call(&redis(names_reply(vec![bytes("orders"), bytes("invoices")])), &first);
+            assert_eq!(listed["command"], "channels");
+            assert_eq!(listed["total"], 2);
+            let numsub = numsub.unwrap();
+            assert_eq!(sent(&numsub), "PUBSUB NUMSUB invoices orders");
+            let (counted, numpat) = call(&redis(recorded_reply("numsub")), &numsub);
+            assert_eq!((counted["command"].clone(), counted["sent"].clone()), (json!("numsub"), json!(4)));
+            let numpat = numpat.unwrap();
+            assert_eq!(sent(&numpat), "PUBSUB NUMPAT");
+            let (patterns, after) = call(&redis(RedisReply::Number(1.0)), &numpat);
+            assert_eq!(patterns, json!({ "command": "numpat", "sent": 4, "patterns": 1 }));
+            assert_eq!(after, None);
+        }
+
+        #[test]
+        fn sends_no_pubsub_numsub_when_pubsub_channels_lists_none() {
+            let (_, next) =
+                call(&redis(names_reply(vec![])), &json!({ "command": "channels", "filter": "", "sent": 2 }));
+            assert_eq!(next.as_ref().map(sent).as_deref(), Some("PUBSUB NUMPAT"));
+        }
+
+        #[test]
+        fn ends_with_the_message_of_a_refused_pubsub_channels_and_goes_on_after_a_refused_pubsub_numsub() {
+            let message = "NOPERM User reader has no permissions to run the 'pubsub|channels' command";
+            let (refused, next) = call(&refusal(message), &json!({ "command": "channels", "filter": "", "sent": 1 }));
+            assert_eq!(refused, json!({ "command": "channels", "sent": 1, "refused": message }));
+            assert_eq!(next, None);
+            let (refused, next) = call(&refusal(message), &json!({ "command": "numsub", "channels": [], "sent": 1 }));
+            assert_eq!(refused["refused"], message);
+            assert_eq!(next.as_ref().map(sent).as_deref(), Some("PUBSUB NUMPAT"));
+        }
+
         #[test]
         fn sends_pubsub_channels_then_pubsub_numsub_with_the_channels_and_pubsub_numpat_on_the_ordinary_client() {
             assert_eq!(sent(&json!({ "command": "channels", "filter": "" })), "PUBSUB CHANNELS");
@@ -483,10 +583,12 @@ mod tests {
         #[test]
         fn counts_the_first_200_of_12_400_channels_by_name_and_says_200_of_12_400_channels() {
             let many: Vec<Bytes> = (0..12_400).map(|index| bytes(&format!("c{index:05}"))).collect();
-            let names = names_of(names_reply(many.into_iter().rev().collect()));
+            let reply = names_reply(many.into_iter().rev().collect());
+            let (_, numsub) = call(&redis(reply.clone()), &json!({ "command": "channels", "filter": "", "sent": 2 }));
+            let counted = numsub.as_ref().and_then(|args| args["channels"].as_array()).map(Vec::len);
+            assert_eq!(counted, Some(200));
+            let names = names_of(reply);
             assert_eq!((names.names.len(), names.total), (CHANNELS_SHOWN, 12_400));
-            let args = count_args(&names.names, 2.0);
-            assert!(matches!(&args, ChannelsArgs::Numsub { channels, .. } if channels.len() == 200));
             let state = ChannelsState { names: Some(names), ..ChannelsState::default() };
             assert_eq!(active_channels(&state, &[]).more.as_deref(), Some("200 of 12,400 channels"));
         }

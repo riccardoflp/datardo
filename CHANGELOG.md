@@ -313,6 +313,8 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 
 ### Fixed
 
+- A user who may not run `PUBSUB NUMSUB` or `PUBSUB NUMPAT` no longer gets an error notification every 5 seconds on a
+  Pub/Sub page: **Active channels** leaves out the counts or the line of the patterns, as it says.
 - **Load more** is offered again under a hash or a set whose scan paused after 200 items or 100 calls.
 - Nothing moves when the pointer passes over it: **Add connection** and the buttons of the explorer, the buttons of a
   line of the tree, and the close button of a tab kept their place and size only some of the time.

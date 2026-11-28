@@ -43,7 +43,7 @@ pub fn features() -> Vec<RunnableFeature> {
         RunnableFeature::Operation(OperationFeature { id: "pubsub.publish", plan: publish::plan }),
         RunnableFeature::Operation(OperationFeature { id: "pubsub.reconnect", plan: reconnect::plan }),
         RunnableFeature::Operation(OperationFeature { id: "pubsub.follow-oplog", plan: follow_oplog::plan }),
-        RunnableFeature::Read(channels::CHANNELS),
+        RunnableFeature::Continuing(channels::CHANNELS),
         RunnableFeature::Read(export::FILE_READ),
     ]
 }

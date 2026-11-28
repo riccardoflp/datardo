@@ -1,59 +1,69 @@
 /**
- * The reads of the list **Active channels** (`pubsub.channels`), started through the bridge on the connection's
- * ordinary client: `PUBSUB CHANNELS`, then `PUBSUB NUMSUB` with the channels listed, and `PUBSUB NUMPAT`. Each request
- * carries a number; a reply older than the last request of its command is dropped (rule 5). A refused
- * `PUBSUB CHANNELS` puts the server's message in place of the list; a refused `NUMSUB` or `NUMPAT` leaves out what it
- * would have given.
+ * The list **Active channels** (`pubsub.channels`): a read the core carries call after call on the connection's
+ * ordinary client (D84), `PUBSUB CHANNELS`, then `PUBSUB NUMSUB` with the channels listed, and `PUBSUB NUMPAT`, whose
+ * replies come as they are read, under the tab's `channels`. A newer read stops the older; each reply carries the
+ * number of its request, and one older than the last request is dropped (rule 5). A refused `PUBSUB CHANNELS` puts the
+ * server's message in place of the list; a refused `NUMSUB` or `NUMPAT` leaves out what it would have given.
  */
-import { countArgs, isNewest, type ChannelsRead } from '../../../features/pubsub/channels';
-import type { IntentResult } from '../../../shared/bridge';
-import { startOn } from './pubsub-actions';
+import type { ChannelsRead, ChannelsState } from '../../../features/pubsub/channels';
+import type { ReadDelta } from '../../../shared/bridge';
+import { featureId } from '../../../shared/ids';
+import { pageTarget } from './pubsub-actions';
 import { changePubSubTab, pubsubTabOf } from './pubsub-store';
+
+/** What a call of the read sends: the reply of its command, or the server's message when it refused it. */
+type ChannelsReply =
+  ChannelsRead | { readonly command: ChannelsRead['command']; readonly sent: number; readonly refused: string };
 
 let sent = 0;
 
-function readOf(result: IntentResult): ChannelsRead | undefined {
-  return result.kind === 'read' && typeof result.result === 'object' && result.result !== null
-    ? (result.result as ChannelsRead)
-    : undefined;
+/** The identifier of a tab's read of the list: it starts with the tab's, so that the core drops it when the tab closes. */
+function channelsRead(tab: string): string {
+  return `${tab}:channels`;
 }
 
-/** What the server answered to a command refused: its own words (`NOPERM …`), which the list says. */
-function messageOf(result: IntentResult): string | undefined {
-  if (result.kind === 'failed') {
-    return result.details ?? result.message;
+/** The list with the reply of one command. */
+function withReply(channels: ChannelsState, reply: ChannelsReply): ChannelsState {
+  if ('refused' in reply) {
+    if (reply.command === 'channels') {
+      return { refused: reply.refused };
+    }
+    const { [reply.command === 'numsub' ? 'counts' : 'patterns']: _left, ...rest } = channels;
+    return rest;
   }
-  return result.kind === 'refused' ? result.message : undefined;
+  switch (reply.command) {
+    case 'channels': {
+      // The counts read before stay until the new ones come, so that the list does not flicker.
+      const { refused: _refused, counts, ...rest } = channels;
+      return { ...rest, ...(reply.names.length === 0 || counts === undefined ? {} : { counts }), names: reply };
+    }
+    case 'numsub':
+      return { ...channels, counts: reply };
+    case 'numpat':
+      return { ...channels, patterns: reply };
+  }
 }
 
-async function readCounts(tab: string, names: readonly Uint8Array[], number: number): Promise<void> {
-  const state = pubsubTabOf(tab);
-  if (state === undefined) {
+/** Keeps the reply of a call, unless a newer request was sent since. */
+function applyReply(tab: string, reply: ChannelsReply): void {
+  changePubSubTab(tab, (now) =>
+    reply.sent === now.channelsSent ? { ...now, channels: withReply(now.channels, reply) } : now,
+  );
+}
+
+const suffix = ':channels';
+let hearing = false;
+
+/** Hears the replies of the reads of the lists, once: each goes to the tab whose list it is. */
+function hearReplies(): void {
+  if (hearing) {
     return;
   }
-  const counting =
-    names.length === 0
-      ? Promise.resolve<IntentResult | undefined>(undefined)
-      : startOn(state.connection, 'pubsub.channels', 'list', countArgs(names, number));
-  const [counts, patterns] = await Promise.all([
-    counting,
-    startOn(state.connection, 'pubsub.channels', 'list', { command: 'numpat', sent: number }),
-  ]);
-  changePubSubTab(tab, (now) => {
-    if (now.channelsSent !== number) {
-      return now;
+  hearing = true;
+  window.datardo.onRead((delta: ReadDelta) => {
+    if (delta.read.endsWith(suffix) && delta.result !== null && typeof delta.result === 'object') {
+      applyReply(delta.read.slice(0, -suffix.length), delta.result as ChannelsReply);
     }
-    const counted = counts === undefined ? undefined : readOf(counts);
-    const numpat = readOf(patterns);
-    const { counts: _counts, patterns: _patterns, ...rest } = now.channels;
-    return {
-      ...now,
-      channels: {
-        ...rest,
-        ...(counted?.command === 'numsub' ? { counts: counted } : {}),
-        ...(numpat?.command === 'numpat' ? { patterns: numpat } : {}),
-      },
-    };
   });
 }
 
@@ -63,24 +73,22 @@ export async function readChannels(tab: string): Promise<void> {
   if (state === undefined) {
     return;
   }
+  hearReplies();
   sent += 1;
   const number = sent;
   changePubSubTab(tab, (now) => ({ ...now, channelsSent: number, channelsReadAt: Date.now() }));
-  const result = await startOn(state.connection, 'pubsub.channels', 'list', {
-    command: 'channels',
-    filter: state.channelsFilter,
-    sent: number,
+  const result = await window.datardo.start({
+    feature: featureId('pubsub.channels'),
+    target: pageTarget(state.connection),
+    place: 'list',
+    args: { command: 'channels', filter: state.channelsFilter, sent: number },
+    read: channelsRead(tab),
   });
-  const read = readOf(result);
-  const now = pubsubTabOf(tab);
-  if (now === undefined || !isNewest(read ?? { command: 'numpat', sent: number, patterns: 0 }, now.channelsSent)) {
-    return;
+  if (result.kind === 'read' && result.result !== null && typeof result.result === 'object') {
+    applyReply(tab, result.result as ChannelsReply);
+  } else if (result.kind === 'failed' || result.kind === 'refused') {
+    // The read could not run at all (the connection is gone): the list says why, as for a refused command.
+    const refused = result.kind === 'failed' ? (result.details ?? result.message) : result.message;
+    changePubSubTab(tab, (now) => (now.channelsSent === number ? { ...now, channels: { refused } } : now));
   }
-  if (read?.command !== 'channels') {
-    const refused = messageOf(result);
-    changePubSubTab(tab, (each) => ({ ...each, channels: refused === undefined ? {} : { refused } }));
-    return;
-  }
-  changePubSubTab(tab, (each) => ({ ...each, channels: { ...each.channels, names: read } }));
-  await readCounts(tab, read.names, number);
 }

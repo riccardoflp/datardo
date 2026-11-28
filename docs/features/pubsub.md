@@ -223,13 +223,15 @@ Acceptance:
 Lists the channels that have at least one subscriber right now, with how many, so that the user sees what there is
 to follow.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Redis
-- **Function**: `core/features/src/pubsub/channels.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/pubsub/channels.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: the list **Active channels** at the left of the Pub/Sub page (`@list`), with its own filter field
   and **Refresh**; each item has **Subscribe** (`pubsub.subscribe`) and, in its context menu (`@item-menu`),
   **Publish to this channel…** (`pubsub.publish`) and **Copy name**.
-- **Reads**: on the connection's ordinary client, not on the page's own:
+- **Reads**: on the connection's ordinary client, not on the page's own, one call after the other in the core, each
+  reply sent to the window as it comes:
   1. `PUBSUB CHANNELS`, or `PUBSUB CHANNELS *paid*` when the list's filter holds `paid`. A filter with `*`, `?` or
      `[` is sent as it is typed, as a pattern.
   2. `PUBSUB NUMSUB <channels>`, with the first 200 channels *(Datardo's choice)* by name.
@@ -261,7 +263,8 @@ What the list shows when a command cannot run:
 - a reply that starts with `ERR unknown command` or `ERR unknown subcommand`: *This server does not allow PUBSUB
   CHANNELS: <the server's message>*.
 
-Subscribing by typing a name still works in both cases. The three commands exist since Redis 2.8, so no supported
+A refused command is no error of the page: no notification is shown, and the next command is sent. With no channel
+listed, `PUBSUB NUMSUB` is not sent. Subscribing by typing a name still works in both cases. The three commands exist since Redis 2.8, so no supported
 server is too old for them.
 
 Acceptance:

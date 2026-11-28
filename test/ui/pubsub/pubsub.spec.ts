@@ -1,9 +1,9 @@
 /**
  * The Pub/Sub page driven through the window (`pubsub.show`, `pubsub.subscribe`, `pubsub.subscriptions`,
- * `pubsub.messages`, `pubsub.inspect`, `pubsub.pause`, `pubsub.filter`): opened from the tree, a channel subscribed to
- * by typing it and `Enter`, the messages another client publishes listed with the newest at the top, a row shown in the
- * inspector island, the selection with `Ctrl+A` and `Esc`, the pause, and the filter. The page is checked for
- * accessibility in both themes. Redis is shared: the channels are `m18:ui-<run>:*`, and no key is written.
+ * `pubsub.channels`, `pubsub.messages`, `pubsub.inspect`, `pubsub.pause`, `pubsub.filter`): opened from the tree, a
+ * channel subscribed to by typing it and `Enter`, the active channels with their counts, the messages another client
+ * publishes listed with the newest at the top, a row shown in the inspector island, the selection with `Ctrl+A` and
+ * `Esc`, the pause, and the filter. The page is checked for accessibility in both themes. Redis is shared: the channels are `m18:ui-<run>:*`, and no key is written.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
@@ -123,6 +123,42 @@ test.describe('pubsub.show', () => {
     await expect(window.getByText('No subscriptions.')).toBeVisible();
     await expect(window.locator('[data-feature="pubsub.channels@list"]')).toBeVisible();
     await bothThemes(window);
+  });
+});
+
+test.describe('pubsub.channels', () => {
+  test('lists invoices with 1 and orders with 2, then orders with 3 (this page too) once this page subscribes', async () => {
+    test.setTimeout(120_000);
+    const clients = [createClient({ url: redisUrl }), createClient({ url: redisUrl }), createClient({ url: redisUrl })];
+    try {
+      // Two clients subscribe to orders and one to invoices.
+      const channels = ['orders', 'orders', 'invoices'];
+      await Promise.all(
+        clients.map(async (client, index) => {
+          const subscriber = await client.connect();
+          await subscriber.subscribe(`${prefix}${channels[index] ?? ''}`, () => undefined);
+        }),
+      );
+      const window = await launch();
+      await addRedis(window);
+      await openPubSub(window);
+      const list = window.locator('[data-feature="pubsub.channels@list"]');
+      // The core sends PUBSUB CHANNELS *<prefix>*, then PUBSUB NUMSUB with the two channels, then PUBSUB NUMPAT.
+      await list.getByRole('searchbox', { name: 'Filter channels' }).fill(prefix);
+      const items = list.getByRole('listitem');
+      await expect(items).toHaveCount(2);
+      await expect(items.nth(0).locator('span').first()).toHaveText(`${prefix}invoices`);
+      await expect(items.nth(0).locator('span').nth(1)).toHaveText('1');
+      await expect(items.nth(1).locator('span').nth(1)).toHaveText('2');
+      await expect(list).toContainText(/\d+ patterns? subscribed on the server/u);
+      await subscribeTo(window, `${prefix}orders`);
+      await list.getByRole('button', { name: 'Refresh' }).click();
+      await expect(items.nth(1).locator('span').nth(1)).toHaveText('3 (this page too)');
+    } finally {
+      for (const client of clients) {
+        client.destroy();
+      }
+    }
   });
 });
 

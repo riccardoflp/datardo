@@ -3113,7 +3113,9 @@ of the cards named below.
   (8 at a time), the replica set and the cluster are read by the core, which keeps the last full read's cluster for
   the automatic refresh to merge with (Q138); the window still builds the needs of each section from its choices
   (`readsOf`). `server` is done: **Find largest keys** goes on in the core, which ranks the keys and stops a run at
-  its bound; **Examine 100,000 more** resumes it and **Cancel** stops it.
+  its bound; **Examine 100,000 more** resumes it and **Cancel** stops it. `pubsub` is done: the core reads **Active
+  channels** (`PUBSUB CHANNELS`, `NUMSUB` with the channels listed, `NUMPAT`) call after call and takes a command the
+  server refuses as its message.
 - **`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, with the message as
   its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by nothing, and some pages say it their
   own way (`server.clients`, `server.slow-log`). The controls use one function, or the card says what each page does;
