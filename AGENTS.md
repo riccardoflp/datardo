@@ -50,13 +50,16 @@ npm run test:rust          # the crates' unit tests only (cargo test --workspace
 npm run test:rust:integration   # every test of the crates, against real MongoDB and Redis servers
 npm test                   # the window's unit tests only
 npm run test:integration   # the window's matcher (table.match) against a real MongoDB
+npm run test:ui            # the window's UI tests in Playwright's WebKit and Chromium, against the real core (D82)
 npm run tauri:build        # the installer of the Tauri application for this system
 python scripts/catalog.py docs            # check the catalog alone
 python scripts/roadmap.py docs            # write docs/roadmap.md again after adding, renaming or moving a card
 python scripts/catalog.py docs --index    # then write docs/features/README.md again
 ```
 
-The window's UI tests (`test/ui`) wait for a WebDriver for the Tauri application (Q147): nothing runs them. `python
+The window's UI tests (`test/ui`) build `datardo` with the feature `test-bridge` and the page once, then start a core
+per test behind its test bridge (`DATARDO_UI_NO_BUILD=1` skips the builds; the browsers come from `npx playwright
+install webkit chromium`): [docs/testing.md](docs/testing.md#the-windows-tests-through-the-test-bridge). `python
 scripts/check_catalog.py docs` is the catalog check that `npm run check` runs: catalog.py with the checks of the
 sources (`src` and `core`), the tests (`test` and `core`), the commands and the settings, for the cards the index marks
 *Built*. Cargo builds in `CARGO_TARGET_DIR` when it is set; on a mounted Windows disk, set it to a folder of the Linux

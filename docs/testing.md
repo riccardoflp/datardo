@@ -18,7 +18,7 @@ their ports.
 | Storage | Every stored file: written, read back, an older version migrated, a newer one left alone, a damaged one kept aside; the secret storage with and without a keychain. | the modules of `core/storage/src`, with recorded files in `test/fixtures/stored/` | `npm run test:rust`, in a temporary folder |
 | Integration | Requests and steps against real servers: that a plan's steps do what the card says to a real collection or key, the undo history end to end, backups read by `mongorestore`'s format, the SSH tunnel, the core started on a data folder and driven as the window drives it, the playground's process. | `core/<crate>/tests/*.rs`: `engines`, `runner`, `app`, `playground` | `npm run test:rust:integration` (`cargo test --workspace --tests`) |
 | Window | What the window computes and draws without the core: the Views, the texts, the mirror of the state, the bridge's codec, the tokens' contrast; and the matcher of `table.match` against a real MongoDB. | `test/unit/<area>/`, `test/unit/ui-bridge/`, `test/unit/theme/`; `test/integration/table/` | `npm test` (Vitest); `npm run test:integration` for the matcher |
-| UI | The built application driven through its window: that a control with its `data-feature` starts its feature, what a page shows in each state, the keyboard alone, and axe-core on every page in both themes. | `test/ui/<area>/`, the specs written for the Electron application | none yet: they wait for a WebDriver for the Tauri application ([Q147](#the-windows-tests-under-tauri)) |
+| UI | The page built by Vite, driven as a user would in Playwright's WebKit and Chromium against the real core behind its test bridge: that a control with its `data-feature` starts its feature, what a page shows in each state, the keyboard alone, and axe-core on every page in both themes. | `test/ui/<area>/`, with `test/ui/app.ts` | `npm run test:ui` ([the test bridge](#the-windows-tests-through-the-test-bridge), D82) |
 
 A test's name holds the identifier of the card it checks: in Rust its module, `mod document_delete { #[test] fn
 refuses_on_a_read_only_connection() … }`, in TypeScript `describe('document.delete', () => { it('refuses on a
@@ -79,25 +79,44 @@ The window's integration test (`npm run test:integration`, `test/integration/ser
 - Generated values (test documents) take a seed.
 - Recorded replies of servers (`test/fixtures/replies/`, `core/features/tests/fixtures/`) say in their name the
   server version they came from.
-- UI tests run at a fixed window size (1440 × 900), with the bundled fonts, animations off, and the data folder of
-  `DATARDO_DATA` in a temporary folder. Screenshots are compared only for the shell's layout, in both themes. On Linux
-  they run on an X server of their own (`xvfb-run`) at a scale of 1.
+- UI tests run at a fixed viewport (1440 × 900), with the bundled fonts, animations off, and the data folder of
+  `DATARDO_DATA` in a temporary folder of each test. They run headless.
 
-## The window's tests under Tauri
+## The window's tests through the test bridge
 
-Playwright cannot drive the system's web views, and the Electron application its UI tests drove is deleted. The
-window's UI tests wait for a WebDriver for the Tauri application: `tauri-driver`, which on Linux drives
-`WebKitWebDriver` of the same version as WebKitGTK, not installed here ([Q147](decisions.md#open-questions)). Until
-the author answers, the window is tested by:
+Playwright drives no web view of Tauri, so the UI tests start the real core without a window
+([D82](decisions.md#d82--the-windows-tests-drive-the-real-core-through-a-test-bridge-with-playwright)):
 
-- the Vitest tests of what it computes (`test/unit`), which the Rust core does not replace: the Views, the texts, the
-  mirror of the state, and the bridge (`test/unit/ui-bridge/`: the codec of bytes and big integers, the calls of
-  `tauri.ts`, the page in a web view);
-- by hand on each system before a release, as below.
+- `cargo build -p datardo --features test-bridge` builds Datardo with the test bridge (`core/app/src/test_bridge`),
+  which `tauri build` never has. `datardo --test-bridge` starts the core on the data folder of `DATARDO_DATA`, listens
+  on `127.0.0.1` on a port of the system, and prints `DATARDO_TEST_BRIDGE <port>` on its output.
+- It serves the page Vite built (`out/window`, or the folder of `DATARDO_TEST_WINDOW`) on the same origin, with the
+  security policy of `tauri.conf.json`, and carries the messages of Tauri's bridge: each command a `POST
+  /bridge/<command>`, the core's events and the replies a stream of server-sent events (`GET /bridge/events`), in
+  order. The page picks that transport when it runs outside Tauri (`src/ui/bridge/http.ts`), with the same codec.
+- What the system around the window would do goes to the test shell (`test_bridge/shell.rs`): the window's acts,
+  size, zoom and title, the files and links opened, the clipboard, the notifications, and the file dialogs, which
+  answer from what the test gave. The test reads and sets them through `/test/…` (`/test/dialogs`,
+  `/test/clipboard`, `/test/calls`, `/test/window`, `/test/event`, `/test/quit`), which the helpers of `test/ui/app.ts`
+  call; the placement and the displays are fixed.
+- `DATARDO_TEST=1` adds the test features and connections of the runner's specs (`test_bridge/features.rs`), and lets
+  `DATARDO_TEST_UPDATE_ADDRESS` and `DATARDO_TEST_UPDATE_DELAY_MS` replace GitHub's address and the wait of
+  `window.check-update`. `DATARDO_TEST_KEYCHAIN`, 64 hexadecimal digits, is the key a keychain would hold; without it
+  no keychain encrypts, as on a system without one. Secrets stay in the core, as through Tauri.
 
-The specs of `test/ui`, written for Playwright and the Electron application, stay as the record of what the window
-must do; nothing runs them, and `tsc` and ESLint leave them out. The proposal of Q147 is WebDriver on Windows and
-Linux, with axe-core injected in the page, and macOS by hand.
+`npm run test:ui` runs `playwright test`: its global setup (`test/ui/global-setup.ts`) runs `npm run window:build`
+and builds the binary once (in `CARGO_TARGET_DIR` when it is set; `DATARDO_UI_NO_BUILD=1` skips both), then each test
+starts its own core on its own data folder and opens the page in a new context of the browser. The projects are
+`webkit`, the engine of the web views of Linux and macOS, and `chromium`, that of Windows (`--project=chromium` runs
+one); the browsers are installed once with `npx playwright install webkit chromium`. Playwright's WebKit needs the
+libraries of the system it was built for (on Linux, those of Ubuntu: `npx playwright install-deps webkit`). The
+specs find MongoDB with `MONGOMS_SYSTEM_BINARY` and Redis at `DATARDO_TEST_REDIS_URL`, skipping what needs a server
+that is missing.
+
+What this does not drive is the web view itself, Tauri's IPC and the frame of the window: those are checked by hand
+before a release, as below, and the specs that need them say so with `test.skip` (*D82: checked by hand on the Tauri
+application*): the menu bar, minimum size and background of the window (`window/frame.spec.ts`), and the size and
+place it opens with again (`window/remember.spec.ts`).
 
 ## From a card to a test
 
@@ -135,7 +154,10 @@ npm run check                    # the TypeScript's checks and unit tests, then 
 npm run check:rust               # rustfmt, the crates' layers, cargo deny, clippy, the crates' unit tests
 npm run test:rust:integration    # when it touches an engine, the runner, storage, the app or the playground
 npm run test:integration         # when it touches the window's matcher (table.match)
+npm run test:ui                  # when it touches what the window shows or the core it drives
 ```
+
+`npm run check` also runs clippy and the unit tests of `datardo` with the feature `test-bridge`.
 
 `npm run check:rust` runs `scripts/check-rust.mjs`: `cargo fmt --all --check`; `scripts/crate-layers.mjs`, which
 reads `cargo metadata` and fails on a crate that uses what its layer may not (R1.1, R1.3 to R1.5, R12.1); `cargo deny
@@ -158,7 +180,7 @@ Checked by hand before a release, on each system, in the dark and in the light t
   first start of the Tauri application on the Electron application's data folder (D77);
 - the frame: dragging, snapping, maximizing, full screen, several monitors with different scaling, the window coming
   back on screen after a monitor is removed;
-- the window in each system's web view, macOS above all, which no test drives (Q147);
+- the window in each system's web view, macOS above all, and Tauri's IPC, which the UI tests do not drive (D82);
 - a screen reader (NVDA on Windows, VoiceOver on macOS) through the first run, adding a connection, running a query
   and deleting a document; the automated check finds missing names and poor contrast, not whether the order makes
   sense;

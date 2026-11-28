@@ -203,8 +203,8 @@ A change that needs to break a rule changes this page first, in its own commit, 
 - **R10.5** Every page and dialog passes an automated accessibility check in the UI tests, in the dark and in the
   light theme, against the rules of WCAG 2.2 levels A and AA that the tool covers; a rule disabled on purpose is named
   in the test with why. *Source: WCAG 2.2; axe-core's rule set.* *Enforced: the UI tests (`axe-core`, evaluated in
-  the window) of the Electron application; for the Tauri application, through WebDriver once
-  [Q147](decisions.md#open-questions) is answered.*
+  the page) of `test/ui`, which drive the page against the real core through its test bridge
+  ([D82](decisions.md#d82--the-windows-tests-drive-the-real-core-through-a-test-bridge-with-playwright)).*
 - **R10.6** The window never waits: every call through the bridge is asynchronous (Tauri's `invoke`), and nothing that
   can take long runs in it; the core's commands never block the threads that answer them. *Source: product promise.*
   *Enforced: `invoke` has no synchronous form; review of the core.*
@@ -369,7 +369,7 @@ Each rule serves [data.md](data.md).
 | `cargo clippy --workspace --all-targets -- -D warnings` (with `core/shared/clippy.toml` and `core/features/clippy.toml`) | R1.5, R3.1, R4.6 partly, R8.1, R8.2, R12.1 |
 | Unit tests of the crates (`npm run test:rust`, and the tests of `datardo-shared`) | R4.3 to R4.5, R5.2 to R5.5, R14.1 to R14.3, R14.10, R15.1 to R15.3, and the acceptance lines of the cards |
 | Integration tests (`npm run test:rust:integration`; `npm run test:integration` for the window's matcher) | R5.5, R5.6, R9.3, R14.7, R14.8, R14.11, and the acceptance lines that reach a server |
-| UI tests (`test/ui`, once a WebDriver drives the Tauri application: Q147) | R10.4 partly, R10.5, R10.8 (`test/ui/polish/steady.spec.ts`), R10.9 (`test/ui/polish/fits.spec.ts`), R14.6, and the acceptance lines that are seen |
+| UI tests (`test/ui`, `npm run test:ui`, through the test bridge: D82) | R10.4 partly, R10.5, R10.8 (`test/ui/polish/steady.spec.ts`), R10.9 (`test/ui/polish/fits.spec.ts`), R14.6, and the acceptance lines that are seen |
 
 The checks start in the first milestone; a rule's check is listed in the [roadmap](roadmap.md) under the milestone
 that turns it on.

@@ -133,8 +133,8 @@ src/
                 scripts/build-playground-runtime.mjs bundles for QuickJS into core/playground/runtime/runtime.js.
 resources/      settings.schema.json, the icon font, the application's icons.
 test/           The window's tests: unit/; integration/, the matcher of table.match against a real MongoDB; ui/,
-                the UI tests of the Electron application, kept as the record of what the window must do until a
-                WebDriver drives the Tauri one (Q147); fixtures/ (recorded replies, old stored files), which the
+                the UI tests, Playwright's, which drive the page against the real core through its test bridge
+                (D82); fixtures/ (recorded replies, old stored files), which the
                 Rust tests read too.
 scripts/        check.mjs runs every check, check-rust.mjs those of the Rust core, crate-layers.mjs the layers of
                 the crates; catalog.py checks the catalog and writes its index; roadmap.py writes the roadmap's lists
