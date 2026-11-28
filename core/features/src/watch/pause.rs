@@ -17,20 +17,6 @@ pub fn is_offered(page: &WatchPage) -> bool {
     page.paused || page.status == StreamStatus::Starting || page.status == StreamStatus::Watching
 }
 
-/// The text of the button: **Pause**, **Resume**, or **Resume (`<n>`)** with the number held.
-#[must_use]
-#[allow(clippy::cast_precision_loss)]
-pub fn pause_label(page: &WatchPage) -> String {
-    if !page.paused {
-        return control_text::PAUSE.to_owned();
-    }
-    if page.held.is_empty() {
-        control_text::RESUME.to_owned()
-    } else {
-        control_text::resume_held(page.held.len() as f64)
-    }
-}
-
 /// Feature: watch.pause — the app step that pauses the list, or resumes it when it is paused.
 ///
 /// # Errors
@@ -72,7 +58,6 @@ mod tests {
             let mut pages = reduce_watch_pages(watching(), &paused(true));
             pages = received(pages, &[1, 2, 3]);
             assert!(pages.get(TAB).unwrap().events.is_empty());
-            assert_eq!(pause_label(pages.get(TAB).unwrap()), "Resume (3)");
             pages = reduce_watch_pages(pages, &paused(false));
             let page = pages.get(TAB).unwrap();
             let numbers: Vec<u64> = page.events.iter().map(|event| event.number).collect();

@@ -56,26 +56,6 @@ pub enum DetailEntry {
     },
 }
 
-impl DetailEntry {
-    /// The kind of the difference.
-    #[must_use]
-    pub fn kind(&self) -> DifferenceKind {
-        match self {
-            Self::Different { .. } => DifferenceKind::Different,
-            Self::OnlyLeft { .. } => DifferenceKind::OnlyLeft,
-            Self::OnlyRight { .. } => DifferenceKind::OnlyRight,
-        }
-    }
-
-    /// The `_id` of the document.
-    #[must_use]
-    pub fn id(&self) -> &Json {
-        match self {
-            Self::Different { id, .. } | Self::OnlyLeft { id, .. } | Self::OnlyRight { id, .. } => id,
-        }
-    }
-}
-
 /// The document of a selected row, or the sentence that says it is gone.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
@@ -344,7 +324,6 @@ pub const FEATURE: ReadFeature = ReadFeature { id: "compare.read-details", reque
 mod tests {
     use super::*;
     use crate::compare::equality::tests::int;
-    use crate::compare::page::inspector::{InspectorView, inspector_view};
     use crate::compare::read;
     use crate::compare::testing::{context_with, left_side, recorded, right_side};
 
@@ -452,18 +431,11 @@ mod tests {
         }
 
         #[test]
-        fn shows_240_characters_and_of_a_document_of_2_000_and_the_whole_of_it_in_the_inspector_island() {
+        fn previews_240_characters_and_of_a_document_of_2_000() {
             let document = json!({ "_id": int(1), "text": "x".repeat(2000) });
             let preview = preview_text(&document);
             assert_eq!(preview.encode_utf16().count(), 241);
             assert!(preview.ends_with('…'));
-            let entry = DetailEntry::OnlyLeft { id: int(1), preview };
-            let read = SelectedDocument::Document { document };
-            let InspectorView::OneSide { document, missing, .. } = inspector_view(&entry, Some(&read.into())) else {
-                panic!("not the inspector of one side");
-            };
-            assert!(document.unwrap().contains(&"x".repeat(2000)));
-            assert_eq!(missing, "Missing on the right side");
         }
 
         #[test]

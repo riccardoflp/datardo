@@ -11,33 +11,12 @@ use super::page::state::{StreamStatus, WatchPage, context_page};
 use super::stream::{StreamFrom, stream_args};
 use super::text::control_text;
 use datardo_shared::feature::{Answers, Context, Decided, Outcome};
-use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 /// Whether the stream is open, or opening: the button is **Stop**; otherwise **Start**.
 #[must_use]
 pub fn is_open(page: &WatchPage) -> bool {
     page.status == StreamStatus::Starting || page.status == StreamStatus::Watching
-}
-
-/// The button **Stop** or **Start**: its text and tooltip.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct StopButton {
-    /// Its text.
-    pub label: String,
-    /// Its tooltip.
-    pub tooltip: String,
-}
-
-/// The button: its text and tooltip.
-#[must_use]
-pub fn stop_button(page: &WatchPage) -> StopButton {
-    let (label, tooltip) = if is_open(page) {
-        (control_text::STOP, control_text::STOP_TIP)
-    } else {
-        (control_text::START, control_text::START_TIP)
-    };
-    StopButton { label: label.to_owned(), tooltip: tooltip.to_owned() }
 }
 
 /// Feature: watch.stop — close the stream when it is open; otherwise open it from now.

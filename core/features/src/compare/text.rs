@@ -1,7 +1,7 @@
 //! Ported from `src/features/compare/text.ts`
 //! The text of the compare area, word for word from its cards (R10.1).
 
-use super::types::{DifferenceKind, Side};
+use super::types::Side;
 use datardo_shared::text_units::group_thousands;
 
 /// A count with a comma every three digits: `1,000,000`.
@@ -66,33 +66,10 @@ pub fn keep_step(title: &str) -> String {
 
 /// The words of the two sides.
 pub mod sides {
-    /// **Left**.
-    pub const LEFT: &str = "Left";
-    /// **Right**.
-    pub const RIGHT: &str = "Right";
-    /// **Connection**.
-    pub const CONNECTION: &str = "Connection";
-    /// **Database**.
-    pub const DATABASE: &str = "Database";
-    /// **Collection**.
-    pub const COLLECTION: &str = "Collection";
-    /// The note of a read-only connection.
-    pub const READ_ONLY: &str = "read-only";
-    /// The note of the left side's connection.
-    pub const SAME_CONNECTION: &str = "same connection";
     /// The note of a view.
     pub const VIEW: &str = "view";
-    /// The button that swaps the sides.
-    pub const SWAP: &str = "⇄";
-    /// Its tooltip.
-    pub const SWAP_HINT: &str = "Swap the sides";
     /// While it swaps.
     pub const SWAPPING: &str = "Swapping the sides…";
-    /// What **Collection** says when it has nothing to list.
-    #[must_use]
-    pub fn nothing_to_compare(connection: &str, database: &str) -> String {
-        format!("{connection} › {database} has no other collection to compare with.")
-    }
     /// A connection of the right side that could not connect.
     #[must_use]
     pub fn could_not_connect(connection: &str, message: &str) -> String {
@@ -100,120 +77,13 @@ pub mod sides {
     }
 }
 
-/// Why the documents of a side can't be changed.
-pub mod why {
-    /// A read-only connection.
-    #[must_use]
-    pub fn read_only(connection: &str) -> String {
-        format!("The connection {connection} is read-only.")
-    }
-    /// A view.
-    #[must_use]
-    pub fn view(collection: &str) -> String {
-        format!("{collection} is a view.")
-    }
-}
-
-/// The words of the options.
-pub mod options {
-    /// **Filter**.
-    pub const FILTER: &str = "Filter";
-    /// Its placeholder.
-    pub const FILTER_PLACEHOLDER: &str = "{ status: \"active\" }  —  documents compared on both sides";
-    /// **Ignore**.
-    pub const IGNORE: &str = "Ignore";
-    /// Its placeholder.
-    pub const IGNORE_PLACEHOLDER: &str = "updatedAt, __v";
-    /// Its tooltip.
-    pub const IGNORE_HINT: &str = "Fields left out of the comparison, separated by commas (address.zip, items.price…)";
-    /// **Ignore field order**.
-    pub const IGNORE_ORDER: &str = "Ignore field order";
-    /// Its tooltip.
-    pub const IGNORE_ORDER_HINT: &str = "Documents whose fields are the same in a different order are equal";
-    /// **Compare numbers by value**.
-    pub const NUMBERS_BY_VALUE: &str = "Compare numbers by value";
-    /// Its tooltip.
-    pub const NUMBERS_BY_VALUE_HINT: &str = "1 (int), 1.0 (double) and NumberLong(1) are equal";
-    /// **Compare**.
-    pub const COMPARE: &str = "Compare";
-    /// Its tooltip.
-    pub const COMPARE_HINT: &str = "Compare (Enter in the fields)";
-    /// **Cancel**.
-    pub const CANCEL: &str = "Cancel";
-}
-
-/// The words of the counts.
-pub mod counts {
-    use super::thousands;
-
-    /// `5 identical`.
-    #[must_use]
-    pub fn identical(count: u64) -> String {
-        format!("{} identical", thousands(count))
-    }
-    /// `5 different`.
-    #[must_use]
-    pub fn different(count: u64) -> String {
-        format!("{} different", thousands(count))
-    }
-    /// `5 only left`.
-    #[must_use]
-    pub fn only_left(count: u64) -> String {
-        format!("{} only left", thousands(count))
-    }
-    /// `5 only right`.
-    #[must_use]
-    pub fn only_right(count: u64) -> String {
-        format!("{} only right", thousands(count))
-    }
-    /// `3 differences · 1.2 s`.
-    #[must_use]
-    pub fn differences(count: u64, seconds: &str) -> String {
-        format!("{} {} · {seconds}", thousands(count), if count == 1 { "difference" } else { "differences" })
-    }
-    /// The collections are the same.
-    #[must_use]
-    pub fn same(seconds: &str) -> String {
-        format!("The collections are the same · {seconds}")
-    }
-    /// The collections are the same for the filter.
-    #[must_use]
-    pub fn same_for_filter(seconds: &str) -> String {
-        format!("The collections are the same for the filter · {seconds}")
-    }
-}
-
 /// The words of the writes to a whole side.
 pub mod bulk {
-    use super::thousands;
 
     /// **Make right like left…**
     pub const RIGHT_LIKE_LEFT: &str = "Make right like left…";
-    /// Its tooltip.
-    pub const RIGHT_LIKE_LEFT_HINT: &str = "Insert the documents missing on the right, replace the different ones (and optionally delete those only on the right)";
     /// **Make left like right…**
     pub const LEFT_LIKE_RIGHT: &str = "Make left like right…";
-    /// Its tooltip.
-    pub const LEFT_LIKE_RIGHT_HINT: &str = "Insert the documents missing on the left, replace the different ones (and optionally delete those only on the left)";
-    /// The line of a list that shows only the first differences.
-    #[must_use]
-    pub fn shown(shown: u64, total: u64) -> String {
-        format!(
-            "Showing the first {} of {}; the buttons above apply to all of them.",
-            thousands(shown),
-            thousands(total)
-        )
-    }
-}
-
-/// The name of a kind of difference.
-#[must_use]
-pub fn kind(kind: DifferenceKind) -> &'static str {
-    match kind {
-        DifferenceKind::Different => "Different",
-        DifferenceKind::OnlyLeft => "Only left",
-        DifferenceKind::OnlyRight => "Only right",
-    }
 }
 
 /// The headers of the list.
@@ -228,65 +98,15 @@ pub mod list {
     pub const WRITE: &str = "Make alike";
 }
 
-/// The buttons of a row.
-pub mod rows {
-    /// **→ Right**.
-    pub const TO_RIGHT: &str = "→ Right";
-    /// **← Left**.
-    pub const TO_LEFT: &str = "← Left";
-    /// **Delete**.
-    pub const DELETE: &str = "Delete";
-    /// Tooltip.
-    pub const REPLACE_RIGHT: &str = "Replace the right document with the left one";
-    /// Tooltip.
-    pub const REPLACE_LEFT: &str = "Replace the left document with the right one";
-    /// Tooltip.
-    pub const INSERT_RIGHT: &str = "Insert the document into the right collection";
-    /// Tooltip.
-    pub const INSERT_LEFT: &str = "Insert the document into the left collection";
-    /// Tooltip.
-    pub const DELETE_LEFT: &str = "Delete the document from the left collection";
-    /// Tooltip.
-    pub const DELETE_RIGHT: &str = "Delete the document from the right collection";
-}
-
 /// The words of the inspector.
 pub mod inspector {
-    use super::{Side, side_word};
 
-    /// The header of the fields.
-    pub const FIELD: &str = "field";
-    /// The header of the left values.
-    pub const LEFT: &str = "left";
-    /// The header of the right values.
-    pub const RIGHT: &str = "right";
-    /// A missing field.
-    pub const MISSING: &str = "—";
-    /// Its tooltip.
-    pub const MISSING_HINT: &str = "The field is missing";
-    /// Documents that differ only in the order of their fields.
-    pub const FIELD_ORDER: &str = "Same fields and values in a different order";
-    /// **Open left**.
-    pub const OPEN_LEFT: &str = "Open left";
-    /// **Open right**.
-    pub const OPEN_RIGHT: &str = "Open right";
-    /// **Copy**.
-    pub const COPY: &str = "Copy";
-    /// A document missing on a side.
-    #[must_use]
-    pub fn missing_on(side: Side) -> String {
-        format!("Missing on the {} side", side_word(side))
-    }
     /// A document that is gone.
     pub const GONE: &str = "The document no longer exists.";
 }
 
 /// The states of the list.
 pub mod states {
-    /// No differences.
-    pub const NO_DIFFERENCES: &str = "No differences.";
-    /// Nothing of the kind chosen.
-    pub const NOTHING_OF_KIND: &str = "Nothing of this kind.";
     /// The comparison was cancelled.
     pub const CANCELLED: &str = "Comparison cancelled.";
 }
@@ -410,14 +230,11 @@ mod tests {
         assert_eq!(title("orders", Some("orders")), "Compare: orders");
         assert_eq!(title("orders", Some("orders_2023")), "Compare: orders ↔ orders_2023");
         assert_eq!(documents_text(1), "1 document");
-        assert_eq!(counts::differences(1200, "1.2 s"), "1,200 differences · 1.2 s");
         assert_eq!(
             writes::one_question(Side::Right, "insert", 3, "Prod"),
             "Make right like left: insert 3 documents in Prod?"
         );
         assert_eq!(writes::wrote(1, 2, "Prod"), "Wrote 1 document, deleted 2 in Prod.");
         assert_eq!(writes::wrote(0, 0, "Prod"), "Nothing changed in Prod.");
-        assert_eq!(inspector::missing_on(Side::Left), "Missing on the left side");
-        assert_eq!(kind(DifferenceKind::OnlyRight), "Only right");
     }
 }

@@ -20,13 +20,3 @@ pub fn category_of(r#type: &str) -> EventCategory {
         _ => EventCategory::Other,
     }
 }
-
-/// What is watched as the toolbar writes it: `shop.orders`, `shop`, or `None` for all databases.
-#[must_use]
-pub fn watched_place(watched: &Watched) -> Option<String> {
-    let database = watched.database.as_ref()?;
-    Some(match &watched.collection {
-        None => database.clone(),
-        Some(collection) => format!("{database}.{collection}"),
-    })
-}

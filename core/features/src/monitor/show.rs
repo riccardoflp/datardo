@@ -2,11 +2,11 @@
 //! Feature: monitor.show
 //!
 //! The Monitor page: one page tab per MongoDB connection that shows what its server is doing, a section at a time,
-//! read again with **Refresh** or by itself every few seconds. `view` says what the section bar, the toolbar and the
-//! status line show; `reads_of` says what each section reads when it is chosen, with **Refresh** and at an automatic
-//! refresh; `is_auto_refresh_due` and the requests of each part say when a read is sent and which reply is kept;
-//! `plan` is what the tree, Go to and the tool `open_monitor` start: the tab of the page, on a section. Ported from
-//! Mongoster's `src/monitor.ts › MonitorPanel` and `src/webview/monitor.ts` (`setTab`, `refresh`, `setAuto`).
+//! read again with **Refresh** or by itself every few seconds. The window draws the section bar, the toolbar and the
+//! status line (`src/features/monitor/show.ts`); `reads_of` says what each section reads when it is chosen, with
+//! **Refresh** and at an automatic refresh; `is_auto_refresh_due` and the requests of each part say when a read is
+//! sent and which reply is kept; `plan` is what the tree, Go to and the tool `open_monitor` start: the tab of the page,
+//! on a section. Ported from Mongoster's `src/monitor.ts › MonitorPanel` and `src/webview/monitor.ts` (`setTab`, `refresh`, `setAuto`).
 
 use super::parts::choices::monitor_choices_asked;
 use super::parts::ejson::record_of;
@@ -95,17 +95,6 @@ pub fn section_name(section: MonitorSection) -> &'static str {
         MonitorSection::Stats => "stats",
         MonitorSection::Replication => "replication",
         MonitorSection::Sharding => "sharding",
-    }
-}
-
-/// The element of each section in the section bar, from the card of the section.
-fn section_element(section: MonitorSection) -> &'static str {
-    match section {
-        MonitorSection::Operations => "monitor.operations@section-bar",
-        MonitorSection::SlowQueries => "monitor.slow-queries@section-bar",
-        MonitorSection::Stats => "monitor.stats@section-bar",
-        MonitorSection::Replication => "monitor.replication@section-bar",
-        MonitorSection::Sharding => "monitor.sharding@section-bar",
     }
 }
 
@@ -278,129 +267,6 @@ pub fn error_line_of(command: &str, failure: &Failure) -> String {
 #[must_use]
 pub fn is_command_refused(failure: Option<&Failure>) -> bool {
     failure.is_some_and(|failure| refusal_kind_of(failure) != RefusalKind::Other)
-}
-
-/// The connection of the page, as it is drawn.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct PageConnection {
-    /// Its name.
-    pub name: String,
-    /// Whether it is read-only.
-    pub read_only: bool,
-}
-
-/// What the page is drawn from, besides its section.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct MonitorPageState {
-    /// The connection.
-    pub connection: PageConnection,
-    /// The section.
-    pub section: MonitorSection,
-    /// **Auto**.
-    pub auto: AutoInterval,
-    /// Whether a read is in progress: the section keeps what it showed.
-    pub loading: bool,
-}
-
-/// A section in the section bar.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct SectionTab {
-    /// The section.
-    pub section: MonitorSection,
-    /// Its name.
-    pub label: String,
-    /// Whether it is chosen.
-    pub chosen: bool,
-    /// Its element.
-    pub element: String,
-}
-
-/// A choice of **Auto**.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct AutoChoice {
-    /// The interval.
-    pub value: AutoInterval,
-    /// Its label.
-    pub label: String,
-}
-
-/// **Auto** of the toolbar.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct AutoView {
-    /// **Auto**.
-    pub label: String,
-    /// The interval.
-    pub value: AutoInterval,
-    /// The choices.
-    pub choices: Vec<AutoChoice>,
-}
-
-/// The toolbar of the page.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct MonitorToolbar {
-    /// **Auto**.
-    pub auto: AutoView,
-    /// **Refresh**.
-    pub refresh: String,
-}
-
-/// What the section bar, the toolbar and the status line show.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct MonitorPageView {
-    /// **Monitor**.
-    pub title: String,
-    /// The section bar.
-    pub section_bar: Vec<SectionTab>,
-    /// The toolbar.
-    pub toolbar: MonitorToolbar,
-    /// **Read-only** in the status line, on a read-only connection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
-    /// *The connection Production is read-only.*: the tooltip of every writing control of the page.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub read_only: Option<String>,
-    /// Whether a read is in progress.
-    pub loading: bool,
-}
-
-/// Feature: monitor.show — what the section bar, the toolbar and the status line show.
-#[must_use]
-pub fn view(state: &MonitorPageState) -> MonitorPageView {
-    let read_only = state.connection.read_only;
-    MonitorPageView {
-        title: text::PAGE.to_owned(),
-        section_bar: MONITOR_SECTIONS
-            .iter()
-            .map(|section| SectionTab {
-                section: *section,
-                label: text::section(*section).to_owned(),
-                chosen: *section == state.section,
-                element: section_element(*section).to_owned(),
-            })
-            .collect(),
-        toolbar: MonitorToolbar {
-            auto: AutoView {
-                label: text::toolbar::AUTO.to_owned(),
-                value: state.auto,
-                choices: AUTO_INTERVALS
-                    .iter()
-                    .map(|value| AutoChoice {
-                        value: *value,
-                        label: if *value == 0 {
-                            text::toolbar::OFF.to_owned()
-                        } else {
-                            text::toolbar::seconds(f64::from(*value))
-                        },
-                    })
-                    .collect(),
-            },
-            refresh: text::toolbar::REFRESH.to_owned(),
-        },
-        status: read_only.then(|| text::READ_ONLY_STATUS.to_owned()),
-        read_only: read_only.then(|| text::read_only(&state.connection.name)),
-        loading: state.loading,
-    }
 }
 
 /// The section asked for: the variant of the command (`monitor.show:replication`), or `args.section`.
@@ -592,44 +458,6 @@ mod tests {
             assert_eq!(error_line_of("getLog", &failure("timed out", 50.0)), "timed out");
             assert!(is_command_refused(Some(&atlas)));
             assert!(!is_command_refused(Some(&failure("timed out", 50.0))));
-        }
-
-        #[test]
-        fn shows_read_only_in_the_status_line_and_the_sentence_of_the_writing_controls_on_production() {
-            let shown = view(&MonitorPageState {
-                connection: PageConnection { name: "Production".to_owned(), read_only: true },
-                section: MonitorSection::Operations,
-                auto: 5,
-                loading: false,
-            });
-            assert_eq!(shown.status.as_deref(), Some("Read-only"));
-            assert_eq!(shown.read_only.as_deref(), Some("The connection Production is read-only."));
-        }
-
-        #[test]
-        fn shows_the_section_bar_auto_with_off_2_s_5_s_and_15_s_and_refresh() {
-            let shown = view(&MonitorPageState {
-                connection: PageConnection { name: "Local".to_owned(), read_only: false },
-                section: MonitorSection::Stats,
-                auto: 5,
-                loading: true,
-            });
-            let bar: Vec<(String, bool, String)> =
-                shown.section_bar.iter().map(|each| (each.label.clone(), each.chosen, each.element.clone())).collect();
-            let expected = [
-                ("Operations", false, "monitor.operations@section-bar"),
-                ("Slow queries", false, "monitor.slow-queries@section-bar"),
-                ("Stats", true, "monitor.stats@section-bar"),
-                ("Replication", false, "monitor.replication@section-bar"),
-                ("Sharding", false, "monitor.sharding@section-bar"),
-            ]
-            .map(|(label, chosen, element)| (label.to_owned(), chosen, element.to_owned()));
-            assert_eq!(bar, expected);
-            let labels: Vec<&str> = shown.toolbar.auto.choices.iter().map(|choice| choice.label.as_str()).collect();
-            assert_eq!(labels, ["Off", "2 s", "5 s", "15 s"]);
-            assert_eq!(shown.toolbar.refresh, "Refresh");
-            assert_eq!(shown.status, None);
-            assert!(shown.loading);
         }
     }
 

@@ -4,10 +4,7 @@
 
 use super::string_secrets::{decoded, scheme_length};
 use super::text::redis_text;
-use datardo_shared::connection::{ConnectionForm, FormTls, RedisMode};
-use datardo_shared::js::{
-    decode_uri_component, encode_uri_component, is_integer, is_js_space, js_number_text, js_trim, string_to_number,
-};
+use datardo_shared::js::{decode_uri_component, encode_uri_component, is_js_space, js_number_text, js_trim};
 use serde::{Deserialize, Serialize};
 
 /// The fields of a Redis connection, as the form shows them.
@@ -184,49 +181,6 @@ fn redis_string(fields: &RedisFields, port: f64, database: f64) -> String {
 #[must_use]
 pub fn redis_to_string(fields: &RedisFields) -> String {
     redis_string(fields, f64::from(fields.port), f64::from(fields.database))
-}
-
-fn whole_or(text: &str, fallback: f64) -> f64 {
-    let value = string_to_number(js_trim(text));
-    if is_integer(value) && !js_trim(text).is_empty() { value } else { fallback }
-}
-
-/// The Redis connection string the fields write, without a password.
-#[must_use]
-pub fn redis_string_of_fields(form: &ConnectionForm) -> String {
-    let fields = RedisFields {
-        host: js_trim(&form.host).to_owned(),
-        port: DEFAULT_REDIS_PORT,
-        username: js_trim(&form.username).to_owned(),
-        password: String::new(),
-        database: 0,
-        tls: form.tls.on,
-    };
-    redis_string(&fields, whole_or(&form.port, 6379.0), whole_or(&form.database, 0.0))
-}
-
-/// **Fields** or **Connection string** chosen for Redis: the way chosen shows what the other holds.
-#[must_use]
-pub fn with_redis_mode(form: &ConnectionForm, mode: RedisMode) -> ConnectionForm {
-    if mode == form.redis_mode {
-        return form.clone();
-    }
-    if mode == RedisMode::ConnectionString {
-        return ConnectionForm { redis_mode: mode, connection_string: redis_string_of_fields(form), ..form.clone() };
-    }
-    let Ok(read) = redis_from_string(&form.connection_string) else {
-        return ConnectionForm { redis_mode: mode, ..form.clone() };
-    };
-    ConnectionForm {
-        redis_mode: mode,
-        host: read.host,
-        port: read.port.to_string(),
-        username: read.username,
-        database: read.database.to_string(),
-        password: if read.password.is_empty() { form.password.clone() } else { read.password },
-        tls: FormTls { on: read.tls, ..form.tls.clone() },
-        ..form.clone()
-    }
 }
 
 #[cfg(test)]

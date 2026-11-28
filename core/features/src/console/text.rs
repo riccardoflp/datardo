@@ -33,9 +33,6 @@ pub mod classify {
         )
     }
 
-    /// The button that opens the Pub/Sub page.
-    pub const OPEN_PUB_SUB: &str = "Open Pub/Sub";
-
     /// `MONITOR`.
     pub const MONITOR: &str = "MONITOR sends every command the server runs, without end, and slows the server down. The console does not run it.";
 
@@ -295,28 +292,8 @@ pub mod connect {
 pub mod show {
     /// The title of the tab.
     pub const TITLE: &str = "Console";
-    /// The database menu.
-    pub const DATABASE: &str = "Database";
-    /// **Clear output**.
-    pub const CLEAR_OUTPUT: &str = "Clear output";
-    /// The notice of the toolbar.
-    pub const NOTICE: &str = "Commands run here are not recorded in the undo history.";
-    /// The notice of a read-only connection.
-    pub const READ_ONLY_NOTICE: &str = "This connection is read-only: commands that write are refused.";
-    /// With nothing run.
-    pub const EMPTY: &str = "Type a Redis command and press Enter. Up and Down go through the commands you ran before.";
     /// While connecting.
     pub const CONNECTING: &str = "Connecting…";
-    /// **Read-only**.
-    pub const READ_ONLY: &str = "Read-only";
-
-    /// The status line: `db0 · RESP3 · 12 ms`.
-    #[must_use]
-    pub fn status(database: u32, protocol: u8, took: Option<&str>) -> String {
-        let mut parts = vec![format!("db{database}"), format!("RESP{protocol}")];
-        parts.extend(took.map(str::to_owned));
-        parts.join(" · ")
-    }
 }
 
 /// `text.input`.
@@ -333,42 +310,15 @@ pub mod input {
 
 /// `text.output`.
 pub mod output {
-    use datardo_shared::text_units::group_thousands;
 
-    /// The output's label.
-    pub const LABEL: &str = "Output";
-    /// **Copy reply**.
-    pub const COPY_REPLY: &str = "Copy reply";
     /// **Copy value**.
     pub const COPY_VALUE: &str = "Copy value";
-    /// **Copy command**.
-    pub const COPY_COMMAND: &str = "Copy command";
-    /// **Run again**.
-    pub const RUN_AGAIN: &str = "Run again";
-
-    /// **Show 1,000 more**.
-    #[must_use]
-    pub fn show_more(count: f64) -> String {
-        format!("Show {} more", group_thousands(count))
-    }
-
-    /// *1,000 of 12,500*.
-    #[must_use]
-    pub fn shown_of(shown: f64, total: f64) -> String {
-        format!("{} of {}", group_thousands(shown), group_thousands(total))
-    }
-
-    /// **Show all**.
-    pub const SHOW_ALL: &str = "Show all";
 
     /// *Cut at 16 MB of 512.0 MB.*
     #[must_use]
     pub fn cut_at(kept: &str, total: &str) -> String {
         format!("Cut at {kept} of {total}.")
     }
-
-    /// **Newest**.
-    pub const NEWEST: &str = "Newest";
 }
 
 /// `text.copy`.

@@ -2,122 +2,16 @@
 //! Feature: home.show
 //!
 //! The Home page: with no saved connection the welcome, **Add connection** and **Import connections…**; otherwise the
-//! row of the filter, **Jump back in** and the cards by folder. Showing it connects nothing. `view` says what the page
-//! shows; `open` is what **Home** of the rail, `Alt+Home` and Go to start: it opens the Home tab, and it carries the
-//! choices the page remembers (the engine chosen, the folders collapsed).
+//! row of the filter, **Jump back in** and the cards by folder. Showing it connects nothing. The window draws it
+//! (`src/features/home/show.ts`); `open` is what **Home** of the rail, `Alt+Home` and Go to start: it opens the Home
+//! tab, and it carries the choices the page remembers (the engine chosen, the folders collapsed).
 
-use super::connections::{ConnectionsInput, ConnectionsView, view as connections_view};
-use super::jump_back_in::{JumpBackIn, view as jump_back_in_view};
 use super::text;
 use crate::nav::types::{app_plan, app_step, start_args};
 use datardo_shared::feature::{After, Answers, Context, Decided, OperationFeature, Outcome, run};
 use datardo_shared::json::Json;
-use datardo_shared::state::AppState;
 use datardo_shared::state::palette::EngineChoice;
-use serde::Serialize;
 use serde_json::json;
-
-/// A button of Home that starts a feature of the connection area.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct HomeButton {
-    /// Its label.
-    pub label: &'static str,
-    /// The feature it starts.
-    pub feature: &'static str,
-    /// Its element, written whole.
-    pub element: &'static str,
-}
-
-/// One engine of the filter row, with the number of connections that pass the text.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct EngineButton {
-    /// The engine.
-    pub engine: EngineChoice,
-    /// Its label.
-    pub label: &'static str,
-    /// The number of connections that pass the text.
-    pub count: usize,
-    /// Whether it is the one chosen.
-    pub chosen: bool,
-}
-
-/// The row of the filter.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HomeFilter {
-    /// *Filter connections*.
-    pub placeholder: &'static str,
-    /// *Filter connections*.
-    pub label: &'static str,
-    /// `home.filter@home`.
-    pub element: &'static str,
-    /// None when the saved connections are all of one engine.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub engines: Option<Vec<EngineButton>>,
-    /// *Engines*.
-    pub engines_label: &'static str,
-    /// *Clear filter*.
-    pub clear: &'static str,
-}
-
-/// **More**, and its entries.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct HomeMore {
-    /// *More*.
-    pub label: &'static str,
-    /// Its entries.
-    pub entries: Vec<HomeButton>,
-}
-
-/// What Home shows.
-#[allow(clippy::large_enum_variant, reason = "one view is made each time the page is drawn, and never kept")]
-#[derive(Clone, PartialEq, Debug, Serialize)]
-#[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
-pub enum HomeView<'a> {
-    /// The welcome, with no saved connection.
-    Welcome {
-        /// *Welcome to Datardo*.
-        title: &'static str,
-        /// *A client for MongoDB and Redis. Add a connection to begin.*
-        line: &'static str,
-        /// **Add connection**.
-        add: HomeButton,
-        /// **Import connections…**.
-        import: HomeButton,
-    },
-    /// Home with saved connections.
-    Connections {
-        /// The row of the filter.
-        filter: HomeFilter,
-        /// **Add connection**.
-        add: HomeButton,
-        /// **More**.
-        more: HomeMore,
-        /// **Jump back in**, when there is a recent place.
-        #[serde(skip_serializing_if = "Option::is_none")]
-        jump_back_in: Option<JumpBackIn>,
-        /// **Connections**.
-        connections: ConnectionsView<'a>,
-    },
-}
-
-/// What the page is drawn from: the app's state and the text typed in the filter.
-#[derive(Clone, Copy, Debug)]
-pub struct HomeInput<'a> {
-    /// The app's state.
-    pub state: &'a AppState,
-    /// The text typed in the filter.
-    pub typed: &'a str,
-}
-
-const ADD_BUTTON: HomeButton =
-    HomeButton { label: text::ADD_CONNECTION, feature: "connection.add", element: "connection.add@home" };
-const IMPORT_BUTTON: HomeButton =
-    HomeButton { label: text::IMPORT_CONNECTIONS, feature: "connection.import", element: "connection.import@home" };
-const EXPORT_BUTTON: HomeButton =
-    HomeButton { label: text::EXPORT_CONNECTIONS, feature: "connection.export", element: "connection.export@home" };
-
-const ENGINE_CHOICES: [EngineChoice; 3] = [EngineChoice::All, EngineChoice::Mongodb, EngineChoice::Redis];
 
 /// The label of an engine of the filter (`text.filter.engine[engine]`).
 fn engine_label(engine: EngineChoice) -> &'static str {
@@ -125,52 +19,6 @@ fn engine_label(engine: EngineChoice) -> &'static str {
         EngineChoice::All => text::filter::engine::ALL,
         EngineChoice::Mongodb => text::filter::engine::MONGODB,
         EngineChoice::Redis => text::filter::engine::REDIS,
-    }
-}
-
-/// Feature: home.show. What the Home page shows.
-#[must_use]
-pub fn view<'a>(input: &HomeInput<'a>) -> HomeView<'a> {
-    let state = input.state;
-    if state.connections.saved.is_empty() {
-        return HomeView::Welcome {
-            title: text::welcome::TITLE,
-            line: text::welcome::LINE,
-            add: ADD_BUTTON,
-            import: IMPORT_BUTTON,
-        };
-    }
-    let connections = connections_view(&ConnectionsInput { state, typed: input.typed });
-    let filtered = &connections.filtered;
-    let chosen = if filtered.engines_shown { state.palette.home.engine } else { EngineChoice::All };
-    let engines = filtered.engines_shown.then(|| {
-        ENGINE_CHOICES
-            .into_iter()
-            .map(|engine| EngineButton {
-                engine,
-                label: engine_label(engine),
-                count: match engine {
-                    EngineChoice::All => filtered.counts.all,
-                    EngineChoice::Mongodb => filtered.counts.mongodb,
-                    EngineChoice::Redis => filtered.counts.redis,
-                },
-                chosen: engine == chosen,
-            })
-            .collect()
-    });
-    HomeView::Connections {
-        filter: HomeFilter {
-            placeholder: text::filter::PLACEHOLDER,
-            label: text::filter::LABEL,
-            element: "home.filter@home",
-            engines,
-            engines_label: text::filter::ENGINES,
-            clear: text::filter::CLEAR,
-        },
-        add: ADD_BUTTON,
-        more: HomeMore { label: text::MORE, entries: vec![IMPORT_BUTTON, EXPORT_BUTTON] },
-        jump_back_in: jump_back_in_view(state),
-        connections,
     }
 }
 
@@ -218,60 +66,16 @@ pub const OPEN: OperationFeature = OperationFeature { id: "home.show", plan };
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::home::card::{CardInput, view as card_view};
     use crate::home::forget_recent::FEATURE as FORGET_RECENT;
-    use crate::home::jump_back_in::view as jump_back_in;
     use crate::home::testing::{cards, harness};
-    use crate::palette::testing::{PaletteHarness, home, orders, users};
+    use crate::palette::recent::recent_entries;
+    use crate::palette::testing::{home, orders, users};
     use crate::tab::testing::{keys, local};
-    use datardo_shared::connection::ConnectionStateName;
     use datardo_shared::json::to_json;
-    use datardo_shared::state::connections::LiveConnection;
     use datardo_shared::state::tabs::{TabShows, TabsEvent};
-
-    fn shown(h: &PaletteHarness, typed: &str) -> Json {
-        to_json(&view(&HomeInput { state: &h.tabs.state, typed }))
-    }
 
     mod home_show {
         use super::*;
-
-        #[test]
-        fn the_first_start_shows_the_welcome_add_connection_and_import_connections_and_no_filter() {
-            let shown = shown(&harness(Vec::new()), "");
-            assert_eq!(shown["kind"], json!("welcome"));
-            assert_eq!(shown["title"], json!("Welcome to Datardo"));
-            assert_eq!(shown["line"], json!("A client for MongoDB and Redis. Add a connection to begin."));
-            assert_eq!(
-                shown["add"],
-                json!({ "label": "Add connection", "feature": "connection.add", "element": "connection.add@home" })
-            );
-            assert_eq!(shown["import"]["label"], json!("Import connections…"));
-            assert_eq!(shown["import"]["element"], json!("connection.import@home"));
-            assert_eq!(shown.get("filter"), None);
-        }
-
-        #[test]
-        fn when_a_connection_is_saved_home_shows_its_card_and_the_welcome_is_gone_removing_the_last_brings_it_back() {
-            let mut h = harness(Vec::new());
-            h.tabs.state.connections.saved.push(local());
-            assert_eq!(shown(&h, "")["kind"], json!("connections"));
-            h.tabs.state.connections.saved.retain(|each| each.saved.id != local().saved.id);
-            assert_eq!(shown(&h, "")["kind"], json!("welcome"));
-        }
-
-        #[test]
-        fn with_saved_connections_home_shows_the_filter_row_jump_back_in_when_something_was_opened_and_connections() {
-            let mut h = harness(cards());
-            assert_eq!(shown(&h, "").get("jumpBackIn"), None);
-            h.open(&orders());
-            let shown = shown(&h, "");
-            assert_eq!(shown["kind"], json!("connections"));
-            assert_eq!(shown["filter"]["placeholder"], json!("Filter connections"));
-            assert_eq!(shown["filter"]["element"], json!("home.filter@home"));
-            assert_eq!(shown["jumpBackIn"]["heading"], json!("Jump back in"));
-            assert_eq!(shown["connections"]["heading"], json!("Connections"));
-        }
 
         #[test]
         fn showing_home_connects_nothing_its_plan_only_opens_the_home_tab() {
@@ -293,32 +97,10 @@ mod tests {
             assert_eq!(h.tabs.state.nav.current, Some(local().saved.id));
         }
 
+        /// Datardo's own check: the plans give the JSON the TypeScript gives (`scripts/fixtures/home.ts`).
         #[test]
-        fn a_connection_that_fails_while_home_is_shown_shows_failed_on_its_card() {
-            let mut h = harness(cards());
-            let live = LiveConnection {
-                state: ConnectionStateName::Failed,
-                reason: Some("refused".to_owned()),
-                server: None,
-                latency_ms: None,
-            };
-            h.tabs.state.connections.live.insert(local().saved.id.as_str(), live);
-            let connection = local();
-            let card = card_view(&CardInput {
-                connections: &h.tabs.state.connections,
-                current: None,
-                connection: &connection,
-            });
-            let card = to_json(&card);
-            assert_eq!(card["state"]["text"], json!("Failed"));
-            assert_eq!(card["state"]["line"], json!("refused"));
-        }
-
-        /// Datardo's own check: the page and the plans give the JSON the TypeScript gives (`scripts/fixtures/home.ts`).
-        #[test]
-        fn writes_home_and_the_plans_as_the_typescript_does() {
+        fn writes_the_plans_as_the_typescript_does() {
             let expected: Json = serde_json::from_str(include_str!("../../tests/fixtures/home/home.json")).unwrap();
-            assert_eq!(shown(&harness(Vec::new()), ""), expected["welcome"]);
             let mut h = harness(cards());
             h.open(&orders());
             h.open(&users());
@@ -333,17 +115,15 @@ mod tests {
                 let tab = h.tabs.tab(title).id.clone();
                 h.tabs.dispatch(TabsEvent::Closed { tab, key: None, at: 0.0 });
             }
-            assert_eq!(shown(&h, ""), expected["home"]);
-            assert_eq!(shown(&h, "cache"), expected["filtered"]);
-            assert_eq!(to_json(&jump_back_in(&h.tabs.state)), expected["jumpBackIn"]);
 
             let planned = |feature: OperationFeature, args: Json| {
                 let context = h.tabs.context(feature.id);
                 to_json(&(feature.plan)(&context, &datardo_shared::feature::first_answers(args)).unwrap())
             };
-            let key = jump_back_in(&h.tabs.state)
-                .and_then(|part| part.items.into_iter().find(|item| item.title == "users"))
-                .map(|item| item.key)
+            let key = recent_entries(&h.tabs.state)
+                .into_iter()
+                .find(|entry| entry.title == "users")
+                .map(|entry| entry.key)
                 .unwrap_or_default();
             assert_eq!(planned(FORGET_RECENT, json!({ "key": key })), expected["forget"]);
             assert_eq!(planned(FORGET_RECENT, json!({ "key": "nothing" })), expected["forgetMissing"]);
@@ -354,19 +134,12 @@ mod tests {
             assert_eq!(planned(OPEN, Json::Null), expected["show"]);
         }
 
-        /// What the card says of the filter: `{ engine }` remembers the engine chosen, and the filter row shows it.
+        /// What the card says of the filter: `{ engine }` remembers the engine chosen, which the filter row shows.
         #[test]
-        fn choosing_redis_shows_home_with_redis_chosen() {
+        fn choosing_redis_remembers_redis_as_the_engine_chosen() {
             let mut h = harness(cards());
             crate::home::testing::start(&mut h, OPEN, json!({ "engine": "redis" }));
-            let shown = shown(&h, "");
-            let chosen: Vec<&Json> = shown["filter"]["engines"]
-                .as_array()
-                .map(|engines| {
-                    engines.iter().filter(|engine| engine["chosen"] == true).map(|engine| &engine["label"]).collect()
-                })
-                .unwrap_or_default();
-            assert_eq!(chosen, [&json!("Redis")]);
+            assert_eq!(h.tabs.state.palette.home.engine, EngineChoice::Redis);
         }
     }
 }

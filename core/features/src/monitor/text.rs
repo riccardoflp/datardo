@@ -9,8 +9,6 @@ pub use super::parts::sharding_text as sharding;
 pub use super::parts::slow_text as slow;
 pub use super::parts::statistics_text as statistics;
 
-/// The page's name.
-pub const PAGE: &str = "Monitor";
 /// The title of the plan that opens it.
 pub const OPEN_PLAN: &str = "Open the Monitor page";
 
@@ -37,25 +35,6 @@ pub mod commands {
     }
 }
 
-/// The toolbar of the page.
-pub mod toolbar {
-    use datardo_shared::js::js_number_text;
-
-    /// **Auto**.
-    pub const AUTO: &str = "Auto";
-    /// **Off**.
-    pub const OFF: &str = "Off";
-    /// `5 s`.
-    #[must_use]
-    pub fn seconds(seconds: f64) -> String {
-        format!("{} s", js_number_text(seconds))
-    }
-    /// **Refresh**.
-    pub const REFRESH: &str = "Refresh";
-}
-
-/// The status of a read-only connection.
-pub const READ_ONLY_STATUS: &str = "Read-only";
 /// **Copy**.
 pub const COPY: &str = "Copy";
 
