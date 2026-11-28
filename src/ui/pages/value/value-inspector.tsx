@@ -8,9 +8,6 @@ import { useEffect, useState } from 'react';
 import type { ValueCount } from '../../../features/value/count';
 import { shown as shownAs, type Format } from '../../../features/value/format';
 import type { HashField, ScanPage } from '../../../features/value/read-hash';
-import type { ListPage } from '../../../features/value/read-list';
-import type { SortedSetPage } from '../../../features/value/read-sorted-set';
-import type { StreamPage } from '../../../features/value/read-stream';
 import type { StringPart } from '../../../features/value/read-string';
 import { view, type ValueRow, type ValueView } from '../../../features/value/show';
 import { hexOf, isValueType, nameText, type ValueType } from '../../../features/value/types';
@@ -18,6 +15,7 @@ import type { Json } from '../../../shared/engine-request';
 import { featureId, type ConnectionId } from '../../../shared/ids';
 import { useAppState } from '../../state/store';
 import { copyCell, rowsInOrder } from './value-actions';
+import { pageRows, type PageDelta } from './value-pages';
 import { selectedIndex } from './value-state';
 import { changeValue, useValueTab } from './value-store';
 import styles from './value.module.css';
@@ -110,9 +108,9 @@ const compactReads: Readonly<Record<ValueType, readonly [string, Json]>> = {
   string: ['value.read-string', { form: 'compact' }],
   hash: ['value.read-hash', { form: 'compact' }],
   set: ['value.read-set', { form: 'compact' }],
-  list: ['value.read-list', { form: 'compact', from: 'head', index: '0', page: 0 }],
-  zset: ['value.read-sorted-set', { form: 'compact', order: 'lowest', min: '', max: '', page: 0, older: false }],
-  stream: ['value.read-stream', { form: 'compact', order: 'newest', from: '', to: '' }],
+  list: ['value.read-list', { form: 'compact' }],
+  zset: ['value.read-sorted-set', { form: 'compact' }],
+  stream: ['value.read-stream', { form: 'compact' }],
 };
 
 /** The rows of a compact read, by type. */
@@ -123,15 +121,9 @@ function compactRows(type: ValueType, result: unknown): readonly ValueRow[] {
     case 'set':
       return (result as ScanPage<Uint8Array>).items.map((member) => ({ cells: { Member: member } }));
     case 'list':
-      return (result as ListPage).elements.map((each) => ({
-        cells: { Index: String(each.index), Element: each.element },
-      }));
     case 'zset':
-      return (result as SortedSetPage).members.map((each) => ({
-        cells: { Rank: String(each.rank ?? ''), Member: each.member, Score: each.score },
-      }));
     case 'stream':
-      return (result as StreamPage).entries.map((entry) => ({ cells: {}, entry }));
+      return pageRows(result as PageDelta);
     case 'string':
       return [];
   }

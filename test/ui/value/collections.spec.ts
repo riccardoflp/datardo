@@ -169,6 +169,39 @@ test.describe('value.read-list', () => {
     await expect(window.getByRole('region', { name: 'Value' }).getByRole('alert')).toBeVisible();
     await bothThemes(window);
   });
+
+  test('Load more reads the next page of a list, a sorted set and a stream of 250 items, and then is gone', async () => {
+    test.setTimeout(180_000);
+    await withRedis(async (client) => {
+      const many = Array.from({ length: 250 }, (_, index) => String(index));
+      await client.rPush(`${prefix}:long`, many);
+      await client.zAdd(
+        `${prefix}:scores`,
+        many.map((each) => ({ score: Number(each), value: `m${each}` })),
+      );
+      for (const each of many) {
+        await client.sendCommand(['XADD', `${prefix}:log`, `${String(1_700_000_000_000 + Number(each))}-0`, 'n', each]);
+      }
+    });
+    for (const [name, change] of [
+      ['long', 'From the tail'],
+      ['scores', 'Highest first'],
+      ['log', 'Oldest first'],
+    ] as const) {
+      const window = await launch();
+      await openKey(window, name);
+      const more = window.getByRole('button', { name: 'Load more' });
+      await expect(items(window)).toHaveAttribute('aria-rowcount', '201');
+      await more.click();
+      await expect(items(window)).toHaveAttribute('aria-rowcount', '251');
+      await expect(more).toBeHidden();
+      await toolbar(window).getByRole('button', { name: change }).click();
+      await expect(items(window)).toHaveAttribute('aria-rowcount', '201');
+      await more.click();
+      await expect(items(window)).toHaveAttribute('aria-rowcount', '251');
+      await expect(more).toBeHidden();
+    }
+  });
 });
 
 test.describe('value.push-element', () => {

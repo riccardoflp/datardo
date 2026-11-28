@@ -691,9 +691,10 @@ Acceptance:
 
 Reads the elements of a list a page at a time, from either end or from an index.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Redis
-- **Function**: `core/features/src/value/read_list.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/value/read_list.rs › request(context, args)`, `› parse(replies, args)` and `›
+  next(context, result, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** (`@table`); **From the head** and **From the
   tail**, and `Enter` in **Go to index** (`@toolbar`).
 - **Reads**: with `LLEN <key>` in the same pipeline:
@@ -701,9 +702,11 @@ Reads the elements of a list a page at a time, from either end or from an index.
   - **From the tail**: `LRANGE <key> -200 -1`, then `LRANGE <key> -400 -201`, shown last element first;
   - **Go to index** 5000: `LRANGE <key> 5000 5199`; a negative index counts from the tail (`-1` is the last);
   - in the compact form: `LRANGE <key> 0 19`.
-- **After**: the **Index** column is the place from the head, starting at 0; from the tail it is counted from the
-  `LLEN` read with the page. A list has no filter: `LRANGE` reads by place only. A list other clients push to and
-  pop from moves under the pages: a page shows what was at its indexes when it was read.
+- **After**: the core sends the key tab each page, with its rows and whether more follows, and keeps where the next
+  page starts until the tab closes: **Load more** goes on from there. The **Index** column is the place from the head,
+  starting at 0; from the tail it is counted from the `LLEN` read with the page. A list has no filter: `LRANGE` reads
+  by place only. A list other clients push to and pop from moves under the pages: a page shows what was at its
+  indexes when it was read.
 - **Refuses**: an index that is not a whole number: *Enter an index, for example 0, 5000 or -1.* (`/invalid`); one
   beyond the ends shows *No element at index 5000: the list has 1,204.*
 - **Uses**: `value.count`, `value.format`.
@@ -985,9 +988,10 @@ Acceptance:
 Reads the members of a sorted set with their scores, by rank, a page at a time, lowest or highest first, all of
 them or those in a range of scores.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Redis
-- **Function**: `core/features/src/value/read_sorted_set.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/value/read_sorted_set.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** (`@table`); **Lowest first** and **Highest
   first**, and `Enter` in **Min score** or **Max score** (`@toolbar`).
 - **Reads**: with `ZCARD <key>` in the same pipeline:
@@ -997,13 +1001,16 @@ them or those in a range of scores.
     200`; highest first, `ZRANGE <key> <max> <min> BYSCORE REV LIMIT 0 200 WITHSCORES`; and `ZCOUNT <key> <min>
     <max>` for the note *38 members of 1,204*;
   - in the compact form: `ZRANGE <key> 0 19 WITHSCORES`.
-- **After**: **Min score** and **Max score** take a number, `-inf` or `+inf`, with `(` before a number to leave
-  that score out; an empty one is `-inf` or `+inf`. A score is shown as the server writes it (`1.5`, `3`, `inf`).
-  The **Rank** column counts from 0 in the order shown, and is there only without a range of scores.
+- **After**: the core sends the key tab each page, with its rows, the count of the range and whether more follows,
+  and keeps where the next page starts until the tab closes: **Load more** goes on from there. **Min score** and
+  **Max score** take a number, `-inf` or `+inf`, with `(` before a number to leave that score out; an empty one is
+  `-inf` or `+inf`. A score is shown as the server writes it (`1.5`, `3`, `inf`). The **Rank** column counts from 0
+  in the order shown, and is there only without a range of scores.
 - **Refuses**: a bound that cannot be read: *Enter a number, -inf or +inf; put ( before it to leave it out.*
   (`/invalid`). `REV` and `BYSCORE` in `ZRANGE` are in Redis since 6.2: on a compatible server that refuses them,
-  the same pages are read with `ZREVRANGE <key> 0 199 WITHSCORES`, `ZRANGEBYSCORE <key> <min> <max> WITHSCORES LIMIT
-  0 200` and `ZREVRANGEBYSCORE <key> <max> <min> WITHSCORES LIMIT 0 200`.
+  the core reads the same page again at once with `ZREVRANGE <key> 0 199 WITHSCORES`, `ZRANGEBYSCORE <key> <min>
+  <max> WITHSCORES LIMIT 0 200` or `ZREVRANGEBYSCORE <key> <max> <min> WITHSCORES LIMIT 0 200`; the page says so,
+  and the next pages, the reads of the toolbar and the refreshes of the tab are read the same way.
 - **Uses**: `value.count`, `value.format`.
 - **Ported from**: *New in Datardo*
 
@@ -1139,9 +1146,10 @@ Acceptance:
 Reads the entries of a stream a page at a time, newest or oldest first, all of them or those between two IDs or two
 dates.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Redis
-- **Function**: `core/features/src/value/read_stream.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/value/read_stream.rs › request(context, args)`, `› parse(replies, args)` and `›
+  next(context, result, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** (`@table`); **Newest first** and **Oldest
   first**, and `Enter` in **From** or **To** (`@toolbar`).
 - **Reads**: with `XLEN <key>` in the same pipeline:
@@ -1150,13 +1158,14 @@ dates.
   - **Oldest first**: `XRANGE <key> - + COUNT 200`, then `XRANGE <key> (<last ID shown> + COUNT 200`;
   - with **From** and **To**, their IDs take the place of `-` and `+`;
   - in the compact form: `XREVRANGE <key> + - COUNT 20`.
-- **After**: **From** and **To** take an ID (`1700000000000-0`), the first part of one (`1700000000000`), or a date
-  and time in the local time zone (`2026-11-18 12:00`), which is read as its milliseconds since 1970 UTC; an empty
-  one is the end of the stream. The **Time** column is the first part of the ID read as milliseconds since 1970, in
-  the local time zone, and `—` when that part is less than 946,684,800,000 *(Datardo's choice)*, the year 2000: such
-  an ID is not a time. The **Fields** column is the pairs of the entry on one line, as `type=signup user=7`, each
-  part in its compact form; the inspector island shows the selected entry's pairs one a line, in their order, also
-  when a name is repeated.
+- **After**: the core sends the key tab each page, with its entries and whether more follows, and keeps the last ID
+  shown until the tab closes: **Load more** goes on after it. **From** and **To** take an ID (`1700000000000-0`), the
+  first part of one (`1700000000000`), or a date and time in the local time zone (`2026-11-18 12:00`), which is read
+  as its milliseconds since 1970 UTC; an empty one is the end of the stream. The **Time** column is the first part of
+  the ID read as milliseconds since 1970, in the local time zone, and `—` when that part is less than 946,684,800,000
+  *(Datardo's choice)*, the year 2000: such an ID is not a time. The **Fields** column is the pairs of the entry on
+  one line, as `type=signup user=7`, each part in its compact form; the inspector island shows the selected entry's
+  pairs one a line, in their order, also when a name is repeated.
 - **Refuses**: a bound that is neither an ID nor a date: *Enter an ID, for example 1700000000000-0, or a date and
   time.* (`/invalid`).
 - **Uses**: `value.count`, `value.format`.

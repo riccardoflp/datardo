@@ -300,7 +300,7 @@ export async function loadMore(tab: string): Promise<void> {
   }
   if (state.next !== undefined) {
     changeValue(tab, (now) => ({ ...now, loadingMore: true }));
-    await readOrdered(tab, run, state.next);
+    await readOrdered(tab, run);
   }
 }
 

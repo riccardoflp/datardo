@@ -16,6 +16,7 @@ pub mod edit_element;
 pub mod edit_field;
 pub mod format;
 pub mod item_editor;
+pub mod pages;
 pub mod push_element;
 pub mod quote;
 pub mod read_hash;
@@ -65,10 +66,10 @@ pub fn features() -> Vec<RunnableFeature> {
         read(count::COUNT),
         read(read_string::READ_STRING),
         read(read_hash::READ_HASH),
-        read(read_list::READ_LIST),
+        RunnableFeature::Continuing(read_list::READ_LIST),
         read(read_set::READ_SET),
-        read(read_sorted_set::READ_SORTED_SET),
-        read(read_stream::READ_STREAM),
+        RunnableFeature::Continuing(read_sorted_set::READ_SORTED_SET),
+        RunnableFeature::Continuing(read_stream::READ_STREAM),
         read(stream_groups::STREAM_GROUPS),
         operation!("value.refresh", refresh::plan),
         operation!("value.copy", copy::plan),

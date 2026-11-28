@@ -1,9 +1,11 @@
 //! Ported from `src/features/value/read-stream.ts`
 //! Feature: value.read-stream — reads the entries of a stream a page at a time, newest first with `XREVRANGE` or
 //! oldest first with `XRANGE`, all of them or those between two IDs or two dates, with `XLEN` in the same pipeline.
-//! The next page starts after the last ID shown, left out with `(`.
+//! The next page starts after the last ID shown, left out with `(`: the core sends the key tab each page and keeps
+//! that ID, which **Load more** resumes from (D84).
 
 use super::format::{Form, shown};
+use super::pages::{no_page, page_step};
 use super::read_hash::form_arg;
 use super::text::read_text;
 use super::types::{
@@ -11,7 +13,7 @@ use super::types::{
     reply_number, reply_text, text_of, text_word,
 };
 use datardo_shared::engine_request::RedisReply;
-use datardo_shared::feature::{Context, Decided, ReadFeature, ReadStart, Reply, refuse};
+use datardo_shared::feature::{Context, ContinuingRead, Decided, ReadFeature, ReadStart, ReadStep, Reply, refuse};
 use datardo_shared::js::{js_number_text, js_trim, string_to_number};
 use datardo_shared::json::{Bytes, Json, serialize_js_number, to_json};
 use datardo_shared::zone::LocalZone;
@@ -193,15 +195,20 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
     Ok(to_json(&stream_page(&redis_replies(replies), args)))
 }
 
-/// Feature: value.read-stream.
-pub const READ_STREAM: ReadFeature = ReadFeature { id: "value.read-stream", request, parse, after: None };
-
-/// The arguments of **Load more**: the same read after the last ID shown.
+/// Feature: value.read-stream — what a call sends and what follows it: the page goes to the window, and the read
+/// pauses while more follows, to go on after the last ID shown (**Load more** resumes), or ends.
 #[must_use]
-pub fn next_page(asked: &StreamArgs, page: &StreamPage) -> Option<StreamArgs> {
-    let last = page.entries.last()?;
-    page.more.then(|| StreamArgs { after: Some(last.id.clone()), ..asked.clone() })
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let Ok(page) = serde_json::from_value::<StreamPage>(result.clone()) else {
+        return no_page();
+    };
+    let after = page.entries.last().filter(|_| page.more).map(|last| ("after", Json::String(last.id.clone())));
+    page_step(args, page, after)
 }
+
+/// Feature: value.read-stream, a page at each call in the core (D84).
+pub const READ_STREAM: ContinuingRead =
+    ContinuingRead { read: ReadFeature { id: "value.read-stream", request, parse, after: None }, next };
 
 /// The **Time** column: the first part of the ID as a local date and time, or `—` before the year 2000.
 #[must_use]
@@ -242,7 +249,10 @@ pub fn fields_line(entry: &StreamEntry) -> String {
 mod tests {
     mod value_read_stream {
         use super::super::*;
+        use crate::value::pages::PageDelta;
+        use crate::value::pages::testing::resumed;
         use crate::value::testing::{KeyContext, key_context_with, read_commands, read_refusal, recorded_read, utf8};
+        use datardo_shared::feature::ReadNext;
         use serde_json::json;
 
         fn context() -> Context {
@@ -269,12 +279,44 @@ mod tests {
             );
         }
 
+        /// The replies of `XLEN` and of a page of `count` entries, the last with the ID `last`.
+        fn replies(length: f64, count: usize, last: &str) -> Vec<RedisReply> {
+            let entry = |id: String| {
+                RedisReply::Array(vec![
+                    RedisReply::Bytes(Bytes::from_text(&id)),
+                    RedisReply::Array(vec![
+                        RedisReply::Bytes(Bytes::from_text("type")),
+                        RedisReply::Bytes(Bytes::from_text("signup")),
+                    ]),
+                ])
+            };
+            let mut entries: Vec<RedisReply> = (1..count).map(|index| entry(format!("17000000{index:05}-0"))).collect();
+            if count > 0 {
+                entries.push(entry(last.to_owned()));
+            }
+            vec![RedisReply::Number(length), RedisReply::Array(entries)]
+        }
+
+        /// One call of the read: what it sends to the window, and what follows it.
+        fn step(args: &Json, replies: &[RedisReply]) -> (PageDelta<StreamPage>, ReadStep) {
+            let step = next(&context(), &to_json(&stream_page(replies, args)), args);
+            (serde_json::from_value(step.delta.clone()).unwrap(), step)
+        }
+
         #[test]
         fn loads_more_after_the_last_id_shown() {
-            assert_eq!(
-                commands(&json!({ "after": "1700000000000-0" }))[1],
-                "XREVRANGE events (1700000000000-0 - COUNT 200"
-            );
+            let (first, after) = step(&json!({ "tabRun": 1 }), &replies(1204.0, 200, "1700000000000-0"));
+            assert!(first.page.more);
+            let more = resumed(&after);
+            assert_eq!(commands(&more)[1], "XREVRANGE events (1700000000000-0 - COUNT 200");
+            let (second, end) = step(&more, &replies(1204.0, 3, "1699999999990-0"));
+            assert_eq!(second.calls, 2);
+            assert_eq!(second.tab_run, Some(json!(1)));
+            assert!(!second.page.more);
+            assert_eq!(end.next, ReadNext::End);
+            let oldest = json!({ "order": "oldest", "from": "1700000000000" });
+            let (_, after) = step(&oldest, &replies(1204.0, 200, "1700000000300-0"));
+            assert_eq!(commands(&resumed(&after))[1], "XRANGE events (1700000000300-0 + COUNT 200");
         }
 
         #[test]
@@ -323,6 +365,19 @@ mod tests {
             assert_eq!(stream_bound("2026-11-18", &LocalZone::UTC).as_deref(), Some("1794960000000"));
             assert_eq!(stream_bound("2026-02-30", &LocalZone::UTC), None);
             assert_eq!(stream_bound(" 17-3 ", &LocalZone::UTC).as_deref(), Some("17-3"));
+        }
+
+        #[test]
+        fn ends_a_stream_without_entries_and_the_compact_form_with_their_page() {
+            let (empty, end) = step(&json!({}), &replies(0.0, 0, ""));
+            assert!(empty.page.entries.is_empty());
+            assert_eq!(end.next, ReadNext::End);
+            let compact = json!({ "form": "compact" });
+            assert_eq!(commands(&compact)[1], "XREVRANGE events + - COUNT 20");
+            let (page, end) = step(&compact, &replies(1204.0, 20, "1700000000000-0"));
+            assert_eq!(page.page.entries.len(), 20);
+            assert_eq!(end.next, ReadNext::End);
+            assert_eq!(to_json(&empty), json!({ "count": 0, "entries": [], "more": false, "calls": 1 }));
         }
     }
 }

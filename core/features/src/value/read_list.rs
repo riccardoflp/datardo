@@ -1,9 +1,11 @@
 //! Ported from `src/features/value/read-list.ts`
 //! Feature: value.read-list — reads the elements of a list a page at a time with `LRANGE`, from the head, from the
 //! tail (shown last element first) or from an index, with `LLEN` in the same pipeline. A list has no filter: `LRANGE`
-//! reads by place only, and a page shows what was at its indexes when it was read.
+//! reads by place only, and a page shows what was at its indexes when it was read. The core sends the key tab each
+//! page and keeps where the next starts, which **Load more** resumes from (D84).
 
 use super::format::Form;
+use super::pages::{no_page, page_step};
 use super::read_hash::form_arg;
 use super::text::read_text;
 use super::types::{
@@ -11,9 +13,9 @@ use super::types::{
     reply_number, text_of, text_word,
 };
 use datardo_shared::engine_request::RedisReply;
-use datardo_shared::feature::{Context, Decided, ReadFeature, ReadStart, Reply, refuse};
+use datardo_shared::feature::{Context, ContinuingRead, Decided, ReadFeature, ReadStart, ReadStep, Reply, refuse};
 use datardo_shared::js::{js_number_text, js_trim, math_max, math_min, parse_int};
-use datardo_shared::json::{Bytes, Json, serialize_js_number, to_json};
+use datardo_shared::json::{Bytes, Json, js_number, serialize_js_number, to_json};
 use serde::{Deserialize, Serialize};
 
 /// Where the pages of a list start.
@@ -166,14 +168,29 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
     Ok(to_json(&list_page(&redis_replies(replies), args)))
 }
 
-/// Feature: value.read-list.
-pub const READ_LIST: ReadFeature = ReadFeature { id: "value.read-list", request, parse, after: None };
+/// Feature: value.read-list — what a call sends and what follows it: the page goes to the window, and the read pauses
+/// with the next page's arguments while more follows (**Load more** resumes), or ends.
+#[must_use]
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let Ok(page) = serde_json::from_value::<ListPage>(result.clone()) else {
+        return no_page();
+    };
+    let after = page.more.then(|| ("page", js_number(list_args(args).page + 1.0)));
+    page_step(args, page, after)
+}
+
+/// Feature: value.read-list, a page at each call in the core (D84).
+pub const READ_LIST: ContinuingRead =
+    ContinuingRead { read: ReadFeature { id: "value.read-list", request, parse, after: None }, next };
 
 #[cfg(test)]
 mod tests {
     mod value_read_list {
         use super::super::*;
+        use crate::value::pages::PageDelta;
+        use crate::value::pages::testing::resumed;
         use crate::value::testing::{KeyContext, key_context_with, read_commands, read_refusal, recorded_read, utf8};
+        use datardo_shared::feature::ReadNext;
         use serde_json::json;
 
         fn context() -> Context {
@@ -195,6 +212,12 @@ mod tests {
             ]
         }
 
+        /// One call of the read: what it sends to the window, and what follows it.
+        fn step(args: &Json, replies: &[RedisReply]) -> (PageDelta<ListPage>, ReadStep) {
+            let step = next(&context(), &to_json(&list_page(replies, args)), args);
+            (serde_json::from_value(step.delta.clone()).unwrap(), step)
+        }
+
         fn recorded(name: &str) -> ListPage {
             let (args, replies) = recorded_read(name);
             list_page(&redis_replies(&replies), &args)
@@ -203,16 +226,25 @@ mod tests {
         #[test]
         fn opens_with_llen_and_lrange_0_199_load_more_sends_lrange_200_399() {
             assert_eq!(commands(&json!({})), vec!["LLEN queue:mail", "LRANGE queue:mail 0 199"]);
-            assert_eq!(commands(&json!({ "page": 1 })), vec!["LLEN queue:mail", "LRANGE queue:mail 200 399"]);
+            let (first, after) = step(&json!({}), &replies(1204.0, vec![utf8("x"); 200]));
+            assert!(first.page.more);
+            assert_eq!(first.calls, 1);
+            let more = resumed(&after);
+            assert_eq!(commands(&more), vec!["LLEN queue:mail", "LRANGE queue:mail 200 399"]);
+            let (second, _) = step(&more, &replies(1204.0, vec![utf8("y"); 200]));
+            assert_eq!(second.page.elements[0].index, 200.0);
+            assert_eq!(second.calls, 2);
         }
 
         #[test]
         fn reads_from_the_tail_with_lrange_200_1_the_last_element_first() {
-            assert_eq!(commands(&json!({ "from": "tail" })), vec!["LLEN queue:mail", "LRANGE queue:mail -200 -1"]);
+            let tail = json!({ "from": "tail" });
+            assert_eq!(commands(&tail), vec!["LLEN queue:mail", "LRANGE queue:mail -200 -1"]);
             let elements = (0..200).map(|index| utf8(&(1004 + index).to_string())).collect();
-            let page = list_page(&replies(1204.0, elements), &json!({ "from": "tail" }));
-            assert_eq!(page.elements[0].index, 1203.0);
-            assert_eq!(text(&page.elements[0].element), "1203");
+            let (page, after) = step(&tail, &replies(1204.0, elements));
+            assert_eq!(page.page.elements[0].index, 1203.0);
+            assert_eq!(text(&page.page.elements[0].element), "1203");
+            assert_eq!(commands(&resumed(&after))[1], "LRANGE queue:mail -400 -201");
         }
 
         #[test]
@@ -221,8 +253,8 @@ mod tests {
                 commands(&json!({ "from": "index", "index": "5000" })),
                 vec!["LLEN queue:mail", "LRANGE queue:mail 5000 5199"]
             );
-            let page = list_page(&replies(5.0, vec![utf8("x")]), &json!({ "from": "index", "index": "-1" }));
-            assert_eq!(page.elements[0].index, 4.0);
+            let (page, _) = step(&json!({ "from": "index", "index": "-1" }), &replies(5.0, vec![utf8("x")]));
+            assert_eq!(page.page.elements[0].index, 4.0);
             assert_eq!(
                 recorded("list-index").elements.iter().map(|each| each.index).collect::<Vec<_>>(),
                 vec![2.0, 3.0, 4.0]
@@ -231,8 +263,9 @@ mod tests {
 
         #[test]
         fn says_there_is_no_element_beyond_the_ends() {
-            let page = list_page(&replies(1204.0, vec![]), &json!({ "from": "index", "index": "5000" }));
-            assert_eq!(page.beyond.as_deref(), Some("No element at index 5000: the list has 1,204."));
+            let (page, after) = step(&json!({ "from": "index", "index": "5000" }), &replies(1204.0, vec![]));
+            assert_eq!(page.page.beyond.as_deref(), Some("No element at index 5000: the list has 1,204."));
+            assert_eq!(after.next, ReadNext::End);
         }
 
         #[test]
@@ -246,8 +279,12 @@ mod tests {
 
         #[test]
         fn has_no_load_more_on_a_list_of_150_elements() {
-            assert!(!list_page(&replies(150.0, vec![utf8("x"); 150]), &json!({})).more);
-            assert!(list_page(&replies(1204.0, vec![utf8("x"); 200]), &json!({})).more);
+            let (page, after) = step(&json!({}), &replies(150.0, vec![utf8("x"); 150]));
+            assert!(!page.page.more);
+            assert_eq!(after.next, ReadNext::End);
+            let (page, after) = step(&json!({}), &replies(1204.0, vec![utf8("x"); 200]));
+            assert!(page.page.more);
+            assert!(matches!(after.next, ReadNext::Pause(_)));
         }
 
         #[test]
@@ -260,6 +297,27 @@ mod tests {
                 vec![(0.0, "a".to_owned()), (1.0, "b".to_owned()), (2.0, "a".to_owned()), (3.0, "c".to_owned())]
             );
             assert_eq!(page.elements[4].element.0, vec![0x00, 0xff]);
+        }
+
+        #[test]
+        fn sends_the_page_with_its_calls_and_the_run_of_the_tab_and_the_compact_form_ends() {
+            let (_, after) = step(&json!({ "tabRun": 4 }), &replies(1204.0, vec![utf8("a"); 200]));
+            let (second, _) = step(&resumed(&after), &replies(1204.0, vec![utf8("b")]));
+            assert_eq!(
+                to_json(&second),
+                json!({
+                    "count": 1204,
+                    "elements": [{ "index": 200, "element": to_json(&Bytes(utf8("b"))) }],
+                    "more": true,
+                    "calls": 2,
+                    "tabRun": 4,
+                })
+            );
+            let compact = json!({ "form": "compact" });
+            assert_eq!(commands(&compact)[1], "LRANGE queue:mail 0 19");
+            let (page, end) = step(&compact, &replies(1204.0, vec![utf8("x"); 20]));
+            assert!(!page.page.more);
+            assert_eq!(end.next, ReadNext::End);
         }
     }
 }
