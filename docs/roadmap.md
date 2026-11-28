@@ -3109,7 +3109,10 @@ of the cards named below.
   `key.scan:types` is gone. `value` is done: the scan of a hash or a set (with `HPTTL` for the **Expiry** column), the
   parts of a string, the pages of a list, a sorted set and a stream (with the older commands of a sorted set) and the
   pending entries of a stream's group go on in the core, and **Load more** resumes them; the window still gives
-  `value.count` the type `value.check` read.
+  `value.count` the type `value.check` read. `monitor` is done: the statistics of the databases and of the collections
+  (8 at a time), the replica set and the cluster are read by the core, which keeps the last full read's cluster for
+  the automatic refresh to merge with (Q138); the window still builds the needs of each section from its choices
+  (`readsOf`).
 - **`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, with the message as
   its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by nothing, and some pages say it their
   own way (`server.clients`, `server.slow-log`). The controls use one function, or the card says what each page does;

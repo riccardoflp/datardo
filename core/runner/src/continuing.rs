@@ -1,7 +1,7 @@
 //! Continuing reads (D84): a Read whose page takes several calls (a scan's cursor, the next page of a value), which the
 //! runner carries from call to call. Each call's result, what is new since the call before, goes to the window as it
 //! comes, under the identifier the window gave the read; what the next call needs stays in its arguments. A read that
-//! paused, or was stopped, is kept by its identifier, so that **Scan more** goes on from there.
+//! paused, was stopped or failed is kept by its identifier, so that **Scan more** goes on from there.
 
 use crate::cancel::unless_cancelled;
 use crate::ports::CancellationToken;
@@ -178,15 +178,18 @@ impl Runner {
             let replies = match unless_cancelled(self.send_read(&request, work.token(), None), work.token()).await {
                 Ok(replies) => replies,
                 Err(error) => {
-                    if error.is_cancelled() {
-                        self.reads().keep(&read, generation, args);
-                    } else {
-                        self.reads().end(&read, generation);
-                    }
+                    // Stopped or failed, the read keeps the call it was at: a resume makes it again.
+                    self.reads().keep(&read, generation, args);
                     return Err(error);
                 }
             };
-            let result = (feature.read.parse)(&replies, &args).inspect_err(|_| self.reads().end(&read, generation))?;
+            let result = match (feature.read.parse)(&replies, &args) {
+                Ok(result) => result,
+                Err(failure) => {
+                    self.reads().keep(&read, generation, args);
+                    return Err(failure.into());
+                }
+            };
             let ReadStep { delta, next } = (feature.next)(&session.context, &result, &args);
             if !delta.is_null() {
                 if handle.read.is_some() {
@@ -325,6 +328,82 @@ mod tests {
                 result,
                 IntentResult::Refused { code: RefusalCode::from("test.needs/given"), message: "[\"part\"]".to_owned() }
             );
+        }
+    }
+
+    mod a_read_that_failed {
+        use super::*;
+        use crate::ports::EngineReply;
+        use crate::start::StartOptions;
+        use crate::testing::{Options, Server, harness, intent, key_of};
+        use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisReply, redis_command};
+        use datardo_shared::feature::{Context, Decided, ReadFeature, ReadRequest, Reply, RunnableFeature};
+        use datardo_shared::ids::ConnectionId;
+        use std::sync::atomic::AtomicBool;
+
+        fn page_of(args: &Json) -> u64 {
+            args.get("page").and_then(Json::as_u64).unwrap_or(1)
+        }
+
+        fn request(_context: &Context, args: &Json) -> Decided<ReadStart> {
+            let key = format!("page-{}", page_of(args));
+            let request = ConnectionRequest {
+                connection: ConnectionId::from("local"),
+                request: EngineRequest::Redis(redis_command(0, &["GET", &key])),
+            };
+            Ok(ReadStart::Request(ReadRequest::Engine { requests: vec![request], failed_requests: None }))
+        }
+
+        fn parse(_replies: &[Reply], _args: &Json) -> Decided<Json> {
+            Ok(Json::Null)
+        }
+
+        /// Three pages, each sent as its number.
+        fn next(_context: &Context, _result: &Json, args: &Json) -> ReadStep {
+            let page = page_of(args);
+            ReadStep {
+                delta: serde_json::json!(page),
+                next: if page < 3 {
+                    ReadNext::Continue(serde_json::json!({ "page": page + 1 }))
+                } else {
+                    ReadNext::End
+                },
+            }
+        }
+
+        #[tokio::test]
+        async fn is_kept_at_the_call_that_failed_and_a_resume_makes_it_again() {
+            let failed_once = Arc::new(AtomicBool::new(false));
+            let server: Server = Arc::new(move |request, _cancel| {
+                let key = key_of(&request);
+                let fails = key == "page-2" && !failed_once.swap(true, Ordering::Relaxed);
+                Box::pin(async move {
+                    if fails {
+                        Err(Thrown::message("the server went away"))
+                    } else {
+                        Ok(EngineReply::Redis(RedisReply::Null))
+                    }
+                })
+            });
+            let test = harness(Options {
+                features: vec![RunnableFeature::Continuing(ContinuingRead {
+                    read: ReadFeature { id: "test.pages", request, parse, after: None },
+                    next,
+                })],
+                server: Some(server),
+                ..Options::default()
+            });
+            let handle = |resume| StartOptions {
+                read: ReadHandle { read: Some("tab-1:pages".to_owned()), resume },
+                ..StartOptions::default()
+            };
+            let failed = test.runner.start(intent("test.pages"), handle(false)).await;
+            assert!(matches!(failed, IntentResult::Failed { .. }), "{failed:?}");
+            assert!(test.runner.reads().has("tab-1:pages"));
+            let resumed = test.runner.start(intent("test.pages"), handle(true)).await;
+            assert_eq!(resumed, IntentResult::Read { result: serde_json::json!(3) });
+            assert_eq!(test.sent_keys(), ["page-1", "page-2", "page-2", "page-3"]);
+            assert!(!test.runner.reads().has("tab-1:pages"));
         }
     }
 

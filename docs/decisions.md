@@ -919,8 +919,9 @@ delta to the window as it comes, on the channel `datardo:read`, with the identif
 in its intent (`read`). A delta is what is new since the call before (the rows found, the counters, the cursor),
 never the whole page again, so that a table of 100,000 keys does not cross the bridge at every call; what the core
 needs to go on (the names already found, the cursor) stays in the arguments of the next call and never crosses it. A
-newer read with the same identifier stops the older one; `stopRead` stops it (**Cancel**) and keeps where it was, and
-an intent with `resume` goes on from where it paused or was stopped, with `resume: true` and the arguments of the resume over those
+newer read with the same identifier stops the older one; `stopRead` stops it (**Cancel**) and keeps where it was, as
+a read that failed keeps the call it failed at, and an intent with `resume` goes on from where it paused, was stopped
+or failed, with `resume: true` and the arguments of the resume over those
 kept, which the Read reads to start a new run; `stopRead` with `forget` drops it. The identifier of a read starts with its tab's and `:` (`tab-3:scan`), and the
 core drops the reads of a tab that closes. The window starts a page's read
 with what the user chose (the pattern, the type, **Scan more**), keeps the results it is given and draws them: it
@@ -1814,8 +1815,10 @@ Raised while the catalog was written; each names the cards that hold the current
   (`noBalance`) instead, and it never refuses with `monitor.set-collection-balancing/not-sharded` after the update
   matched nothing: both follow the replies of its steps, which the runner does not give an Operation until Q58 is
   decided. Its `afterReplies` is written and tested but not called (`monitor.set-collection-balancing`, `runner.run`).
-- **Q138** — The reads of the Stats, Replication and Sharding sections that take several steps are sent by the window
-  one after the other, each step a Read of its own through the bridge: the databases listed, then their `dbStats` 8
+- **Q138** — *Its steps answered on 2026-11-28 by [D84](#d84--a-read-can-go-on-in-the-core-call-after-call)*: the
+  core carries the steps of the statistics, of the replica set and of the cluster, and keeps the last full read's
+  cluster for the automatic refresh to merge with. Before: the reads of the Stats, Replication and Sharding sections
+  that take several steps are sent by the window one after the other, each step a Read of its own through the bridge: the databases listed, then their `dbStats` 8
   at a time, a batch after the other (so never more than 8 at once); the collections of a database the same way;
   `hello`, then on a replica set the 5 requests of the set; the cluster through a mongos step by step
   (`parts/sharding-reading.ts`). The tool `sharding_status` sends the same steps through the runner of the main
