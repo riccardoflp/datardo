@@ -23,7 +23,7 @@ use datardo_shared::feature::RunnableFeature;
 #[must_use]
 pub fn features() -> Vec<RunnableFeature> {
     vec![
-        RunnableFeature::Read(run::RUN),
+        RunnableFeature::Continuing(run::RUN),
         RunnableFeature::Read(count::COUNT),
         RunnableFeature::Read(field_hints::FIELD_HINTS),
         RunnableFeature::Operation(position::POSITION),

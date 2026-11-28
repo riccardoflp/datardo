@@ -52,7 +52,7 @@ pub fn features() -> Vec<RunnableFeature> {
         RunnableFeature::Operation(copy_as::COPY_AS),
         RunnableFeature::Operation(copy_value::COPY_VALUE),
         RunnableFeature::Operation(copy_path::COPY_PATH),
-        RunnableFeature::Read(refresh::READ),
+        RunnableFeature::Continuing(refresh::READ),
         RunnableFeature::Operation(add_format_rule::ADD_FORMAT_RULE),
         RunnableFeature::Operation(edit_format_rule::EDIT_FORMAT_RULE),
         RunnableFeature::Operation(toggle_formatting::TOGGLE_FORMATTING),

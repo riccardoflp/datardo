@@ -278,9 +278,10 @@ Acceptance:
 Sends the filter, the sort and the projection of the bar to the server with `find` and shows one page of the result in
 the table.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: MongoDB
-- **Function**: `core/features/src/query/run.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/query/run.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: the run button of the query bar (`@query-bar`); `Ctrl+Enter` in a field of the bar, `Enter` in
   **Sort**, **Project**, **Skip**, **Limit** and in a row of the builder; Go to, **Run query**. It also runs by itself
   when a collection tab opens (`tab.open`, `tab.restore`), when the page or the page size changes, after
@@ -291,7 +292,8 @@ the table.
 - **Reads**: the texts of the bar, each through `query.parse`; the page and the page size of the table, through
   `table.page-window`. The connection is connected first when it is not (`connection.connect`).
 - **After**: the table shows the documents, each value with its BSON type (`table.show`); `query.count` fills in the
-  total; the query is added to the recent queries of the collection (`saved-query.recent`) and kept as the tab's query
+  total, in the core right after the page, and when the page asked for is past the end of the result (documents
+  deleted meanwhile) the last page that has documents is read and shown; the query is added to the recent queries of the collection (`saved-query.recent`) and kept as the tab's query
   (`query.restore`); the first time a tab shows documents, the references of its database are looked for in the
   background (`relation.detect`).
 - **Refuses**: a field whose text is not valid mongosh syntax or is not an object, *Invalid query syntax — check the

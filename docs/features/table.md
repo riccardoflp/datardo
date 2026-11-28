@@ -1288,15 +1288,17 @@ Acceptance:
 
 Reads the page shown again, to see what changed in the database meanwhile.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: MongoDB
-- **Function**: `core/features/src/table/refresh.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/table/refresh.rs › request(context, args)` and `› parse(replies, args)`; what
+  follows each call is `query.run`'s (`core/features/src/query/run.rs › next(context, result, args)`)
 - **Entry points**: **Refresh** in the toolbar of the Documents section (`@toolbar`); `F5` while the collection tab
   has the focus; Go to, **Refresh documents**. It also runs after a write made from the tab by the features of the
   document area and of the field area.
 - **Offered when**: the Documents section is shown.
 - **Reads**: the query as it was **last run** and the page shown, not what the bar reads now: `query.run` in **Find**,
-  `aggregate.run` in **Aggregate**, each with its count.
+  `aggregate.run` in **Aggregate**, each with its count. In **Find** the core reads the page, then the count, then,
+  when the result now ends before the page, the last page that has documents, one call after the other.
 - **After**: the table shows the page again; the selection, the selected cell and the scroll position are kept where
   their documents are still there; the inspector shows the selected document as it is now; the fields for the
   suggestions are read again the next time they are needed (`query.field-hints`).

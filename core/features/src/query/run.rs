@@ -2,7 +2,9 @@
 //! Feature: query.run
 //!
 //! Sends the filter, the sort and the projection of the bar to the server with `find` and gives one page of the
-//! result, every value with its BSON type (canonical Extended JSON, D32).
+//! result, every value with its BSON type (canonical Extended JSON, D32). The read goes on in the core (D84): with
+//! `count: true` its count follows (`query.count`), and when the page asked for is past the end of the result, the last
+//! page that has documents; each call sends what it read as it comes.
 
 use super::format::{Layout, formatted_value, key_text};
 use super::mongosh::ejson::{JsonObject, is_json_object, subdocument};
@@ -15,7 +17,8 @@ use crate::table::page_window::{PageAsked, PageWindow, page_window};
 use crate::table::types::Document;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{
-    Context, Decided, FailedRequests, Failure, ReadFeature, ReadRequest, ReadStart, Reply, refuse,
+    Context, ContinuingRead, Decided, FailedRequests, Failure, ReadFeature, ReadNext, ReadRequest, ReadStart, ReadStep,
+    Reply, refuse,
 };
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::js::{is_whole_number_text, js_number_text, js_trim, json_quoted, math_round, string_to_number};
@@ -377,8 +380,120 @@ pub fn cancelled_line() -> ErrorLine {
     ErrorLine { message: text::run::CANCELLED.to_owned(), details: None, run_again: true }
 }
 
-/// Feature: query.run.
-pub const RUN: ReadFeature = ReadFeature { id: "query.run", request, parse, after: None };
+/// Whether a call of the read is the count (`step: "count"`) rather than the `find` of a page.
+fn is_count(args: &Json) -> bool {
+    args.get("step").and_then(Json::as_str) == Some("count")
+}
+
+/// Feature: query.run — a call of the read: the `find` of the page, or its count (`query.count`'s request).
+///
+/// # Errors
+/// As the request of the call.
+pub fn call_request(context: &Context, args: &Json) -> Decided<ReadStart> {
+    if is_count(args) { super::count::request(context, args) } else { request(context, args) }
+}
+
+/// Feature: query.run — what a call read: the documents of the page, or the count.
+///
+/// # Errors
+/// As the parse of the call.
+pub fn call_parse(replies: &[Reply], args: &Json) -> Decided<Json> {
+    if is_count(args) { super::count::parse(replies, args) } else { parse(replies, args) }
+}
+
+/// The last page that has documents, when the page asked for is past the end of the result: the page read had no
+/// document (`shown`), and the count says the result ends before it (documents deleted meanwhile).
+#[must_use]
+pub fn last_page_after(count: Option<f64>, shown: f64, args: &Json) -> Option<f64> {
+    let count = count?;
+    let asked = run_args(args, None);
+    if shown > 0.0 || asked.page <= 1.0 {
+        return None;
+    }
+    let QueryCheck::Ok(query) = checked_query(&asked.texts, asked.at.unwrap_or(0.0)) else { return None };
+    let total = (count - query.skip).max(0.0);
+    let reached = query.limit.map_or(total, |limit| total.min(limit));
+    let last = (reached / f64::from(asked.page_size)).ceil().max(1.0);
+    (last < asked.page).then_some(last)
+}
+
+/// The arguments of the call after this one: these, numbered one more, with `changes` over them.
+fn following(args: &Json, call: f64, changes: &[(&str, Json)]) -> Json {
+    let mut next = args.as_object().cloned().unwrap_or_default();
+    next.insert("call".to_owned(), js_number(call + 1.0));
+    for (name, value) in changes {
+        next.insert((*name).to_owned(), value.clone());
+    }
+    Json::Object(next)
+}
+
+/// Feature: query.run — what a call sends and what follows it. A page sends its documents (or the server's failure)
+/// with `step: "page"` and its number; the count, asked with `count: true`, follows a page read without a failure and
+/// sends `step: "count"` with what `query.count` gave (`counted`); after it, or after a page read without a count with
+/// the total the window knows (`total`), the last page that has documents when the page asked for is past the end. Each delta carries `call`, from 1, and the window's `tabRun` when it gave one.
+#[must_use]
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let call = args.get("call").and_then(Json::as_f64).unwrap_or(1.0);
+    let mut delta = JsonObject::new();
+    if let Some(tab_run) = args.get("tabRun") {
+        delta.insert("tabRun".to_owned(), tab_run.clone());
+    }
+    delta.insert("call".to_owned(), js_number(call));
+    if is_count(args) {
+        delta.insert("step".to_owned(), Json::from("count"));
+        delta.insert("counted".to_owned(), result.clone());
+        let shown = args.get("shown").and_then(Json::as_f64).unwrap_or(0.0);
+        let next = match last_page_after(result.get("count").and_then(Json::as_f64), shown, args) {
+            Some(last) => ReadNext::Continue(following(
+                args,
+                call,
+                &[("step", Json::from("page")), ("page", js_number(last)), ("count", Json::Bool(false))],
+            )),
+            None => ReadNext::End,
+        };
+        return ReadStep { delta: Json::Object(delta), next };
+    }
+    if let Some(read) = result.as_object() {
+        delta.extend(read.clone());
+    }
+    delta.insert("step".to_owned(), Json::from("page"));
+    delta.insert("page".to_owned(), js_number(run_args(args, None).page));
+    let counted = args.get("count") == Some(&Json::Bool(true));
+    #[allow(clippy::cast_precision_loss)]
+    let shown = result.get("documents").and_then(Json::as_array).map_or(0, Vec::len) as f64;
+    // Without a count, the total the window already has (`total`) says whether the page is past the end.
+    let known = args.get("total").and_then(Json::as_f64);
+    let next = if result.get("failure").is_some() {
+        ReadNext::End
+    } else if !counted {
+        match last_page_after(known, shown, args) {
+            Some(last) => {
+                ReadNext::Continue(following(args, call, &[("page", js_number(last)), ("total", Json::Null)]))
+            }
+            None => ReadNext::End,
+        }
+    } else {
+        let filter = run_args(args, None).texts.filter;
+        let shown = js_number(shown);
+        ReadNext::Continue(following(
+            args,
+            call,
+            &[
+                ("step", Json::from("count")),
+                ("filter", Json::from(filter)),
+                ("exact", Json::Bool(false)),
+                ("shown", shown),
+            ],
+        ))
+    };
+    ReadStep { delta: Json::Object(delta), next }
+}
+
+/// Feature: query.run, as the runner starts it: the page, its count when asked, then the last page when needed.
+pub const RUN: ContinuingRead = ContinuingRead {
+    read: ReadFeature { id: "query.run", request: call_request, parse: call_parse, after: None },
+    next,
+};
 
 #[cfg(test)]
 pub(crate) mod tests {
@@ -432,8 +547,68 @@ pub(crate) mod tests {
             .unwrap_or(Json::Null)
     }
 
-    mod query_run {
+    pub(crate) mod query_run {
         use super::*;
+
+        /// One call of the read: what it sends, and the arguments of the next call, or `None` at the end.
+        pub(crate) fn call(result: &Json, args: &Json) -> (Json, Option<Json>) {
+            let step = next(&context_with_settings("query.run", json!({})), result, args);
+            match step.next {
+                ReadNext::Continue(next) => (step.delta, Some(next)),
+                ReadNext::Pause(_) | ReadNext::End => (step.delta, None),
+            }
+        }
+
+        fn documents(how_many: usize) -> Json {
+            json!({ "documents": (0..how_many).map(|each| json!({ "_id": each })).collect::<Vec<_>>() })
+        }
+
+        #[test]
+        fn fills_in_the_total_after_the_page_with_query_count_on_the_filter_run_at_the_same_time() {
+            let args = json!({
+                "connection": "c-local", "database": "shop", "collection": "orders",
+                "texts": to_json(&texts(&[(QueryField::Filter, "{ status: \"paid\" }")])),
+                "page": 1, "pageSize": 50, "at": NOW, "kind": "collection", "count": true, "tabRun": 4,
+            });
+            let (page, count) = call(&documents(3), &args);
+            assert_eq!(
+                (page["step"].clone(), page["call"].clone(), page["tabRun"].clone()),
+                (json!("page"), json!(1), json!(4))
+            );
+            assert_eq!(page["documents"].as_array().map(Vec::len), Some(3));
+            let count = count.unwrap();
+            assert_eq!(
+                (count["step"].clone(), count["filter"].clone(), count["exact"].clone(), count["at"].clone()),
+                (json!("count"), json!("{ status: \"paid\" }"), json!(false), json!(NOW))
+            );
+            let counted = sent(call_request(&context_with_settings("query.count", json!({})), &count));
+            assert_ne!(counted.method, "find");
+            let (total, after) = call(&json!({ "count": 3, "estimated": false }), &count);
+            assert_eq!(
+                total,
+                json!({ "tabRun": 4, "call": 2, "step": "count", "counted": { "count": 3, "estimated": false } })
+            );
+            assert_eq!(after, None);
+        }
+
+        #[test]
+        fn reads_the_last_page_with_the_total_known_when_a_page_read_without_a_count_is_past_the_end() {
+            let args = json!({ "texts": to_json(&empty_texts()), "page": 4, "pageSize": 50, "at": NOW, "total": 101 });
+            let (_, last) = call(&json!({ "documents": [] }), &args);
+            let last = last.unwrap();
+            assert_eq!((last["page"].clone(), last["total"].clone()), (json!(3), Json::Null));
+            assert_eq!(call(&json!({ "documents": [] }), &last).1, None);
+        }
+
+        #[test]
+        fn counts_nothing_on_a_page_turn_nor_after_a_find_the_server_failed() {
+            let turn = json!({ "texts": to_json(&empty_texts()), "page": 2, "pageSize": 50, "at": NOW });
+            assert_eq!(call(&documents(50), &turn).1, None);
+            let failed = json!({ "documents": [], "failure": "unknown operator: $foo" });
+            let (page, after) = call(&failed, &json!({ "texts": to_json(&empty_texts()), "count": true }));
+            assert_eq!(page["failure"], "unknown operator: $foo");
+            assert_eq!(after, None);
+        }
 
         #[test]
         fn sends_find_with_the_first_page_of_50_when_every_field_is_empty() {

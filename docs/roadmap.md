@@ -3115,7 +3115,10 @@ of the cards named below.
   (`readsOf`). `server` is done: **Find largest keys** goes on in the core, which ranks the keys and stops a run at
   its bound; **Examine 100,000 more** resumes it and **Cancel** stops it. `pubsub` is done: the core reads **Active
   channels** (`PUBSUB CHANNELS`, `NUMSUB` with the channels listed, `NUMPAT`) call after call and takes a command the
-  server refuses as its message.
+  server refuses as its message. `table` is done with `query.run`, whose read it repeats: the page of a collection
+  tab, its count and, when the page is past the end of the result, the last page that has documents are read by the
+  core one call after the other (`query.run` and `table.refresh`); **Cancel** stops the read. The window still checks
+  the query's texts before it runs (`query.parse`), which the bar outlines as they are typed.
 - **`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, with the message as
   its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by nothing, and some pages say it their
   own way (`server.clients`, `server.slow-log`). The controls use one function, or the card says what each page does;

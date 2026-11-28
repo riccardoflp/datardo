@@ -1,6 +1,7 @@
 /**
  * The pages of a query (`table.paging`, `table.page-window`) and the page read again (`table.refresh`): the range and
- * its buttons, the page size, a page turn that keeps the query last run and does not count again, and `F5`.
+ * its buttons, the page size, a page turn that keeps the query last run and does not count again, `F5`, and the last
+ * page that has documents after a refresh.
  */
 import { expect, test, type Page } from '@playwright/test';
 import type { StartedApp } from '../app';
@@ -116,5 +117,32 @@ test.describe('table.refresh', () => {
     await mongo.use(async (db) => {
       await db('shop').collection<{ _id: number }>('numbers').deleteOne({ _id: 0 });
     });
+  });
+
+  test('Refresh on page 3 shows the last page that has documents when the result now ends before page 3', async () => {
+    test.setTimeout(120_000);
+    const window = await openTable(mongo, running, 'numbers', 50);
+    await setEditor(window, 'Filter', '{ _id: { $lte: 120 } }');
+    await window.keyboard.press('Control+Enter');
+    const next = pagingOf(window).getByRole('button', { name: 'Next page' });
+    await next.click();
+    await next.click();
+    await expect(rangeOf(window)).toHaveText('101–120 of 120');
+    // Documents deleted elsewhere: the result now has 60, so page 3 has none, and the core reads page 2 after the count.
+    const deleted = await mongo.use(async (db) => {
+      const numbers = db('shop').collection<{ _id: number }>('numbers');
+      const gone = await numbers.find({ _id: { $gt: 60, $lte: 120 } }).toArray();
+      await numbers.deleteMany({ _id: { $gt: 60, $lte: 120 } });
+      return gone;
+    });
+    try {
+      await window.getByRole('toolbar', { name: 'Documents toolbar' }).getByRole('button', { name: 'Refresh' }).click();
+      await expect(rangeOf(window)).toHaveText('51–60 of 60');
+      await expect(documentRows(window).first()).toHaveText('51');
+    } finally {
+      await mongo.use(async (db) => {
+        await db('shop').collection<{ _id: number }>('numbers').insertMany(deleted);
+      });
+    }
   });
 });

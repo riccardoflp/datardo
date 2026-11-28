@@ -1,8 +1,10 @@
 /**
  * The reads of a collection tab, started through the bridge and kept in the window's memory of the tab: the page of
  * documents (`query.run`, and `table.refresh` which reads the query last run again), its count (`query.count`) and the
- * fields of its sample (`query.field-hints`). Every read is a Read feature run by the runner; the window keeps what it
- * gives, and a read older than the last one run is never shown.
+ * fields of its sample (`query.field-hints`). The page is a read the core carries call after call under the tab's
+ * `run` (D84): the `find` of the page, its count when asked, and the last page that has documents when the page asked
+ * for is past the end; each step comes as it is read, and the window keeps it. A newer run stops the older, whose
+ * steps are never shown; **Cancel** stops it. A count asked for with a click is a read of its own.
  */
 import type { Count, CountedKind } from '../../features/query/count';
 import type { FieldHint } from '../../features/query/field-hints';
@@ -12,9 +14,9 @@ import type { ErrorLine, PageSize, QueryTexts } from '../../features/query/types
 import { countAgain } from '../../features/table/paging';
 import { selectionAfter } from '../../features/table/selection';
 import { setting } from '../../features/settings/read';
-import type { IntentResult } from '../../shared/bridge';
+import type { IntentResult, ReadDelta } from '../../shared/bridge';
 import type { Json } from '../../shared/engine-request';
-import { featureId, type ConnectionId, type TabId, type WorkId } from '../../shared/ids';
+import { featureId, type ConnectionId, type TabId } from '../../shared/ids';
 import { recordRecent } from '../pages/saved-query/queries-store';
 import { currentAppState } from '../state/store';
 import { changeCollection, collectionOf, shownBefore, textsRan, type CollectionTab } from './collection-store';
@@ -42,8 +44,24 @@ export interface RunHow {
 
 /** The run of each tab: a newer run makes an older one's result be dropped. */
 const runs = new Map<TabId, number>();
-/** The work of the runner each tab's running query is, for **Cancel**. */
-const works = new Map<TabId, WorkId>();
+
+/** What a call of a tab's run sends (`next` of `core/features/src/query/run.rs`). */
+type RunStep =
+  | (RunResult & { readonly step: 'page'; readonly call: number; readonly page: number; readonly tabRun?: number })
+  | { readonly step: 'count'; readonly call: number; readonly counted: Count; readonly tabRun?: number };
+
+/** What the run of a tab in progress has applied of its steps: the last page's call, and whether it was counted. */
+interface RunApplied {
+  readonly ref: CollectionRef;
+  readonly run: number;
+  readonly how: RunHow;
+  readonly sent: number;
+  page: number;
+  counted: boolean;
+}
+
+/** The run in progress of each tab. */
+const applied = new Map<TabId, RunApplied>();
 /** The collection each open collection tab shows, for what starts a read without its page (the status line). */
 const refs = new Map<TabId, CollectionRef>();
 
@@ -80,18 +98,25 @@ export function collectionRefOf(tab: TabId): CollectionRef | undefined {
   return refs.get(tab);
 }
 
-function start(
-  ref: CollectionRef,
-  feature: string,
-  args: Json,
-  place?: 'query-bar' | 'paging' | 'status-line',
-): Promise<IntentResult> {
+/** Where a read of the tab is started from, and the identifier of a read the core carries call after call. */
+interface StartedAs {
+  readonly place?: 'query-bar' | 'paging' | 'status-line';
+  readonly read?: string;
+}
+
+function start(ref: CollectionRef, feature: string, args: Json, as: StartedAs = {}): Promise<IntentResult> {
   return window.datardo.start({
     feature: featureId(feature),
     target: { kind: 'collection', connection: ref.connection, database: ref.database, collection: ref.collection },
-    ...(place === undefined ? {} : { place }),
+    ...(as.place === undefined ? {} : { place: as.place }),
     args,
+    ...(as.read === undefined ? {} : { read: as.read }),
   });
+}
+
+/** The identifier of a tab's run: it starts with the tab's, so that the core drops it when the tab closes. */
+function runRead(tab: TabId): string {
+  return `${tab}:run`;
 }
 
 function timeLimitMs(): number {
@@ -111,34 +136,9 @@ function refused(ref: CollectionRef, texts: QueryTexts, now: number): boolean {
   return true;
 }
 
-function workIds(): ReadonlySet<WorkId> {
-  return new Set(currentAppState().runner.work.map((work) => work.id));
-}
-
-/** Finds the work the runner began for this run, among those that were not there before it started. */
-function watchWork(ref: CollectionRef, before: ReadonlySet<WorkId>, run: number): void {
-  const look = (): void => {
-    if (runs.get(ref.tab) !== run) {
-      return;
-    }
-    const work = currentAppState().runner.work.find(
-      (each) => (each.feature === 'query.run' || each.feature === 'table.refresh') && !before.has(each.id),
-    );
-    if (work === undefined) {
-      setTimeout(look, 50);
-      return;
-    }
-    works.set(ref.tab, work.id);
-  };
-  look();
-}
-
-/** **Cancel**: stops the query of a tab that is running (`runner.cancel`). */
+/** **Cancel**: stops the query of a tab that is running, in the call it is at. */
 export function cancelQuery(tab: TabId): void {
-  const work = works.get(tab);
-  if (work !== undefined) {
-    void window.datardo.cancel(work);
-  }
+  void window.datardo.stopRead(runRead(tab), false);
 }
 
 function errorAfter(result: IntentResult, failure: string | undefined): ErrorLine | undefined {
@@ -192,8 +192,10 @@ function afterRead(before: CollectionTab, result: IntentResult, milliseconds: nu
   };
 }
 
-function runArgs(ref: CollectionRef, collection: CollectionTab): Json {
-  const { query } = collection;
+function runArgs(ref: CollectionRef, collection: CollectionTab, how: RunHow, run: number): Json {
+  const { query, count } = collection;
+  // Without a count, the total already known says whether the page is past the end of the result.
+  const total = !how.count && count.kind === 'counted' ? { total: count.count } : {};
   return {
     connection: ref.connection,
     database: ref.database,
@@ -204,6 +206,10 @@ function runArgs(ref: CollectionRef, collection: CollectionTab): Json {
     at: collection.ranAt,
     tab: ref.tab,
     keep: keptText(keptQuery(query)),
+    kind: ref.kind,
+    count: how.count,
+    tabRun: run,
+    ...total,
   };
 }
 
@@ -252,68 +258,114 @@ export async function runQuery(ref: CollectionRef, how: RunHow): Promise<void> {
   if (refused(ref, texts, now)) {
     return;
   }
-  if (before.running) {
-    cancelQuery(ref.tab);
-  }
+  // A newer run with the tab's identifier stops the older one in the core.
   const run = (runs.get(ref.tab) ?? 0) + 1;
   runs.set(ref.tab, run);
-  works.delete(ref.tab);
   changeCollection(ref.tab, (tab) => beginning(tab, how, texts, now));
-  const known = workIds();
-  const sent = Date.now();
-  const pending = start(ref, how.refresh === true ? 'table.refresh' : 'query.run', runArgs(ref, collectionOf(ref.tab)));
-  watchWork(ref, known, run);
-  const result = await pending;
+  const progress: RunApplied = { ref, run, how, sent: Date.now(), page: 0, counted: false };
+  applied.set(ref.tab, progress);
+  hearSteps();
+  const feature = how.refresh === true ? 'table.refresh' : 'query.run';
+  const args = runArgs(ref, collectionOf(ref.tab), how, run);
+  const result = await start(ref, feature, args, { read: runRead(ref.tab) });
   if (runs.get(ref.tab) !== run) {
     return;
   }
-  works.delete(ref.tab);
-  changeCollection(ref.tab, (tab) => afterRead(tab, result, Date.now() - sent, how.refresh === true));
-  await afterRun(ref, how, result);
+  if (result.kind === 'read' && result.result !== null && typeof result.result === 'object') {
+    applyStep(ref.tab, result.result as RunStep);
+    return;
+  }
+  if (progress.page === 0) {
+    changeCollection(ref.tab, (tab) => afterRead(tab, result, Date.now() - progress.sent, how.refresh === true));
+  }
+  // A run that ended before its count (it failed, it was cancelled) shows the total as `?`.
+  if (how.count && !progress.counted) {
+    changeCollection(ref.tab, (tab) => ({ ...tab, count: { kind: 'failed' } }));
+  }
 }
 
-async function afterRun(ref: CollectionRef, how: RunHow, result: IntentResult): Promise<void> {
-  const read = result.kind === 'read' ? (result.result as RunResult) : undefined;
-  if (read === undefined || read.failure !== undefined) {
-    if (how.count) {
-      changeCollection(ref.tab, (tab) => ({ ...tab, count: { kind: 'failed' } }));
+/** Keeps a step of a tab's run: one of an older run, or one already kept (the last also ends the read), is left. */
+function applyStep(tab: TabId, step: RunStep): void {
+  const progress = applied.get(tab);
+  if (progress === undefined || step.tabRun !== progress.run) {
+    return;
+  }
+  if (step.step === 'count') {
+    if (!progress.counted) {
+      progress.counted = true;
+      keepCount(tab, step.counted);
     }
     return;
   }
-  if (how.texts === 'bar') {
-    // A find that ran without an error is added to the recent queries of its collection (`saved-query.recent`).
-    const { filter, sort, project } = textsRan(collectionOf(ref.tab));
-    recordRecent(ref, { kind: 'find', filter, sort, projection: project });
-  }
-  if (how.count) {
-    await countQuery(ref, 'with-query');
-  }
-  await showLastPage(ref);
-}
-
-/** A page past the end of the result, because documents were deleted meanwhile, shows the last page that has some. */
-async function showLastPage(ref: CollectionRef): Promise<void> {
-  const tab = collectionOf(ref.tab);
-  if (tab.documents.length > 0 || tab.query.page <= 1 || tab.count.kind !== 'counted') {
+  if (step.call <= progress.page) {
     return;
   }
-  const total = Math.max(0, tab.count.count - tab.ranSkip);
-  const shown = tab.ranLimit === undefined ? total : Math.min(total, tab.ranLimit);
-  const last = Math.max(1, Math.ceil(shown / tab.query.pageSize));
-  if (last < tab.query.page) {
-    await runQuery(ref, { texts: 'ran', page: last, count: false });
+  const first = progress.page === 0;
+  progress.page = step.call;
+  const read: IntentResult = { kind: 'read', result: step as unknown as Json };
+  const milliseconds = Date.now() - progress.sent;
+  if (step.call > 1) {
+    // The last page that has documents, read because the page asked for is past the end: as a turn to that page.
+    changeCollection(tab, (before) =>
+      afterRead(
+        { ...before, query: { ...before.query, page: step.page, selection: { keys: [] } } },
+        read,
+        milliseconds,
+        false,
+      ),
+    );
+  } else {
+    changeCollection(tab, (before) => afterRead(before, read, milliseconds, progress.how.refresh === true));
+  }
+  if (!first) {
+    return;
+  }
+  if (step.failure !== undefined) {
+    // The core counts only a page read without a failure: the total shows `?`.
+    if (progress.how.count) {
+      changeCollection(tab, (before) => ({ ...before, count: { kind: 'failed' } }));
+    }
+    return;
+  }
+  if (progress.how.texts === 'bar') {
+    // A find that ran without an error is added to the recent queries of its collection (`saved-query.recent`).
+    const { filter, sort, project } = textsRan(collectionOf(tab));
+    recordRecent(progress.ref, { kind: 'find', filter, sort, projection: project });
   }
 }
 
-/** How a count is asked: beside a query, or exactly with a click on an estimate or on `?`. */
-export type CountHow = 'with-query' | 'exact';
+/** The total a tab's run counted, or `?` when the count failed. */
+function keepCount(tab: TabId, counted: Count): void {
+  changeCollection(tab, (before) => ({
+    ...before,
+    count:
+      'failure' in counted
+        ? { kind: 'failed' }
+        : { kind: 'counted', count: counted.count, estimated: counted.estimated },
+  }));
+}
 
-/** `query.count`: the total of the filter last run; a failure shows `?`, and a click that fails says why. */
-export async function countQuery(
-  ref: CollectionRef,
-  how: CountHow,
-  place: 'status-line' | 'paging' = 'paging',
-): Promise<void> {
+const suffix = ':run';
+let hearing = false;
+
+/** Hears the steps of the runs, once: each goes to the tab whose run it is. */
+function hearSteps(): void {
+  if (hearing) {
+    return;
+  }
+  hearing = true;
+  window.datardo.onRead((delta: ReadDelta) => {
+    if (delta.read.endsWith(suffix) && delta.result !== null && typeof delta.result === 'object') {
+      applyStep(delta.read.slice(0, -suffix.length) as TabId, delta.result as RunStep);
+    }
+  });
+}
+
+/**
+ * `query.count` with a click on an estimate or on `?`: the exact total of the filter last run; a count that fails
+ * shows `?` and says why on the error line. (The count beside a query comes with its run.)
+ */
+async function countExactly(ref: CollectionRef, place: 'status-line' | 'paging'): Promise<void> {
   const tab = collectionOf(ref.tab);
   const run = runs.get(ref.tab);
   const args = {
@@ -323,29 +375,25 @@ export async function countQuery(
     filter: textsRan(tab).filter,
     at: tab.ranAt,
     kind: ref.kind,
-    exact: how === 'exact',
+    exact: true,
   };
   changeCollection(ref.tab, (before) => ({ ...before, count: countAgain(before.count) }));
-  const result = await start(ref, 'query.count', args, how === 'exact' ? place : undefined);
+  const result = await start(ref, 'query.count', args, { place });
   if (runs.get(ref.tab) !== run) {
     return;
   }
   const counted = result.kind === 'read' ? (result.result as Count) : undefined;
-  if (counted === undefined || 'failure' in counted) {
-    const why =
-      counted !== undefined && 'failure' in counted ? counted.failure : errorAfter(result, undefined)?.message;
-    changeCollection(ref.tab, (before) => ({
-      ...before,
-      count: { kind: 'failed' },
-      ...(how === 'exact' && why !== undefined
-        ? { query: { ...before.query, error: { message: why, details: why, runAgain: false } } }
-        : {}),
-    }));
+  if (counted !== undefined && !('failure' in counted)) {
+    keepCount(ref.tab, counted);
     return;
   }
+  const why = counted !== undefined && 'failure' in counted ? counted.failure : errorAfter(result, undefined)?.message;
   changeCollection(ref.tab, (before) => ({
     ...before,
-    count: { kind: 'counted', count: counted.count, estimated: counted.estimated },
+    count: { kind: 'failed' },
+    ...(why === undefined
+      ? {}
+      : { query: { ...before.query, error: { message: why, details: why, runAgain: false } } }),
   }));
 }
 
@@ -354,7 +402,7 @@ export function countTab(tab: TabId, place: 'status-line' | 'paging'): void {
   const ref = refs.get(tab);
   // In Aggregate, the count comes with each page of the pipeline's output (`aggregate.run`).
   if (ref !== undefined && collectionOf(tab).query.mode !== 'aggregate') {
-    void countQuery(ref, 'exact', place);
+    void countExactly(ref, place);
   }
 }
 
