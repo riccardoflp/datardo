@@ -442,6 +442,28 @@ test.describe('value.stream-groups', () => {
     await expect(items(window).getByRole('row')).toHaveCount(2);
     await expect(items(window).getByRole('row', { selected: true })).toHaveCount(1);
   });
+
+  test('Load more of 250 pending entries reads the 50 after the last ID read', async () => {
+    test.setTimeout(120_000);
+    await withRedis(async (client) => {
+      for (let index = 1; index <= 250; index += 1) {
+        await client.sendCommand(['XADD', `${prefix}:busy`, `${String(index)}-0`, 'n', String(index)]);
+      }
+      await client.sendCommand(['XGROUP', 'CREATE', `${prefix}:busy`, 'mailers', '0']);
+      await client.sendCommand(['XREADGROUP', 'GROUP', 'mailers', 'worker-1', 'STREAMS', `${prefix}:busy`, '>']);
+    });
+    const window = await launch();
+    await openKey(window, 'busy');
+    await window.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Groups' }).click();
+    const panel = window.getByRole('tabpanel', { name: 'Groups' });
+    await panel.getByRole('table', { name: 'Consumer groups' }).getByRole('button', { name: 'mailers' }).click();
+    const pending = panel.getByRole('table', { name: 'Pending entries' });
+    await expect(pending.getByRole('button')).toHaveCount(200);
+    await panel.getByRole('button', { name: 'Load more' }).click();
+    await expect(pending.getByRole('button')).toHaveCount(250);
+    await expect(pending.getByRole('button', { name: '250-0', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Load more' })).toHaveCount(0);
+  });
 });
 
 test.describe('value.show', () => {

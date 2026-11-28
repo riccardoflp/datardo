@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as itemEditor from '../../../src/features/value/item-editor';
 import * as show from '../../../src/features/value/show';
 import * as streamGroups from '../../../src/features/value/stream-groups';
-import { bytes, keyContext, readCommands, utf8 } from './context';
-import { recordedRead } from './replies';
+import { bytes, utf8 } from './context';
 
 const hashRows: readonly show.ValueRow[] = [
   { cells: { Field: utf8('name'), Value: utf8('Ada Lovelace') } },
@@ -178,47 +177,6 @@ describe('value.item-editor', () => {
 });
 
 describe('value.stream-groups', () => {
-  const context = keyContext('value.stream-groups', { key: 'events' });
-
-  it('opens with XINFO STREAM events and XINFO GROUPS events, and nothing else', () => {
-    const groups = recordedRead('groups');
-    expect(readCommands(streamGroups.request(context, groups.args))).toEqual([
-      'XINFO STREAM events',
-      'XINFO GROUPS events',
-    ]);
-    const read = streamGroups.parse(groups.replies, groups.args);
-    expect(read.part === 'groups' && read.stream.entries).toBe(3);
-    expect(read.part === 'groups' && read.groups.map((group) => [group.name, group.pending, group.lag])).toEqual([
-      ['idle', 0, 0],
-      ['mailers', 2, 1],
-    ]);
-  });
-
-  it('reads the consumers and the pending entries of mailers', () => {
-    const group = recordedRead('group');
-    expect(readCommands(streamGroups.request(context, group.args))).toEqual([
-      'XINFO CONSUMERS events mailers',
-      'XPENDING events mailers',
-      'XPENDING events mailers - + 200',
-    ]);
-    const read = streamGroups.parse(group.replies, group.args);
-    expect(read.part === 'group' && read.consumers.map((each) => each.name)).toEqual(['worker-1']);
-    expect(read.part === 'group' && read.pendingCount).toBe(2);
-    expect(read.part === 'group' && read.pending.map((each) => each.id)).toEqual([
-      '1763400000000-0',
-      '1763400000001-0',
-    ]);
-  });
-
-  it('reads the pending entries of worker-1', () => {
-    const consumer = recordedRead('consumer');
-    expect(readCommands(streamGroups.request(context, consumer.args))).toEqual([
-      'XPENDING events mailers - + 200 worker-1',
-    ]);
-    const read = streamGroups.parse(consumer.replies, consumer.args);
-    expect(read.part === 'pending' && read.pending).toHaveLength(2);
-  });
-
   it('shows — for the lag and no Inactive column on Redis 6.2', () => {
     const view = streamGroups.view({
       status: 'ready',
@@ -231,7 +189,7 @@ describe('value.stream-groups', () => {
     expect(view.consumers?.columns).toEqual(['Consumer', 'Pending', 'Idle']);
   });
 
-  it('shows 200 of 450 pending entries and Load more after the last ID', () => {
+  it('shows 200 of 450 pending entries and Load more', () => {
     const pending = Array.from({ length: 200 }, (_, index) => ({
       id: `${String(index + 1)}-0`,
       consumer: 'worker-1',
@@ -247,10 +205,7 @@ describe('value.stream-groups', () => {
       pendingCount: 450,
     });
     expect(view.pending?.rows).toHaveLength(200);
-    expect(view.loadMore?.after).toBe('200-0');
-    expect(readCommands(streamGroups.request(context, { part: 'pending', group: 'mailers', after: '200-0' }))).toEqual([
-      'XPENDING events mailers (200-0 + 200',
-    ]);
+    expect(view.loadMore?.feature).toBe('value.stream-groups');
   });
 
   it('shows No consumer groups. for a stream without groups, and no control that writes', () => {

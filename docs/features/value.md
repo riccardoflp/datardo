@@ -1315,8 +1315,11 @@ nothing here writes.
 - **Offered when**: the key is a stream.
 - **Reads**: when the section opens and on **Refresh**: `XINFO STREAM <key>` and `XINFO GROUPS <key>`. When a
   group is selected: `XINFO CONSUMERS <key> <group>`, `XPENDING <key> <group>`, and `XPENDING <key> <group> - + 200`,
-  the next page with `XPENDING <key> <group> (<last ID shown> + 200`. When a consumer is selected, its name ends the
-  last two: `XPENDING <key> <group> - + 200 <consumer>`.
+  the next page with `XPENDING <key> <group> (<last ID read> + 200`. When a consumer is selected, its name ends the
+  last two: `XPENDING <key> <group> - + 200 <consumer>`. The pending entries are a continuing read
+  ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call)): the core keeps the last ID it read
+  until the tab closes, and **Load more** goes on after it (`core/features/src/value/stream_groups.rs › next(context,
+  result, args)`).
 
 The section shows, from the top:
 

@@ -124,7 +124,7 @@ Lists the keys of a database that match a pattern and a type, a page at a time, 
 - **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Redis
 - **Function**: `core/features/src/key/scan.rs › continuing_request(context, args)`, `› continuing_parse(replies,
-  args)` and `› next(result, args)`
+  args)` and `› next(context, result, args)`
 - **Entry points**: none of its own: the keys tab (`key.show`) and **Scan more** (`@toolbar`, `@empty-state`). The
   tool `redis_scan_keys` of the MCP server lists keys in the same way, with numbers of its own (`mcp.server`).
 - **Reads**: with the arguments database, pattern, type and cursor:

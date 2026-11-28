@@ -1,21 +1,53 @@
 /**
  * The reads of the **Groups** section of a stream's key tab (`value.stream-groups`): the stream and its groups when the
  * section opens and on **Refresh**; a group's consumers and pending entries when it is selected; a consumer's pending
- * entries when it is selected; and the next page of pending entries with **Load more**. Nothing here writes.
+ * entries when it is selected; and the next page of pending entries with **Load more**, which the core reads after the
+ * last ID it read (a continuing read, D84). Nothing here writes.
  */
 import type { GroupsRead, GroupsState, PendingEntry } from '../../../features/value/stream-groups';
 import type { Json } from '../../../shared/engine-request';
-import { messageOf, readValue } from './value-start';
+import { featureId } from '../../../shared/ids';
+import { keyTarget, messageOf } from './value-start';
 import { changeValue, valueTabOf } from './value-store';
 
-function read(tab: string, args: Json): Promise<GroupsRead | { readonly error: string }> {
+/** A read stopped by a newer one of the same pending entries: what it would have shown is not wanted any more. */
+const stopped = { stopped: true } as const;
+
+/** The read of the pending entries of a tab: a newer selection stops the older, and **Load more** goes on with it. */
+function pendingRead(tab: string): string {
+  return `${tab}:pending`;
+}
+
+/**
+ * Reads a part of the section: the groups on their own, the entries of a group or a consumer as the tab's pending
+ * read, or the next page of them (`resume`).
+ */
+function read(
+  tab: string,
+  args: Json,
+  resume = false,
+): Promise<GroupsRead | { readonly error: string } | typeof stopped> {
   const state = valueTabOf(tab);
   if (state === undefined) {
     return Promise.resolve({ error: '' });
   }
-  return readValue(state.where, 'value.stream-groups', args, 'section-bar').then((result) =>
-    result.kind === 'read' ? (result.result as GroupsRead) : { error: messageOf(result) },
-  );
+  const pending = resume || (typeof args === 'object' && args !== null && 'group' in args);
+  return window.datardo
+    .start({
+      feature: featureId('value.stream-groups'),
+      target: keyTarget(state.where),
+      place: 'section-bar',
+      args,
+      ...(pending ? { read: pendingRead(tab) } : {}),
+      ...(resume ? { resume: true } : {}),
+    })
+    .then((result) =>
+      result.kind === 'read'
+        ? (result.result as GroupsRead)
+        : result.kind === 'cancelled'
+          ? stopped
+          : { error: messageOf(result) },
+    );
 }
 
 function setGroups(tab: string, change: (groups: GroupsState) => GroupsState): void {
@@ -34,8 +66,11 @@ async function readGroupParts(
   tab: string,
   group: string,
   consumer: string | undefined,
-): Promise<GroupParts | { readonly error: string }> {
+): Promise<GroupParts | { readonly error: string } | typeof stopped> {
   const found = await read(tab, { part: 'group', group });
+  if ('stopped' in found) {
+    return found;
+  }
   if ('error' in found || found.part !== 'group') {
     return { error: 'error' in found ? found.error : '' };
   }
@@ -45,6 +80,9 @@ async function readGroupParts(
     return parts;
   }
   const own = await read(tab, { part: 'consumer', group, consumer });
+  if ('stopped' in own) {
+    return own;
+  }
   if ('error' in own || own.part !== 'pending') {
     return { error: 'error' in own ? own.error : '' };
   }
@@ -64,13 +102,18 @@ function withParts(groups: GroupsState, parts: GroupParts): GroupsState {
 export async function loadGroups(tab: string): Promise<void> {
   setGroups(tab, (groups) => ({ ...groups, status: groups.status === 'ready' ? 'ready' : 'loading' }));
   const found = await read(tab, { part: 'groups' });
+  if ('stopped' in found) {
+    return;
+  }
   if ('error' in found || found.part !== 'groups') {
     failed(tab, 'error' in found ? found.error : '');
     return;
   }
   const before = valueTabOf(tab)?.groups;
   const selected = found.groups.some((group) => group.name === before?.group) ? before?.group : undefined;
-  const parts = selected === undefined ? undefined : await readGroupParts(tab, selected, before?.consumer);
+  const partsRead = selected === undefined ? undefined : await readGroupParts(tab, selected, before?.consumer);
+  // A group selected meanwhile stopped this read of the one selected before: its own read sets its tables.
+  const parts = partsRead !== undefined && 'stopped' in partsRead ? undefined : partsRead;
   if (parts !== undefined && 'error' in parts) {
     failed(tab, parts.error);
     return;
@@ -101,6 +144,9 @@ export async function selectGroup(tab: string, group: string): Promise<void> {
   // The tables of the group shown before stay until those of this one come.
   setGroups(tab, ({ consumer: _consumer, ...groups }) => ({ ...groups, group }));
   const parts = await readGroupParts(tab, group, undefined);
+  if ('stopped' in parts) {
+    return;
+  }
   if ('error' in parts) {
     failed(tab, parts.error);
     return;
@@ -123,6 +169,9 @@ export async function selectConsumer(tab: string, consumer: string | undefined):
   // The entries shown stay until the consumer's come.
   setGroups(tab, (now) => ({ ...now, consumer }));
   const found = await read(tab, { part: 'consumer', group, consumer });
+  if ('stopped' in found) {
+    return;
+  }
   if ('error' in found || found.part !== 'pending') {
     failed(tab, 'error' in found ? found.error : '');
     return;
@@ -130,19 +179,15 @@ export async function selectConsumer(tab: string, consumer: string | undefined):
   setGroups(tab, (now) => (now.consumer === consumer ? { ...now, pending: found.pending, pendingCount: count } : now));
 }
 
-/** **Load more** of the pending entries: the next page, after the last ID shown. */
-export async function morePending(tab: string, after: string): Promise<void> {
-  const groups = valueTabOf(tab)?.groups;
-  if (groups?.group === undefined) {
+/** **Load more** of the pending entries: the next page, which the core reads after the last ID it read. */
+export async function morePending(tab: string): Promise<void> {
+  if (valueTabOf(tab)?.groups?.group === undefined) {
     return;
   }
-  const args = {
-    part: 'pending',
-    group: groups.group,
-    after,
-    ...(groups.consumer === undefined ? {} : { consumer: groups.consumer }),
-  };
-  const found = await read(tab, args);
+  const found = await read(tab, null, true);
+  if ('stopped' in found) {
+    return;
+  }
   if ('error' in found || found.part !== 'pending') {
     failed(tab, 'error' in found ? found.error : '');
     return;

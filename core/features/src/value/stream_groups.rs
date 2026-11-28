@@ -1,7 +1,8 @@
 //! Ported from `src/features/value/stream-groups.ts`
 //! Feature: value.stream-groups — the **Groups** section of a stream's key tab: the stream's lines, its consumer
 //! groups, the consumers of the group selected and the entries it has pending, a page at a time. Nothing here writes.
-//! Its reads are `XINFO STREAM`, `XINFO GROUPS`, `XINFO CONSUMERS` and `XPENDING`.
+//! Its reads are `XINFO STREAM`, `XINFO GROUPS`, `XINFO CONSUMERS` and `XPENDING`. The pending entries are a continuing
+//! read (D84): the core keeps the last ID shown, and **Load more** goes on after it.
 
 use super::read_stream::stream_entries;
 use super::types::{
@@ -9,7 +10,7 @@ use super::types::{
     text_word,
 };
 use datardo_shared::engine_request::RedisReply;
-use datardo_shared::feature::{Context, Decided, ReadFeature, ReadStart, Reply};
+use datardo_shared::feature::{Context, ContinuingRead, Decided, ReadFeature, ReadNext, ReadStart, ReadStep, Reply};
 use datardo_shared::js::serialize_opt_js_number;
 use datardo_shared::json::{Json, serialize_js_number, to_json};
 use serde::{Deserialize, Serialize};
@@ -319,8 +320,24 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
     Ok(to_json(&groups_read(&redis_replies(replies), args)))
 }
 
+/// Feature: value.stream-groups — what a read of the section sends, and what follows it. The groups end there. A
+/// group's or a consumer's pending entries pause, with the arguments of the next page, after the last ID read: **Load
+/// more** resumes from it (an empty page keeps where it was).
+#[must_use]
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let asked = groups_args(args);
+    if asked.part == GroupsPart::Groups {
+        return ReadStep { delta: result.clone(), next: ReadNext::End };
+    }
+    let last = result.get("pending").and_then(Json::as_array).and_then(|pending| pending.last());
+    let after = last.and_then(|entry| entry.get("id")).and_then(Json::as_str).map(str::to_owned).or(asked.after);
+    let following = GroupsArgs { part: GroupsPart::Pending, group: asked.group, consumer: asked.consumer, after };
+    ReadStep { delta: result.clone(), next: ReadNext::Pause(to_json(&following)) }
+}
+
 /// Feature: value.stream-groups.
-pub const STREAM_GROUPS: ReadFeature = ReadFeature { id: "value.stream-groups", request, parse, after: None };
+pub const STREAM_GROUPS: ContinuingRead =
+    ContinuingRead { read: ReadFeature { id: "value.stream-groups", request, parse, after: None }, next };
 
 #[cfg(test)]
 mod tests {
@@ -378,12 +395,38 @@ mod tests {
             assert_eq!(pending.len(), 2);
         }
 
+        fn paused(step: &ReadStep) -> Json {
+            let ReadNext::Pause(following) = &step.next else { panic!("not paused: {:?}", step.next) };
+            following.clone()
+        }
+
         #[test]
         fn reads_the_next_page_of_pending_entries_after_the_last_id_shown() {
-            assert_eq!(
-                commands(&json!({ "part": "pending", "group": "mailers", "after": "200-0" })),
-                vec!["XPENDING events mailers (200-0 + 200"]
-            );
+            let page: Vec<Json> = (1..=200)
+                .map(|index| json!({ "id": format!("{index}-0"), "consumer": "worker-1", "idleMs": 10, "deliveries": 1 }))
+                .collect();
+            let first = json!({ "part": "group", "consumers": [], "pendingCount": 450, "pending": page });
+            let step = next(&context(), &first, &json!({ "part": "group", "group": "mailers" }));
+            assert_eq!(step.delta, first);
+            let following = paused(&step);
+            assert_eq!(following, json!({ "part": "pending", "group": "mailers", "after": "200-0" }));
+            assert_eq!(commands(&following), vec!["XPENDING events mailers (200-0 + 200"]);
+        }
+
+        #[test]
+        fn load_more_of_a_consumer_stays_with_the_consumer_and_an_empty_page_keeps_where_it_was() {
+            let asked = json!({ "part": "consumer", "group": "mailers", "consumer": "worker-1" });
+            let one = json!({ "part": "pending", "pending": [{ "id": "7-0", "consumer": "worker-1", "idleMs": 1, "deliveries": 1 }] });
+            let following = paused(&next(&context(), &one, &asked));
+            assert_eq!(commands(&following), vec!["XPENDING events mailers (7-0 + 200 worker-1"]);
+            let empty = json!({ "part": "pending", "pending": [] });
+            assert_eq!(paused(&next(&context(), &empty, &following)), following);
+        }
+
+        #[test]
+        fn the_groups_end_there() {
+            let (args, read) = recorded("groups");
+            assert_eq!(next(&context(), &to_json(&read), &args).next, ReadNext::End);
         }
     }
 }

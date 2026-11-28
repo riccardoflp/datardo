@@ -69,7 +69,7 @@ pub fn features() -> Vec<RunnableFeature> {
         read(read_set::READ_SET),
         read(read_sorted_set::READ_SORTED_SET),
         read(read_stream::READ_STREAM),
-        read(stream_groups::STREAM_GROUPS),
+        RunnableFeature::Continuing(stream_groups::STREAM_GROUPS),
         operation!("value.refresh", refresh::plan),
         operation!("value.copy", copy::plan),
         operation!("value.save-string", save_string::plan),

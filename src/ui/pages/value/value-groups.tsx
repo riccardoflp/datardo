@@ -148,7 +148,7 @@ function GroupParts({ tabId, tab }: { readonly tabId: string; readonly tab: Valu
           <button
             type="button"
             className={styles['button']}
-            onClick={() => void morePending(tabId, shown.loadMore?.after ?? '')}
+            onClick={() => void morePending(tabId)}
           >
             {shown.loadMore.label}
           </button>
