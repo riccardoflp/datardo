@@ -41,7 +41,9 @@ test.describe('table.columns', () => {
     const panel = panelOf(window);
     await expect(panel.getByRole('searchbox', { name: 'Search columns' })).toBeFocused();
     await bothThemes(window);
-    await panel.getByRole('checkbox', { name: 'name', exact: true }).uncheck();
+    // The box shows what the core keeps: it unticks once the core has answered, so the click is followed by a wait.
+    await panel.getByRole('checkbox', { name: 'name', exact: true }).click();
+    await expect(panel.getByRole('checkbox', { name: 'name', exact: true })).not.toBeChecked();
     await expect(headerOf(window, 'name')).toHaveCount(0);
     await expect(columnsButton(window)).toHaveText('Columns (1 hidden)');
     await expect(panel).toBeVisible();
@@ -108,7 +110,8 @@ test.describe('table.arrange-columns', () => {
     await expect(window.locator('th[data-pos="h:1"]')).toHaveAttribute('title', /^tags\n/u);
     await panelOf(window).getByRole('button', { name: 'Unpin' }).click();
     await expect(window.locator('th[data-pos="h:1"]')).toHaveAttribute('title', /^_id\n/u);
-    await panelOf(window).getByRole('checkbox', { name: 'email', exact: true }).uncheck();
+    await panelOf(window).getByRole('checkbox', { name: 'email', exact: true }).click();
+    await expect(panelOf(window).getByRole('checkbox', { name: 'email', exact: true })).not.toBeChecked();
     await panelOf(window).getByRole('button', { name: 'Reset' }).click();
     await expect(headerOf(window, 'email')).toHaveCount(1);
   });

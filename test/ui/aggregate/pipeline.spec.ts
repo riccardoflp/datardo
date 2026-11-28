@@ -263,7 +263,10 @@ test.describe('aggregate.show', () => {
     await addStage(window, '$match', '{ status: "paid" }');
     await addStage(window, '$limit', '2');
     await addStage(window, '$sort', '{ total: 1 }');
-    await cardOf(window, 2).getByRole('checkbox', { name: 'Enabled (uncheck to skip this stage)' }).uncheck();
+    // The box shows what the core keeps: it unticks once the core has answered.
+    const enabled = cardOf(window, 2).getByRole('checkbox', { name: 'Enabled (uncheck to skip this stage)' });
+    await enabled.click();
+    await expect(enabled).not.toBeChecked();
     await cardOf(window, 1).getByRole('button', { name: 'Show the output up to this stage' }).click();
     await expect(lineOf(window)).toHaveText('Output of stage 1 ($match) · show full pipeline');
     const mode = barOf(window).locator('button[data-feature="query.mode@query-bar"]');
