@@ -2,7 +2,6 @@ import { BSON } from 'mongodb';
 import { describe, expect, it } from 'vitest';
 import { parsedValue } from '../../../src/features/query/parse';
 import { plan as copyAsPlan } from '../../../src/features/table/copy-as';
-import { plan as copyPathPlan } from '../../../src/features/table/copy-path';
 import { copyText } from '../../../src/features/table/copy-text';
 import { plan as copyValuePlan } from '../../../src/features/table/copy-value';
 import { columnsOfDocuments } from '../../../src/features/table/detect-columns';
@@ -157,17 +156,6 @@ describe('table.copy-value', () => {
     expect(copyValuePlan(contextOf('table.copy-value'), { args: {} })).toMatchObject({
       kind: 'run',
       plan: { after: [] },
-    });
-  });
-});
-
-describe('table.copy-path', () => {
-  it('copies the key of the column without quotes and without a position', () => {
-    expect(copyPathPlan(contextOf('table.copy-path'), { args: { key: 'address.city' } })).toMatchObject({
-      plan: { after: [{ kind: 'copy', text: 'address.city' }] },
-    });
-    expect(copyPathPlan(contextOf('table.copy-path'), { args: { key: 'items.sku' } })).toMatchObject({
-      plan: { after: [{ text: 'items.sku' }] },
     });
   });
 });

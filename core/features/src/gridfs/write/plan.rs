@@ -105,7 +105,7 @@ mod tests {
     use datardo_shared::feature::{Answers, OperationFeature};
     use datardo_shared::json::Json;
 
-    /// The answers and the outcome of each case, as TypeScript gives them (`scripts/fixtures/gridfs.ts`).
+    /// The answers and the outcome of each case, as the TypeScript gave them, recorded once before it was removed.
     const PLANS: &str = include_str!("../../../tests/fixtures/gridfs/plans.json");
 
     mod gridfs_plans {

@@ -4,9 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Json } from '../../../src/shared/engine-request';
-import { rewritten } from '../../../src/features/playground/rewrite';
 import type { FromRun, PlaygroundCall, ToRun } from '../../../src/features/playground/runtime';
 import { runScript } from '../../../src/main/playground/script';
+import { rewrittenScript } from '../../../src/shared/playground/rewrite';
 
 type Answer = (call: PlaygroundCall) => Json | Error;
 
@@ -18,7 +18,7 @@ interface Ran {
 
 /** Runs a script on `shop`, the calls answered by `answer`. */
 function run(source: string, answer: Answer = () => null): Promise<Ran> {
-  const script = rewritten(source);
+  const script = rewrittenScript(source);
   if (script.kind !== 'rewritten') {
     throw new Error(script.message);
   }

@@ -387,7 +387,8 @@ Where the statements of a script start and end: what each **Run** button runs, a
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/statements.ts › statements(source)`, with `databaseAt(source, offset)`.
+- **Function**: `src/shared/playground/statements.ts › scriptStatements(source)`, with `databaseAt(source, offset)`,
+  run in the playground's process; what needs no parser is `core/features/src/playground/statements.rs`.
 - **Uses**: `playground.rewrite` (the same parser); used by `playground.show`, `playground.run`,
   `playground.autocomplete`.
 - **Ported from**: *New in Datardo* for the statements; `src/playground/context.ts › databaseAt` for the database.
@@ -445,7 +446,7 @@ rewritten so that every call is awaited where it is, and the value of its last e
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/playground/rewrite.ts › rewritten(source)`
+- **Function**: `src/shared/playground/rewrite.ts › rewrittenScript(source)`, run in the playground's process
 - **Uses**: nothing; used by `playground.run`, `playground.statements`.
 - **Ported from**: `src/playground/rewrite.ts › rewritePlayground`; the README's item **Playground** (*As in mongosh,
   `await` isn't needed*).

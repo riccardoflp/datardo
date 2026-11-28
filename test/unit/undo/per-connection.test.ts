@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ConnectionView } from '../../../src/shared/connection';
 import type { Target } from '../../../src/shared/target';
-import { undoNote } from '../../../src/features/undo/note';
 import { connectionTooltip, isVariantOffered, plan } from '../../../src/features/undo/per-connection';
-import { appStateWith, cacheConnection, contextOf, defaultUndo, localConnection, stepsOf, withArgs } from './harness';
+import { appStateWith, cacheConnection, contextOf, localConnection, stepsOf, withArgs } from './harness';
 
 function on(connection: ConnectionView): Target {
   return { kind: 'connection', connection: connection.id };
@@ -25,10 +24,6 @@ describe('undo.per-connection', () => {
       },
     ]);
     const stopped = { ...localConnection, keepsUndo: false };
-    expect(undoNote(stopped, { keeps: null }, 1, defaultUndo)).toMatchObject({
-      recorded: false,
-      line: "The undo history is off for this connection: this can't be undone.",
-    });
     expect(connectionTooltip(stopped)).toBe("Changes aren't kept in the undo history");
   });
 
@@ -43,7 +38,6 @@ describe('undo.per-connection', () => {
     const readOnly = { ...localConnection, readOnly: true };
     expect(perConnection(readOnly, 'stop')).toMatchObject({ kind: 'refuse', code: 'undo.per-connection/read-only' });
     expect(isVariantOffered(readOnly, 'stop')).toBe(false);
-    expect(undoNote(readOnly, { keeps: null }, 1, defaultUndo).recorded).toBe(false);
   });
 
   it('works the same on a MongoDB and on a Redis connection', () => {

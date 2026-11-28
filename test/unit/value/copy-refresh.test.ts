@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import * as copy from '../../../src/features/value/copy';
-import * as refresh from '../../../src/features/value/refresh';
 import { hexOf } from '../../../src/features/value/types';
 import { bytes, keyContext, needOf, planOf, refusalOf, utf8 } from './context';
 
@@ -88,20 +87,5 @@ describe('value.copy', () => {
     expect(copy.commandLines('stream', key, [[utf8('1-0'), utf8('type'), utf8('signup')]])).toBe(
       'XADD k 1-0 type signup',
     );
-  });
-});
-
-describe('value.refresh', () => {
-  it('reads the key again, with nothing to undo', () => {
-    const plan = planOf(refresh.plan(keyContext('value.refresh'), {}));
-    expect(plan.steps).toEqual([]);
-    expect(plan.danger).toEqual({ kind: 'none' });
-    expect(plan.after).toEqual([{ kind: 'refresh', connection: 'c-cache' }]);
-  });
-
-  it('asks Discard your changes to orders:42? with a string edited and not saved', () => {
-    const plan = planOf(refresh.plan(keyContext('value.refresh', { key: 'orders:42' }), { unsaved: true }));
-    expect(plan.title).toBe('Discard your changes to orders:42?');
-    expect(plan.danger).toEqual({ kind: 'confirm', text: '', button: 'Discard' });
   });
 });

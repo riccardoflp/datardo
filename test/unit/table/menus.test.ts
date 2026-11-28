@@ -1,17 +1,13 @@
 import { BSON } from 'mongodb';
 import { describe, expect, it } from 'vitest';
 import { view as cellMenu } from '../../../src/features/table/cell-menu';
-import { plan as collapsePlan } from '../../../src/features/table/collapse';
 import { view as columnMenu } from '../../../src/features/table/column-menu';
 import { columnByKey, columnsOfDocuments } from '../../../src/features/table/detect-columns';
-import { plan as expandPlan } from '../../../src/features/table/expand';
-import { request as refreshRequest, pageAfterRefresh } from '../../../src/features/table/refresh';
 import { view as rowMenu } from '../../../src/features/table/row-menu';
 import { iconsAloneUnder, view as show, type ShowState } from '../../../src/features/table/show';
 import type { ColumnNode, MenuEntry, TableTarget } from '../../../src/features/table/types';
 import { emptyTexts } from '../../../src/features/query/types';
 import type { Json } from '../../../src/shared/engine-request';
-import { contextOf } from '../query/context';
 import { canonical } from '../query/values';
 import { documentOf, people } from './people';
 
@@ -313,83 +309,5 @@ describe('table.show', () => {
     } as const;
     expect(shown(again).body).toMatchObject({ kind: 'message', text: 'No documents match this query.' });
     expect(shown({ ...again, phase: { kind: 'loading' } }).body).toMatchObject({ text: 'Loading documents…' });
-  });
-});
-
-describe('table.refresh', () => {
-  it('reads the query as last run, on the page shown', () => {
-    const asked = refreshRequest(contextOf('table.refresh'), {
-      texts: { ...emptyTexts, filter: '{ status: "paid" }' },
-      page: 3,
-      pageSize: 50,
-    });
-    expect(asked).toMatchObject({
-      kind: 'engine',
-      requests: [{ request: { method: 'find', arguments: [{ status: 'paid' }, { skip: 100 }] } }],
-    });
-  });
-
-  it('shows the last page that has documents when the result now ends before', () => {
-    expect(pageAfterRefresh(3, 2)).toBe(2);
-    expect(pageAfterRefresh(3, undefined)).toBe(3);
-  });
-});
-
-describe('table.expand', () => {
-  it('remembers address expanded for Local / shop / people in one app step', () => {
-    const outcome = expandPlan(contextOf('table.expand'), {
-      args: { database: 'shop', collection: 'people', key: 'address', expanded: [] },
-    });
-    expect(outcome).toMatchObject({
-      kind: 'run',
-      plan: {
-        steps: [
-          {
-            kind: 'app',
-            action: 'table.save-columns',
-            text: 'expand the column address of c-local / shop / people',
-            args: { expanded: ['address'] },
-          },
-        ],
-      },
-    });
-  });
-
-  it('expands all levels', () => {
-    const outcome = expandPlan(contextOf('table.expand'), {
-      args: {
-        database: 'shop',
-        collection: 'people',
-        key: 'address',
-        below: ['address.geo'],
-        allLevels: true,
-        expanded: [],
-      },
-    });
-    expect(outcome).toMatchObject({
-      plan: {
-        steps: [
-          {
-            text: 'expand the column address and all its levels of c-local / shop / people',
-            args: { expanded: ['address', 'address.geo'] },
-          },
-        ],
-      },
-    });
-  });
-});
-
-describe('table.collapse', () => {
-  it('forgets the column collapsed and keeps those under it', () => {
-    const outcome = collapsePlan(contextOf('table.collapse'), {
-      args: { database: 'shop', collection: 'people', key: 'address', expanded: ['address', 'address.geo'] },
-    });
-    expect(outcome).toMatchObject({
-      plan: {
-        steps: [
-          { text: 'collapse the column address of c-local / shop / people', args: { expanded: ['address.geo'] } },
-        ],
-      },
-    });
   });
 });

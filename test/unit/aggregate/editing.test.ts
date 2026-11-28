@@ -1,11 +1,8 @@
 /**
- * The cards that change the pipeline of a tab: add, remove, move, disable, clear, show a stage, the text, copy, and
- * the templates of the stage names.
+ * The cards that change the pipeline of a tab: remove, move, show a stage, the text, and the templates of the stage
+ * names.
  */
 import { describe, expect, it } from 'vitest';
-import { plan as addStage } from '../../../src/features/aggregate/add-stage';
-import { plan as clear } from '../../../src/features/aggregate/clear';
-import { copyAction, plan as copy } from '../../../src/features/aggregate/copy';
 import { plan as editAsText } from '../../../src/features/aggregate/edit-as-text';
 import { canMove, plan as moveStage } from '../../../src/features/aggregate/move-stage';
 import { valueOf } from '../../../src/features/aggregate/mongosh/parse';
@@ -20,7 +17,6 @@ import {
   stageTemplates,
 } from '../../../src/features/aggregate/stage-template';
 import { text } from '../../../src/features/aggregate/text';
-import { plan as toggleStage } from '../../../src/features/aggregate/toggle-stage';
 import type { PipelineEditor } from '../../../src/features/aggregate/types';
 import { contextOn, editorAfter, editorOf, planOf, stepTextOf, withPipeline } from './context';
 import { off, stage } from './stages';
@@ -32,45 +28,13 @@ const three = [
 ];
 const paidAndTen = [stage('$match', '{ status: "paid" }'), stage('$limit', '10')];
 
-function after(feature: typeof addStage, editor: PipelineEditor, more = {}): PipelineEditor {
+function after(feature: typeof removeStage, editor: PipelineEditor, more = {}): PipelineEditor {
   return editorAfter(planOf(feature(contextOn('aggregate.test'), withPipeline(editor, more))));
 }
 
 function names(editor: PipelineEditor): string[] {
   return editor.stages.map((each) => each.name);
 }
-
-describe('aggregate.add-stage', () => {
-  it('adds a third card named $match with the template of $match', () => {
-    const plan = planOf(addStage(contextOn('aggregate.add-stage'), withPipeline(editorOf(three.slice(0, 2)))));
-    const added = editorAfter(plan);
-    expect(added.stages[2]).toEqual({ name: '$match', body: '{\n  \n}', enabled: true });
-    expect(lineOf(added).text).toBe('3 of 3 stages enabled');
-    expect(stepTextOf(plan)).toBe('add the stage $match to the pipeline of orders');
-    expect(plan.danger).toEqual({ kind: 'none' });
-    expect(plan.after).toEqual([]);
-  });
-
-  it('ends the stage shown', () => {
-    expect(after(addStage, editorOf(three.slice(0, 2), 0)).shown).toBeUndefined();
-  });
-
-  it('goes back to the stages of a valid text, with the new one after them', () => {
-    const editor = { stages: [], text: { value: '[ { $match: { a: 1 } } ]' } };
-    const added = after(addStage, editor);
-    expect(added.text).toBeUndefined();
-    expect(names(added)).toEqual(['$match', '$match']);
-  });
-
-  it('adds nothing to a text that does not parse', () => {
-    const outcome = addStage(
-      contextOn('aggregate.add-stage'),
-      withPipeline({ stages: [], text: { value: '[ { $match: ' } }),
-    );
-    expect(outcome).toMatchObject({ kind: 'refuse', code: 'aggregate.add-stage/invalid-text' });
-    expect((outcome as { message: string }).message).toMatch(/^Invalid pipeline: /u);
-  });
-});
 
 describe('aggregate.stage-template', () => {
   it('suggests the 22 names, $match first and $merge last', () => {
@@ -195,37 +159,6 @@ describe('aggregate.move-stage', () => {
   });
 });
 
-describe('aggregate.toggle-stage', () => {
-  it('changes the line from 3 of 3 to 2 of 3 stages enabled', () => {
-    expect(lineOf(editorOf(three)).text).toBe('3 of 3 stages enabled');
-    const toggled = after(toggleStage, editorOf(three), { stage: 1 });
-    expect(lineOf(toggled).text).toBe('2 of 3 stages enabled');
-  });
-
-  it('marks $search once the stage before it is enabled', () => {
-    const disabled = [off('$match', '{}'), stage('$search', '{}')];
-    expect(marks(editorOf(disabled))[1]?.mustBeFirst).toBe(false);
-    const enabled = after(toggleStage, editorOf(disabled), { stage: 0 });
-    expect(marks(enabled)[1]?.mustBeFirst).toBe(true);
-  });
-});
-
-describe('aggregate.clear', () => {
-  it('leaves no card and runs the empty pipeline', () => {
-    const plan = planOf(clear(contextOn('aggregate.clear'), withPipeline(editorOf(three))));
-    const cleared = editorAfter(plan);
-    expect(cleared.stages).toEqual([]);
-    expect(plan.danger).toEqual({ kind: 'none' });
-    // The window that started it runs the empty pipeline (aggregate.run) once the plan is done.
-    expect(plan.after).toEqual([]);
-  });
-
-  it('empties the text to []', () => {
-    const cleared = after(clear, { stages: three, text: { value: '[ { $limit: 1 } ]' } });
-    expect(cleared.text?.value).toBe('[]');
-  });
-});
-
 describe('aggregate.show-stage', () => {
   it('shows stage 1, and the whole pipeline when clicked again', () => {
     const shown = after(showStage, editorOf(three), { stage: 0 });
@@ -300,33 +233,5 @@ describe('aggregate.edit-as-text', () => {
     expect(drawn.mode).toBe('text');
     expect(drawn.text?.hint).toBe(text.editor.textHint);
     expect(drawn.line.text.endsWith(' · disabled stages are not shown in text')).toBe(true);
-  });
-});
-
-describe('aggregate.copy', () => {
-  function copied(editor: PipelineEditor): unknown {
-    const plan = planOf(copy(contextOn('aggregate.copy'), withPipeline(editor)));
-    const [step] = plan.steps;
-    expect(step).toMatchObject({ kind: 'app', action: copyAction });
-    return step?.kind === 'app' ? step.args : undefined;
-  }
-
-  it('copies the four lines of the pipeline', () => {
-    expect(copied(editorOf(paidAndTen))).toEqual({ text: '[\n  { $match: { status: "paid" } },\n  { $limit: 10 }\n]' });
-  });
-
-  it('copies the whole pipeline while a stage is shown, without its disabled stages', () => {
-    expect(copied(editorOf([...paidAndTen, off('$sort', '{ a: 1 }')], 0))).toEqual({
-      text: '[\n  { $match: { status: "paid" } },\n  { $limit: 10 }\n]',
-    });
-  });
-
-  it('copies [] for an empty pipeline', () => {
-    expect(copied(editorOf([]))).toEqual({ text: '[]' });
-  });
-
-  it('copies nothing from a text that does not parse', () => {
-    const outcome = copy(contextOn('aggregate.copy'), withPipeline({ stages: [], text: { value: '[ { $match: ' } }));
-    expect(outcome).toMatchObject({ kind: 'refuse', code: 'aggregate.copy/invalid-text' });
   });
 });

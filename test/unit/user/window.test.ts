@@ -1,10 +1,8 @@
 /**
  * What the window adds to the cards of the user area: which commands Go to offers, the dialog of **New user** opened
- * again after the server refused the name, the password the window keeps for that only, and the connection string
- * **Save in the connection** keeps.
+ * again after the server refused the name, and the password the window keeps for that only.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { connectionStringWithPassword, plan as changePassword } from '../../../src/features/user/change-password';
 import { stepText } from '../../../src/features/runner/step-text';
 import { isOffered } from '../../../src/features/user/commands';
 import { view as pageView } from '../../../src/features/user/show';
@@ -23,7 +21,7 @@ import {
   keepsPassword,
 } from '../../../src/ui/pages/user/user-actions';
 import { redisConnection, stateWith } from '../connection/context';
-import { contextOn, engineSteps, local, onShop, planOf, production, questionOf, started, stepTexts } from './context';
+import { contextOn, engineSteps, local, onShop, planOf, production, questionOf, started } from './context';
 
 const secret = 'Tr0ub4dor&3-not-logged';
 
@@ -174,22 +172,5 @@ describe('user.create', () => {
     expect(keepsPassword()).toBe(false);
     forgetPasswords();
     expect(givenPassword()).toBe('');
-  });
-});
-
-describe('user.change-password', () => {
-  it('Save in the connection replaces the password of the saved string, percent-encoded, and keeps the rest', () => {
-    expect(connectionStringWithPassword('mongodb://app:old@db1:27017/?authSource=shop&tls=true', 'n3w:p@ss/word')).toBe(
-      'mongodb://app:n3w%3Ap%40ss%2Fword@db1:27017/?authSource=shop&tls=true',
-    );
-  });
-
-  it('Save in the connection is one app step whose text has no password', () => {
-    const plan = planOf(
-      changePassword(contextOn('user.change-password'), started(onShop({ user: 'app', saveInConnection: secret }))),
-    );
-    expect(plan.steps).toHaveLength(1);
-    expect(plan.steps[0]).toMatchObject({ kind: 'app', action: 'connection.save-password' });
-    expect(JSON.stringify([plan.title, stepTexts(plan), plan.after])).not.toContain(secret);
   });
 });

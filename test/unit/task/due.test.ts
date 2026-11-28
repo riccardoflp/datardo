@@ -1,7 +1,6 @@
 import { at, local, task, tasksWith } from './harness';
 import { describe, expect, it } from 'vitest';
 import { addRun, dueRun, dueTasks, nextTaskRun } from '../../../src/features/task/due';
-import { withEnabled } from '../../../src/features/task/enable';
 import type { TaskRun, TaskState } from '../../../src/features/task/types';
 
 const daily = task({ schedule: { kind: 'daily', time: '02:30' } });
@@ -51,7 +50,7 @@ describe('task.due', () => {
     const disabled = { ...daily, enabled: false };
     expect(dueRun(disabled, state, at(2026, 11, 11, 2, 31))).toEqual({ kind: 'none' });
     expect(nextTaskRun(disabled, state)).toBeUndefined();
-    const enabled = withEnabled(disabled, true, at(2026, 11, 11, 3, 30));
+    const enabled = { ...disabled, enabled: true, since: at(2026, 11, 11, 3, 30) };
     expect(dueRun(enabled, state, at(2026, 11, 11, 3, 31))).toEqual({ kind: 'none' });
     expect(dueRun(enabled, state, at(2026, 11, 11, 9))).toEqual({ kind: 'none' });
   });

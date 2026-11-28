@@ -12,7 +12,6 @@ import {
   request as folderRequest,
   skippedWarning,
 } from '../../../src/features/saved-query/read-folder';
-import { queryFileText } from '../../../src/features/saved-query/file-format';
 import { mineJson, type SavedQuery } from '../../../src/features/saved-query/types';
 import { bare, contextOn, find, local, mine, production, repoFolder } from './harness';
 
@@ -212,12 +211,7 @@ describe('saved-query.connection-list', () => {
   const folder = reading([
     {
       file: 'shop/orders/paid-this-month.json',
-      text: queryFileText({
-        name: 'Paid this month',
-        database: 'shop',
-        collection: 'orders',
-        query: find('{ status: "paid" }'),
-      }),
+      text: fileOf('Paid this month', { filter: '{ status: "paid" }' }),
     },
     { file: 'shop/orders/prod.json', text: fileOf('Prod only', { connection: 'Production' }) },
     { file: 'shop/archive/old.json', text: JSON.stringify({ name: 'Old', database: 'shop', collection: 'archive' }) },

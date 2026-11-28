@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { plan as copyVersion } from '../../../src/features/history/copy-version';
 import { ownWrites } from '../../../src/features/history/own-writes';
 import {
   lastOpened,
@@ -289,26 +288,5 @@ describe('history.version-detail', () => {
     const history = documentHistory(writes, { _id: int(7), status: 'shipped' });
     const detail = detailView(detailInput({ version: history.versions[3], current: true }));
     expect(detail).toMatchObject({ noChange: 'No field changed.', document: { open: true } });
-  });
-});
-
-describe('history.copy-version', () => {
-  it('copies an exact version in mongosh syntax and says so', () => {
-    const document = { _id: { $oid: '65f1c0de9a7b4e00012f3a2c' }, total: { $numberLong: '250' } };
-    const copied = planOf(
-      copyVersion(contextOf('history.copy-version', mongoState()), { args: { document, state: 'exact' } }),
-    );
-    expect(copied.steps).toEqual([]);
-    expect(copied.after).toEqual([
-      { kind: 'copy', text: '{ _id: ObjectId("65f1c0de9a7b4e00012f3a2c"), total: NumberLong(250) }' },
-      { kind: 'notify', level: 'success', text: 'Copied to the clipboard' },
-    ]);
-  });
-
-  it('copies nothing of a partial version', () => {
-    const partial = planOf(
-      copyVersion(contextOf('history.copy-version', mongoState()), { args: { document: {}, state: 'partial' } }),
-    );
-    expect(partial.after).toEqual([]);
   });
 });

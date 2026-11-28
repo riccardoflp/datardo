@@ -1,23 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { fieldDiff } from '../../../src/features/compare/field-diff';
 import type { ShownResult } from '../../../src/features/compare/page/rows';
-import { parse as parseRead } from '../../../src/features/compare/read';
 import type { DetailEntry } from '../../../src/features/compare/read-details';
 import { pageShows, plan, tabTitle, view, type ComparePageState } from '../../../src/features/compare/show';
-import { otherSide, type CompareCounts, type CompareResult, type SideInfo } from '../../../src/features/compare/types';
+import { otherSide, type CompareCounts, type SideInfo } from '../../../src/features/compare/types';
 import type { Json } from '../../../src/shared/engine-request';
 import { connectionId } from '../../../src/shared/ids';
-import {
-  contextWith,
-  double,
-  int,
-  leftSide,
-  local,
-  planOf,
-  production,
-  productionReadOnly,
-  rightSide,
-} from './context';
+import { contextWith, int, leftSide, local, planOf, production, productionReadOnly, rightSide } from './context';
 
 const left: SideInfo = { ...leftSide, connection: local.id, connectionName: 'Local' };
 const right: SideInfo = { ...rightSide, connection: production.id, connectionName: 'Production' };
@@ -175,18 +164,6 @@ describe('compare.show', () => {
     expect(shown.rows[0]?.buttons.every((each) => !each.enabled)).toBe(true);
   });
 
-  it('moves 1 against 1.0 from identical to different when Compare numbers by value is unticked', () => {
-    const replies = [[{ _id: int(1), n: int(1) }], [{ _id: int(1), n: double('1.0') }]];
-    const read = (numbersByValue: boolean) =>
-      parseRead(replies, {
-        left: leftSide,
-        right: rightSide,
-        options: { ...options, numbersByValue },
-      }) as CompareResult;
-    expect(read(true).counts).toMatchObject({ identical: 1, different: 0 });
-    expect(read(false).counts).toMatchObject({ identical: 0, different: 1 });
-  });
-
   it('shows the fields of a row Different and the document of a row Only left in the inspector island', () => {
     const difference = fieldDiff(
       { _id: int(1), status: 'new' },
@@ -225,12 +202,7 @@ describe('compare.show', () => {
     expect(toRight.every((each) => !each.enabled && each.hint === why)).toBe(true);
   });
 
-  it('puts shop.orders of Local on the right after ⇄, and the documents only left become only right', () => {
-    const replies = [[{ _id: int(1) }, { _id: int(4) }], [{ _id: int(1) }]];
-    const before = parseRead(replies, { left: leftSide, right: rightSide, options }) as CompareResult;
-    const after = parseRead([replies[1], replies[0]], { left: rightSide, right: leftSide, options }) as CompareResult;
-    expect(before.differences).toEqual([{ id: int(4), kind: 'only-left' }]);
-    expect(after.differences).toEqual([{ id: int(4), kind: 'only-right' }]);
+  it('puts shop.orders of Local on the right after ⇄', () => {
     const swapped = view(state({ left: right, right: left }));
     expect(swapped.right.side).toMatchObject({ namespace: 'shop.orders', connectionName: 'Local' });
     expect(otherSide('left')).toBe('right');

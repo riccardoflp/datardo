@@ -12,17 +12,13 @@ import { view as mongodbView } from '../../../src/features/tree/mongodb';
 import { view as pinnedView } from '../../../src/features/tree/pinned';
 import { view as redisView } from '../../../src/features/tree/redis';
 import { afterPage, freshScan } from '../../../src/features/tree/scan-namespaces';
-import * as setCollectionColor from '../../../src/features/tree/set-collection-color';
-import * as setDatabaseColor from '../../../src/features/tree/set-database-color';
 import { isOffered } from '../../../src/features/tree/commands';
 import { colorMapOf } from '../../../src/shared/color';
 import type { ConnectionView } from '../../../src/shared/connection';
-import type { Answers, Outcome, Plan } from '../../../src/shared/feature';
-import type { Question } from '../../../src/shared/question';
 import type { AppState } from '../../../src/shared/state';
 import { tabId } from '../../../src/shared/ids';
 import type { TabShows } from '../../../src/shared/state/tabs';
-import { bytes, contextOf, inputOf, mongoConnection, nodesOf, redisConnection, stateOf } from './context';
+import { bytes, inputOf, mongoConnection, nodesOf, redisConnection, stateOf } from './context';
 
 /** Local, red, with the maps of the worked examples. */
 const local = mongoConnection({
@@ -32,41 +28,12 @@ const local = mongoConnection({
 });
 const cache = redisConnection({ databaseColors: { '3': 'green' } });
 
-function planOf(outcome: Outcome): Plan {
-  if (outcome.kind !== 'run') {
-    throw new Error(`Expected a plan, got ${outcome.kind}`);
-  }
-  return outcome.plan;
-}
-
-function questionOf(outcome: Outcome): Question {
-  if (outcome.kind !== 'ask') {
-    throw new Error(`Expected a question, got ${outcome.kind}`);
-  }
-  return outcome.question;
-}
-
-function choicesOf(outcome: Outcome): readonly { label: string; description?: string; value: string }[] {
-  const field = questionOf(outcome).fields[0];
-  return field?.kind === 'pick-one' ? field.choices : [];
-}
-
 function stateWithTab(connection: ConnectionView, shows?: TabShows): AppState {
   const state = stateOf({ connections: [connection] });
   const id = tabId('t-1');
   return shows === undefined
     ? state
     : { ...state, tabs: { ...state.tabs, tabs: [{ id, shows, loaded: true, lastActive: 0 }], active: id } };
-}
-
-function planCollection(connection: ConnectionView, args: Record<string, unknown>, more: Answers = {}): Outcome {
-  const context = contextOf('tree.set-collection-color', stateOf({ connections: [connection] }));
-  return setCollectionColor.plan(context, { args: { connection: connection.id, ...args }, ...more });
-}
-
-function planDatabase(connection: ConnectionView, args: Record<string, unknown>, more: Answers = {}): Outcome {
-  const context = contextOf('tree.set-database-color', stateOf({ connections: [connection] }));
-  return setDatabaseColor.plan(context, { args: { connection: connection.id, ...args }, ...more });
 }
 
 describe('tree.color-of', () => {
@@ -229,178 +196,17 @@ describe('tree.pinned', () => {
 });
 
 describe('tree.set-collection-color', () => {
-  it('asks the color of orders: the presets, None, Connection’s color described red, Custom color…', () => {
-    const red = mongoConnection({ color: 'red' });
-    const question = questionOf(planCollection(red, { database: 'shop', collection: 'orders' }));
-    expect(question.title).toBe('Color of orders');
-    const field = question.fields[0];
-    expect(field?.kind === 'pick-one' ? field.label : '').toBe('Shown on its icon in the tree and on its tabs');
-    const choices = choicesOf(planCollection(red, { database: 'shop', collection: 'orders' }));
-    expect(choices.map((choice) => choice.label).slice(-4)).toEqual([
-      'Gray',
-      'None',
-      "Connection's color",
-      'Custom color…',
-    ]);
-    expect(choices.find((choice) => choice.value === 'none')?.description).toBe('Plain, even in a colored database');
-    expect(choices.find((choice) => choice.value === 'follow')?.description).toBe('red · current');
-  });
-
-  it('writes teal on shop.orders of Local, with its step', () => {
-    const plan = planOf(
-      planCollection(mongoConnection(), { database: 'shop', collection: 'orders' }, { color: 'teal' }),
-    );
-    expect(plan.steps).toEqual([
-      {
-        kind: 'app',
-        action: 'tree.set-color',
-        args: { connection: 'c-local', map: 'collectionColors', key: 'shop.orders', color: 'teal' },
-        text: 'set the color of shop.orders on Local to teal',
-      },
-    ]);
-    expect(plan.danger.kind).toBe('none');
-    expect(plan.undo).toEqual({ cannot: 'Choose the previous color again.' });
-  });
-
-  it('keeps the color of the bucket fs of media under media.fs.files', () => {
-    const plan = planOf(planCollection(mongoConnection(), { database: 'media', bucket: 'fs' }, { color: 'pink' }));
-    expect(plan.steps[0]).toMatchObject({
-      args: { map: 'collectionColors', key: 'media.fs.files', color: 'pink' },
-      text: 'set the color of the GridFS bucket media.fs on Local to pink',
-    });
-    expect(questionOf(planCollection(mongoConnection(), { database: 'media', bucket: 'fs' })).title).toBe(
-      'Color of fs',
-    );
-  });
-
-  it('writes none for None in the teal database shop', () => {
-    const teal = mongoConnection({ databaseColors: { shop: 'teal' } });
-    const plan = planOf(planCollection(teal, { database: 'shop', collection: 'orders' }, { color: 'none' }));
-    expect(plan.steps[0]).toMatchObject({
-      args: { color: 'none' },
-      text: 'set the color of shop.orders on Local to none',
-    });
-  });
-
-  it("offers Database's color described teal in place of Connection's color, and removes the entry with it", () => {
-    const teal = mongoConnection({ databaseColors: { shop: 'teal' }, collectionColors: { 'shop.orders': 'pink' } });
-    const outcome = planCollection(teal, { database: 'shop', collection: 'orders' });
-    const field = questionOf(outcome).fields[0];
-    expect(field?.kind === 'pick-one' ? field.label : '').toBe(
-      'Shown on its icon in the tree and on its tabs, instead of the color of the database shop',
-    );
-    const choices = choicesOf(outcome);
-    expect(choices.map((choice) => choice.label)).toContain("Database's color");
-    expect(choices.map((choice) => choice.label)).not.toContain("Connection's color");
-    expect(choices.find((choice) => choice.value === 'follow')?.description).toBe('teal');
-    const plan = planOf(planCollection(teal, { database: 'shop', collection: 'orders' }, { color: 'follow' }));
-    expect(plan.steps[0]).toMatchObject({
-      args: { key: 'shop.orders', color: null },
-      text: 'remove the color of shop.orders on Local',
-    });
-  });
-
-  it('opens Choose a color for Custom color…, applies #1e90ff, then describes Custom color… with it', () => {
-    const red = mongoConnection({ color: 'red' });
-    const dialog = questionOf(planCollection(red, { database: 'shop', collection: 'orders' }, { color: 'custom' }));
-    expect(dialog).toMatchObject({ title: 'Choose a color', element: 'connection.custom-color@dialog' });
-    expect(dialog.about).toEqual({ name: 'orders', start: 'red' });
-    const applied = planCollection(
-      red,
-      { database: 'shop', collection: 'orders' },
-      { color: 'custom', customColor: '#1E90FF' },
-    );
-    expect(planOf(applied).steps[0]).toMatchObject({ args: { color: '#1e90ff' } });
-    const custom = mongoConnection({ collectionColors: { 'shop.orders': '#1e90ff' } });
-    const last = choicesOf(planCollection(custom, { database: 'shop', collection: 'orders' })).at(-1);
-    expect(last).toMatchObject({ label: 'Custom color…', description: '#1e90ff · current' });
-  });
-
-  it('starts Choose a color on Red for a plain collection of a red connection, and on Blue with no color anywhere', () => {
-    const red = mongoConnection({ color: 'red' });
-    const args = { database: 'shop', collection: 'orders' };
-    expect(questionOf(planCollection(red, args, { color: 'custom' })).about).toMatchObject({ start: 'red' });
-    expect(questionOf(planCollection(mongoConnection(), args, { color: 'custom' })).about).toMatchObject({
-      start: 'blue',
-    });
-  });
-
-  it('sets the color on a read-only connection, with an app step and nothing for the server', () => {
-    const readOnly = mongoConnection({ readOnly: true });
-    const plan = planOf(planCollection(readOnly, { database: 'shop', collection: 'orders' }, { color: 'teal' }));
-    expect(plan.steps.map((step) => step.kind)).toEqual(['app']);
-  });
-
   it('is offered from Go to with the collection tab of shop.orders active, and not without one', () => {
     const shows: TabShows = { kind: 'collection', connection: local.id, database: 'shop', collection: 'orders' };
-    const state = stateWithTab(local, shows);
-    expect(isOffered(state, 'tree.set-collection-color')).toBe(true);
+    expect(isOffered(stateWithTab(local, shows), 'tree.set-collection-color')).toBe(true);
     expect(isOffered(stateWithTab(local), 'tree.set-collection-color')).toBe(false);
-    const asked = setCollectionColor.plan(contextOf('tree.set-collection-color', state), {});
-    expect(questionOf(asked).title).toBe('Color of orders');
   });
 });
 
 describe('tree.set-database-color', () => {
-  it('asks the color of shop: the presets, None described No color of its own and current, Custom color…', () => {
-    const outcome = planDatabase(mongoConnection(), { database: 'shop' });
-    expect(questionOf(outcome).title).toBe('Color of shop');
-    const choices = choicesOf(outcome);
-    expect(choices.map((choice) => choice.label).slice(-3)).toEqual(['Gray', 'None', 'Custom color…']);
-    expect(choices.find((choice) => choice.value === 'none')?.description).toBe('No color of its own · current');
-  });
-
-  it('writes teal on shop of Local', () => {
-    const plan = planOf(planDatabase(mongoConnection(), { database: 'shop' }, { color: 'teal' }));
-    expect(plan.steps).toEqual([
-      {
-        kind: 'app',
-        action: 'tree.set-color',
-        args: { connection: 'c-local', map: 'databaseColors', key: 'shop', color: 'teal' },
-        text: 'set the color of the database shop on Local to teal',
-      },
-    ]);
-  });
-
-  it('writes green on db3 of Cache local under "3"', () => {
-    const outcome = planDatabase(redisConnection(), { database: 3 });
-    expect(questionOf(outcome).title).toBe('Color of db3');
-    const field = questionOf(outcome).fields[0];
-    expect(field?.kind === 'pick-one' ? field.label : '').toBe(
-      'Shown on its icon in the tree, and on its namespaces and its tabs',
-    );
-    const plan = planOf(planDatabase(redisConnection(), { database: 3 }, { color: 'green' }));
-    expect(plan.steps[0]).toMatchObject({
-      args: { connection: 'c-cache', map: 'databaseColors', key: '3', color: 'green' },
-      text: 'set the color of db3 on Cache local to green',
-    });
-  });
-
-  it('removes the entry for None, and describes an entry none read from a file as None and current', () => {
-    const teal = mongoConnection({ databaseColors: { shop: 'teal' } });
-    expect(planOf(planDatabase(teal, { database: 'shop' }, { color: 'none' })).steps[0]).toMatchObject({
-      args: { color: null },
-      text: 'remove the color of the database shop on Local',
-    });
-    const none = mongoConnection({ databaseColors: { shop: 'none' } });
-    const choices = choicesOf(planDatabase(none, { database: 'shop' }));
-    expect(choices.find((choice) => choice.value === 'none')?.description).toBe('No color of its own · current');
-  });
-
-  it("offers Database's color described none on orders when shop's own color is None", () => {
-    const none = mongoConnection({ color: 'red', databaseColors: { shop: 'none' } });
-    const follow = choicesOf(planCollection(none, { database: 'shop', collection: 'orders' })).find(
-      (choice) => choice.value === 'follow',
-    );
-    expect(follow).toMatchObject({ label: "Database's color", description: 'none · current' });
-  });
-
-  it('is offered from Go to on the database of the keys tab, and sets it on a read-only connection', () => {
+  it('is offered from Go to on the database of the keys tab', () => {
     const readOnly = redisConnection({ readOnly: true });
     const shows: TabShows = { kind: 'keys', connection: readOnly.id, database: 3, separator: ':' };
-    const state = stateWithTab(readOnly, shows);
-    expect(isOffered(state, 'tree.set-database-color')).toBe(true);
-    const plan = planOf(setDatabaseColor.plan(contextOf('tree.set-database-color', state), { color: 'green' }));
-    expect(plan.steps.map((step) => step.kind)).toEqual(['app']);
+    expect(isOffered(stateWithTab(readOnly, shows), 'tree.set-database-color')).toBe(true);
   });
 });

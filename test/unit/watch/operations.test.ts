@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { plan as clear } from '../../../src/features/watch/clear';
-import { plan as copyEvents } from '../../../src/features/watch/copy-events';
 import { plan as enablePreImages, preImagesFailed } from '../../../src/features/watch/enable-pre-images';
-import { exportFileName, plan as exportEvents } from '../../../src/features/watch/export';
 import { reduceWatchPages, type WatchPages } from '../../../src/features/watch/page/state';
 import { pauseLabel, plan as pause } from '../../../src/features/watch/pause';
 import { plan as resume, resumeError } from '../../../src/features/watch/resume';
 import { plan as stop } from '../../../src/features/watch/stop';
-import type { Json } from '../../../src/shared/engine-request';
 import type { Outcome, Plan } from '../../../src/shared/feature';
-import { contextOf } from '../connection/context';
 import { production } from '../history/recorded';
-import { changeEvent, onPage, orders, pageOf, stateWithPage, tab } from './page';
+import { changeEvent, onPage, orders, pageOf, tab } from './page';
 
 function planOf(outcome: Outcome): Plan {
   if (outcome.kind !== 'run') {
@@ -155,11 +150,7 @@ describe('watch.resume', () => {
 });
 
 describe('watch.clear', () => {
-  it('empties the list with an app step; the next change event has the next number', () => {
-    const cleared = planOf(clear(onPage('watch.clear', pageOf()), {}));
-    expect(cleared.steps).toEqual([
-      { kind: 'app', text: 'remove the change events from the list', action: 'watch.clear', args: { tab } },
-    ]);
+  it('empties the list; the next change event has the next number', () => {
     let pages = reduceWatchPages(received(watching(), [1, 2]), { kind: 'selected', tab, number: 2 });
     pages = reduceWatchPages(pages, { kind: 'cleared', tab });
     expect(pages[tab]).toMatchObject({ events: [], dropped: 0, nextNumber: 3 });
@@ -199,86 +190,5 @@ describe('watch.enable-pre-images', () => {
     expect(preImagesFailed({ code: 13, message: 'not authorized on shop to execute command { collMod' })).toBe(
       'Pre-images not enabled: not authorized on shop to execute command { collMod',
     );
-  });
-});
-
-describe('watch.copy-events', () => {
-  it('copies a change event as the server sent it, and says so', () => {
-    const page = pageOf({ events: [changeEvent(1)] });
-    const copied = planOf(copyEvents(onPage('watch.copy-events', page), { args: { number: 1 } }));
-    const copy = copied.after[0];
-    expect(copy?.kind).toBe('copy');
-    expect(copy?.kind === 'copy' ? copy.text : '').toContain('operationType: "insert"');
-    expect(copy?.kind === 'copy' ? copy.text : '').toContain('documentKey: { _id: 1 }');
-    expect(copied.after[1]).toEqual({ kind: 'notify', level: 'success', text: 'Copied to the clipboard' });
-  });
-
-  it('copies the events shown as a list, oldest first, without those hidden', () => {
-    const update = changeEvent(2, 'update', { updateDescription: { updatedFields: { a: 1 } } });
-    const page = pageOf({ events: [changeEvent(1), update, changeEvent(3)], hiddenTypes: ['update'] });
-    const copied = planOf(copyEvents(onPage('watch.copy-events', page), { args: { shown: true } }));
-    const text = copied.after[0]?.kind === 'copy' ? copied.after[0].text : '';
-    expect(text.startsWith('[')).toBe(true);
-    expect(text.indexOf('token-1')).toBeLessThan(text.indexOf('token-3'));
-    expect(text).not.toContain('token-2');
-  });
-});
-
-describe('watch.export', () => {
-  const page = pageOf({ events: [changeEvent(1), changeEvent(2, 'delete'), changeEvent(3)] });
-
-  it('refuses an empty list', () => {
-    expect(exportEvents(onPage('watch.export', pageOf()), {})).toEqual({
-      kind: 'refuse',
-      code: 'watch.export/nothing-to-export',
-      message: 'There is no change event to export.',
-    });
-  });
-
-  it('asks only for the file when nothing is hidden, then writes one change event a line, oldest first', () => {
-    const context = onPage('watch.export', page);
-    expect(exportEvents(context, { args: { offsetMinutes: 60 } })).toEqual({
-      kind: 'read',
-      need: {
-        key: 'file',
-        read: 'watch.export:file',
-        args: { mode: 'save', name: 'watch-orders-20251117-182000.jsonl' },
-      },
-    });
-    const plan = planOf(exportEvents(context, { file: 'C:\\exports\\watch-orders.jsonl' }));
-    const step = plan.steps[0];
-    expect(step?.kind === 'file' ? step.text : '').toBe('write C:\\exports\\watch-orders.jsonl');
-    const text = step?.kind === 'file' ? (step.content?.args as { readonly text: string }).text : '';
-    const lines = text.trimEnd().split('\n');
-    expect(lines).toHaveLength(3);
-    expect((JSON.parse(lines[0] ?? '{}') as { _id: Json })._id).toEqual({ _data: 'token-1' });
-    expect(plan.after).toEqual([
-      { kind: 'notify', level: 'success', text: 'Exported 3 change events to C:\\exports\\watch-orders.jsonl' },
-    ]);
-  });
-
-  it('asks which ones when the toggles hide some, and writes the hidden only with All', () => {
-    const hiding = pageOf({ ...page, hiddenTypes: ['delete'] });
-    const context = onPage('watch.export', hiding);
-    expect(exportEvents(context, {})).toMatchObject({
-      kind: 'ask',
-      question: { fields: [{ choices: [{ label: 'The 2 shown' }, { label: 'All 3' }] }] },
-    });
-    const textOf = (outcome: Outcome): string => {
-      const step = planOf(outcome).steps[0];
-      return step?.kind === 'file' ? (step.content?.args as { readonly text: string }).text : '';
-    };
-    expect(textOf(exportEvents(context, { which: 'shown', file: 'f.jsonl' }))).not.toContain('token-2');
-    expect(textOf(exportEvents(context, { which: 'all', file: 'f.jsonl' }))).toContain('token-2');
-  });
-
-  it('keeps every type as canonical Extended JSON', () => {
-    const long = changeEvent(4, 'update', { updateDescription: { updatedFields: { total: { $numberLong: '5' } } } });
-    const context = contextOf('watch.export', stateWithPage(pageOf({ events: [long] })), { kind: 'tab', tab });
-    const step = planOf(exportEvents(context, { file: 'f.jsonl' })).steps[0];
-    const text = step?.kind === 'file' ? (step.content?.args as { readonly text: string }).text : '';
-    expect(text).toContain('{"$numberLong":"5"}');
-    expect(text).toContain('"wallTime":{"$date":{"$numberLong":"1763400000004"}}');
-    expect(exportFileName('Local', 0, 0)).toBe('watch-Local-19700101-000000.jsonl');
   });
 });

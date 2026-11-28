@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { plan } from '../../../src/features/index/create';
-import { dialogAnswers, view as dialogView } from '../../../src/features/index/dialog';
+import { view as dialogView } from '../../../src/features/index/dialog';
 import { view } from '../../../src/features/index/duplicate';
 import type { IndexInfo } from '../../../src/features/index/types';
-import { contextOn, notices, planOf, recordedIndex, recordedList, started } from './harness';
+import { recordedIndex } from './harness';
 
 const byEmail: IndexInfo = { name: 'byEmail', key: { email: 1 }, options: { v: 2, unique: true }, building: false };
 
@@ -24,14 +23,5 @@ describe('index.duplicate', () => {
     expect(state.form.rows).toHaveLength(2);
     expect(state.form.rows).toContainEqual({ field: 'title', type: 'text', weight: '' });
     expect(state.form.rows).toContainEqual({ field: 'body', type: 'text', weight: '3' });
-  });
-
-  it('creates nothing when the copy is saved unchanged under the generated name', () => {
-    const list = recordedList();
-    const state = view({ collection: 'orders', index: recordedIndex('email_1'), list });
-    const answers = dialogAnswers(state) ?? {};
-    const shown = planOf(plan(contextOn(false, 'index.create'), { ...started(), indexes: list, ...answers }));
-    expect(shown.steps).toEqual([]);
-    expect(notices(shown)).toEqual(['An identical index already exists: nothing was created.']);
   });
 });

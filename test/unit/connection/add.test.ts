@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { plan as add } from '../../../src/features/connection/add';
 import { plan as edit } from '../../../src/features/connection/edit';
-import { plan as secrets, secretKeys } from '../../../src/features/connection/secrets';
 import { connectionId } from '../../../src/shared/ids';
 import { contextOf, mongoConnection, on, redisConnection, stateWith } from './context';
 
@@ -111,33 +110,5 @@ describe('connection.edit', () => {
     expect(edit(contextOf('connection.edit', stateWith([cache, local])), { connection: 'c-cache' })).toMatchObject({
       plan: { after: [{ args: { shows: { edits: connectionId('c-cache') } } }] },
     });
-  });
-});
-
-describe('connection.secrets', () => {
-  const local = mongoConnection();
-
-  it('keeps the secrets under the id of the connection', () => {
-    expect(secretKeys('c-local')).toEqual({
-      string: 'connection/c-local/string',
-      options: 'connection/c-local/options',
-    });
-  });
-
-  it('plans `delete the secrets of <name>` and `save the secrets of <name>`, showing no secret', () => {
-    const deleting = secrets(contextOf('connection.secrets', stateWith([local]), on(local)), {
-      args: { delete: true },
-    });
-    expect(deleting).toMatchObject({
-      kind: 'run',
-      plan: { steps: [{ action: 'secrets.delete', text: 'delete the secrets of Local' }] },
-    });
-    const form = { engine: 'mongodb', connectionString: 'mongodb://ada@db1/app', password: 's3cret' };
-    const saving = secrets(contextOf('connection.secrets', stateWith([local]), on(local)), { args: { form } });
-    expect(saving).toMatchObject({
-      kind: 'run',
-      plan: { steps: [{ action: 'secrets.write', text: 'save the secrets of Local' }] },
-    });
-    expect(saving.kind === 'run' ? saving.plan.steps.map((step) => step.text).join('\n') : '').not.toContain('s3cret');
   });
 });

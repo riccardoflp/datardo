@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { inspectorView } from '../../../src/features/compare/page/inspector';
-import { parse as parseRead } from '../../../src/features/compare/read';
 import { parse, previewText, request, type DetailEntry } from '../../../src/features/compare/read-details';
-import type { CompareResult, Difference } from '../../../src/features/compare/types';
+import type { Difference } from '../../../src/features/compare/types';
 import type { Json, MongoRequest } from '../../../src/shared/engine-request';
 import type { ReadRequest } from '../../../src/shared/feature';
 import { contextWith, int, leftSide, recorded, rightSide } from './context';
@@ -56,9 +55,15 @@ describe('compare.read-details', () => {
   });
 
   it('says what differs in the recorded documents of MongoDB 8.2', () => {
-    const readArgs = { left: leftSide, right: rightSide, options };
-    const result = parseRead([recorded('find-left'), recorded('find-right')], readArgs) as CompareResult;
-    const entries = parse(recorded('details') as unknown[], detailsArgs(result.differences)) as readonly DetailEntry[];
+    const found: readonly Difference[] = [
+      { id: int(1), kind: 'different' },
+      { id: int(5), kind: 'different' },
+      { id: int(4), kind: 'only-left' },
+      { id: int(6), kind: 'only-left' },
+      { id: int(7), kind: 'only-right' },
+      { id: { $numberLong: '6' }, kind: 'only-right' },
+    ];
+    const entries = parse(recorded('details') as unknown[], detailsArgs(found)) as readonly DetailEntry[];
     expect(
       entries.map((entry) => [entry.kind, entry.id, entry.kind === 'different' ? entry.summary : entry.preview]),
     ).toEqual([

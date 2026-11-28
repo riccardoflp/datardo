@@ -5,7 +5,6 @@ import {
   usedReferences,
   type KeptReferences,
 } from '../../../src/features/relation/kept/references';
-import { describedRelations } from '../../../src/features/relation/model/describe';
 import { drawing } from '../../../src/features/relation/model/drawing';
 import { candidatesOf, lookupsOf, referenceGraph, sampledCollection } from '../../../src/features/relation/model/graph';
 import {
@@ -169,10 +168,6 @@ describe('relation.read', () => {
     ]);
     const box = drawing(graph, { keysOnly: false, moved: [] }).boxes.find((each) => each.name === 'secrets');
     expect(box?.last).toBe('empty, or not readable');
-    const told = describedRelations(graph, { connectionName: 'Local' });
-    expect('lines' in told ? told.lines.at(-1) : '').toBe(
-      'Not readable: secrets: not authorized on shop to execute command',
-    );
   });
 
   it('finds the references of a database from the replies of MongoDB 8.2', () => {
@@ -271,29 +266,6 @@ describe('relation.read', () => {
       expect(usedReferences(failed, local.id, 'shop')).toBe(shopGraph);
       expect(needsReading(failed, place, true)).toBe(true);
       expect(keptAfter(keptAfter([], { kind: 'reading', ...place }), { kind: 'failed', ...place })).toEqual([]);
-    });
-  });
-
-  describe('describe_relations', () => {
-    it('answers the references from and to orders in the texts of relation.detect', () => {
-      const graph: ReferenceGraph = {
-        ...shopGraph,
-        collections: [...shopGraph.collections, sampled('reviews', [{ _id: 1 }])],
-        relations: [...shopGraph.relations, relation('reviews.orderId', 'orders._id')],
-      };
-      expect(describedRelations(graph, { collection: 'orders', connectionName: 'Local' })).toEqual({
-        lines: [
-          'orders.customerId → customers._id · many-to-one · 20 of 20 sampled values found',
-          'orders.productId → products._id · many-to-one · 20 of 20 sampled values found',
-          'reviews.orderId → orders._id · many-to-one · 20 of 20 sampled values found',
-        ],
-      });
-    });
-
-    it('answers that a collection that does not exist does not exist', () => {
-      expect(describedRelations(shopGraph, { collection: 'nope', connectionName: 'Local' })).toEqual({
-        error: "shop.nope doesn't exist on Local: use list_collections.",
-      });
     });
   });
 });

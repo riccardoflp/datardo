@@ -1,68 +1,12 @@
 /**
  * What the writes of the document area say and do while the runner does not give them their replies (Q58, Q65): the
- * notification known before the write, the insert dialog drawn by the window from what its question carries, the form
- * of Update many, and the lines whose words come from a reply, which wait for Q58.
+ * notification known before the write, the insert dialog drawn by the window from what its question carries, and the
+ * lines whose words come from a reply, which wait for Q58.
  */
 import { describe, expect, it } from 'vitest';
-import { plan as deletePlan } from '../../../src/features/document/delete';
-import { plan as deleteManyPlan } from '../../../src/features/document/delete-many';
-import { plan as selectedPlan } from '../../../src/features/document/delete-selected';
 import { plan as editPlan } from '../../../src/features/document/inline-edit';
 import { plan as insertPlan } from '../../../src/features/document/insert';
-import { insertedNotice, plan as fromTabPlan } from '../../../src/features/document/insert-from-tab';
-import { plan as updatePlan } from '../../../src/features/document/update-many';
 import { contextOn, int, local, planOf, questionOf, started } from './context';
-
-const orders = { collection: 'orders' };
-
-describe('document.delete', () => {
-  it('says Deleted document 7 from people. once the delete has run', () => {
-    const plan = planOf(
-      deletePlan(contextOn('document.delete'), started({ id: int(7) }, { document: { _id: int(7) } })),
-    );
-    expect(plan.after).toEqual([
-      { kind: 'notify', level: 'success', text: 'Deleted document 7 from people.' },
-      { kind: 'refresh', connection: local.id },
-    ]);
-  });
-
-  it.todo('says Document not found: it may have been deleted already. from the reply (Q58)');
-});
-
-describe('document.delete-selected', () => {
-  it('says Deleted 3 documents from people. once the delete has run', () => {
-    const plan = planOf(
-      selectedPlan(contextOn('document.delete-selected'), started({ ids: [int(1), int(2), int(3)] })),
-    );
-    expect(plan.after[0]).toEqual({ kind: 'notify', level: 'success', text: 'Deleted 3 documents from people.' });
-  });
-
-  it.todo('says Deleted 2 of 3 documents from people: the others were already gone. from the reply (Q58)');
-});
-
-describe('document.delete-many', () => {
-  it('says Deleted 4 documents from orders. with the count confirmed', () => {
-    const answers = started({ filter: '{ status: "draft" }' }, { count: 4 });
-    const plan = planOf(deleteManyPlan(contextOn('document.delete-many', orders), answers));
-    expect(plan.after[0]).toEqual({ kind: 'notify', level: 'success', text: 'Deleted 4 documents from orders.' });
-  });
-});
-
-describe('document.update-many', () => {
-  it('says Updated orders: 12 matched. with the count confirmed; modified comes from the reply (Q58)', () => {
-    const answers = started({ filter: '{ status: "new" }' }, { count: 12, update: '{ $set: { status: "paid" } }' });
-    const plan = planOf(updatePlan(contextOn('document.update-many', orders), answers));
-    expect(plan.after[0]).toEqual({ kind: 'notify', level: 'success', text: 'Updated orders: 12 matched.' });
-  });
-
-  it('carries the filter, the count and the problem for the form the window draws', () => {
-    const form = questionOf(
-      updatePlan(contextOn('document.update-many', orders), started({ filter: '{ status: "new" }' }, { count: 12 })),
-    );
-    expect(form.element).toBe('document.update-many@form');
-    expect(form.about).toEqual({ filter: '{ status: "new" }', count: 12, problem: null });
-  });
-});
 
 describe('document.insert', () => {
   const context = contextOn('document.insert');
@@ -97,17 +41,6 @@ describe('document.insert', () => {
     expect(dialog.about).toMatchObject({ problem: 'E11000 duplicate key' });
     expect(dialog.fields[0]).toMatchObject({ default: '{ _id: 1 }' });
   });
-});
-
-describe('document.insert-from-tab', () => {
-  it('says Inserted document 7 when the document carries its _id, and Inserted 1 document into people. otherwise', () => {
-    expect(insertedNotice({ _id: int(7) }, 'people')).toBe('Inserted document 7');
-    expect(insertedNotice({ name: 'Ada' }, 'people')).toBe('Inserted 1 document into people.');
-    const plan = planOf(fromTabPlan(contextOn('document.insert-from-tab'), started({ text: '{ name: "Ada" }' })));
-    expect(plan.after[0]).toEqual({ kind: 'notify', level: 'success', text: 'Inserted 1 document into people.' });
-  });
-
-  it.todo('becomes the tab of the inserted document from the _id of the reply (Q58)');
 });
 
 describe('document.inline-edit', () => {

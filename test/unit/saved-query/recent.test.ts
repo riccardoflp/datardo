@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plan as clearPlan } from '../../../src/features/saved-query/clear-recent';
 import { plan, sameQuery, withRecent } from '../../../src/features/saved-query/recent';
-import { plan as removePlan } from '../../../src/features/saved-query/remove-recent';
 import type { RecentQuery } from '../../../src/features/saved-query/types';
 import {
   answersWith,
@@ -9,7 +7,6 @@ import {
   contextOn,
   find,
   listOf,
-  mine,
   now,
   pipeline,
   planOf,
@@ -127,65 +124,5 @@ describe('saved-query.recent', () => {
     expect(withRecent([older], { query: find('{status:"paid"}'), at: 2 })).toEqual([
       { query: find('{status:"paid"}'), at: 2 },
     ]);
-  });
-});
-
-describe('saved-query.remove-recent', () => {
-  const three = [
-    { query: find('{ a: 1 }'), at: now - 1000 },
-    { query: find('{ b: 1 }'), at: now - 2000 },
-    { query: find('{ c: 1 }'), at: now - 3000 },
-  ];
-
-  it('removes the second of three recent queries and leaves the other two in their order, at once', () => {
-    const outcome = removePlan(
-      contextOn('saved-query.remove-recent'),
-      answersWith(queryArgs(find('{ b: 1 }')), { list: listOf([], three) }),
-    );
-    expect(stepTexts(outcome)).toEqual(['remove a query from the recent queries of Local / shop / orders']);
-    expect(appArgs(outcome, 'saved-query.set-recent')['recent']).toEqual([three[0], three[2]]);
-    expect(planOf(outcome).danger).toEqual({ kind: 'none' });
-  });
-
-  it('changes neither the saved queries nor the query of the tab', () => {
-    const outcome = removePlan(
-      contextOn('saved-query.remove-recent'),
-      answersWith(queryArgs(find('{ a: 1 }')), { list: listOf([mine('A', find('{ a: 1 }'))], three) }),
-    );
-    expect(planOf(outcome).steps.map((step) => (step.kind === 'app' ? step.action : step.kind))).toEqual([
-      'saved-query.set-recent',
-    ]);
-    expect(planOf(outcome).after).toEqual([]);
-  });
-
-  it('removes the last recent query, leaving none', () => {
-    const outcome = removePlan(
-      contextOn('saved-query.remove-recent'),
-      answersWith(queryArgs(find('{ a: 1 }')), { list: listOf([], [three[0] as RecentQuery]) }),
-    );
-    expect(appArgs(outcome, 'saved-query.set-recent')['recent']).toEqual([]);
-  });
-});
-
-describe('saved-query.clear-recent', () => {
-  it('asks "Clear the recent queries of orders?" with "Saved queries are kept." and the button Clear', () => {
-    const outcome = clearPlan(contextOn('saved-query.clear-recent'), answersWith({}));
-    expect(planOf(outcome)).toMatchObject({
-      title: 'Clear the recent queries of orders?',
-      danger: { kind: 'confirm', text: 'Saved queries are kept.', button: 'Clear' },
-      undo: { cannot: 'The recent queries are forgotten.' },
-    });
-    expect(stepTexts(outcome)).toEqual(['clear the recent queries of Local / shop / orders']);
-  });
-
-  it('empties the recent queries of this collection of this connection only, and touches no saved query', () => {
-    const outcome = clearPlan(contextOn('saved-query.clear-recent'), answersWith({}));
-    expect(planOf(outcome).steps).toHaveLength(1);
-    expect(appArgs(outcome, 'saved-query.set-recent')).toEqual({
-      connection: 'c-local',
-      database: 'shop',
-      collection: 'orders',
-      recent: [],
-    });
   });
 });

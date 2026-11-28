@@ -8,7 +8,6 @@ import {
   monitorChoicesRecord,
 } from '../../../src/features/monitor/parts/choices';
 import { builtSections, plan, readsOf } from '../../../src/features/monitor/show';
-import { allTools } from '../../../src/features/mcp';
 import { contextOn, local, monitorState, planOf } from './context';
 
 const monitorShows = { kind: 'page', connection: local.id, page: 'monitor', title: 'Monitor' } as const;
@@ -118,12 +117,5 @@ describe('monitor.open-slow-query', () => {
       ['$match', true],
       ['$limit', true],
     ]);
-  });
-});
-
-describe('monitor.set-profiler', () => {
-  it('the MCP server has no tool that changes the profiler', () => {
-    const names = allTools.map((tool) => tool.name);
-    expect(names.filter((name) => /profil|slowms|threshold/u.test(name))).toEqual([]);
   });
 });

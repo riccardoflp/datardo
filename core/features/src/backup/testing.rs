@@ -1,7 +1,7 @@
 //! What the unit tests of the backup area start from (`test/unit/transfer/harness.ts` and the helpers of
 //! `test/unit/backup/archive.test.ts`): the saved MongoDB connections Local, Production (read-only) and Staging, a
 //! context on a target, the outcome's next question, and the bytes of documents and archives as the TypeScript wrote
-//! them (`core/features/tests/fixtures/backup/archive.json`, from `scripts/fixtures/backup-archive.ts`).
+//! them, recorded once before that TypeScript was removed (`core/features/tests/fixtures/backup/archive.json`).
 
 #![allow(clippy::panic, clippy::unwrap_used, reason = "what a test does not expect fails it")]
 

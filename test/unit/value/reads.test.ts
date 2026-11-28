@@ -1,35 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import * as check from '../../../src/features/value/check';
 import * as count from '../../../src/features/value/count';
 import * as readHash from '../../../src/features/value/read-hash';
-import * as readSet from '../../../src/features/value/read-set';
 import * as readString from '../../../src/features/value/read-string';
 import { keyContext, readCommands, utf8 } from './context';
 import { recordedRead } from './replies';
 
 const text = (value: Uint8Array): string => new TextDecoder().decode(value);
-
-describe('value.check', () => {
-  it('sends TYPE <key>, and gives the type the server answered', () => {
-    const context = keyContext('value.check');
-    expect(readCommands(check.request(context, null))).toEqual(['TYPE user:7']);
-    expect(check.parse(recordedRead('type-hash').replies)).toEqual({ type: 'hash' });
-    expect(check.parse(recordedRead('type-none').replies)).toEqual({ type: 'none' });
-  });
-
-  it('sends the commands a write compares, and gives their replies as they are', () => {
-    const { args, replies } = recordedRead('check-hget');
-    const context = keyContext('value.check');
-    expect(readCommands(check.request(context, args))).toEqual(['HGET user:7 nickname', 'HEXISTS user:7 email']);
-    const parsed = check.parse(replies, args);
-    expect('replies' in parsed && parsed.replies[1]).toBe(0);
-  });
-
-  it('sends no command that writes', () => {
-    const context = keyContext('value.check');
-    expect(() => check.request(context, { commands: [['DEL', 'user:7']] })).toThrow();
-  });
-});
 
 describe('value.count', () => {
   it('sends HLEN for a hash, and shows 2 fields', () => {
@@ -181,19 +157,8 @@ describe('value.read-hash', () => {
     expect(expiries[0]).toBeGreaterThan(0);
     expect(expiries[1]).toBeUndefined();
   });
-});
 
-describe('value.read-set', () => {
-  const context = keyContext('value.read-set', { key: 'tags' });
-
-  it('scans tags with SSCAN tags 0 COUNT 200, and with MATCH *red*', () => {
-    expect(readCommands(readSet.request(context, {}))).toEqual(['SSCAN tags 0 COUNT 200']);
-    expect(readCommands(readSet.request(context, { filter: 'red' }))).toEqual(['SSCAN tags 0 MATCH *red* COUNT 200']);
-    const page = readSet.parse(recordedRead('set-scan').replies);
-    expect(page.items.map(text)).toEqual(['red', 'green', 'blue']);
-  });
-
-  it('lists a member returned by two replies once', () => {
+  it('lists an item returned by two replies once, a field of HSCAN as a member of SSCAN', () => {
     const name = (each: Uint8Array): Uint8Array => each;
     const first = readHash.afterScanPage(readHash.scanStart<Uint8Array>(), { cursor: '5', items: [utf8('red')] }, name);
     const second = readHash.afterScanPage(first, { cursor: '0', items: [utf8('red'), utf8('blue')] }, name);

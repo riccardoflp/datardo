@@ -1,11 +1,9 @@
 /**
- * Reading one document with its types, editing a value in its cell, and copying a value or a field path from the
- * inspector, on `shop.orders` of Local, with the replies of MongoDB 8.2 recorded in `test/fixtures/replies`.
+ * Reading one document with its types and editing a value in its cell, on `shop.orders` of Local, with the replies of
+ * MongoDB 8.2 recorded in `test/fixtures/replies`.
  */
 import { describe, expect, it } from 'vitest';
 import { afterReplies as editAfterReplies, plan as editPlan } from '../../../src/features/document/inline-edit';
-import { plan as copyPathPlan } from '../../../src/features/document/copy-path';
-import { plan as copyValuePlan } from '../../../src/features/document/copy-value';
 import { parse, request } from '../../../src/features/document/read';
 import type { Json } from '../../../src/shared/engine-request';
 import type { Answers } from '../../../src/shared/feature';
@@ -199,56 +197,5 @@ describe('document.inline-edit', () => {
       kind: 'after',
       after: [{ kind: 'refresh', connection: local.id }],
     });
-  });
-});
-
-describe('document.copy-value', () => {
-  const copied = (value: Json): unknown =>
-    planOf(copyValuePlan(contextOn('document.copy-value'), started({ value }))).after;
-
-  it('copies createdAt as ISODate("2024-03-15T10:00:00.000Z"), and says so', () => {
-    expect(copied({ $date: { $numberLong: String(Date.UTC(2024, 2, 15, 10)) } })).toEqual([
-      { kind: 'copy', text: 'ISODate("2024-03-15T10:00:00.000Z")' },
-      { kind: 'notify', level: 'info', text: 'Copied to the clipboard' },
-    ]);
-  });
-
-  it('copies a Long beyond the safe integers as NumberLong("9007199254740993")', () => {
-    expect(copied(long('9007199254740993'))).toContainEqual({ kind: 'copy', text: 'NumberLong("9007199254740993")' });
-  });
-
-  it('copies a whole sub-document on several lines, which reads back as the same value', () => {
-    expect(copied({ city: 'Rome', zip: int(100) })).toContainEqual({
-      kind: 'copy',
-      text: '{\n  city: "Rome",\n  zip: 100\n}',
-    });
-  });
-
-  it('works on a read-only connection and writes nothing', () => {
-    const plan = planOf(
-      copyValuePlan(contextOn('document.copy-value', { connection: production }), started({ value: int(1) })),
-    );
-    expect(plan.steps).toEqual([]);
-    expect(plan.danger).toEqual({ kind: 'none' });
-  });
-});
-
-describe('document.copy-path', () => {
-  const copied = (path: Json): unknown =>
-    planOf(copyPathPlan(contextOn('document.copy-path'), started({ path }))).after;
-
-  it('copies address.city for city inside address', () => {
-    expect(copied(['address', 'city'])).toContainEqual({ kind: 'copy', text: 'address.city' });
-  });
-
-  it('copies items.2.qty for qty of the third element of items', () => {
-    expect(copied(['items', 2, 'qty'])).toContainEqual({ kind: 'copy', text: 'items.2.qty' });
-  });
-
-  it('joins names with a dot or a $ as they are', () => {
-    expect(copied(['a.b', '$c'])).toEqual([
-      { kind: 'copy', text: 'a.b.$c' },
-      { kind: 'notify', level: 'info', text: 'Copied to the clipboard' },
-    ]);
   });
 });

@@ -215,8 +215,8 @@ pub(crate) fn recorded(name: &str) -> Json {
     serde_json::from_str(text).unwrap_or_else(|error| panic!("{name}: {error}"))
 }
 
-/// What the TypeScript gave of the fields, the reads, the drawings and the SVG files of many cases, recorded by
-/// `scripts/fixtures/relation.ts` in `tests/fixtures/relation/diagram.json`.
+/// What the TypeScript gave of the fields, the reads, the drawings and the SVG files of many cases, recorded once in
+/// `tests/fixtures/relation/diagram.json` before that TypeScript was removed.
 pub(crate) fn diagram_fixture() -> &'static Json {
     static RECORDED: OnceLock<Json> = OnceLock::new();
     RECORDED.get_or_init(|| {

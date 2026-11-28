@@ -27,10 +27,10 @@ pub fn features() -> Vec<RunnableFeature> {
     ]
 }
 
-/// What the tests of the structure area start from: the fixture `tests/fixtures/structure/model.json`, written by
-/// `scripts/fixtures/structure.ts` from the TypeScript, with the differences `diffStructure` finds for pairs of
+/// What the tests of the structure area start from: the fixture `tests/fixtures/structure/model.json`, written once
+/// from the TypeScript before it was removed, with the differences `diffStructure` finds for pairs of
 /// databases (`structure.steps` is not ported yet) and what the ported functions gave for them; the fixture
-/// `tests/fixtures/structure/features.json`, written by `scripts/fixtures/structure-features.ts`, with the answers the
+/// `tests/fixtures/structure/features.json`, written once the same way, with the answers the
 /// tests of the Operations start them with and what the TypeScript returned; and the connections and contexts of
 /// `test/unit/structure/build.ts`.
 #[cfg(test)]

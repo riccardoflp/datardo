@@ -1,12 +1,10 @@
 /**
- * What the unit tests of the value area build their contexts from: the Redis connection Cache local, a key on it, the
- * server's version, and the answers of the reads a write asks for.
+ * What the unit tests of the value area build their contexts from: the Redis connection Cache local, a key on it and
+ * the server's version, and what they read in an outcome.
  */
-import * as check from '../../../src/features/value/check';
-import type { Format } from '../../../src/features/value/format';
 import type { ConnectionView, RedisServerInfo } from '../../../src/shared/connection';
 import { noSecretsSaved } from '../../../src/shared/connection';
-import type { Answers, Context, EngineStep, Outcome, Plan, ReadRequest } from '../../../src/shared/feature';
+import type { Context, Outcome, Plan, ReadRequest } from '../../../src/shared/feature';
 import { connectionId, featureId } from '../../../src/shared/ids';
 import { initialState } from '../../../src/shared/state';
 import { initialConnectionsState } from '../../../src/shared/state/connections';
@@ -74,45 +72,12 @@ export function keyContext(feature: string, options: KeyContext = {}): Context {
   };
 }
 
-/** What is typed in an editor or a form: `{ text, format }`. */
-export function typed(text: string, format: Format = 'text'): { readonly text: string; readonly format: Format } {
-  return { text, format };
-}
-
-/** The answers of a write once its reads are there: the key's type, then the replies of what it compares. */
-export function readAnswers(type: string, current?: readonly unknown[]): Answers {
-  return current === undefined ? { check: { type } } : { check: { type }, current: { replies: current } };
-}
-
 /** The plan of an outcome, or a failure that says what the outcome was. */
 export function planOf(outcome: Outcome): Plan {
   if (outcome.kind !== 'run') {
     throw new Error(`Expected a plan, got ${outcome.kind}: ${JSON.stringify(outcome)}`);
   }
   return outcome.plan;
-}
-
-/** The question of a plan's confirmation: the first line of its text; none for a plan that is not confirmed. */
-export function questionOf(plan: Plan): string | undefined {
-  return plan.danger.kind === 'none' ? undefined : plan.danger.text.split('\n')[0];
-}
-
-/** What a plan's confirmation says under its question; empty when nothing. */
-export function detailOf(plan: Plan): string | undefined {
-  return plan.danger.kind === 'none' ? undefined : plan.danger.text.split('\n').slice(1).join('\n');
-}
-
-/** The texts of the steps of a plan, as the confirmation and the Log show them. */
-export function stepTexts(outcome: Outcome): readonly string[] {
-  return planOf(outcome).steps.map((step) => (step as EngineStep).text);
-}
-
-/** The words of each step of a plan, as the engine is sent them. */
-export function sentCommands(outcome: Outcome): readonly (readonly Uint8Array[])[] {
-  return planOf(outcome).steps.map((step) => {
-    const request = (step as EngineStep).request;
-    return request.engine === 'redis' ? request.command : [];
-  });
 }
 
 /** The commands a Read sends, each as its words in UTF-8 joined by spaces: `HSCAN user:7 0 COUNT 200`. */
@@ -124,14 +89,6 @@ export function readCommands(read: ReadRequest | Outcome): readonly string[] {
   return read.requests.map((each) =>
     each.request.engine === 'redis' ? each.request.command.map((word) => decoder.decode(word)).join(' ') : '',
   );
-}
-
-/** The commands `value.check` sends for the read an outcome asks for, as {@link readCommands} writes them. */
-export function neededCommands(outcome: Outcome, context: Context): readonly string[] {
-  if (outcome.kind !== 'read' || outcome.need.read !== 'value.check') {
-    throw new Error(`Expected a read of value.check, got ${JSON.stringify(outcome)}`);
-  }
-  return readCommands(check.request(context, outcome.need.args));
 }
 
 /** The code and message of a refusal, or the kind of the outcome instead. */

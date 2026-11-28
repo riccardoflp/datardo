@@ -45,8 +45,8 @@ pub fn features() -> Vec<RunnableFeature> {
 pub(crate) mod testing {
     //! What the unit tests of the Watch changes area start from (`test/unit/watch/page.ts`): a page in each state, the
     //! change events of the tests, the app's state that holds the page, and a context of a feature started on its tab.
-    //! The outcomes some tests compare whole are those TypeScript gives (`scripts/fixtures/watch.ts`), and so are the
-    //! change events of the fixtures, which a test compares with those `watch.event-summary` makes here.
+    //! The outcomes some tests compare whole are those the TypeScript gave, recorded once before it was removed, and so
+    //! are the change events of the fixtures, which a test compares with those `watch.event-summary` makes here.
 
     use super::event_summary::event_summary;
     use super::page::state::{WatchPage, WatchPageEvent, WatchPages, default_memory, new_page, reduce_watch_pages};
