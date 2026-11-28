@@ -163,6 +163,12 @@ async fn serve(data_folder: PathBuf) -> ExitCode {
     let _ = stdout.flush();
     // The window shows once the bridge listens: `window.check-update` by itself, as the application starts it.
     crate::check_update::start_timer(&core);
+    // It ends when its input closes: a test that ends without quitting it, or is killed, leaves no core behind.
+    let ending = Arc::clone(&shell);
+    std::thread::spawn(move || {
+        let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
+        Shell::exit(&*ending);
+    });
     let mut exited = shell.exited();
     loop {
         tokio::select! {

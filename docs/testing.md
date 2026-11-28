@@ -89,7 +89,8 @@ Playwright drives no web view of Tauri, so the UI tests start the real core with
 
 - `cargo build -p datardo --features test-bridge` builds Datardo with the test bridge (`core/app/src/test_bridge`),
   which `tauri build` never has. `datardo --test-bridge` starts the core on the data folder of `DATARDO_DATA`, listens
-  on `127.0.0.1` on a port of the system, and prints `DATARDO_TEST_BRIDGE <port>` on its output.
+  on `127.0.0.1` on a port of the system, and prints `DATARDO_TEST_BRIDGE <port>` on its output. It ends when its
+  input closes, so that a test killed or ended without quitting it leaves no core behind.
 - It serves the page Vite built (`out/window`, or the folder of `DATARDO_TEST_WINDOW`) on the same origin, with the
   security policy of `tauri.conf.json`, and carries the messages of Tauri's bridge: each command a `POST
   /bridge/<command>`, the core's events and the replies a stream of server-sent events (`GET /bridge/events`), in

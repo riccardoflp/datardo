@@ -138,7 +138,8 @@ function environmentOf(given: Readonly<Record<string, string | undefined>>): Rec
 export async function launchApp(options: LaunchOptions = {}): Promise<TestApp> {
   const child = spawn(binary(), ['--test-bridge'], {
     env: environmentOf(options.env ?? {}),
-    stdio: ['ignore', 'pipe', 'pipe'],
+    // Its input stays open while the test runs: the core ends when it closes, with the process of the test.
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
   let errors = '';
   child.stderr.on('data', (chunk: Buffer) => {
