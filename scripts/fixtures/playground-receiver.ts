@@ -1,14 +1,12 @@
-// Writes the JSON fixture of the Rust tests of the playground's receiver and relaxed Extended JSON:
+// Writes the JSON fixture of the Rust tests of the playground's receiver:
 // node scripts/run-ts.mjs "$PWD" scripts/fixtures/playground-receiver.ts core/features/tests/fixtures/playground
 // npx prettier --write core/features/tests/fixtures/playground
 /**
  * Writes what `callAt`, `memberAt` and `literalAt` give for many scripts (`|` is the caret, offsets in UTF-16 code
- * units as in JavaScript), and what `relaxedText` writes for many values, so that the Rust gives the same answers.
+ * units as in JavaScript), so that the Rust gives the same answers.
  */
 import { writeFileSync } from 'node:fs';
 import { callAt, literalAt, memberAt } from '../../src/features/playground/complete/receiver';
-import { relaxedText } from '../../src/features/playground/results/relaxed';
-import type { Json } from '../../src/shared/engine-request';
 
 const out = process.argv[process.argv.length - 1] ?? '.';
 
@@ -158,40 +156,4 @@ const offsets = [
   literal: literalAt(text, offset) ?? null,
 }));
 
-const values: Json[] = [
-  { n: { $numberInt: '5' } },
-  [{ _id: { $oid: '64b7f0c2a1b2c3d4e5f60718' } }],
-  { a: { $numberLong: '9007199254740991' }, b: { $numberLong: '9007199254740992' }, c: { $numberLong: '-12' } },
-  { d: { $numberDouble: '1.5' }, e: { $numberDouble: 'Infinity' }, f: { $numberDouble: 'NaN' } },
-  { g: { $numberDouble: '-0' }, h: { $numberDouble: '-0.0' }, i: { $numberInt: '0' }, j: { $numberDouble: '1e21' } },
-  { k: { $numberDouble: '1e-7' }, l: { $numberDouble: '123456789012345680000' }, m: { $numberDouble: '0.1' } },
-  { n: { $numberDouble: ' 2 ' }, o: { $numberDouble: '0x10' }, p: { $numberInt: '' }, q: { $numberInt: 5 } },
-  { r: { $numberLong: null }, s: { $numberLong: '1.5' }, t: { $numberDouble: '1e400' } },
-  { at: { $date: { $numberLong: '0' } }, late: { $date: { $numberLong: '253402300799999' } } },
-  { past: { $date: { $numberLong: '253402300800000' } }, before: { $date: { $numberLong: '-1' } } },
-  {
-    iso: { $date: '2024-03-15T10:30:00Z' },
-    odd: { $date: { $numberLong: 'x' } },
-    frac: { $date: { $numberLong: '1.7' } },
-  },
-  { nothing: { $date: null }, zero: { $date: { $numberLong: '-0' } } },
-  { $numberInt: '1', extra: true },
-  { b: 1, 2: 'two', 1: 'one', a: { $numberInt: '3' } },
-  { re: { $regularExpression: { pattern: 'a', options: 'i' } }, bin: { $binary: { base64: 'AA==', subType: '00' } } },
-  { nested: [{ x: { $numberInt: '1' } }, [{ $numberLong: '2' }], 'text', null, true, 2.5] },
-  { empty: {}, list: [], text: 'quote " back \\ line \n tab \t ctrl \u0001 😀  ' },
-  { big: 1e21, small: 5e-7, whole: 3, neg: -2.5 },
-  'plain',
-  42,
-  null,
-  [],
-  {},
-  { $oid: 'x' },
-  { $numberInt: '7' },
-  { $date: { $numberLong: '1710498600000' } },
-];
-
-const relaxed = values.map((value) => ({ value, text: relaxedText(value) }));
-
 writeFileSync(`${out}/receiver.json`, `${JSON.stringify({ receiver, offsets }, null, 2)}\n`);
-writeFileSync(`${out}/relaxed.json`, `${JSON.stringify(relaxed, null, 2)}\n`);
