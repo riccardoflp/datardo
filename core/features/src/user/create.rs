@@ -241,17 +241,11 @@ mod tests {
         #[test]
         fn is_started_from_the_page_on_the_connection_so_that_the_log_names_the_database_of_the_step_whole() {
             use crate::runner::step_text::{StepToWrite, step_text};
-            use crate::user::show::tests::page_state;
-            use crate::user::show::view;
-            use crate::user::types::UserControl;
             use datardo_shared::feature::Step;
             use datardo_shared::ids::ConnectionId;
             use datardo_shared::target::Target;
-            let shown = view(&page_state());
-            let Some(UserControl::Start { target, args, .. }) = shown.users.create else {
-                panic!("Expected the button that creates a user")
-            };
-            assert_eq!(target, Target::Connection { connection: ConnectionId::from(local_id()) });
+            let target = Target::Connection { connection: ConnectionId::from(local_id()) };
+            let args = json!({ "connection": local_id(), "database": "shop" });
             let mut context = context_on("user.create");
             context.target = target.clone();
             let answers =

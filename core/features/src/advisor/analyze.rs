@@ -73,10 +73,10 @@ pub fn advice(collections: &[AdvisorCollection], operations: &[SlowQuery], now: 
 mod tests {
     use super::*;
     use crate::advisor::parts::index_replies::read_indexes_of;
-    use crate::advisor::parts::sources::summary_text;
-    use crate::advisor::read_indexes::ScopeIndexes;
     use crate::advisor::read_slow_operations::scope_slow_operations;
-    use crate::advisor::testing::{DAY, MEGABYTE, OperationGiven, collection_of, id_index, index, operation, recorded};
+    use crate::advisor::testing::{
+        DAY, MEGABYTE, OperationGiven, collection_of, id_index, id_of, index, operation, recorded,
+    };
     use crate::connection::testing::assert_json;
     use crate::monitor::parts::ejson::int;
     use datardo_shared::js::date_utc;
@@ -87,7 +87,7 @@ mod tests {
     }
 
     fn ids(result: &AdviceResult) -> Vec<String> {
-        result.advices.iter().map(|each| each.id().to_owned()).collect()
+        result.advices.iter().map(|each| id_of(each).to_owned()).collect()
     }
 
     /// The worked example: `shop.orders` with five indexes and one index to create.
@@ -136,21 +136,6 @@ mod tests {
                     "unused:shop.orders:note_1",
                     "hidden:shop.orders:old_1",
                 ]
-            );
-        }
-
-        #[test]
-        fn the_summary_of_the_worked_example_says_4_suggestions() {
-            let result = example();
-            let indexes = ScopeIndexes {
-                databases: vec!["shop".to_owned()],
-                profiled: vec![],
-                collections: vec![],
-                failed: vec![],
-            };
-            assert_eq!(
-                summary_text(&indexes, result.advices.len()),
-                "0 collections · 0 indexes · 0 B of indexes · 4 suggestions"
             );
         }
 

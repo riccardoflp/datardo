@@ -4,8 +4,7 @@
 //! Mongoster, and sentence case where it had title case.
 
 use super::model::values::plural;
-use super::types::{CollectionType, DifferenceKind, StructureObject};
-use datardo_shared::text_units::group_thousands;
+use super::types::{CollectionType, StructureObject};
 
 /// The name of a type of collection in a sentence.
 #[must_use]
@@ -20,12 +19,6 @@ pub fn type_name(r#type: CollectionType) -> &'static str {
 fn capitalized(text: &str) -> String {
     let mut characters = text.chars();
     characters.next().map_or_else(String::new, |first| format!("{}{}", first.to_uppercase(), characters.as_str()))
-}
-
-fn thousands(count: u64) -> String {
-    #[allow(clippy::cast_precision_loss)]
-    let count = count as f64;
-    group_thousands(count)
 }
 
 /// The summaries of the differences.
@@ -417,7 +410,7 @@ pub mod refusals {
 
 /// The page `structure.show`.
 pub mod show {
-    use super::{DifferenceKind, plural, thousands};
+    use super::plural;
 
     /// The page.
     pub const PAGE: &str = "Structure";
@@ -433,154 +426,16 @@ pub mod show {
         }
     }
 
-    /// The left side.
-    pub const LEFT: &str = "Left · model";
-    /// The swap button.
-    pub const SWAP: &str = "⇄";
-    /// Its hint.
-    pub const SWAP_HINT: &str = "Swap the sides: the script then changes the other database";
-    /// The right side.
-    pub const RIGHT: &str = "Right · changed by the script";
-    /// A label.
-    pub const CONNECTION: &str = "Connection";
-    /// Its hint.
-    pub const CONNECTION_HINT: &str =
-        "The connection of the other database, which the script changes (e.g. production)";
-    /// A label.
-    pub const DATABASE: &str = "Database";
-    /// A choice.
-    pub const SAME_CONNECTION: &str = "same connection";
-    /// A badge.
-    pub const READ_ONLY: &str = "read-only";
-
-    /// The hint of the badge.
-    #[must_use]
-    pub fn read_only_hint(connection: &str) -> String {
-        format!("The connection {connection} is read-only.")
-    }
-
-    /// The explanation.
-    pub const EXPLANATION: &str = "The script and **Apply…** make the right database like the left one.";
-    /// A button.
-    pub const COMPARE: &str = "Compare";
-    /// Its hint.
-    pub const COMPARE_HINT: &str = "Read both structures again";
-
-    /// The chip of a kind: `3 same`.
-    #[must_use]
-    pub fn chip(kind: DifferenceKind, count: u64) -> String {
-        let count = thousands(count);
-        match kind {
-            DifferenceKind::Same => format!("{count} same"),
-            DifferenceKind::Different => format!("{count} different"),
-            DifferenceKind::OnlyLeft => format!("{count} only left"),
-            DifferenceKind::OnlyRight => format!("{count} only right"),
-        }
-    }
-
-    /// The hint of the chip of a kind.
-    #[must_use]
-    pub fn chip_hint(kind: DifferenceKind) -> &'static str {
-        match kind {
-            DifferenceKind::Same => "Show only what is the same",
-            DifferenceKind::Different => "Show only what is different",
-            DifferenceKind::OnlyLeft => "Show only what is only left",
-            DifferenceKind::OnlyRight => "Show only what is only right",
-        }
-    }
-
-    /// The name of a kind.
-    #[must_use]
-    pub fn kind(kind: DifferenceKind) -> &'static str {
-        match kind {
-            DifferenceKind::Same => "Same",
-            DifferenceKind::Different => "Different",
-            DifferenceKind::OnlyLeft => "Only left",
-            DifferenceKind::OnlyRight => "Only right",
-        }
-    }
-
-    /// `3 differences · 0.4 s`.
-    #[must_use]
-    pub fn differences(count: u64, seconds: &str) -> String {
-        format!("{} · {seconds}", plural(count, "difference"))
-    }
-
-    /// `The structures are the same · 0.4 s`.
-    #[must_use]
-    pub fn same_structures(seconds: &str) -> String {
-        format!("The structures are the same · {seconds}")
-    }
-
-    /// A switch.
-    pub const ONLY_DIFFERENCES: &str = "Only differences";
-    /// Its hint.
-    pub const ONLY_DIFFERENCES_HINT: &str = "Only what differs";
-    /// A switch.
-    pub const ALL: &str = "All";
-    /// Its hint.
-    pub const ALL_HINT: &str = "Also what is the same on both sides";
-    /// A check box.
-    pub const INCLUDE_DROPS: &str = "Include drops in the script";
-    /// Its hint.
-    pub const INCLUDE_DROPS_HINT: &str =
-        "Steps that drop indexes, collections or data are in the script without the // in front";
-    /// A button.
-    pub const COPY_SCRIPT: &str = "Copy script";
-    /// Its hint.
-    pub const COPY_SCRIPT_HINT: &str = "Copy the mongosh script that makes the right database like the left one";
-    /// The hint of **Copy script** of the inspector island.
-    pub const COPY_STEPS_HINT: &str = "Copy the steps of this difference";
-    /// A button.
-    pub const OPEN_IN_PLAYGROUND: &str = "Open in playground";
-    /// Its hint.
-    pub const OPEN_IN_PLAYGROUND_HINT: &str = "Open the script in a new playground on the right connection";
-    /// A button.
-    pub const APPLY_ALL: &str = "Apply all…";
-    /// Its hint.
-    pub const APPLY_ALL_HINT: &str = "Apply every difference to the right database, after a confirmation";
-    /// A button.
-    pub const APPLY: &str = "Apply…";
-
-    /// The hint of the **Apply…** of a collection.
-    #[must_use]
-    pub fn apply_group_hint(count: u64, collection: &str) -> String {
-        format!("Apply the {count} differences of {collection} to the right database")
-    }
-
-    /// The hint of an **Apply…**.
-    pub const APPLY_HINT: &str = "Change the right database (after a confirmation)";
-    /// The hint of an **Apply…** that drops something.
-    pub const APPLY_DROP_HINT: &str = "Change the right database, dropping something (after a confirmation)";
-
-    /// `· 3 differences`.
-    #[must_use]
-    pub fn group_count(count: u64) -> String {
-        format!("· {}", plural(count, "difference"))
-    }
-
-    /// A collection without differences.
-    pub const GROUP_SAME: &str = "· same";
-    /// A difference of the kind same.
-    pub const SAME_ON_BOTH: &str = "The same on both sides";
-    /// A difference no command applies.
-    pub const NO_COMMAND: &str = "No command can do this: the script says what to do";
     /// A column.
     pub const FIELD: &str = "field";
     /// A column.
     pub const LEFT_COLUMN: &str = "left";
     /// A column.
     pub const RIGHT_COLUMN: &str = "right";
-    /// A value missing.
-    pub const MISSING: &str = "—";
-    /// Its hint.
-    pub const MISSING_HINT: &str = "Missing on this side";
     /// A title.
     pub const LEFT_DEFINITION: &str = "Left";
     /// A title.
     pub const RIGHT_DEFINITION: &str = "Right";
-    /// A title.
-    pub const STEPS_ON_RIGHT: &str = "Steps on the right";
 
     /// `Reading the structures… left dev › shop, right prod › shop`.
     #[must_use]
@@ -596,18 +451,6 @@ pub mod show {
 
     /// A progress not known.
     pub const UNKNOWN_PROGRESS: &str = "…";
-    /// While the sides are swapped.
-    pub const SWAPPING: &str = "Swapping the sides…";
-    /// No differences.
-    pub const EMPTY: &str = "No differences: the collections, options and indexes are the same on both sides.";
-    /// A chip without differences.
-    pub const NOTHING_OF_KIND: &str = "Nothing of this kind.";
-
-    /// `Dev has no other database to compare with.`
-    #[must_use]
-    pub fn no_other_database(connection: &str) -> String {
-        format!("{connection} has no other database to compare with.")
-    }
 
     /// `Could not connect to Production: …`.
     #[must_use]

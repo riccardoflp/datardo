@@ -4,12 +4,6 @@
 /// *Code*
 pub const SECTION: &str = "Code";
 
-/// `Code · ${collection} · ${words}`
-#[must_use]
-pub fn title(collection: &str, words: &str) -> String {
-    format!("Code · {collection} · {words}")
-}
-
 /// The texts of `titles`.
 pub mod titles {
     use datardo_shared::text_units::group_thousands;
@@ -29,21 +23,6 @@ pub mod titles {
         format!("{type_} chart")
     }
 }
-
-/// *Language*
-pub const LANGUAGES: &str = "Language";
-
-/// The texts of `program`.
-pub mod program {
-    /// *Full program*
-    pub const LABEL: &str = "Full program";
-
-    /// *Imports, connection (MONGODB_URI) and printing the results*
-    pub const HINT: &str = "Imports, connection (MONGODB_URI) and printing the results";
-}
-
-/// *Copy*
-pub const COPY: &str = "Copy";
 
 /// `Invalid query: ${reason}`
 #[must_use]

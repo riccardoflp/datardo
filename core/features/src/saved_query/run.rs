@@ -116,11 +116,12 @@ mod tests {
     mod saved_query_run {
         use super::super::*;
         use crate::connection::testing::{assert_json, assert_match, from_json};
+        use crate::saved_query::testing::saved_ref;
         use crate::saved_query::testing::{
             answers_with, answers_with_more, app_args, app_state, context_on, context_on_local, find, in_folder,
             list_json, paid, pipeline, plan_of, step_texts,
         };
-        use crate::saved_query::types::{SavedQuery, saved_ref};
+        use crate::saved_query::types::SavedQuery;
         use datardo_shared::state::AppState;
         use datardo_shared::state::tabs::Tab;
         use serde_json::json;

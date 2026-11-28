@@ -100,20 +100,6 @@ pub struct SampleReply {
     pub milliseconds: f64,
 }
 
-/// What the Schema section shows of a sample.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SampleResult {
-    /// The summary.
-    pub summary: SchemaSummary,
-    /// The documents that match: the count, or the documents read when that is larger, as an estimate can be.
-    #[serde(serialize_with = "serialize_js_number")]
-    pub out_of: f64,
-    /// The time it took.
-    #[serde(serialize_with = "serialize_js_number")]
-    pub milliseconds: f64,
-}
-
 /// The size of the sample: one of [`SAMPLE_SIZES`], 1,000 otherwise.
 #[must_use]
 pub fn sample_size(value: Option<&Json>) -> u64 {

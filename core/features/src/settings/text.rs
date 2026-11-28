@@ -56,12 +56,6 @@ pub const NOTHING_TO_UNDO: &str = "Nothing is written to a deployment; Reset put
 pub const NEWER_VERSION: &str =
     "These settings were written by a newer version of Datardo. Changes are not saved until Datardo is updated.";
 
-/// `No setting matches "${filter}".`
-#[must_use]
-pub fn no_match(filter: &str) -> String {
-    format!("No setting matches \"{filter}\".")
-}
-
 /// *This can't be empty.*
 pub const NOT_EMPTY: &str = "This can't be empty.";
 

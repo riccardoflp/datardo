@@ -146,7 +146,6 @@ pub fn indexes_to_create(collections: &[AdvisorCollection], operations: &[SlowQu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::advisor::parts::advice_items::query_details;
     use crate::advisor::testing::{OperationGiven, collection_of, id_index, index, operation, times};
     use crate::connection::testing::assert_match;
     use crate::monitor::parts::ejson::int;
@@ -297,7 +296,6 @@ mod tests {
                 &advices[0].queries[0],
                 &json!({ "operations": 1, "totalMillis": 1640, "averageMillis": 1640 }),
             );
-            assert!(query_details(&advices[0].queries[0]).starts_with("1 time · avg 1.6 s"));
         }
 
         #[test]

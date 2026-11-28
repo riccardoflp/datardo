@@ -299,32 +299,6 @@ pub struct StructureDifference {
     pub view_on: Option<String>,
 }
 
-/// How many differences of each kind.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
-pub struct DifferenceCounts {
-    /// The same.
-    pub same: u64,
-    /// Different.
-    pub different: u64,
-    /// Only on the left.
-    #[serde(rename = "only-left")]
-    pub only_left: u64,
-    /// Only on the right.
-    #[serde(rename = "only-right")]
-    pub only_right: u64,
-}
-
-/// What `structure.steps` finds.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-pub struct StructureComparison {
-    /// The differences.
-    pub differences: Vec<StructureDifference>,
-    /// How many of each kind.
-    pub counts: DifferenceCounts,
-    /// What was not compared, and why.
-    pub notes: Vec<String>,
-}
-
 /// One side of a comparison, as the page and the features name it.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct StructureSide {
@@ -352,10 +326,6 @@ mod tests {
         assert_eq!(
             serde_json::to_value(drop).unwrap_or_default(),
             json!({ "type": "drop", "collection": "orders", "dropsDocuments": true })
-        );
-        assert_eq!(
-            serde_json::to_value(DifferenceCounts { same: 1, ..DifferenceCounts::default() }).unwrap_or_default(),
-            json!({ "same": 1, "different": 0, "only-left": 0, "only-right": 0 })
         );
     }
 }

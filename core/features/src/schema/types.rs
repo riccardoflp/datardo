@@ -268,14 +268,3 @@ pub struct SchemaSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub more_fields: Option<bool>,
 }
-
-/// The fields shown under a field: those of its object values, then those of the objects in its arrays.
-#[must_use]
-pub fn nested_fields(field: &FieldSummary) -> Vec<&FieldSummary> {
-    let own = field.fields.iter().flatten();
-    let of_elements = field
-        .types
-        .iter()
-        .flat_map(|type_| type_.elements.iter().flat_map(|elements| elements.fields.iter().flatten()));
-    own.chain(of_elements).collect()
-}

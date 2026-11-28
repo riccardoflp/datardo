@@ -252,18 +252,6 @@ pub enum Advice {
     Unused(Box<UnusedAdvice>),
 }
 
-impl Advice {
-    /// Its identifier: `create:shop.orders:{ customerId: 1 }`.
-    #[must_use]
-    pub fn id(&self) -> &str {
-        match self {
-            Self::Create(advice) => &advice.id,
-            Self::Redundant(advice) => &advice.id,
-            Self::Unused(advice) => &advice.id,
-        }
-    }
-}
-
 /// The namespace of a collection: `shop.orders`.
 #[must_use]
 pub fn collection_namespace(database: &str, collection: &str) -> String {

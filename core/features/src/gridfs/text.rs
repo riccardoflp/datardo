@@ -12,32 +12,6 @@ fn files(count: f64) -> String {
 
 /// The bucket's page.
 pub mod page {
-    use super::{files, group_thousands};
-
-    /// The placeholder of the filter.
-    pub const FILTER: &str = "Filter by name, or { metadata.contentType: \"image/png\" }";
-    /// **Upload…**.
-    pub const UPLOAD: &str = "Upload…";
-    /// Its tooltip.
-    pub const UPLOAD_TOOLTIP: &str = "Upload files from disk";
-    /// **Refresh**.
-    pub const REFRESH: &str = "Refresh";
-    /// Its tooltip.
-    pub const REFRESH_TOOLTIP: &str = "Reload the files";
-    /// **‹ Previous**.
-    pub const PREVIOUS: &str = "‹ Previous";
-    /// **Next ›**.
-    pub const NEXT: &str = "Next ›";
-    /// When no file matches the filter.
-    pub const NO_MATCH: &str = "No file matches the filter.";
-    /// An empty bucket.
-    pub const EMPTY: &str = "The bucket is empty: Upload… adds files.";
-    /// An empty bucket on a read-only connection.
-    pub const EMPTY_READ_ONLY: &str = "The bucket is empty.";
-    /// The badge of a read-only connection.
-    pub const READ_ONLY: &str = "Read-only";
-    /// Its tooltip.
-    pub const READ_ONLY_TOOLTIP: &str = "The connection is read-only: files can't be uploaded, renamed or deleted";
     /// The plan that opens the page.
     pub const OPEN_PLAN: &str = "Open GridFS bucket";
     /// The name of the table.
@@ -45,38 +19,8 @@ pub mod page {
 
     /// The columns of the table.
     pub mod columns {
-        /// **Name**.
-        pub const NAME: &str = "Name";
-        /// **Size**.
-        pub const SIZE: &str = "Size";
-        /// **Uploaded**.
-        pub const UPLOADED: &str = "Uploaded";
-        /// **Type**.
-        pub const TYPE: &str = "Type";
-        /// **Metadata**.
-        pub const METADATA: &str = "Metadata";
-        /// **_id**.
-        pub const ID: &str = "_id";
         /// The column of the menus.
         pub const MENU: &str = "More";
-    }
-
-    /// `12 files · 3.4 MB`.
-    #[must_use]
-    pub fn summary(count: f64, size: &str) -> String {
-        format!("{} · {size}", files(count))
-    }
-
-    /// The tooltip of a size: `1,536 bytes · chunks of 255 KB`.
-    #[must_use]
-    pub fn size_tooltip(bytes: f64, chunk: &str) -> String {
-        format!("{} bytes · chunks of {chunk}", group_thousands(bytes))
-    }
-
-    /// `1–50 of 1,234`.
-    #[must_use]
-    pub fn range(first: f64, last: f64, total: f64) -> String {
-        format!("{}–{} of {}", group_thousands(first), group_thousands(last), group_thousands(total))
     }
 
     /// The name of a row's menu button.
@@ -84,24 +28,6 @@ pub mod page {
     pub fn more(name: &str) -> String {
         format!("More for {name}")
     }
-}
-
-/// The menu of a file.
-pub mod menu {
-    /// **Open**.
-    pub const OPEN: &str = "Open";
-    /// Its tooltip.
-    pub const OPEN_TOOLTIP: &str = "Open the file with the system's application (a temporary copy)";
-    /// **Download…**.
-    pub const DOWNLOAD: &str = "Download…";
-    /// Its tooltip.
-    pub const DOWNLOAD_TOOLTIP: &str = "Save the file to disk";
-    /// **Rename…**.
-    pub const RENAME: &str = "Rename…";
-    /// **Delete**.
-    pub const DELETE: &str = "Delete";
-    /// Its tooltip.
-    pub const DELETE_TOOLTIP: &str = "Delete the file and its chunks";
 }
 
 /// The inspector of a file.

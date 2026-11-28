@@ -202,10 +202,7 @@ pub const FIND_COLLECTIONS: ReadFeature =
 mod tests {
     use super::*;
     use crate::connection::testing::{assert_json, assert_match};
-    use crate::palette::open::{GoToInput, view};
-    use crate::palette::testing::{
-        PaletteHarness, assert_same_text, assert_written, knowledge_of, local, mongo_recorded, typescript,
-    };
+    use crate::palette::testing::{PaletteHarness, assert_same_text, assert_written, mongo_recorded, typescript};
 
     fn context() -> Context {
         PaletteHarness::new().tabs.context("palette.find-keys")
@@ -277,23 +274,13 @@ mod tests {
         }
 
         #[test]
-        fn beyond_10_000_names_go_to_says_that_the_tree_reaches_the_others() {
+        fn beyond_10_000_names_the_read_keeps_10_000_and_says_there_are_more() {
             let many: Vec<Json> =
                 (0..10_001).map(|index| json!({ "name": format!("c{index}"), "type": "collection" })).collect();
             let found = parse(&[Json::Array(many)], &json!({ "connection": "local", "databases": ["shop"] }));
             assert_match(&found, &json!({ "kind": "collections", "more": true }));
             let FoundCollections::Collections { names, .. } = found else { panic!("The collections.") };
             assert_eq!(names.len(), 10_000);
-            let mut h = PaletteHarness::new();
-            h.connect(&local().saved.id);
-            let state = &h.tabs.state;
-            let mut knowledge = knowledge_of(state, &[]);
-            knowledge.collections.insert(
-                local().saved.id.as_str().to_owned(),
-                KnownCollections { names: Vec::new(), more: true, at: 0.0 },
-            );
-            let shown = view(GoToInput { state, knowledge: &knowledge, typed: "#c1", keys: None });
-            assert_eq!(shown.notes, ["Local has more than 10,000 collections. Use the tree to reach the others."]);
         }
 
         #[test]
