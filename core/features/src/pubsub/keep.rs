@@ -125,7 +125,6 @@ mod tests {
     use super::*;
     use crate::pubsub::copy;
     use crate::pubsub::export::{ExportFormat, exported_text};
-    use crate::pubsub::messages::{MessagesInput, Range, view as messages};
     use crate::pubsub::testing::{
         NOW, OFFSET, app_link, arrived, arrived_at, cache_local, kept_with, page_of, plan_of, pubsub_context,
         pubsub_state, subscribed_page,
@@ -227,24 +226,13 @@ mod tests {
         }
 
         #[test]
-        fn drops_the_oldest_with_the_10_001st_message_and_the_line_under_the_table_says_so() {
+        fn drops_the_oldest_with_the_10_001st_message_and_counts_it() {
             let full = messages_after(&empty_kept(), &up_to(KEPT_MOST));
             assert_eq!(full.dropped, 0);
             let after = messages_after(&full, &[one()]);
             assert_eq!(after.listed.len(), 10_000);
             assert_eq!(after.listed[0].number(), 2);
-            let mut page = page_of();
-            page.kept = after;
-            let view = messages(&MessagesInput {
-                page: &page,
-                now: NOW,
-                read_only: None,
-                range: Some(Range { start: 0, count: 1 }),
-            });
-            assert_eq!(
-                view.dropped.as_deref(),
-                Some("The list keeps the last 10,000 messages: 1 older one was dropped.")
-            );
+            assert_eq!(after.dropped, 1);
         }
 
         #[test]

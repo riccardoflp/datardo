@@ -358,14 +358,6 @@ pub fn scan_more(state: &ScanState) -> ScanState {
     ScanState { ended: None, run: ScanRun::default(), ..state.clone() }
 }
 
-/// The keys scanned, about: the calls made times 500, never more than `DBSIZE`.
-#[must_use]
-#[allow(clippy::cast_precision_loss)]
-pub fn scanned_about(state: &ScanState) -> f64 {
-    let scanned = (state.calls * SCAN_COUNT) as f64;
-    state.total.map_or(scanned, |total| scanned.min(total))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -501,7 +493,6 @@ mod tests {
             }
             assert_eq!(state.calls, 200);
             assert_eq!(state.ended, Some(ScanEnded::Stopped));
-            assert_eq!(scanned_about(&state), 100_000.0);
         }
 
         #[test]

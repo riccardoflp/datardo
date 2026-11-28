@@ -3,9 +3,7 @@
 
 use super::frame::ThemeInUse;
 use super::types::{setting_step, variant_of, window_plan};
-use crate::settings::read::setting;
 use datardo_shared::feature::{Answers, Context, Decided, OperationFeature, Outcome, run};
-use datardo_shared::state::settings::SettingsState;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -52,15 +50,6 @@ pub fn theme_name(choice: ThemeChoice) -> &'static str {
     }
 }
 
-/// The choice in use: the setting, read as `system` when it is none of the three.
-#[must_use]
-pub fn theme_choice(settings: &SettingsState) -> ThemeChoice {
-    setting(settings, "datardo.window.theme")
-        .ok()
-        .and_then(|value| value.as_text().and_then(ThemeChoice::from_name))
-        .unwrap_or(ThemeChoice::System)
-}
-
 /// The theme the window shows: the choice, or the system's colors when the choice is `system`.
 #[must_use]
 pub fn theme_in_use(choice: ThemeChoice, system_is_dark: bool) -> ThemeInUse {
@@ -105,11 +94,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn with_no_setting_follows_the_system_dark_on_a_dark_system_light_on_a_light_one() {
-            let choice = theme_choice(&context_for("window.theme", nothing).state.settings);
-            assert_eq!(choice, ThemeChoice::System);
-            assert_eq!(theme_in_use(choice, true), ThemeInUse::Dark);
-            assert_eq!(theme_in_use(choice, false), ThemeInUse::Light);
+        fn following_the_system_is_dark_on_a_dark_system_light_on_a_light_one() {
+            assert_eq!(theme_in_use(ThemeChoice::System, true), ThemeInUse::Dark);
+            assert_eq!(theme_in_use(ThemeChoice::System, false), ThemeInUse::Light);
         }
 
         #[test]
@@ -131,14 +118,6 @@ mod tests {
         #[test]
         fn with_dark_a_light_system_changes_nothing() {
             assert_eq!(theme_in_use(ThemeChoice::Dark, false), ThemeInUse::Dark);
-        }
-
-        #[test]
-        fn reads_a_value_that_is_none_of_the_three_blue_as_system() {
-            let context = context_for("window.theme", |state| {
-                state.settings.stored.insert("datardo.window.theme", json!("blue"));
-            });
-            assert_eq!(theme_choice(&context.state.settings), ThemeChoice::System);
         }
     }
 }

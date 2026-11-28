@@ -6,17 +6,12 @@
 //! the toolbar, the state, the banner and the status line show; the lists are the views of their own cards. `plan` is
 //! what **Pub/Sub** of the tree island and Go to start: it opens the tab, connecting the connection first.
 
-use super::clear::is_clear_offered;
-use super::filter::{counts_text, is_filtering, message_count, shown_messages};
 use super::keep::empty_kept;
-use super::pause::{is_pause_offered, pause_label};
-use super::reconnect::{banner_of, seconds_to_retry};
 use super::subscribe::{SUBSCRIPTIONS_MOST, name_kind_value};
-use super::subscriptions::MenuEntry;
 use super::text;
 use super::types::{
-    MessageFilter, NameKind, OplogLink, PageConnection, PubSubPage, Subscription, name_text, named, named_subscription,
-    opened_page, page_connection_of, start_args, subscription_args,
+    MessageFilter, NameKind, OplogLink, PubSubPage, Subscription, named, named_subscription, opened_page,
+    page_connection_of, start_args, subscription_args,
 };
 use datardo_shared::connection::ConnectionStateName;
 use datardo_shared::engine_request::EngineName;
@@ -38,303 +33,6 @@ pub fn pubsub_tab(connection: &ConnectionId) -> TabShows {
         page: "pubsub".to_owned(),
         database: None,
         of: None,
-    }
-}
-
-/// A MongoDB connection linked to the page's connection, for **Events of**.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct LinkedConnection {
-    /// Its identifier.
-    pub id: ConnectionId,
-    /// Its name.
-    pub name: String,
-}
-
-/// What the page is drawn from.
-#[derive(Clone, PartialEq, Debug)]
-pub struct ShowInput<'a> {
-    /// The page.
-    pub page: &'a PubSubPage,
-    /// The name of its connection.
-    pub connection_name: String,
-    /// Whether its connection is read-only.
-    pub read_only: bool,
-    /// The MongoDB connections linked to this one; **Events of** is shown when there is one.
-    pub linked: Vec<LinkedConnection>,
-    /// *Local has no channel prefix: …*, when the events of a connection with no prefix are shown.
-    pub no_prefix: Option<String>,
-    /// The time.
-    pub now: f64,
-}
-
-/// A control of the toolbar.
-#[derive(Clone, PartialEq, Debug, Default, Serialize)]
-pub struct ToolbarControl {
-    /// What it starts.
-    #[serde(flatten)]
-    pub entry: MenuEntry,
-    /// Its tooltip.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub tooltip: Option<String>,
-}
-
-/// A kind beside the field **Channel or pattern**.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct NameKindChoice {
-    /// The kind.
-    pub kind: NameKind,
-    /// Its label.
-    pub label: String,
-    /// Whether it is chosen.
-    pub chosen: bool,
-}
-
-/// The field **Channel or pattern**, its kinds and **Subscribe**.
-#[derive(Clone, PartialEq, Debug, Serialize)]
-pub struct NameControls {
-    /// The label of the field.
-    pub label: String,
-    /// The kinds.
-    pub kinds: Vec<NameKindChoice>,
-    /// **Subscribe**.
-    pub subscribe: ToolbarControl,
-}
-
-/// The field **Filter messages**.
-#[derive(Clone, PartialEq, Debug, Serialize)]
-pub struct FilterControl {
-    /// What it starts.
-    #[serde(flatten)]
-    pub control: ToolbarControl,
-    /// The text typed.
-    pub value: String,
-    /// The subscription chosen by **Show only its messages**.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub mark: Option<String>,
-}
-
-/// A choice of **Events of**.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct EventsOfChoice {
-    /// Its label.
-    pub label: String,
-    /// The MongoDB connection, but for **Off**.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connection: Option<ConnectionId>,
-    /// Whether it is chosen.
-    pub chosen: bool,
-}
-
-/// **Events of**.
-#[derive(Clone, PartialEq, Debug, Serialize)]
-pub struct EventsOfControl {
-    /// What it starts.
-    #[serde(flatten)]
-    pub control: ToolbarControl,
-    /// Its choices.
-    pub choices: Vec<EventsOfChoice>,
-}
-
-/// The toolbar.
-#[derive(Clone, PartialEq, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Toolbar {
-    /// The field, its kinds and **Subscribe**.
-    pub name: NameControls,
-    /// **Pause** or **Resume**.
-    pub pause: ToolbarControl,
-    /// **Clear**.
-    pub clear: ToolbarControl,
-    /// **Filter messages**.
-    pub filter: FilterControl,
-    /// **Events of**, with a linked MongoDB connection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub events_of: Option<EventsOfControl>,
-    /// **Export…**
-    pub export: ToolbarControl,
-    /// **Publish…**
-    pub publish: ToolbarControl,
-}
-
-/// The banner of `pubsub.reconnect`.
-#[derive(Clone, PartialEq, Debug, Serialize)]
-pub struct Banner {
-    /// Its lines.
-    pub lines: Vec<String>,
-    /// **Reconnect now**.
-    pub reconnect: ToolbarControl,
-}
-
-/// What the page shows around its lists.
-#[derive(Clone, PartialEq, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ShowView {
-    /// **Pub/Sub**.
-    pub title: String,
-    /// The toolbar.
-    pub toolbar: Toolbar,
-    /// **● Listening**, **❚❚ Paused · 42 new**, **■ Disconnected · trying again in 4 s**…
-    pub state: String,
-    /// *3 subscriptions · 1,204 messages*
-    pub counts: String,
-    /// The banner of `pubsub.reconnect`, with **Reconnect now**, while disconnected.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub banner: Option<Banner>,
-    /// **Connect**, when the user disconnected the saved connection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connect: Option<ToolbarControl>,
-    /// The sentence over the list.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub notice: Option<String>,
-    /// **Read-only** on the status line, for a read-only connection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub read_only: Option<String>,
-    /// *37 of 1,204 messages*, on the status line.
-    pub status_line: String,
-    /// The inspector island is hidden while no row is selected.
-    pub inspector: bool,
-}
-
-/// The state on one line.
-#[must_use]
-pub fn state_text(page: &PubSubPage, now: f64) -> String {
-    match page.fields.page_connection {
-        PageConnection::Connecting => return text::show::CONNECTING.to_owned(),
-        PageConnection::Disconnected => {
-            return seconds_to_retry(page, now)
-                .map_or_else(|| text::show::DISCONNECTED.to_owned(), text::show::retrying_in);
-        }
-        PageConnection::NotConnected => return text::show::NOT_CONNECTED.to_owned(),
-        PageConnection::Closed | PageConnection::Open => {}
-    }
-    if page.fields.subscriptions.is_empty() {
-        return text::show::NOT_SUBSCRIBED.to_owned();
-    }
-    if !page.kept.paused {
-        return text::show::LISTENING.to_owned();
-    }
-    if page.kept.held.is_empty() {
-        text::show::PAUSED.to_owned()
-    } else {
-        text::show::paused_new(page.kept.held.len() as f64)
-    }
-}
-
-fn control(label: &str, feature: &str, element: &str) -> ToolbarControl {
-    ToolbarControl { entry: MenuEntry::starts(label, feature, Some(element), None), tooltip: None }
-}
-
-fn name_controls(page: &PubSubPage) -> NameControls {
-    let kinds = [
-        (NameKind::Auto, text::show::kinds::AUTO),
-        (NameKind::Channel, text::show::kinds::CHANNEL),
-        (NameKind::Pattern, text::show::kinds::PATTERN),
-    ];
-    NameControls {
-        label: text::show::NAME_FIELD.to_owned(),
-        kinds: kinds
-            .iter()
-            .map(|(kind, label)| NameKindChoice {
-                kind: *kind,
-                label: (*label).to_owned(),
-                chosen: *kind == page.fields.name_kind,
-            })
-            .collect(),
-        subscribe: control(text::show::SUBSCRIBE, "pubsub.subscribe", "pubsub.subscribe@toolbar"),
-    }
-}
-
-fn events_of_control(input: &ShowInput<'_>) -> EventsOfControl {
-    let chosen = input.page.fields.events_of.as_ref();
-    let mut choices =
-        vec![EventsOfChoice { label: text::show::OFF.to_owned(), connection: None, chosen: chosen.is_none() }];
-    choices.extend(input.linked.iter().map(|each| EventsOfChoice {
-        label: each.name.clone(),
-        connection: Some(each.id.clone()),
-        chosen: Some(&each.id) == chosen,
-    }));
-    EventsOfControl {
-        control: control(text::show::EVENTS_OF, "pubsub.follow-oplog", "pubsub.follow-oplog@toolbar"),
-        choices,
-    }
-}
-
-/// The control, disabled with an empty tooltip when it is not offered.
-fn offered(mut control: ToolbarControl, is_offered: bool) -> ToolbarControl {
-    if !is_offered {
-        control.entry.disabled = Some(String::new());
-    }
-    control
-}
-
-fn toolbar_of(input: &ShowInput<'_>) -> Toolbar {
-    let page = input.page;
-    let mut pause = control(&pause_label(page), "pubsub.pause", "pubsub.pause@toolbar");
-    if page.kept.paused {
-        pause.entry.args = Some(json!("resume"));
-    }
-    let mut publish = control(text::show::PUBLISH, "pubsub.publish", "pubsub.publish@toolbar");
-    if input.read_only {
-        publish.entry.disabled = Some(text::show::read_only_publish(&input.connection_name));
-    }
-    Toolbar {
-        name: name_controls(page),
-        pause: offered(pause, is_pause_offered(page)),
-        clear: offered(
-            ToolbarControl {
-                tooltip: Some(text::clear::TOOLTIP.to_owned()),
-                ..control(text::clear::CLEAR, "pubsub.clear", "pubsub.clear@toolbar")
-            },
-            is_clear_offered(page),
-        ),
-        filter: FilterControl {
-            control: control(text::show::FILTER, "pubsub.filter", "pubsub.filter@toolbar"),
-            value: page.fields.filter.text.clone(),
-            mark: page.fields.filter.subscription.as_ref().map(|chosen| name_text(chosen.name.as_slice())),
-        },
-        events_of: (!input.linked.is_empty()).then(|| events_of_control(input)),
-        export: offered(
-            control(text::show::EXPORT, "pubsub.export", "pubsub.export@toolbar"),
-            message_count(&page.kept.listed) > 0,
-        ),
-        publish,
-    }
-}
-
-fn banner_part(page: &PubSubPage) -> (Option<Banner>, Option<ToolbarControl>) {
-    if page.fields.page_connection == PageConnection::NotConnected {
-        let connect = ToolbarControl {
-            entry: MenuEntry::starts(text::show::CONNECT, "connection.connect", None, None),
-            tooltip: None,
-        };
-        return (None, Some(connect));
-    }
-    let lines = if page.fields.page_connection == PageConnection::Disconnected { banner_of(page) } else { None };
-    let banner = lines.map(|lines| Banner {
-        lines,
-        reconnect: control(text::reconnect::RECONNECT_NOW, "pubsub.reconnect", "pubsub.reconnect@toolbar"),
-    });
-    (banner, None)
-}
-
-/// Feature: pubsub.show — what the Pub/Sub page shows around its lists.
-#[must_use]
-pub fn view(input: &ShowInput<'_>) -> ShowView {
-    let page = input.page;
-    let all = message_count(&page.kept.listed);
-    let shown = message_count(&shown_messages(&page.kept.listed, &page.fields.filter));
-    let (banner, connect) = banner_part(page);
-    ShowView {
-        title: text::show::TITLE.to_owned(),
-        toolbar: toolbar_of(input),
-        state: state_text(page, input.now),
-        counts: text::show::counts(page.fields.subscriptions.len() as f64, &counts_text(all, all, false)),
-        banner,
-        connect,
-        notice: input.no_prefix.clone(),
-        read_only: input.read_only.then(|| text::show::READ_ONLY.to_owned()),
-        status_line: counts_text(shown, all, is_filtering(&page.fields.filter)),
-        inspector: page.fields.inspected.is_some(),
     }
 }
 
@@ -531,14 +229,11 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pubsub::keep::messages_after;
-    use crate::pubsub::messages::{MessagesInput, view as messages};
-    use crate::pubsub::pause::paused_page;
     use crate::pubsub::testing::{
-        NOW, OFFSET, app_link, arrived, bytes, cache_local, cache_production, kept_with, local, page_of, page_on,
-        plan_of, pubsub_context, pubsub_state, pubsub_state_with, step_texts, subscribed_page,
+        OFFSET, app_link, bytes, cache_local, local, page_of, plan_of, pubsub_context, pubsub_state, pubsub_state_with,
+        step_texts, subscribed_page,
     };
-    use crate::pubsub::types::{NamedSubscription, SubscriptionKind};
+    use crate::pubsub::types::{NamedSubscription, PageConnection, SubscriptionKind};
     use datardo_shared::feature::first_answers;
     use datardo_shared::json::to_json;
 
@@ -548,32 +243,6 @@ mod tests {
 
     fn orders() -> Subscription {
         subscribed(SubscriptionKind::Channel, "orders", 0)
-    }
-
-    fn news() -> Subscription {
-        subscribed(SubscriptionKind::Pattern, "news:*", 0)
-    }
-
-    fn input(page: &PubSubPage) -> ShowInput<'_> {
-        ShowInput {
-            page,
-            connection_name: "Cache local".into(),
-            read_only: false,
-            linked: vec![],
-            no_prefix: None,
-            now: NOW,
-        }
-    }
-
-    fn shown(page: &PubSubPage) -> ShowView {
-        view(&input(page))
-    }
-
-    fn page_with(connection: PageConnection, subscriptions: Vec<Subscription>) -> PubSubPage {
-        let mut page = page_of();
-        page.fields.page_connection = connection;
-        page.fields.subscriptions = subscriptions;
-        page
     }
 
     fn start_features(after: &[After]) -> Vec<String> {
@@ -625,45 +294,10 @@ mod tests {
         }
 
         #[test]
-        fn shows_not_subscribed_and_the_empty_state_with_no_subscription_and_sends_neither_subscribe_nor_psubscribe() {
+        fn sends_neither_subscribe_nor_psubscribe_with_no_subscription() {
             let page = page_of();
-            assert_eq!(shown(&page).state, "■ Not subscribed");
-            assert_eq!(
-                messages(&MessagesInput { page: &page, now: NOW, read_only: None, range: None }).empty.as_deref(),
-                Some(
-                    "Subscribe to a channel or to a pattern to see its messages. A message published before you subscribe is not shown: Redis does not keep it."
-                )
-            );
             let context = pubsub_context("pubsub.show", pubsub_state(vec![page]), &cache_local());
             assert!(plan_of(plan(&context, &Answers::new())).steps.is_empty());
-        }
-
-        #[test]
-        fn shows_the_state_on_one_line_listening_paused_with_the_messages_held_disconnected_with_the_next_try() {
-            let listening = page_with(PageConnection::Open, vec![orders()]);
-            assert_eq!(shown(&listening).state, "● Listening");
-            let paused = paused_page(&listening);
-            assert_eq!(shown(&paused).state, "❚❚ Paused");
-            let mut held = paused.clone();
-            held.kept = messages_after(&paused.kept, &vec![arrived("orders", "x"); 42]);
-            assert_eq!(shown(&held).state, "❚❚ Paused · 42 new");
-            let pause = shown(&held).toolbar.pause;
-            assert_eq!((pause.entry.label.as_str(), pause.entry.args), ("Resume (42)", Some(json!("resume"))));
-            let mut disconnected = page_with(PageConnection::Disconnected, vec![orders()]);
-            disconnected.fields.retry_at = Some(NOW + 3500.0);
-            assert_eq!(shown(&disconnected).state, "■ Disconnected · trying again in 4 s");
-            let not_connected = page_with(PageConnection::NotConnected, vec![]);
-            assert_eq!(
-                shown(&not_connected).connect.and_then(|connect| connect.entry.feature).as_deref(),
-                Some("connection.connect")
-            );
-        }
-
-        #[test]
-        fn counts_the_subscriptions_and_the_messages_and_keeps_the_messages_that_arrive_while_another_tab_is_active() {
-            let mut page = page_with(PageConnection::Open, vec![orders(), news()]);
-            page.kept = kept_with(&[arrived("orders", "x")]);
-            assert_eq!(shown(&page).counts, "2 subscriptions · 1 message");
         }
 
         #[test]
@@ -674,37 +308,6 @@ mod tests {
                 (restored.kept.listed.len(), restored.kept.paused, restored.fields.page_connection),
                 (0, false, PageConnection::Closed)
             );
-        }
-
-        #[test]
-        fn disables_publish_on_cache_production_with_the_connection_cache_production_is_read_only_and_offers_subscribe()
-        {
-            let page = page_on(&cache_production());
-            let shown =
-                view(&ShowInput { connection_name: "Cache production".into(), read_only: true, ..input(&page) });
-            assert_eq!(
-                shown.toolbar.publish.entry.disabled.as_deref(),
-                Some("The connection Cache production is read-only.")
-            );
-            assert_eq!(shown.toolbar.name.subscribe.entry.disabled, None);
-            assert_eq!(shown.read_only.as_deref(), Some("Read-only"));
-        }
-
-        #[test]
-        fn shows_events_of_only_with_a_linked_mongodb_connection_set_to_off_by_default() {
-            let page = page_of();
-            assert!(shown(&page).toolbar.events_of.is_none());
-            let linked = vec![LinkedConnection { id: local().saved.id, name: "Local".into() }];
-            let choices = view(&ShowInput { linked, ..input(&page) }).toolbar.events_of.unwrap().choices;
-            assert_eq!(
-                choices.iter().map(|each| (each.label.as_str(), each.chosen)).collect::<Vec<_>>(),
-                vec![("Off", true), ("Local", false)]
-            );
-        }
-
-        #[test]
-        fn hides_the_inspector_island_with_no_row_selected() {
-            assert!(!shown(&page_of()).inspector);
         }
 
         #[test]

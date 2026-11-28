@@ -23,22 +23,6 @@ pub enum PauseVariant {
     Resume,
 }
 
-/// What the button of the toolbar reads: **Pause**, **Resume (3)**, or **Resume** when nothing is held.
-#[must_use]
-pub fn pause_label(page: &PubSubPage) -> String {
-    if !page.kept.paused {
-        return text::pause::PAUSE.to_owned();
-    }
-    let held = page.kept.held.len();
-    if held == 0 { text::pause::RESUME.to_owned() } else { text::pause::resume_held(held as f64) }
-}
-
-/// Whether **Pause** is offered: the page has a subscription, or is paused.
-#[must_use]
-pub fn is_pause_offered(page: &PubSubPage) -> bool {
-    !page.fields.subscriptions.is_empty() || page.kept.paused
-}
-
 /// Feature: pubsub.pause — `'resume'` (the command `pubsub.pause:resume`) resumes; anything else pauses.
 ///
 /// # Errors
@@ -104,11 +88,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn holds_three_messages_while_paused_no_row_is_added_and_the_button_reads_resume_3() {
+        fn holds_three_messages_while_paused_and_no_row_is_added() {
             let paused = with_arrived(&paused_page(&listening()), 3, NOW);
             assert_eq!(paused.kept.listed, vec![]);
-            assert_eq!(pause_label(&paused), "Resume (3)");
-            assert_eq!(pause_label(&listening()), "Pause");
+            assert_eq!((paused.kept.paused, paused.kept.held.len()), (true, 3));
+            assert!(!listening().kept.paused);
         }
 
         #[test]

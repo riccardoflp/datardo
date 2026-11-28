@@ -12,9 +12,6 @@ pub fn counted(value: f64, one: &str, many: &str) -> String {
     format!("{} {}", group_thousands(value), if single { one } else { many })
 }
 
-/// **Server**.
-pub const PAGE: &str = "Server";
-
 /// The name of a section in the section bar.
 #[must_use]
 pub fn section(section: ServerSection) -> &'static str {
@@ -44,21 +41,7 @@ pub mod commands {
 }
 
 /// The toolbar of the page.
-pub mod toolbar {
-    use datardo_shared::js::js_number_text;
-
-    /// **Auto**.
-    pub const AUTO: &str = "Auto";
-    /// **Off**.
-    pub const OFF: &str = "Off";
-    /// `5 s`.
-    #[must_use]
-    pub fn seconds(seconds: f64) -> String {
-        format!("{} s", js_number_text(seconds))
-    }
-    /// **Refresh**.
-    pub const REFRESH: &str = "Refresh";
-}
+pub mod toolbar {}
 
 /// The title of the plan that opens the page.
 pub const OPEN_PLAN: &str = "Open the Server page";
@@ -78,12 +61,6 @@ pub fn unavailable(kind: UnavailableKind, command: &str, error: &str) -> String 
 
 /// What a value that is missing is written as.
 pub const MISSING: &str = "—";
-
-/// `1,288,490,188 bytes`.
-#[must_use]
-pub fn bytes(bytes: &str) -> String {
-    format!("{bytes} bytes")
-}
 
 /// The Overview section.
 pub mod overview {
@@ -299,84 +276,9 @@ pub mod replication {
 
 /// The Clients section.
 pub mod clients {
-    use super::counted;
-    use crate::server::clients::ClientColumn;
-    use datardo_shared::text_units::group_thousands;
 
-    /// The placeholder of the filter.
-    pub const FILTER: &str = "Filter by address, name, user or command";
-    /// **Idle ≤**.
-    pub const IDLE: &str = "Idle ≤";
-    /// `3 of 12 clients · 14:02:11`.
-    #[must_use]
-    pub fn count(shown: f64, read: f64, at: &str) -> String {
-        format!("{} of {} · {at}", group_thousands(shown), counted(read, "client", "clients"))
-    }
-    /// The header of a column.
-    #[must_use]
-    pub fn column(column: ClientColumn) -> &'static str {
-        match column {
-            ClientColumn::Id => "ID",
-            ClientColumn::Address => "Address",
-            ClientColumn::Name => "Name",
-            ClientColumn::User => "User",
-            ClientColumn::Db => "DB",
-            ClientColumn::Age => "Age",
-            ClientColumn::Idle => "Idle",
-            ClientColumn::Command => "Command",
-            ClientColumn::State => "State",
-            ClientColumn::Subscriptions => "Subscriptions",
-            ClientColumn::Memory => "Memory",
-        }
-    }
-    /// **Datardo**.
-    pub const DATARDO: &str = "Datardo";
-    /// **this page**.
-    pub const THIS_PAGE: &str = "this page";
-    /// `2 channels`.
-    #[must_use]
-    pub fn channels(count: f64) -> String {
-        counted(count, "channel", "channels")
-    }
-    /// `1 pattern`.
-    #[must_use]
-    pub fn patterns(count: f64) -> String {
-        counted(count, "pattern", "patterns")
-    }
-    /// `1 shard channel`.
-    #[must_use]
-    pub fn shard_channels(count: f64) -> String {
-        counted(count, "shard channel", "shard channels")
-    }
     /// **Disconnect…**.
     pub const DISCONNECT: &str = "Disconnect…";
-    /// **Copy address**.
-    pub const COPY_ADDRESS: &str = "Copy address";
-    /// **Copy row**.
-    pub const COPY_ROW: &str = "Copy row";
-    /// No client matches.
-    pub const NO_MATCH: &str = "No client matches the filters.";
-}
-
-/// **State**: the word of a letter of `flags`, when it is known.
-#[must_use]
-pub fn state(letter: char) -> Option<&'static str> {
-    Some(match letter {
-        'S' => "replica",
-        'M' => "master",
-        'P' => "subscriber",
-        'O' => "monitor",
-        'x' => "in a transaction",
-        'b' => "blocked",
-        'd' => "watched key changed",
-        't' => "tracking",
-        'c' | 'A' => "closing",
-        'r' => "read-only",
-        'U' => "unix socket",
-        'e' => "not evicted",
-        'T' => "no-touch",
-        _ => return None,
-    })
 }
 
 /// The confirmation of `server.kill-client`.
@@ -429,102 +331,11 @@ pub mod kill {
 
 /// The Slow log section.
 pub mod slow_log {
-    use super::counted;
-    use datardo_shared::text_units::group_thousands;
 
-    /// The line of a positive threshold.
-    #[must_use]
-    pub fn logs_slower(time: &str, microseconds: &str) -> String {
-        format!("The server logs the commands that take longer than {time} (slowlog-log-slower-than {microseconds}).")
-    }
-    /// The line of a threshold of 0.
-    pub const LOGS_EVERY: &str = "The server logs every command (slowlog-log-slower-than 0).";
-    /// The line of a negative threshold.
-    #[must_use]
-    pub fn off(microseconds: &str) -> String {
-        format!("The slow log is off (slowlog-log-slower-than {microseconds}): no command is logged.")
-    }
-    /// The line of a threshold that could not be read.
-    #[must_use]
-    pub fn not_known(sentence: &str) -> String {
-        format!("The threshold is not known: {sentence}")
-    }
-    /// How to change it.
-    pub const TO_CHANGE: &str = "To change it, run CONFIG SET slowlog-log-slower-than in the console.";
-    /// **Open console**.
-    pub const OPEN_CONSOLE: &str = "Open console";
-    /// The placeholder of the filter.
-    pub const FILTER: &str = "Filter by command, client or name";
-    /// **Slower than**.
-    pub const SLOWER_THAN: &str = "Slower than";
-    /// `3 of 12 entries · 14:02:11`.
-    #[must_use]
-    pub fn count(shown: f64, read: f64, at: &str) -> String {
-        format!("{} of {} · {at}", group_thousands(shown), counted(read, "entry", "entries"))
-    }
-    /// `3 of 1,000 entries (the server has 1,204)`.
-    #[must_use]
-    pub fn count_of_more(shown: f64, read: f64, length: f64) -> String {
-        format!(
-            "{} of {} (the server has {})",
-            group_thousands(shown),
-            counted(read, "entry", "entries"),
-            group_thousands(length)
-        )
-    }
-    /// **Clear…**.
-    pub const CLEAR: &str = "Clear…";
-    /// The headers of the columns.
-    #[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize)]
-    pub struct Columns {
-        /// **Time**.
-        pub time: &'static str,
-        /// **Duration**.
-        pub duration: &'static str,
-        /// **Command**.
-        pub command: &'static str,
-        /// **Client**.
-        pub client: &'static str,
-        /// **Name**.
-        pub name: &'static str,
-    }
-    /// The headers of the columns.
-    pub const COLUMNS: Columns =
-        Columns { time: "Time", duration: "Duration", command: "Command", client: "Client", name: "Name" };
-    /// The note under the table.
-    pub const NOTE: &str = "A duration is the time the server spent running the command. It leaves out the time the command waited for its turn and the time on the network.";
-    /// The empty log, with a positive threshold.
-    #[must_use]
-    pub fn empty(time: &str) -> String {
-        format!("No slow commands: none took longer than {time} since the log was last cleared.")
-    }
-    /// The empty log, with a threshold of 0 or not known.
-    pub const EMPTY_EVERY: &str = "No slow commands since the log was last cleared.";
-    /// The empty log, with the log off.
-    pub const NOTHING_LOGGED: &str = "Nothing is logged.";
-    /// No entry matches.
-    pub const NO_MATCH: &str = "No entry matches the filters.";
-    /// **Copy command**.
-    pub const COPY_COMMAND: &str = "Copy command";
     /// The fields of the inspector.
     pub mod fields {
-        /// **ID**.
-        pub const ID: &str = "ID";
-        /// **Time**.
-        pub const TIME: &str = "Time";
-        /// **Duration**.
-        pub const DURATION: &str = "Duration";
-        /// **Client**.
-        pub const CLIENT: &str = "Client";
-        /// **Name**.
-        pub const NAME: &str = "Name";
         /// **Command**.
         pub const COMMAND: &str = "Command";
-    }
-    /// `12,345 µs`.
-    #[must_use]
-    pub fn microseconds(value: &str) -> String {
-        format!("{value} µs")
     }
 }
 

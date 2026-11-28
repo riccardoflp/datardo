@@ -4,9 +4,9 @@
 //! How the buttons and boxes of the search index dialog write the definition, and how the form reads it back. The
 //! definition given is never changed: every result is a new one.
 
-use crate::index::search_summary::{is_document_type, mapped_fields, mappings_of, vector_fields};
-use crate::index::types::{JsonDocument, SampledField, as_document};
-use datardo_shared::js::{js_entries, serialize_opt_js_number, string_of};
+use crate::index::search_summary::{is_document_type, mappings_of, vector_fields};
+use crate::index::types::{JsonDocument, SampledField};
+use datardo_shared::js::{serialize_opt_js_number, string_of};
 use datardo_shared::json::{Json, js_number};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -241,47 +241,6 @@ pub fn static_definition(fields: &[SampledField]) -> JsonDocument {
         .fold(definition, |definition, path| with_field_mapped(&definition, path, true, fields))
 }
 
-fn visit_mapped(fields: Option<&Json>, prefix: &str, paths: &mut Vec<String>) {
-    let Some(fields) = fields.and_then(as_document) else {
-        return;
-    };
-    for (name, value) in js_entries(fields) {
-        let mappings = mappings_of(Some(value));
-        let with_fields: Vec<&JsonDocument> = mappings
-            .iter()
-            .filter_map(|mapping| as_document(mapping))
-            .filter(|mapping| is_document_type(mapping.get("type")))
-            .filter(|mapping| mapping.get("fields").and_then(as_document).is_some_and(|fields| !fields.is_empty()))
-            .collect();
-        let other = mappings
-            .iter()
-            .filter_map(|mapping| as_document(mapping))
-            .any(|mapping| !is_document_type(mapping.get("type")) || mapping.get("dynamic") == Some(&Json::Bool(true)));
-        let path = format!("{prefix}{name}");
-        if (with_fields.is_empty() || other) && !paths.contains(&path) {
-            paths.push(path);
-        }
-        for document in with_fields {
-            visit_mapped(document.get("fields"), &format!("{prefix}{name}."), paths);
-        }
-    }
-}
-
-/// Feature: index.search-form — the ticked fields of a definition, its mapped paths: a document mapped through fields
-/// of its own is ticked only when it also maps the rest dynamically or has another mapping.
-#[must_use]
-pub fn mapped_paths(definition: &JsonDocument) -> Vec<String> {
-    let mut paths = Vec::new();
-    visit_mapped(mapped_fields(definition), "", &mut paths);
-    paths
-}
-
-/// The similarities of a vector field, in the order the form lists them.
-pub const SIMILARITIES: [&str; 3] = ["cosine", "euclidean", "dotProduct"];
-
-/// The quantizations of a vector field, in the order the form lists them.
-pub const QUANTIZATIONS: [&str; 3] = ["none", "scalar", "binary"];
-
 /// What the vector part of the form shows.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -467,15 +426,7 @@ mod tests {
         }
 
         #[test]
-        fn reads_back_the_ticks_and_the_vector_values_the_form_wrote() {
-            let fields = fields();
-            let mut definition = empty();
-            for path in ["title", "address.city", "price"] {
-                definition = with_field_mapped(&definition, path, true, &fields);
-            }
-            let mut paths = mapped_paths(&definition);
-            paths.sort();
-            assert_eq!(paths, ["address.city", "price", "title"]);
+        fn reads_back_the_vector_values_the_form_wrote() {
             let typed = form("embedding", Some(384.0), "dotProduct", "binary", &["genre", "year"]);
             assert_eq!(vector_form(&with_vector_form(&document(json!({ "fields": [] })), &typed)), typed);
         }

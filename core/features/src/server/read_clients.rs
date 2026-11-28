@@ -188,30 +188,16 @@ mod tests {
     mod server_read_clients {
         use super::super::*;
         use crate::connection::testing::assert_match;
-        use crate::server::clients::{ClientsState, INITIAL_CLIENT_SORT, view};
         use crate::server::testing::{
-            bytes, cache_local, command_text, commands_of, context_on_local, failed, json_of, recorded_text,
+            bytes, cache_local, command_text, commands_of, context_on_local, failed, recorded_text,
         };
-        use crate::server::types::read_part;
+
         use serde_json::json;
 
         const LINE_42: &str = "id=42 addr=10.0.0.7:52144 laddr=10.0.0.2:6379 fd=8 name=orders-api age=3600 idle=3 flags=b db=0 sub=0 psub=0 multi=-1 cmd=blpop user=app tot-mem=22298";
 
         fn number(value: f64) -> Reply {
             Reply::Redis(RedisReply::Number(value))
-        }
-
-        fn state_of(client: ServerClient, selected: Option<&str>) -> ClientsState {
-            ClientsState {
-                connection: cache_local(),
-                clients: Some(read_part(vec![client])),
-                read_at: None,
-                filter: String::new(),
-                idle_at_most: String::new(),
-                sort: INITIAL_CLIENT_SORT,
-                selected: selected.map(str::to_owned),
-                disconnecting: Vec::new(),
-            }
         }
 
         #[test]
@@ -237,11 +223,9 @@ mod tests {
         }
 
         #[test]
-        fn name_gives_an_empty_name_shown_as() {
+        fn name_gives_an_empty_name() {
             let client = client_of_line("id=7 addr=10.0.0.8:1 name= age=1 idle=1 flags=N db=0 cmd=ping", None);
             assert_eq!(client.name.as_deref(), Some(""));
-            let shown = view(&state_of(client, None), &crate::server::testing::ZONE);
-            assert_eq!(shown.table.unwrap().rows[0].name, "—");
         }
 
         #[test]
@@ -255,15 +239,9 @@ mod tests {
         }
 
         #[test]
-        fn a_field_not_known_io_thread_1_is_kept_for_the_inspector_island_and_is_in_no_column() {
+        fn a_field_not_known_io_thread_1_is_kept_for_the_inspector_island() {
             let client = client_of_line(&format!("{LINE_42} io-thread=1"), None);
-            let field = ("io-thread".to_owned(), "1".to_owned());
-            assert!(client.fields.contains(&field));
-            let shown = view(&state_of(client, Some("42")), &crate::server::testing::ZONE);
-            assert!(shown.inspector.unwrap().fields.contains(&field));
-            let columns: Vec<Json> =
-                shown.table.unwrap().columns.iter().map(|column| json_of(&column.column)).collect();
-            assert!(!columns.contains(&json!("io-thread")));
+            assert!(client.fields.contains(&("io-thread".to_owned(), "1".to_owned())));
         }
 
         #[test]

@@ -120,34 +120,16 @@ pub fn reconnected_page(page: &PubSubPage, now: f64) -> PubSubPage {
     after
 }
 
-/// The banner over the list while disconnected, with the error of the last try under its first line.
-#[must_use]
-pub fn banner_of(page: &PubSubPage) -> Option<Vec<String>> {
-    let at = page.fields.disconnected_at.filter(|_| page.fields.page_connection != PageConnection::Open)?;
-    let first = text::reconnect::banner(&clock_text(at, page.fields.offset_minutes));
-    Some(match &page.fields.retry_error {
-        None => vec![first],
-        Some(error) => vec![first, error.clone()],
-    })
-}
-
 /// The row of a gap in words: *Disconnected from 14:05:09 to 14:05:12: messages published in between…*
 #[must_use]
 pub fn gap_text(gap: &Gap, offset_minutes: i64) -> String {
     text::reconnect::gap(&clock_text(gap.from, offset_minutes), &clock_text(gap.to, offset_minutes))
 }
 
-/// The seconds until the next try, as the state counts them down: never below 1.
-#[must_use]
-pub fn seconds_to_retry(page: &PubSubPage, now: f64) -> Option<f64> {
-    page.fields.retry_at.map(|at| ((at - now) / 1000.0).ceil().max(1.0))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::pubsub::pause::paused_page;
-    use crate::pubsub::show::state_text;
     use crate::pubsub::testing::{
         NOW, OFFSET, arrived, bytes, cache_local, cache_production, local, page_of, pubsub_context, pubsub_state_with,
         step_texts,
@@ -178,18 +160,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn shows_the_banner_with_the_time_the_connection_closed_then_listening_again_with_a_row_disconnected_from_to() {
+        fn marks_the_time_the_connection_closed_then_listening_again_with_a_row_disconnected_from_to() {
             let closed = disconnected_page(&listening(), NOW);
             assert_eq!(
-                banner_of(&closed),
-                Some(vec![
-                    "The Pub/Sub connection closed at 18:20:00. Messages published since then are not received: Redis does not keep them."
-                        .to_owned()
-                ])
+                (closed.fields.page_connection, closed.fields.disconnected_at),
+                (PageConnection::Disconnected, Some(NOW))
             );
             let back = reconnected_page(&closed, NOW + 1500.0);
-            assert_eq!(state_text(&back, NOW + 1500.0), "● Listening");
-            assert_eq!(banner_of(&back), None);
+            assert_eq!((back.fields.page_connection, back.fields.disconnected_at), (PageConnection::Open, None));
             let Some(Row::Gap(gap)) = back.kept.listed.first() else { panic!("a gap") };
             assert_eq!(
                 gap_text(gap, OFFSET),
@@ -219,8 +197,8 @@ mod tests {
             let page = disconnected_page(&listening(), NOW);
             assert_eq!(page.fields.retry_at, Some(NOW + 1000.0));
             let page = retry_failed_page(&page, NOW + 1000.0, "connect ECONNREFUSED 127.0.0.1:6379");
-            assert_eq!((page.fields.retry_at, seconds_to_retry(&page, NOW + 1000.0)), (Some(NOW + 3000.0), Some(2.0)));
-            assert_eq!(banner_of(&page).unwrap()[1], "connect ECONNREFUSED 127.0.0.1:6379");
+            assert_eq!(page.fields.retry_at, Some(NOW + 3000.0));
+            assert_eq!(page.fields.retry_error.as_deref(), Some("connect ECONNREFUSED 127.0.0.1:6379"));
         }
 
         #[test]
@@ -234,7 +212,7 @@ mod tests {
         fn makes_no_try_after_connection_disconnect_and_subscribes_again_after_connection_connect() {
             let page = not_connected_page(&listening(), NOW);
             assert_eq!(page.fields.retry_at, None);
-            assert_eq!(state_text(&page, NOW), "■ Not connected");
+            assert_eq!(page.fields.page_connection, PageConnection::NotConnected);
             assert_eq!(reconnect(page.clone(), &["c-cache"]), Vec::<String>::new());
             assert!(reconnect(page, &[]).contains(&"SUBSCRIBE orders invoices".to_owned()));
         }

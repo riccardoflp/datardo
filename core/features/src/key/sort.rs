@@ -4,7 +4,6 @@
 //! Orders the rows of the keys tab by a column. Keys arrive in scan order, so a sort is always among the keys loaded
 //! so far: nothing but the loaded rows is ever sorted.
 
-use super::text;
 use super::types::{KeyName, KeyType};
 use datardo_shared::js::utf16_cmp;
 use serde::{Deserialize, Serialize};
@@ -60,9 +59,6 @@ impl AsRef<SortableRow> for SortableRow {
         self
     }
 }
-
-/// Sorting by **Expiry** or **Size** is offered up to this many loaded keys (Datardo's choice).
-pub const MOST_SORTED_BY_DETAILS: usize = 10_000;
 
 /// The commands of a pipeline that reads the details of every loaded key for a sort (Datardo's choice).
 pub const SORT_PIPELINE: usize = 500;
@@ -141,33 +137,6 @@ pub fn sort_after_click(sort: Option<KeySort>, column: SortColumn) -> Option<Key
         }
         _ => Some(KeySort { column, direction: SortDirection::Ascending }),
     }
-}
-
-/// Whether a column sorts with this many keys loaded; when it does not, its header's tooltip says why.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct HeaderSorts {
-    /// Whether it sorts.
-    pub sorts: bool,
-    /// Why it does not.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tooltip: Option<String>,
-}
-
-/// Whether a column sorts with this many keys loaded; when it does not, its header's tooltip says why.
-#[must_use]
-pub fn header_sorts(column: SortColumn, loaded: usize) -> HeaderSorts {
-    if matches!(column, SortColumn::Expiry | SortColumn::Size) && loaded > MOST_SORTED_BY_DETAILS {
-        HeaderSorts { sorts: false, tooltip: Some(text::sort::TOO_MANY.to_owned()) }
-    } else {
-        HeaderSorts { sorts: true, tooltip: None }
-    }
-}
-
-/// What the toolbar says while a sort is among the keys of a scan not complete; nothing otherwise.
-#[must_use]
-#[allow(clippy::cast_precision_loss)]
-pub fn sort_notice(sort: Option<KeySort>, loaded: usize, complete: bool) -> Option<String> {
-    (sort.is_some() && !complete).then(|| text::sort::among_loaded(loaded as f64))
 }
 
 /// The loaded keys whose details a sort by **Expiry** or **Size** still needs, in pipelines of 500 commands.
@@ -251,39 +220,12 @@ mod tests {
         }
 
         #[test]
-        fn says_it_sorted_among_the_500_keys_loaded_of_an_unfinished_scan() {
-            let by_key = sort(SortColumn::Key, SortDirection::Ascending);
-            assert_eq!(
-                sort_notice(by_key, 500, false).as_deref(),
-                Some("Sorted among the 500 keys loaded: scan the rest to sort them all.")
-            );
-            assert_eq!(sort_notice(by_key, 500, true), None);
-            assert_eq!(sort_notice(None, 500, false), None);
-        }
-
-        #[test]
         fn reads_the_size_of_800_keys_not_read_yet_in_pipelines_of_500_commands() {
             let rows: Vec<SortableRow> = (0..800).map(|index| row(&format!("k{index}"), None, None, None)).collect();
             let batches = details_to_read(&rows, SortColumn::Size);
             assert_eq!(batches.iter().map(|batch| batch.len() * 2).collect::<Vec<_>>(), [500, 500, 500, 100]);
             assert!(details_to_read(&arrived(), SortColumn::Size).is_empty());
             assert!(details_to_read(&rows, SortColumn::Key).is_empty());
-        }
-
-        #[test]
-        fn does_not_sort_10_001_keys_by_size_with_the_tooltip_of_rule_7() {
-            assert_eq!(
-                header_sorts(SortColumn::Size, 10_001),
-                HeaderSorts {
-                    sorts: false,
-                    tooltip: Some(
-                        "Too many keys to sort: narrow the pattern. The largest keys are on the Server page."
-                            .to_owned()
-                    ),
-                }
-            );
-            assert_eq!(header_sorts(SortColumn::Size, 10_000), HeaderSorts { sorts: true, tooltip: None });
-            assert_eq!(header_sorts(SortColumn::Key, 10_001), HeaderSorts { sorts: true, tooltip: None });
         }
 
         #[test]

@@ -3,7 +3,6 @@
 //! the sentence of `server.unavailable`), the controls the views return, and how the replies of Redis are read (bytes
 //! as text, a map on RESP3 or a flat array on RESP2, numbers written as text).
 
-use super::text;
 use datardo_shared::engine_request::{RedisReply, RedisRequest, redis_command_bytes};
 use datardo_shared::feature::Reply;
 use datardo_shared::ids::ConnectionId;
@@ -11,7 +10,6 @@ use datardo_shared::js::{is_integer, js_number_text, js_trim, string_to_number, 
 use datardo_shared::json::{Bytes, Json, JsonObject};
 use datardo_shared::target::Target;
 use datardo_shared::text_units::group_thousands;
-use datardo_shared::zone::LocalZone;
 use serde::ser::{Error as _, SerializeMap};
 use serde::{Deserialize, Serialize, Serializer};
 use std::cmp::Ordering;
@@ -155,29 +153,8 @@ pub fn read_part<T>(value: T) -> PartRead<T> {
     PartRead::Read(value)
 }
 
-/// The value of a part, when it was read.
-#[must_use]
-pub fn value_of<T>(part: Option<&PartRead<T>>) -> Option<&T> {
-    part.and_then(PartRead::value)
-}
-
-/// The sentence of a part the server refused, for the error line of the part.
-#[must_use]
-pub fn sentence_of<T>(part: Option<&PartRead<T>>) -> Option<String> {
-    part.and_then(PartRead::unavailable).map(|unavailable| unavailable.sentence.clone())
-}
-
 /// A name and its value, as the inspector island shows every field the server gave.
 pub type NamedValue = (String, String);
-
-/// What the inspector island shows of the row or tile selected: every field with its value.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
-pub struct Inspection {
-    /// Its title.
-    pub title: String,
-    /// The fields.
-    pub fields: Vec<NamedValue>,
-}
 
 /// How a number is colored: as the rest, or in the warning or the error color.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -245,13 +222,7 @@ pub struct StartOn {
     pub busy: bool,
 }
 
-impl StartOn {
-    /// On a target, enabled, with no arguments.
-    #[must_use]
-    pub fn target(target: Target) -> Self {
-        Self { target, args: None, disabled_because: None, busy: false }
-    }
-}
+impl StartOn {}
 
 /// A control that starts a feature. `element` is written whole by the caller, or `None` when it has none.
 #[must_use]
@@ -265,12 +236,6 @@ pub fn start_control(label: &str, element: Option<&str>, feature: &str, on: Star
         args: on.args,
         disabled_because: on.disabled_because,
     }
-}
-
-/// A control that copies a text.
-#[must_use]
-pub fn copy_control(label: &str, text: &str) -> ServerControl {
-    ServerControl::Copy { label: label.to_owned(), text: text.to_owned() }
 }
 
 /// The target of a connection.
@@ -443,24 +408,6 @@ pub fn compare_bytes(one: &[u8], other: &[u8]) -> Ordering {
     one.cmp(other)
 }
 
-/// A number of bytes as a size (by 1,024, one decimal: `512 B`, `1.2 GB`), or `—` when it is missing.
-#[must_use]
-pub fn size_or_missing(bytes: Option<f64>) -> String {
-    bytes.map_or_else(|| text::MISSING.to_owned(), size_text)
-}
-
-/// The tooltip of a size: *1,288,490,188 bytes*.
-#[must_use]
-pub fn bytes_tooltip(bytes: Option<f64>) -> Option<String> {
-    bytes.map(|bytes| text::bytes(&group_thousands(bytes)))
-}
-
-/// A count with a separator of thousands, or `—` when it is missing.
-#[must_use]
-pub fn count_text(value: Option<f64>) -> String {
-    value.map_or_else(|| text::MISSING.to_owned(), group_thousands)
-}
-
 const TIME_UNITS: [(f64, &str); 4] = [(86_400.0, "d"), (3600.0, "h"), (60.0, "min"), (1.0, "s")];
 
 /// A time in seconds with its two largest units among `d`, `h`, `min` and `s`: `3 d 5 h`, `4 h 12 min`, `12 min 5 s`,
@@ -480,49 +427,10 @@ pub fn time_text(seconds: f64) -> String {
     if shown.is_empty() { "0 s".to_owned() } else { shown.join(" ") }
 }
 
-/// A time in seconds, or `—` when it is missing.
-#[must_use]
-pub fn time_or_missing(seconds: Option<f64>) -> String {
-    seconds.map_or_else(|| text::MISSING.to_owned(), time_text)
-}
-
 /// A percentage rounded to a whole number.
 #[must_use]
 pub fn whole_percent(value: f64) -> f64 {
     datardo_shared::js::math_round(value)
-}
-
-fn two_digits(value: i64) -> String {
-    format!("{value:02}")
-}
-
-/// The time of the day of an instant, as the toolbars write the time of the last read: `14:02:11`.
-#[must_use]
-pub fn clock_text(milliseconds: f64, zone: &LocalZone) -> String {
-    zone.fields(milliseconds).map_or_else(
-        || "NaN:NaN:NaN".to_owned(),
-        |date| format!("{}:{}:{}", two_digits(date.hours), two_digits(date.minutes), two_digits(date.seconds)),
-    )
-}
-
-/// The day of an instant, as the slow log writes it before the time of another day: `11-16`.
-#[must_use]
-pub fn day_text(milliseconds: f64, zone: &LocalZone) -> String {
-    zone.fields(milliseconds).map_or_else(
-        || "NaN-NaN".to_owned(),
-        |date| format!("{}-{}", two_digits(date.month + 1), two_digits(date.date)),
-    )
-}
-
-/// Whether two instants are on the same day, where Datardo runs.
-#[must_use]
-pub fn is_same_day(one: f64, other: f64, zone: &LocalZone) -> bool {
-    match (zone.fields(one), zone.fields(other)) {
-        (Some(first), Some(second)) => {
-            first.year == second.year && first.month == second.month && first.date == second.date
-        }
-        _ => false,
-    }
 }
 
 /// Whether a text holds another, without case: how the filters of the page look.

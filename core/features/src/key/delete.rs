@@ -79,7 +79,6 @@ pub fn after_reply(reply: &RedisReply) -> ReplyOutcome {
 mod tests {
     use super::*;
     use crate::connection::testing::{assert_json, assert_match, redis_connection};
-    use crate::key::show::row_menu;
     use crate::key::testing::{
         answers, cache, cache_read_only, commands_of, connected, key_context, key_context_in, name, on_key, on_key_of,
         plan_of, recorded_replies, undo_names,
@@ -188,8 +187,7 @@ mod tests {
         }
 
         #[test]
-        fn has_no_delete_key_on_a_read_only_connection_and_refuses_there() {
-            assert!(!row_menu(true, true).iter().any(|entry| entry.feature == "key.delete"));
+        fn refuses_on_a_read_only_connection() {
             let read_only = cache_read_only();
             let context = key_context_in(
                 "key.delete",

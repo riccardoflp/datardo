@@ -212,9 +212,7 @@ mod tests {
         use super::super::*;
         use crate::connection::testing::{assert_json, assert_match};
         use crate::index::change_plan::TtlUnit;
-        use crate::index::dialog::{
-            DialogStart, FieldRow, IndexDialogState, TtlInput, dialog_answers, open_dialog, view,
-        };
+        use crate::index::dialog::{DialogStart, FieldRow, IndexDialogState, TtlInput, dialog_answers, open_dialog};
         use crate::index::testing::{
             context_on, json_of, mongo_requests, notices, plan_of, recorded_list_json, refusal_of, started, value,
         };
@@ -350,8 +348,7 @@ mod tests {
                 definition: Some(definition),
                 ..DialogStart::default()
             });
-            let rows: Vec<(String, String)> =
-                view(&dialog).rows.into_iter().map(|row| (row.row.field, row.row.type_)).collect();
+            let rows: Vec<(String, String)> = dialog.form.rows.into_iter().map(|row| (row.field, row.type_)).collect();
             assert_eq!(rows, [("kind".to_owned(), "1".to_owned()), ("createdAt".to_owned(), "-1".to_owned())]);
         }
 

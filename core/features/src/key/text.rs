@@ -71,12 +71,6 @@ pub fn not_connected(connection: &str) -> String {
     format!("{connection} is not connected.")
 }
 
-/// `Datardo does not show values of the type ${type} yet.`
-#[must_use]
-pub fn module_value(type_: &str) -> String {
-    format!("Datardo does not show values of the type {type_} yet.")
-}
-
 /// The texts of `undo`.
 pub mod undo {
     use crate::key::text::count;
@@ -944,7 +938,6 @@ pub mod details {
 
 /// The texts of `sort`.
 pub mod sort {
-    use crate::key::text::count;
 
     /// *Sort ascending*
     pub const ASCENDING: &str = "Sort ascending";
@@ -960,112 +953,13 @@ pub mod sort {
     pub fn menu(column: &str) -> String {
         format!("Sort by {column}")
     }
-
-    /// `Sorted among the ${count(loaded, 'key', 'keys')} loaded: scan the rest to sort them all.`
-    #[must_use]
-    pub fn among_loaded(loaded: f64) -> String {
-        format!("Sorted among the {} loaded: scan the rest to sort them all.", count(loaded, "key", "keys"))
-    }
-
-    /// *Too many keys to sort: narrow the pattern. The largest keys are on the Server page.*
-    pub const TOO_MANY: &str = "Too many keys to sort: narrow the pattern. The largest keys are on the Server page.";
 }
 
 /// The texts of `select`.
-pub mod select {
-    use crate::key::text::count;
-    use datardo_shared::text_units::group_thousands;
-
-    /// *Nothing selected*
-    pub const NOTHING: &str = "Nothing selected";
-
-    /// *Select a key to see its value here.*
-    pub const NOTHING_LINE: &str = "Select a key to see its value here.";
-
-    /// `${groupThousands(number)} selected`
-    #[must_use]
-    pub fn several(number: f64) -> String {
-        format!("{} selected", group_thousands(number))
-    }
-
-    /// *Select one key to see its value.*
-    pub const SEVERAL_LINE: &str = "Select one key to see its value.";
-
-    /// `${count(number, 'key', 'keys')} selected`
-    #[must_use]
-    pub fn bar(number: f64) -> String {
-        format!("{} selected", count(number, "key", "keys"))
-    }
-
-    /// *Copy names*
-    pub const COPY_NAMES: &str = "Copy names";
-
-    /// *Export…*
-    pub const EXPORT: &str = "Export…";
-
-    /// *Delete…*
-    pub const DELETE: &str = "Delete…";
-
-    /// *Clear*
-    pub const CLEAR: &str = "Clear";
-
-    /// `Copy ${groupThousands(number)} names`
-    #[must_use]
-    pub fn copy_count(number: f64) -> String {
-        format!("Copy {} names", group_thousands(number))
-    }
-
-    /// `Export ${groupThousands(number)} keys…`
-    #[must_use]
-    pub fn export_count(number: f64) -> String {
-        format!("Export {} keys…", group_thousands(number))
-    }
-
-    /// `Delete ${groupThousands(number)} keys…`
-    #[must_use]
-    pub fn delete_count(number: f64) -> String {
-        format!("Delete {} keys…", group_thousands(number))
-    }
-}
+pub mod select {}
 
 /// The texts of `inspect`.
 pub mod inspect {
-    /// *Copy name*
-    pub const COPY_NAME: &str = "Copy name";
-
-    /// *Type*
-    pub const TYPE: &str = "Type";
-
-    /// *Expiry*
-    pub const EXPIRY: &str = "Expiry";
-
-    /// *Size*
-    pub const SIZE: &str = "Size";
-
-    /// *The memory the key takes on the server, as MEMORY USAGE reports it; for a large value it is an estimate.*
-    pub const SIZE_TOOLTIP: &str =
-        "The memory the key takes on the server, as MEMORY USAGE reports it; for a large value it is an estimate.";
-
-    /// *Encoding*
-    pub const ENCODING: &str = "Encoding";
-
-    /// *Set expiry…*
-    pub const SET_EXPIRY: &str = "Set expiry…";
-
-    /// *Make persistent*
-    pub const PERSIST: &str = "Make persistent";
-
-    /// *Open in a tab*
-    pub const OPEN: &str = "Open in a tab";
-
-    /// *Rename…*
-    pub const RENAME: &str = "Rename…";
-
-    /// *Copy to…*
-    pub const COPY: &str = "Copy to…";
-
-    /// *Delete key…*
-    pub const DELETE: &str = "Delete key…";
 
     /// *—*
     pub const REFUSED: &str = "—";
@@ -1073,8 +967,6 @@ pub mod inspect {
 
 /// The texts of `show`.
 pub mod show {
-    use crate::key::text::count;
-    use datardo_shared::text_units::group_thousands;
 
     /// *Open keys*
     pub const TITLE: &str = "Open keys";
@@ -1091,41 +983,8 @@ pub mod show {
         format!("make the keys tab of {database} on {connection} active")
     }
 
-    /// *Pattern or text, for example orders:**
-    pub const PLACEHOLDER: &str = "Pattern or text, for example orders:*";
-
-    /// *Scan more*
-    pub const SCAN_MORE: &str = "Scan more";
-
-    /// *Every key was scanned.*
-    pub const EVERY_KEY: &str = "Every key was scanned.";
-
-    /// *100,000 keys loaded: narrow the pattern to see others.*
-    pub const MOST_LOADED: &str = "100,000 keys loaded: narrow the pattern to see others.";
-
-    /// *Refresh*
-    pub const REFRESH: &str = "Refresh";
-
-    /// *New key*
-    pub const NEW_KEY: &str = "New key";
-
     /// *More*
     pub const MORE: &str = "More";
-
-    /// *Delete by pattern…*
-    pub const DELETE_BY_PATTERN: &str = "Delete by pattern…";
-
-    /// *Export keys…*
-    pub const EXPORT_KEYS: &str = "Export keys…";
-
-    /// *Import keys…*
-    pub const IMPORT_KEYS: &str = "Import keys…";
-
-    /// *Connect*
-    pub const CONNECT: &str = "Connect";
-
-    /// *Retry*
-    pub const RETRY: &str = "Retry";
 
     /// *Cancel*
     pub const CANCEL: &str = "Cancel";
@@ -1140,103 +999,11 @@ pub mod show {
     pub const TABLE: &str = "Keys";
 
     /// The texts of `columns`.
-    pub mod columns {
-        /// *Key*
-        pub const KEY: &str = "Key";
-
-        /// *Type*
-        pub const TYPE: &str = "Type";
-
-        /// *Expiry*
-        pub const EXPIRY: &str = "Expiry";
-
-        /// *Size*
-        pub const SIZE: &str = "Size";
-    }
+    pub mod columns {}
 
     /// *gone*
     pub const GONE: &str = "gone";
 
     /// The texts of `menu`.
-    pub mod menu {
-        /// *Open*
-        pub const OPEN: &str = "Open";
-
-        /// *Rename…*
-        pub const RENAME: &str = "Rename…";
-
-        /// *Copy to…*
-        pub const COPY: &str = "Copy to…";
-
-        /// *Set expiry…*
-        pub const SET_EXPIRY: &str = "Set expiry…";
-
-        /// *Make persistent*
-        pub const PERSIST: &str = "Make persistent";
-
-        /// *Copy name*
-        pub const COPY_NAME: &str = "Copy name";
-
-        /// *Export…*
-        pub const EXPORT: &str = "Export…";
-
-        /// *Pin*
-        pub const PIN: &str = "Pin";
-
-        /// *Delete key…*
-        pub const DELETE: &str = "Delete key…";
-    }
-
-    /// `${database} has no keys.`
-    #[must_use]
-    pub fn empty_database(database: &str) -> String {
-        format!("{database} has no keys.")
-    }
-
-    /// `No keys match \`${pattern}\`.`
-    #[must_use]
-    pub fn no_match(pattern: &str) -> String {
-        format!("No keys match `{pattern}`.")
-    }
-
-    /// `No keys of type ${type} match \`${pattern}\`.`
-    #[must_use]
-    pub fn no_match_of_type(type_: &str, pattern: &str) -> String {
-        format!("No keys of type {type_} match `{pattern}`.")
-    }
-
-    /// `No keys found among the about ${groupThousands(scanned)} scanned of ${groupThousands(total)}.`
-    #[must_use]
-    pub fn none_yet(scanned: f64, total: f64) -> String {
-        format!("No keys found among the about {} scanned of {}.", group_thousands(scanned), group_thousands(total))
-    }
-
-    /// `${groupThousands(loaded)} of ${count(total, 'key', 'keys')}`
-    #[must_use]
-    pub fn count_incomplete(loaded: f64, total: f64) -> String {
-        format!("{} of {}", group_thousands(loaded), count(total, "key", "keys"))
-    }
-
-    /// count(loaded, 'key', 'keys')
-    #[must_use]
-    pub fn count_complete(loaded: f64) -> String {
-        count(loaded, "key", "keys")
-    }
-
-    /// `${count(found, 'key', 'keys')} found · about ${groupThousands(scanned)} of ${groupThousands(total)} scanned`
-    #[must_use]
-    pub fn found_incomplete(found: f64, scanned: f64, total: f64) -> String {
-        format!(
-            "{} found · about {} of {} scanned",
-            count(found, "key", "keys"),
-            group_thousands(scanned),
-            group_thousands(total)
-        )
-    }
-
-    /// `${groupThousands(found)} of ${count(total, 'key', 'keys')}`
-    #[must_use]
-    pub fn found_complete(found: f64, total: f64) -> String {
-        format!("{} of {}", group_thousands(found), count(total, "key", "keys"))
-    }
+    pub mod menu {}
 }

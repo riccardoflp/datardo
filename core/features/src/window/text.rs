@@ -3,9 +3,6 @@
 
 use datardo_shared::state::app::{Runtime, RuntimePart};
 
-/// Datardo's name, as the window, the top bar and About write it.
-pub const APP_NAME: &str = "Datardo";
-
 /// The texts of the window area (`windowText`).
 #[allow(missing_docs)]
 pub mod window_text {
@@ -26,12 +23,9 @@ pub mod window_text {
     pub const QUIT_QUESTION: &str = "Quit Datardo?";
     pub const QUIT_CONFIRM_TEXT: &str = "Work that is cancelled stops where it is: what it has already written stays.";
     pub const QUIT_BUTTON: &str = "Quit";
-    pub const ABOUT_TITLE: &str = "About Datardo";
     pub const ABOUT_CLIENT: &str = "MongoDB and Redis client.";
     pub const ABOUT_DATA_FOLDER: &str = "Data folder";
     pub const ABOUT_OPEN: &str = "Open";
-    pub const ABOUT_DOCUMENTATION: &str = "Documentation";
-    pub const ABOUT_REPORT_ISSUE: &str = "Report an issue";
     pub const ABOUT_CHECK: &str = "Check for updates";
     pub const ABOUT_DOWNLOAD: &str = "Download";
     pub const ABOUT_COPY: &str = "Copy";

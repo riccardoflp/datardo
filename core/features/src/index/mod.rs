@@ -4,7 +4,6 @@
 //! Derivations and views are not listed.
 
 pub mod change_plan;
-pub mod command;
 pub mod commands;
 pub mod create;
 pub mod create_search;
@@ -17,7 +16,6 @@ pub mod hide;
 pub mod list;
 pub mod list_search;
 pub mod parts;
-pub mod properties;
 pub mod search_checks;
 pub mod search_dialog;
 pub mod search_form;
@@ -27,7 +25,6 @@ pub mod show;
 pub(crate) mod testing;
 pub mod text;
 pub mod types;
-pub mod wildcard_checks;
 
 use datardo_shared::feature::RunnableFeature;
 
