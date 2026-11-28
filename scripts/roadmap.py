@@ -717,7 +717,9 @@ MILESTONES = [
                  "gives `value.count` the type `value.check` read. `monitor` is done: the statistics of the databases and of "
                  "the collections (8 at a time), the replica set and the cluster are read by the core, which keeps "
                  "the last full read's cluster for the automatic refresh to merge with (Q138); the window still "
-                 "builds the needs of each section from its choices (`readsOf`).",
+                 "builds the needs of each section from its choices (`readsOf`). `server` is done: **Find largest keys** "
+                 "goes on in the core, which ranks the keys and stops a run at its bound; **Examine 100,000 more** "
+                 "resumes it and **Cancel** stops it.",
                  "**`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, "
                  "with the message as its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by "
                  "nothing, and some pages say it their own way (`server.clients`, `server.slow-log`). The controls "
