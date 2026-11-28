@@ -161,8 +161,11 @@ impl Runner {
         });
         let _ending = EndOnDrop(Arc::clone(&work));
         let mut last = Json::Null;
+        let mut context = session.context.clone();
         for _ in 0..MOST_CALLS {
-            let request = match (feature.read.request)(&session.context, &args)? {
+            // Each call has the time it is made, so that a Read can stop a run after so long.
+            context.now = self.now();
+            let request = match (feature.read.request)(&context, &args)? {
                 ReadStart::Request(request) => request,
                 ReadStart::Outcome(outcome) => {
                     self.reads().end(&read, generation);
@@ -190,7 +193,7 @@ impl Runner {
                     return Err(failure.into());
                 }
             };
-            let ReadStep { delta, next } = (feature.next)(&session.context, &result, &args);
+            let ReadStep { delta, next } = (feature.next)(&context, &result, &args);
             if !delta.is_null() {
                 if handle.read.is_some() {
                     self.ports().state.send_read(&read, &delta);
