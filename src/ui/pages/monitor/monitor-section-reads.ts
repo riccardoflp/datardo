@@ -3,8 +3,9 @@
  * through the bridge (`monitor.stats`, `monitor.replication`, `monitor.sharding`):
  *
  * - the server's status, with the time of the read, whose rates and lines `monitor.rates` makes from the last one;
- * - the databases, listed, then their `dbStats` 8 at a time, a batch after the other (`monitor.read-database-stats`);
- * - the collections of the chosen database the same way (`monitor.read-collection-stats`);
+ * - the statistics of the databases, which the core lists, then reads 8 at a time (`monitor.read-database-stats`, a
+ *   continuing read under the tab's `database-stats`), and those of the collections of the chosen database the same
+ *   way (`monitor.read-collection-stats`, under its `collection-stats`);
  * - `hello`, then on a replica set its members and oplog (`monitor.read-replication`); the oplog's entries;
  * - the cluster step after step (`parts/sharding-reading.ts`), kept with what the last full read found
  *   (`mergeSharding`) when the read is not full; the recent events.
@@ -20,17 +21,8 @@ import {
   type ShardingProgress,
 } from '../../../features/monitor/parts/sharding-reading';
 import { emptyHistory, rates } from '../../../features/monitor/rates';
-import {
-  collectionBatches,
-  sortCollections,
-  type CollectionStats,
-  type CollectionStatsRead,
-} from '../../../features/monitor/read-collection-stats';
-import {
-  databaseBatches,
-  type DatabaseStats,
-  type DatabaseStatsRead,
-} from '../../../features/monitor/read-database-stats';
+import type { CollectionStats } from '../../../features/monitor/read-collection-stats';
+import type { DatabaseStats } from '../../../features/monitor/read-database-stats';
 import type { OplogEntries } from '../../../features/monitor/read-oplog';
 import { replicaSetArgs, type ReplicationRead } from '../../../features/monitor/read-replication';
 import type { ServerStatus } from '../../../features/monitor/read-server-status';
@@ -40,7 +32,7 @@ import type { MonitorPart } from '../../../features/monitor/show';
 import type { IntentResult } from '../../../shared/bridge';
 import type { Json } from '../../../shared/engine-request';
 import type { ReadNeed } from '../../../shared/feature';
-import { messageOf, readOf, startOn } from './monitor-start';
+import { messageOf, readOf, startOn, startReadOn } from './monitor-start';
 import type { MonitorTab } from './monitor-store';
 
 /** What a reply changes in the tab. */
@@ -79,48 +71,30 @@ async function serverStatusChange(state: MonitorTab, need: ReadNeed): Promise<Pa
   };
 }
 
-async function databaseStatsChange(state: MonitorTab, need: ReadNeed): Promise<PartChange> {
-  const listed = await readOnce(state, need.read, need.args);
-  const list = listed.value as DatabaseStatsRead | undefined;
-  if (list?.step !== 'list' || list.databases.kind === 'failed') {
-    const databases: PartRead<readonly DatabaseStats[]> =
-      list?.step === 'list' && list.databases.kind === 'failed' ? list.databases : failedOf(listed.result);
-    return (now) => ({ ...now, stats: { ...now.stats, databases } });
+/**
+ * The statistics of a part read in the core as one continuing read under the tab's identifier for it (D84): what the
+ * Stats section shows, or the failure of the list. A read that a newer one of the same part stopped gives nothing.
+ */
+async function statsPartOf<T>(state: MonitorTab, need: ReadNeed, read: string): Promise<PartRead<T> | undefined> {
+  const result = await startReadOn(state, need.read, need.args, read);
+  if (result.kind === 'cancelled') {
+    return undefined;
   }
-  const stats: DatabaseStats[] = [];
-  for (const batch of databaseBatches(list.databases.value)) {
-    const read = await readOnce(state, need.read, { ...fieldsOf(need.args), step: 'stats', databases: [...batch] });
-    const reply = read.value as DatabaseStatsRead | undefined;
-    const message = messageOf(read.result) ?? '';
-    stats.push(...(reply?.step === 'stats' ? reply.stats : batch.map((name) => ({ name, failure: { message } }))));
-  }
-  return (now) => ({ ...now, stats: { ...now.stats, databases: { kind: 'read', value: stats } } });
+  const value = readOf(result);
+  return value === undefined ? failedOf<T>(result) : (value as PartRead<T>);
 }
 
-async function collectionStatsChange(state: MonitorTab, need: ReadNeed): Promise<PartChange> {
+async function databaseStatsChange(state: MonitorTab, need: ReadNeed, tab: string): Promise<PartChange> {
+  const databases = await statsPartOf<readonly DatabaseStats[]>(state, need, `${tab}:database-stats`);
+  return (now) => (databases === undefined ? now : { ...now, stats: { ...now.stats, databases } });
+}
+
+async function collectionStatsChange(state: MonitorTab, need: ReadNeed, tab: string): Promise<PartChange> {
   const database = fieldsOf(need.args)['database'];
   const of = typeof database === 'string' ? database : '';
-  const listed = await readOnce(state, need.read, need.args);
-  const list = listed.value as CollectionStatsRead | undefined;
-  if (list?.step !== 'list' || list.collections.kind === 'failed') {
-    const collections: PartRead<readonly CollectionStats[]> =
-      list?.step === 'list' && list.collections.kind === 'failed' ? list.collections : failedOf(listed.result);
-    return (now) => ({ ...now, stats: { ...now.stats, collections, collectionsOf: of } });
-  }
-  const stats: CollectionStats[] = [];
-  for (const batch of collectionBatches(list.collections.value)) {
-    const args = { ...fieldsOf(need.args), step: 'stats', collections: batch.map((each) => ({ ...each })) };
-    const read = await readOnce(state, need.read, args);
-    const reply = read.value as CollectionStatsRead | undefined;
-    const message = messageOf(read.result) ?? '';
-    stats.push(
-      ...(reply?.step === 'stats'
-        ? reply.stats
-        : batch.map((each) => (each.type === 'view' ? each : { ...each, failure: { message } }))),
-    );
-  }
-  const value = sortCollections(stats);
-  return (now) => ({ ...now, stats: { ...now.stats, collections: { kind: 'read', value }, collectionsOf: of } });
+  const collections = await statsPartOf<readonly CollectionStats[]>(state, need, `${tab}:collection-stats`);
+  return (now) =>
+    collections === undefined ? now : { ...now, stats: { ...now.stats, collections, collectionsOf: of } };
 }
 
 async function replicationChange(state: MonitorTab, need: ReadNeed): Promise<PartChange> {
@@ -181,10 +155,13 @@ async function eventsChange(state: MonitorTab, need: ReadNeed): Promise<PartChan
   return (now) => ({ ...now, sharding: { ...now.sharding, events } });
 }
 
-/** The read of a part of the Stats, Replication or Sharding section, or `undefined` for another part. */
+/**
+ * The read of a part of the Stats, Replication or Sharding section, or `undefined` for another part. It is given the
+ * Monitor tab's identifier, which the parts read in the core name their reads by.
+ */
 export function sectionPartRead(
   part: MonitorPart,
-): ((state: MonitorTab, need: ReadNeed) => Promise<PartChange>) | undefined {
+): ((state: MonitorTab, need: ReadNeed, tab: string) => Promise<PartChange>) | undefined {
   switch (part) {
     case 'server-status':
       return serverStatusChange;

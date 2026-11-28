@@ -144,14 +144,14 @@ fn stats_reads(reason: ReadReason, input: &ReadsInput) -> Vec<ReadNeed> {
         need(
             MonitorPart::DatabaseStats,
             "monitor.read-database-stats",
-            json!({ "connection": connection, "step": "list" }),
+            json!({ "connection": connection, "step": "stats" }),
         ),
     ];
     if let Some(database) = &input.stats_database {
         reads.push(need(
             MonitorPart::CollectionStats,
             "monitor.read-collection-stats",
-            json!({ "connection": connection, "database": database, "step": "list" }),
+            json!({ "connection": connection, "database": database, "step": "stats" }),
         ));
     }
     reads

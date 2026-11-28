@@ -758,17 +758,23 @@ Acceptance:
 
 The collections, views, documents and sizes of every database.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: MongoDB
-- **Function**: `core/features/src/monitor/read_database_stats.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/monitor/read_database_stats.rs › request(context, args)`, `› parse(replies, args)`
+  and `› next(context, result, args)`
 - **Entry points**: the Stats section; the tool `database_stats` of the MCP server.
 - **Reads**: `db.adminCommand({ listDatabases: 1, nameOnly: true })`, then for each database
   `db.getSiblingDB("shop").runCommand({ dbStats: 1 })`, 8 databases at a time.
+- **After**: the core makes the calls one after the other, the list, then a batch of 8 databases after the other,
+  carrying the names still to read and the statistics read so far, and sends the Stats section one result once the
+  last batch is read: the statistics of every database, or the failure of `listDatabases`. Started with the step
+  `list`, it gives the names of the databases in one call, which the **Database** lists of the page are drawn from
+  (`monitor.show`).
 - **Ported from**: `src/monitor.ts › loadDatabases`, `inBatches`.
 
 `parse` keeps per database: `collections`, `views`, `objects` (the documents), `dataSize`, `storageSize`,
 `indexes`, `indexSize`. A database whose `dbStats` fails keeps its name and the server's message, and does not fail
-the others. A failure of `listDatabases` fails the Read.
+the others nor stop the next batches. A failure of `listDatabases` fails the Read.
 
 Acceptance:
 
@@ -782,14 +788,17 @@ Acceptance:
 
 The documents and sizes of each collection of one database.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: MongoDB
-- **Function**: `core/features/src/monitor/read_collection_stats.rs › request(context, args)` and
-  `› parse(replies, args)`
+- **Function**: `core/features/src/monitor/read_collection_stats.rs › request(context, args)`,
+  `› parse(replies, args)` and `› next(context, result, args)`
 - **Entry points**: the Stats section, when a database is chosen.
 - **Reads**: the collections of the database (`db.getSiblingDB("shop").getCollectionInfos()`), without those whose
   name starts with `system.`; then for each one that is not a view `db.getSiblingDB("shop").orders.aggregate([{
   $collStats: { storageStats: {} } }])`, 8 at a time.
+- **After**: the core makes the calls one after the other, the list, then a batch of 8 collections after the other,
+  carrying the entries still to read and the statistics read so far, and sends the Stats section one result once the
+  last batch is read: the statistics of every collection, sorted, or the failure of `listCollections`.
 - **Ported from**: `src/monitor.ts › loadCollections`, `collectionStats`.
 
 `parse` keeps per collection, from `storageStats`: `count`, `size`, `avgObjSize`, `storageSize`, `nindexes`,

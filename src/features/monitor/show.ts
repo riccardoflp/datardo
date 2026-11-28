@@ -101,10 +101,10 @@ function statsReads(reason: ReadReason, input: ReadsInput): readonly ReadNeed[] 
   const database = input.statsDatabase;
   return [
     status,
-    need('database-stats', 'monitor.read-database-stats', { connection, step: 'list' }),
+    need('database-stats', 'monitor.read-database-stats', { connection, step: 'stats' }),
     ...(database === undefined
       ? []
-      : [need('collection-stats', 'monitor.read-collection-stats', { connection, database, step: 'list' })]),
+      : [need('collection-stats', 'monitor.read-collection-stats', { connection, database, step: 'stats' })]),
   ];
 }
 

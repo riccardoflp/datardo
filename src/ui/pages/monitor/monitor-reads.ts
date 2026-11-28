@@ -56,10 +56,10 @@ function withReply(state: MonitorTab, part: MonitorPart, result: IntentResult): 
 }
 
 /** Sends the read of a part, in one step or several, and gives what its reply changes in the tab. */
-async function changeOf(state: MonitorTab, part: MonitorPart, need: ReadNeed): Promise<PartChange> {
+async function changeOf(tab: string, state: MonitorTab, part: MonitorPart, need: ReadNeed): Promise<PartChange> {
   const read = sectionPartRead(part);
   if (read !== undefined) {
-    return read(state, need);
+    return read(state, need, tab);
   }
   const result = await startOn(state, need.read, 'toolbar', need.args);
   return (now) => withReply(now, part, result);
@@ -83,7 +83,7 @@ async function readPart(tab: string, need: ReadNeed): Promise<void> {
   if (state === undefined) {
     return;
   }
-  const change = await changeOf(state, part, need);
+  const change = await changeOf(tab, state, part, need);
   const readAt = Date.now();
   changeMonitorTab(tab, (now) => {
     if (!isLatestReply(now.requests, part, number)) {

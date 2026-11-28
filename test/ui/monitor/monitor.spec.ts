@@ -189,6 +189,50 @@ test.describe('monitor.stats', () => {
     await expect(window.getByText(/storageSize/u).first()).toBeVisible();
     await bothThemes(window);
   });
+
+  test('reads the statistics of more than 8 databases and of more than 8 collections, all of them', async () => {
+    test.setTimeout(120_000);
+    const names = Array.from({ length: 10 }, (_, index) => `stats-${String(index + 1).padStart(2, '0')}`);
+    await mongo.use(async (db) => {
+      for (const name of names) {
+        await db(name)
+          .collection<{ _id: Int32 }>('items')
+          .insertOne({ _id: new Int32(1) });
+      }
+      for (const [index, name] of names.entries()) {
+        await db('stats-01')
+          .collection<{ _id: Int32 }>(`c-${name}`)
+          .insertMany(Array.from({ length: (index + 1) * 20 }, (_, each) => ({ _id: new Int32(each) })));
+      }
+    });
+    try {
+      const window = await openMonitor();
+      await window.getByRole('tab', { name: 'Stats' }).click();
+      const panel = panelOf(window, 'Stats');
+      const databases = panel.getByRole('region', { name: 'Databases' });
+      for (const name of names) {
+        const row = databases.getByRole('row').filter({ hasText: new RegExp(`^${name}`, 'u') });
+        await expect(row).toHaveCount(1);
+        await expect(row.getByRole('gridcell').nth(1)).toHaveText(name === 'stats-01' ? '11' : '1');
+      }
+      await databases
+        .getByRole('row')
+        .filter({ hasText: /^stats-01/u })
+        .click();
+      const collections = panel.getByRole('region', { name: 'Collections of stats-01' });
+      const rows = collections.getByRole('row').filter({ hasText: /^c-stats-/u });
+      await expect(rows).toHaveCount(10);
+      await expect(rows.first()).toContainText('c-stats-10');
+      const seventh = collections.getByRole('row').filter({ hasText: /^c-stats-07/u });
+      await expect(seventh.getByRole('gridcell').nth(2)).toHaveText('140');
+    } finally {
+      await mongo.use(async (db) => {
+        for (const name of names) {
+          await db(name).dropDatabase();
+        }
+      });
+    }
+  });
 });
 
 test.describe('monitor.replication', () => {

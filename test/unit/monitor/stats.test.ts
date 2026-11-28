@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { nextSort } from '../../../src/features/monitor/parts/tiles';
 import { rateText, sizeText } from '../../../src/features/monitor/parts/units';
 import { emptyHistory, rates } from '../../../src/features/monitor/rates';
-import {
-  collectionEntries,
-  sortCollections,
-  type CollectionStats,
-} from '../../../src/features/monitor/read-collection-stats';
+import type { CollectionStats } from '../../../src/features/monitor/read-collection-stats';
 import type { DatabaseStats } from '../../../src/features/monitor/read-database-stats';
 import type { ServerStatus } from '../../../src/features/monitor/read-server-status';
 import { isNameColumn, view, type StatsState } from '../../../src/features/monitor/stats';
@@ -86,7 +82,8 @@ describe('monitor.stats', () => {
   });
 
   it('shows Collections of shop for the chosen database, the collection with the most data first', () => {
-    const stats = sortCollections([collection('users', 10), collection('orders', 2000)]);
+    // The core gives the collections the largest first (`monitor.read-collection-stats`); the view keeps that order.
+    const stats = [collection('orders', 2000), collection('users', 10)];
     const shown = view({
       databases: { kind: 'read', value: [database('shop', 1)] },
       chosenDatabase: 'shop',
@@ -118,11 +115,6 @@ describe('monitor.stats', () => {
       tooltip: 'not authorized on secret',
     });
     expect(shown.databases.rows[1]?.cells).toHaveLength(8);
-  });
-
-  it('does not list the system. collections', () => {
-    const entries = collectionEntries([{ name: 'system.profile' }, { name: 'orders' }]);
-    expect(entries.map((entry) => entry.name)).toEqual(['orders']);
   });
 
   it('gives each part its own error line, and a server without databases the headers alone', () => {

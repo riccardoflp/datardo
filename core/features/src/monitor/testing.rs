@@ -8,7 +8,10 @@
 use crate::connection::testing::{from_json, mongo_connection, state_with};
 use datardo_shared::connection::ConnectionView;
 use datardo_shared::engine_request::{EngineRequest, MongoRequest};
-use datardo_shared::feature::{Answers, Context, Decided, Outcome, Plan, Platform, ReadRequest, ReadStart, StartedBy};
+use datardo_shared::feature::{
+    Answers, Context, ContinuingRead, Decided, Outcome, Plan, Platform, ReadNext, ReadRequest, ReadStart, ReadStep,
+    Reply, StartedBy,
+};
 use datardo_shared::ids::{ConnectionId, FeatureId};
 use datardo_shared::json::{Json, to_json};
 use datardo_shared::state::AppState;
@@ -109,6 +112,50 @@ pub(crate) fn requests_of(read: Decided<ReadStart>) -> Vec<MongoRequest> {
         ReadStart::Request(ReadRequest::App { .. }) => panic!("Expected requests to the engine, got app."),
         ReadStart::Outcome(outcome) => panic!("Expected requests to the engine, got {}", to_json(&outcome)),
     }
+}
+
+/// What a continuing read of the Stats section did, carried through as the runner carries it (D84): the requests of
+/// each call, in order, and each delta it sent to the window.
+pub(crate) struct StatsContinued {
+    /// The requests of each call.
+    pub calls: Vec<Vec<MongoRequest>>,
+    /// The deltas that were not `null`.
+    pub deltas: Vec<Json>,
+}
+
+impl StatsContinued {
+    /// The result of the intent: the last delta sent.
+    #[track_caller]
+    pub(crate) fn result(&self) -> &Json {
+        self.deltas.last().unwrap_or_else(|| panic!("no delta was sent"))
+    }
+}
+
+/// Carries a continuing read from `args` to its end, each request answered by `answer`, as the runner would.
+#[track_caller]
+pub(crate) fn continue_stats(
+    read: ContinuingRead,
+    args: Json,
+    answer: impl Fn(&MongoRequest) -> Json,
+) -> StatsContinued {
+    let context = context_of(read.read.id);
+    let mut continued = StatsContinued { calls: Vec::new(), deltas: Vec::new() };
+    let mut args = args;
+    for _ in 0..1000 {
+        let requests = requests_of((read.read.request)(&context, &args));
+        let replies: Vec<Reply> = requests.iter().map(|request| Reply::Mongo(answer(request))).collect();
+        continued.calls.push(requests);
+        let result = decided((read.read.parse)(&replies, &args));
+        let ReadStep { delta, next } = (read.next)(&context, &result, &args);
+        if !delta.is_null() {
+            continued.deltas.push(delta);
+        }
+        match next {
+            ReadNext::Continue(following) => args = following,
+            ReadNext::Pause(_) | ReadNext::End => return continued,
+        }
+    }
+    panic!("the read did not end");
 }
 
 /// A reply recorded from MongoDB 8.2 by `test/integration/monitor/record-*.test.ts`: `current-op`, …

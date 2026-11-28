@@ -21,6 +21,25 @@ export function startOn(
   });
 }
 
+/**
+ * Starts a continuing read of a part from the toolbar (D84), under `read`, the identifier of the tab's read of that
+ * part: a newer start with it stops the older one, which gives `cancelled`.
+ */
+export function startReadOn(
+  state: { readonly connection: ConnectionId },
+  feature: string,
+  args: Json,
+  read: string,
+): Promise<IntentResult> {
+  return window.datardo.start({
+    feature: featureId(feature),
+    target: { kind: 'connection', connection: state.connection },
+    place: 'toolbar',
+    args,
+    read,
+  });
+}
+
 /** The message of an intent that did not give a result. */
 export function messageOf(result: IntentResult): string | undefined {
   return result.kind === 'failed' || result.kind === 'refused' ? result.message : undefined;
