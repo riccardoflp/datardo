@@ -128,12 +128,12 @@ export function readsOf(section: MonitorSection, reason: ReadReason, input: Read
         return statsReads(reason, input);
       case 'replication':
         return [
-          need('replication', 'monitor.read-replication', { connection, step: 'hello' }),
+          need('replication', 'monitor.read-replication', { connection }),
           need('oplog', 'monitor.read-oplog', withConnection(connection, input.oplog)),
         ];
       case 'sharding':
         return [
-          need('sharding', 'monitor.read-sharding', { connection, step: 'hello', full: reason !== 'auto' }),
+          need('sharding', 'monitor.read-sharding', { connection, full: reason !== 'auto' }),
           need('sharding-events', 'monitor.read-sharding-events', withConnection(connection, input.events)),
         ];
     }

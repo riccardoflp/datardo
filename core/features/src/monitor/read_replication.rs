@@ -2,18 +2,23 @@
 //! Feature: monitor.read-replication
 //!
 //! The kind of server, the members of its replica set with their configuration, and the size and window of the oplog.
-//! Two steps, started with `{ connection, step }`: `hello` sends `db.adminCommand({ hello: 1 })`; on a replica set,
-//! `replica-set`, with `hello` (the reply of the first step), sends `replSetGetStatus` and `replSetGetConfig`, the
-//! `$collStats` of `local.oplog.rs`, and its first and last entries. Each request of the second step may fail alone.
+//! Two steps: `hello` sends `db.adminCommand({ hello: 1 })`; on a replica set, `replica-set`, with `hello` (the reply
+//! of the first step), sends `replSetGetStatus` and `replSetGetConfig`, the `$collStats` of `local.oplog.rs`, and its
+//! first and last entries. Each request of the second step may fail alone.
+//!
+//! A continuing read (D84). Started with `{ connection }`, as the Replication section starts it, it reads `hello`, then
+//! the replica set when there is one, and sends one result at its end ([`ReplicationResult`]); the call of the replica
+//! set carries the server `hello` found in `run`. Started with `{ connection, step }` and no `run` (the after of
+//! `monitor.step-down`), it reads that step alone and gives what the step read ([`ReplicationRead`]).
 //! Ported from Mongoster's `src/monitor.ts › loadReplication`; `src/replication.ts › helloMembers`.
 
 use super::parts::ejson::{date_of, field, int, list_of, number_of, text_of, timestamp_of};
 use super::parts::failure::{Failure, PartRead, failed_part, failure_of, part_of, read_value};
 use super::parts::requests::{CollectionCall, admin_command, collection_call, engine_read};
 use super::replication_lag::{ReplicaMember, members as paired_members};
-use super::types::{read_connection, text_arg};
+use super::types::{is_on, read_connection, text_arg};
 use datardo_shared::engine_request::MongoRequest;
-use datardo_shared::feature::{Context, Decided, ReadFeature, ReadStart, Reply};
+use datardo_shared::feature::{Context, ContinuingRead, Decided, ReadFeature, ReadNext, ReadStart, ReadStep, Reply};
 use datardo_shared::js::serialize_opt_js_number;
 use datardo_shared::json::{Json, to_json};
 use serde::{Deserialize, Serialize};
@@ -155,13 +160,19 @@ fn edge_entry(direction: f64) -> MongoRequest {
     )
 }
 
+/// Whether the call reads the replica set: its step is `replica-set`. The first call of a resumed run reads `hello`,
+/// whatever step the arguments kept.
+fn reads_replica_set(args: &Json) -> bool {
+    !is_on(args, "resume") && text_arg(args, "step") == Some("replica-set")
+}
+
 /// Feature: monitor.read-replication — `hello`, or the requests of a replica set.
 ///
 /// # Errors
 /// Never.
 pub fn request(_context: &Context, args: &Json) -> Decided<ReadStart> {
     let connection = read_connection(args);
-    if text_arg(args, "step") != Some("replica-set") {
+    if !reads_replica_set(args) {
         return Ok(ReadStart::Request(engine_read(
             &connection,
             vec![admin_command(json!({ "hello": int(1.0) }), None)],
@@ -330,7 +341,7 @@ pub fn replica_set_of(replies: &[Json], hello: &Json) -> ReplicaSetRead {
 /// What `hello` says, or the replica set, from the replies as JSON.
 #[must_use]
 pub fn replication_read(replies: &[Json], args: &Json) -> ReplicationRead {
-    if text_arg(args, "step") != Some("replica-set") {
+    if !reads_replica_set(args) {
         let hello = replies.first();
         let server = part_of(hello.unwrap_or(&Json::Null), server_kind_of);
         let hello = match server {
@@ -364,8 +375,80 @@ pub fn replica_set_args(connection: &str, read: &ReplicationRead) -> Option<Json
     }
 }
 
+/// What a read of the Replication section sends at its end: the kind of server, and its replica set when it is one.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplicationResult {
+    /// What `hello` says the server is, or the failure of `hello`.
+    pub server: PartRead<ServerKind>,
+    /// The replica set, when `hello` found one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replica_set: Option<Box<ReplicaSetRead>>,
+}
+
+/// What a call of a run carries from the calls before it: the server `hello` found.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+struct ReplicationRun {
+    server: PartRead<ServerKind>,
+}
+
+/// What the arguments of a call say of the run it is in.
+#[derive(Clone, PartialEq, Debug, Default, Deserialize)]
+struct ReplicationCarried {
+    /// What the calls before it found; none on the first call of a run, and on a step read alone.
+    #[serde(default)]
+    run: Option<ReplicationRun>,
+    /// The first call of a resumed run: it starts again from `hello`.
+    #[serde(default)]
+    resume: bool,
+}
+
+fn carried_of(args: &Json) -> ReplicationCarried {
+    serde_json::from_value(args.clone()).unwrap_or_default()
+}
+
+fn ended(delta: Json) -> ReadStep {
+    ReadStep { delta, next: ReadNext::End }
+}
+
+/// Feature: monitor.read-replication — what a call sends and what follows it. A step asked alone (a `step` and no
+/// `run`) gives what it read and ends. In a run, `hello` sends nothing and reads the replica set next, with the server it
+/// found in `run`, when it found one; the run ends with the server and the replica set ([`ReplicationResult`]).
+#[must_use]
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let carried = carried_of(args);
+    let run = if carried.resume { None } else { carried.run };
+    if run.is_none() && !carried.resume && text_arg(args, "step").is_some() {
+        return ended(result.clone());
+    }
+    let Ok(read) = serde_json::from_value::<ReplicationRead>(result.clone()) else {
+        return ended(Json::Null);
+    };
+    match (read, run) {
+        (ReplicationRead::ReplicaSet { replica_set }, Some(ReplicationRun { server })) => {
+            ended(to_json(&ReplicationResult { server, replica_set: Some(replica_set) }))
+        }
+        (ReplicationRead::ReplicaSet { .. }, None) => ended(result.clone()),
+        (hello, _) => {
+            let connection = text_arg(args, "connection").unwrap_or_default();
+            let following = replica_set_args(connection, &hello);
+            let ReplicationRead::Hello { server, .. } = hello else {
+                return ended(Json::Null);
+            };
+            match following {
+                Some(Json::Object(mut following)) => {
+                    following.insert("run".to_owned(), to_json(&ReplicationRun { server }));
+                    ReadStep { delta: Json::Null, next: ReadNext::Continue(Json::Object(following)) }
+                }
+                _ => ended(to_json(&ReplicationResult { server, replica_set: None })),
+            }
+        }
+    }
+}
+
 /// Feature: monitor.read-replication.
-pub const READ_REPLICATION: ReadFeature = ReadFeature { id: "monitor.read-replication", request, parse, after: None };
+pub const READ_REPLICATION: ContinuingRead =
+    ContinuingRead { read: ReadFeature { id: "monitor.read-replication", request, parse, after: None }, next };
 
 #[cfg(test)]
 mod tests {
@@ -389,40 +472,57 @@ mod tests {
             ]
         }
 
+        fn context() -> Context {
+            context_of("monitor.read-replication")
+        }
+
+        /// What a call of a run reads, from the arguments it is started with.
+        fn sent_by(args: &Json) -> Vec<Json> {
+            requests_of(request(&context(), args))
+                .iter()
+                .map(|each| each.collection.clone().map_or_else(|| each.arguments[0].clone(), Json::String))
+                .collect()
+        }
+
+        /// The step of a call of the read started with `args`, which `replies` answered.
+        fn step_of(args: &Json, replies: &[Json]) -> ReadStep {
+            next(&context(), &to_json(&replication_read(replies, args)), args)
+        }
+
+        fn continued(step: &ReadStep) -> Json {
+            let ReadNext::Continue(following) = &step.next else { panic!("not continued: {:?}", step.next) };
+            following.clone()
+        }
+
+        fn start() -> Json {
+            json!({ "connection": local().saved.id })
+        }
+
         #[test]
         fn sends_only_hello_on_a_standalone_server() {
-            let sent = requests_of(request(
-                &context_of("monitor.read-replication"),
-                &json!({ "connection": local().saved.id, "step": "hello" }),
-            ));
-            assert_eq!(
-                sent.iter().map(|each| each.arguments[0].clone()).collect::<Vec<_>>(),
-                vec![json!({ "hello": { "$numberInt": "1" } })]
-            );
-            let read = replication_read(&[recorded("hello-standalone")], &json!({ "step": "hello" }));
-            assert_match(
-                &read,
-                &json!({ "step": "hello", "server": { "kind": "read", "value": { "kind": "standalone" } } }),
-            );
-            assert_eq!(replica_set_args("c-local", &read), None);
+            assert_eq!(sent_by(&start()), vec![json!({ "hello": { "$numberInt": "1" } })]);
+            let step = step_of(&start(), &[recorded("hello-standalone")]);
+            assert_eq!(step.next, ReadNext::End);
+            assert_match(&step.delta, &json!({ "server": { "kind": "read", "value": { "kind": "standalone" } } }));
+            assert_eq!(step.delta.get("replicaSet"), None);
         }
 
         #[test]
         fn says_a_mongos_for_msg_isdbgrid() {
-            let read = replication_read(&[json!({ "msg": "isdbgrid", "ok": int(1) })], &json!({ "step": "hello" }));
-            assert_match(&read, &json!({ "server": { "kind": "read", "value": { "kind": "mongos" } } }));
+            let step = step_of(&start(), &[json!({ "msg": "isdbgrid", "ok": int(1) })]);
+            assert_eq!(step.next, ReadNext::End);
+            assert_eq!(step.delta, json!({ "server": { "kind": "read", "value": { "kind": "mongos" } } }));
         }
 
         #[test]
         fn sends_the_five_requests_of_a_replica_set_with_the_hello_of_the_first_step() {
-            let first = replication_read(&[hello()], &json!({ "step": "hello" }));
-            let args = replica_set_args("c-local", &first);
-            assert_match(&args, &json!({ "step": "replica-set" }));
-            let sent = requests_of(request(&context_of("monitor.read-replication"), &args.unwrap_or(Json::Null)));
+            let first = step_of(&start(), &[hello()]);
+            assert_eq!(first.delta, Json::Null);
+            let following = continued(&first);
+            assert_match(&following, &json!({ "connection": local().saved.id, "step": "replica-set" }));
+            assert_eq!(following["hello"], hello());
             assert_eq!(
-                sent.iter()
-                    .map(|each| each.collection.clone().map_or_else(|| each.arguments[0].clone(), Json::String))
-                    .collect::<Vec<_>>(),
+                sent_by(&following),
                 vec![
                     json!({ "replSetGetStatus": { "$numberInt": "1" } }),
                     json!({ "replSetGetConfig": { "$numberInt": "1" } }),
@@ -431,11 +531,53 @@ mod tests {
                     json!("oplog.rs"),
                 ]
             );
+            let sent = requests_of(request(&context(), &following));
             assert_match(
                 &sent[3].arguments[1],
                 &json!({ "sort": { "$natural": { "$numberInt": "1" } }, "limit": { "$numberInt": "1" } }),
             );
             assert_match(&sent[4].arguments[1], &json!({ "sort": { "$natural": { "$numberInt": "-1" } } }));
+        }
+
+        #[test]
+        fn ends_with_the_server_hello_found_and_the_replica_set() {
+            let following = continued(&step_of(&start(), &[hello()]));
+            let step = step_of(&following, &replica_set_replies());
+            assert_eq!(step.next, ReadNext::End);
+            assert_match(
+                &step.delta,
+                &json!({ "server": { "kind": "read", "value": { "kind": "replica-set", "setName": "testset",
+                    "primary": "localhost:27017" } }, "replicaSet": { "setName": "testset", "members": [{}] } }),
+            );
+            assert_eq!(step.delta.as_object().map(|delta| delta.len()), Some(2));
+        }
+
+        #[test]
+        fn ends_with_the_failure_of_hello_and_reads_nothing_more() {
+            let step = step_of(&start(), &[failed("connection refused", None)]);
+            assert_eq!(step.next, ReadNext::End);
+            assert_eq!(
+                step.delta,
+                json!({ "server": { "kind": "failed", "failure": { "message": "connection refused" } } })
+            );
+        }
+
+        #[test]
+        fn reads_a_step_asked_alone_and_gives_what_it_read_as_monitor_step_down_asks_hello() {
+            let args = json!({ "connection": local().saved.id, "step": "hello" });
+            assert_eq!(sent_by(&args), vec![json!({ "hello": { "$numberInt": "1" } })]);
+            let read = to_json(&replication_read(&[hello()], &args));
+            let step = next(&context(), &read, &args);
+            assert_eq!(step, ReadStep { delta: read, next: ReadNext::End });
+            assert_match(&step.delta, &json!({ "step": "hello", "server": { "kind": "read" } }));
+        }
+
+        #[test]
+        fn starts_again_from_hello_on_a_resume_whatever_step_was_kept() {
+            let mut kept = continued(&step_of(&start(), &[hello()]));
+            kept["resume"] = Json::Bool(true);
+            assert_eq!(sent_by(&kept), vec![json!({ "hello": { "$numberInt": "1" } })]);
+            assert_match(&continued(&step_of(&kept, &[hello()])), &json!({ "step": "replica-set" }));
         }
 
         #[test]

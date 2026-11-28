@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  collectionSteps,
-  completeCluster,
-  mergeSharding,
-  parse,
-  type ShardingRead,
-  type ShardingServer,
-} from '../../../src/features/monitor/read-sharding';
+import type { ShardedCluster, ShardedCollection } from '../../../src/features/monitor/parts/sharding-records';
+import type { ShardingServer } from '../../../src/features/monitor/read-sharding';
 import { parse as parseEvents } from '../../../src/features/monitor/read-sharding-events';
 import { isWordColumn, unsortedColumns } from '../../../src/features/monitor/parts/sharding-tables';
 import { nextSort } from '../../../src/features/monitor/parts/tiles';
@@ -14,33 +8,27 @@ import { clockText } from '../../../src/features/monitor/parts/units';
 import { view, type ClusterView, type ShardingState } from '../../../src/features/monitor/sharding';
 import type { MonitorConnection } from '../../../src/features/monitor/types';
 import { connectionId } from '../../../src/shared/ids';
-import { failed, now } from './context';
-import { actionlog, changelog, clusterReplies, compliant, imbalanced } from './sharding-replies';
+import { now } from './context';
+import { fullCluster } from './sharded-cluster';
+import { actionlog, changelog } from './sharding-replies';
 
 const connection: MonitorConnection = { id: connectionId('c-cluster'), name: 'Cluster', readOnly: false, mongos: true };
-type ClusterStep = Extract<ShardingRead, { readonly step: 'cluster' }>;
+const { balancer: _balancer, ...withoutBalancer } = fullCluster;
+const { shards: _shards, collections: _collections, ...withoutShards } = fullCluster;
 
-function clusterStep(replace: Readonly<Record<number, unknown>> = {}): ClusterStep {
-  const read = parse(clusterReplies(replace), { step: 'cluster', at: now });
-  if (read.step !== 'cluster') {
-    throw new Error('Expected the step cluster.');
+function collectionOf(namespace: string): ShardedCollection {
+  const found = fullCluster.collections?.find((each) => each.namespace === namespace);
+  if (found === undefined) {
+    throw new Error(`No collection ${namespace}.`);
   }
-  return read;
-}
-
-function fullCluster(): ClusterStep['cluster'] {
-  const reads = parse([compliant, imbalanced, compliant], {
-    step: 'collections',
-    verdicts: ['logs.events', 'shop.orders', 'shop.users'],
-  });
-  return completeCluster(clusterStep(), reads.step === 'collections' ? reads.collections : []);
+  return found;
 }
 
 function state(extra: Partial<ShardingState> = {}): ShardingState {
   return {
     connection,
     server: { kind: 'read', value: { kind: 'mongos' } },
-    cluster: fullCluster(),
+    cluster: fullCluster,
     readAt: now,
     collectionFilter: '',
     events: parseEvents([changelog, actionlog]),
@@ -125,12 +113,13 @@ describe('monitor.sharding', () => {
   });
 
   it('shows the collections without a Balance from the balancer and the line of the clusterManager role', () => {
-    const refused = failed('not authorized on admin', 13);
-    const reads = parse([refused, refused, refused], {
-      step: 'collections',
-      verdicts: ['logs.events', 'shop.orders', 'shop.users'],
-    });
-    const cluster = completeCluster(clusterStep(), reads.step === 'collections' ? reads.collections : []);
+    const cluster: ShardedCluster = {
+      ...fullCluster,
+      collections: (fullCluster.collections ?? []).map(({ verdict: _verdict, ...collection }) => collection),
+      errors: [
+        'balancer status of the collections (balancerCollectionStatus, clusterManager role): not authorized on admin',
+      ],
+    };
     const shown = clusterView({ cluster });
     expect(shown.errors).toEqual([
       'Not everything could be read (the cluster’s state needs the clusterMonitor role, the balancer status of each collection clusterManager):',
@@ -141,11 +130,8 @@ describe('monitor.sharding', () => {
     expect(shown.collections.rows.find((row) => row.namespace === 'shop.users')?.balance.word).toBe('');
   });
 
-  it('keeps the Balance of the last Refresh on an automatic refresh, which sends no balancerCollectionStatus', () => {
-    const automatic = clusterStep();
-    expect(collectionSteps(connection.id, automatic, false)).toEqual([]);
-    const merged = mergeSharding(fullCluster(), automatic.cluster);
-    const shown = clusterView({ cluster: merged });
+  it('shows the Balance the balancer gave each collection, which the core keeps on an automatic refresh', () => {
+    const shown = clusterView();
     expect(shown.collections.rows.find((row) => row.namespace === 'shop.orders')?.balance.word).toBe('uneven chunks');
     expect(shown.collections.rows.find((row) => row.namespace === 'shop.users')?.balance.word).toBe('balanced');
   });
@@ -222,10 +208,13 @@ describe('monitor.sharding', () => {
       element: 'monitor.set-balancer@toolbar',
       args: { connection: connection.id, balancer: 'stop' },
     });
-    const off = clusterStep({ 2: { mode: 'off', ok: 1 } }).cluster;
+    const off: ShardedCluster = { ...fullCluster, balancer: { ...fullCluster.balancer, mode: 'off' } };
     expect(clusterView({ cluster: off }).shards.balancer?.label).toBe('Start balancer…');
     expect(clusterView({ cluster: off }).tiles[3]?.value).toBe('disabled');
-    const unknown = clusterStep({ 2: failed('not authorized'), 3: failed('not authorized') }).cluster;
+    const unknown: ShardedCluster = {
+      ...withoutBalancer,
+      errors: ['balancer (balancerStatus): not authorized', 'settings (config.settings): not authorized'],
+    };
     const shown = clusterView({ cluster: unknown });
     expect(shown.shards.balancer).toBeUndefined();
     expect(shown.tiles[3]?.value).toBe('?');
@@ -238,12 +227,16 @@ describe('monitor.sharding', () => {
   });
 
   it('says what is empty, and keeps the error line of the events', () => {
-    const empty = clusterStep({ 1: { shards: [], ok: 1 }, 4: [] }).cluster;
+    const empty: ShardedCluster = { ...fullCluster, shards: [], collections: [], zones: ['east', 'north'] };
     const shown = clusterView({ cluster: empty, events: { kind: 'read', value: [] } });
     expect(shown.shards.empty).toBe('The cluster has no shards yet (addShard).');
     expect(shown.collections.empty).toBe('No collection is sharded yet.');
     expect(shown.events.empty).toBe('No events recorded.');
-    const failedShards = clusterStep({ 1: failed('refused'), 4: failed('refused') }).cluster;
+    const failedShards: ShardedCluster = {
+      ...withoutShards,
+      zones: ['east', 'north'],
+      errors: ['shards (listShards): refused', 'sharded collections (config.collections): refused'],
+    };
     const broken = clusterView({
       cluster: failedShards,
       eventsText: 'shop',
@@ -257,9 +250,9 @@ describe('monitor.sharding', () => {
   });
 
   it('says the data per shard is of the first 100 only after the count', () => {
-    const many = Array.from({ length: 140 }, (_, index) => ({ _id: `shop.c${String(index)}`, key: { _id: 1 } }));
-    const read = clusterStep({ 4: many, 12: failed('Unrecognized pipeline stage name') });
-    const shown = clusterView({ cluster: completeCluster(read, []) });
+    const users = collectionOf('shop.users');
+    const many = Array.from({ length: 140 }, (_, index) => ({ ...users, namespace: `shop.c${String(index)}` }));
+    const shown = clusterView({ cluster: { ...fullCluster, collections: many, dataLimitedTo: 100 } });
     expect(shown.collections.count).toBe('140 of 140 collections · data per shard of the first 100 only');
   });
 

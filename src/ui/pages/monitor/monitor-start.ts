@@ -4,6 +4,7 @@
  */
 import type { IntentResult } from '../../../shared/bridge';
 import type { Json } from '../../../shared/engine-request';
+import type { ReadNeed } from '../../../shared/feature';
 import { featureId, type ConnectionId, type Place } from '../../../shared/ids';
 
 /** Starts a feature of the page on the tab's connection and waits for what it gives. */
@@ -22,21 +23,23 @@ export function startOn(
 }
 
 /**
- * Starts a continuing read of a part from the toolbar (D84), under `read`, the identifier of the tab's read of that
- * part: a newer start with it stops the older one, which gives `cancelled`.
+ * Starts a continuing read of a part from the toolbar (D84), with the Read and the arguments of its need, under `read`, the identifier of the tab's read of that
+ * part: a newer start with it stops the older one, which gives `cancelled`. With `resume`, the core goes on with the
+ * read it paused under that identifier.
  */
 export function startReadOn(
   state: { readonly connection: ConnectionId },
-  feature: string,
-  args: Json,
+  need: Pick<ReadNeed, 'read' | 'args'>,
   read: string,
+  resume = false,
 ): Promise<IntentResult> {
   return window.datardo.start({
-    feature: featureId(feature),
+    feature: featureId(need.read),
     target: { kind: 'connection', connection: state.connection },
     place: 'toolbar',
-    args,
+    args: need.args,
     read,
+    ...(resume ? { resume: true } : {}),
   });
 }
 

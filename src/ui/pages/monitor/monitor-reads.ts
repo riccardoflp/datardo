@@ -55,7 +55,7 @@ function withReply(state: MonitorTab, part: MonitorPart, result: IntentResult): 
   }
 }
 
-/** Sends the read of a part, in one step or several, and gives what its reply changes in the tab. */
+/** Sends the read of a part of the tab `tab`, in one step or several, and gives what its reply changes in the tab. */
 async function changeOf(tab: string, state: MonitorTab, part: MonitorPart, need: ReadNeed): Promise<PartChange> {
   const read = sectionPartRead(part);
   if (read !== undefined) {

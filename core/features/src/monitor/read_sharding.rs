@@ -2,7 +2,7 @@
 //! Feature: monitor.read-sharding
 //!
 //! The kind of server and, through a mongos, its shards, sharded collections, chunks, zones, balancer and the
-//! migrations of the last 24 hours. Started with `{ connection, step }`:
+//! migrations of the last 24 hours. Its steps, by `step`:
 //!
 //! - `hello` sends `db.adminCommand({ hello: 1 })`: a mongos, a config server, a standalone server, or a replica set
 //!   member, which the step `sharding-state` (with `me`) tells apart from a member of a shard;
@@ -14,7 +14,16 @@
 //! - `shard-map` sends `getShardMap`, when `serverStatus` did not name the config servers.
 //!
 //! [`complete_cluster`] puts the steps together and [`merge_sharding`] keeps, on a read that is not full, what the
-//! last full read found (rule 9). Ported from Mongoster's `src/sharding.ts › shardingStatus`, `formatShardKey`,
+//! last full read found (rule 9).
+//!
+//! A continuing read (D84). Started with `{ connection, full, at }` and no `step`, as the Sharding section starts it,
+//! it reads every step in turn (`parts/sharding_reading.rs › next_sharding_read`): each call carries in `run` what the
+//! calls before it answered, sends nothing, and the last sends the server and the cluster ([`ShardingResult`]). The read
+//! then pauses, keeping in `merge` the cluster a read that is not full is merged with: a full read keeps its own, a
+//! read that is not full keeps the one it was merged with. The automatic refresh resumes it with `{ full: false, at }`;
+//! `resume: true` starts a new run, from `hello`, with only `merge` from the run before. Started with a `step` and no
+//! `run` (the tool `sharding_status`, the after of the balancer's buttons), it reads that step alone and gives what the
+//! step read ([`ShardingRead`]). Ported from Mongoster's `src/sharding.ts › shardingStatus`, `formatShardKey`,
 //! `parseShardHost`.
 
 use super::parts::ejson::{date, date_of, int, list_of, record_of};
@@ -22,17 +31,20 @@ use super::parts::failure::{Failure, PartRead, failure_of, short_message};
 use super::parts::requests::{
     CLUSTER_TIME_LIMIT_MS, CollectionCall, admin_command, collection_call, engine_read, split_namespace,
 };
+use super::parts::sharding_reading::{
+    ShardingInput, ShardingResult, next_sharding_read, nothing_sharded, sharding_of, with_sharding_reply,
+};
 use super::parts::sharding_records::{
     BalancerVerdict, ShardData, ShardedCluster, ShardedCollection, balancer_of, coll_stats_data_of, collections_of,
     config_server_of, distribution_of, migrations_of, part_error, routers_of, shards_of, verdict_of, with_shard_data,
     zones_of,
 };
 use super::text::sharding::parts;
-use super::types::{number_arg, read_connection, text_arg};
+use super::types::{is_on, number_arg, read_connection, text_arg};
 use datardo_shared::engine_request::MongoRequest;
-use datardo_shared::feature::{Context, Decided, ReadFeature, ReadStart, Reply};
+use datardo_shared::feature::{Context, ContinuingRead, Decided, ReadFeature, ReadNext, ReadStart, ReadStep, Reply};
 use datardo_shared::ids::ConnectionId;
-use datardo_shared::json::{Json, to_json};
+use datardo_shared::json::{Json, js_number, to_json};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -244,13 +256,19 @@ fn coll_stats_call(namespace: &str) -> MongoRequest {
     })
 }
 
+/// The step a call reads: its `step`, `hello` without one. The first call of a resumed run reads `hello`, whatever step
+/// the arguments kept.
+fn step_of(args: &Json) -> &str {
+    if is_on(args, "resume") { "hello" } else { text_arg(args, "step").unwrap_or("hello") }
+}
+
 /// Feature: monitor.read-sharding — the requests of the step.
 ///
 /// # Errors
 /// Never.
 pub fn request(context: &Context, args: &Json) -> Decided<ReadStart> {
     let connection = read_connection(args);
-    let requests = match text_arg(args, "step").unwrap_or("hello") {
+    let requests = match step_of(args) {
         "sharding-state" => vec![admin_command(json!({ "shardingState": int(1.0) }), None)],
         "cluster" => cluster_requests(number_arg(args, "at").unwrap_or(context.now)),
         "collections" => namespaces_arg(args, "verdicts")
@@ -382,7 +400,7 @@ pub fn collection_reads_of(replies: &[Json], args: &Json) -> Vec<CollectionRead>
 /// What the step gives, from the replies as JSON.
 #[must_use]
 pub fn sharding_read(replies: &[Json], args: &Json) -> ShardingRead {
-    match text_arg(args, "step").unwrap_or("hello") {
+    match step_of(args) {
         "sharding-state" => {
             ShardingRead::ShardingState { server: shard_member_of(reply_at(replies, 0), text_arg(args, "me")) }
         }
@@ -544,8 +562,82 @@ pub fn merge_sharding(previous: Option<&ShardedCluster>, current: &ShardedCluste
     }
 }
 
+/// What the arguments of a call carry from the calls and the runs before it.
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+struct ShardingCarried {
+    /// What the calls of the run before this one answered, in order: none on the first call of a run, and on a step
+    /// read alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    run: Option<Vec<ShardingRead>>,
+    /// The cluster of the last full read, which a read that is not full is merged with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    merge: Option<ShardedCluster>,
+    /// The first call of a resumed run: what the run before answered is not its own, only `merge` is.
+    #[serde(default, skip_serializing)]
+    resume: bool,
+}
+
+fn carried_of(args: &Json) -> ShardingCarried {
+    serde_json::from_value(args.clone()).unwrap_or_default()
+}
+
+/// The arguments of the next call of a run: its step, whether the read is full and its time, and what is carried.
+fn run_args(step: Json, input: &ShardingInput, carried: &ShardingCarried) -> Json {
+    let mut following = match step {
+        Json::Object(step) => step,
+        _ => serde_json::Map::new(),
+    };
+    following.insert("full".to_owned(), Json::Bool(input.full));
+    following.insert("at".to_owned(), js_number(input.at));
+    if let Json::Object(carried) = to_json(carried) {
+        following.extend(carried);
+    }
+    Json::Object(following)
+}
+
+/// Feature: monitor.read-sharding — what a call sends and what follows it. A step asked alone (a `step` and no `run`)
+/// gives what it read and ends. In a run, each call adds its answer to `run` and sends nothing while a step follows
+/// (`next_sharding_read`); the last sends the server and the cluster, merged with `merge` when the read is not full
+/// (rule 9), and pauses with the cluster the next read that is not full is merged with: a full read's own, else the one
+/// kept. A resume starts the run again from `hello`.
+#[must_use]
+pub fn next(context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let carried = carried_of(args);
+    if carried.run.is_none() && !carried.resume && text_arg(args, "step").is_some() {
+        return ReadStep { delta: result.clone(), next: ReadNext::End };
+    }
+    let Ok(read) = serde_json::from_value::<ShardingRead>(result.clone()) else {
+        return ReadStep { delta: Json::Null, next: ReadNext::End };
+    };
+    let mut answers = if carried.resume { Vec::new() } else { carried.run.unwrap_or_default() };
+    answers.push(read);
+    let progress = answers.iter().cloned().fold(nothing_sharded(), with_sharding_reply);
+    let input = ShardingInput {
+        connection: read_connection(args),
+        full: record_of(args).and_then(|record| record.get("full")) != Some(&Json::Bool(false)),
+        at: number_arg(args, "at").unwrap_or(context.now),
+    };
+    let merge = carried.merge;
+    if let Some(step) = next_sharding_read(&input, &progress) {
+        let carried = ShardingCarried { run: Some(answers), merge, resume: false };
+        return ReadStep { delta: Json::Null, next: ReadNext::Continue(run_args(step, &input, &carried)) };
+    }
+    let ShardingResult { server, cluster } = sharding_of(&progress);
+    let shown = match &cluster {
+        Some(cluster) if !input.full => Some(merge_sharding(merge.as_ref(), cluster)),
+        _ => cluster.clone(),
+    };
+    let kept = if input.full { cluster } else { merge };
+    let mut paused = json!({ "connection": input.connection });
+    if let (Some(kept), Some(paused)) = (kept, paused.as_object_mut()) {
+        paused.insert("merge".to_owned(), to_json(&kept));
+    }
+    ReadStep { delta: to_json(&ShardingResult { server, cluster: shown }), next: ReadNext::Pause(paused) }
+}
+
 /// Feature: monitor.read-sharding.
-pub const READ_SHARDING: ReadFeature = ReadFeature { id: "monitor.read-sharding", request, parse, after: None };
+pub const READ_SHARDING: ContinuingRead =
+    ContinuingRead { read: ReadFeature { id: "monitor.read-sharding", request, parse, after: None }, next };
 
 #[cfg(test)]
 mod tests {
@@ -558,10 +650,119 @@ mod tests {
             imbalanced, shard_map, sharding_state,
         };
         use crate::monitor::testing::{NOW, cluster, context_on, failed, monitor_state, recorded, requests_of};
-        use datardo_shared::json::js_number;
 
         fn context() -> Context {
             context_on("monitor.read-sharding", &cluster(), monitor_state())
+        }
+
+        /// A server that answers each call of the read by its step: `hello`, `shardingState`, the 13 replies of the
+        /// cluster with `cluster` in their places, the verdict and the `$collStats` of each namespace asked, and
+        /// `getShardMap`.
+        struct Server {
+            hello: Json,
+            state: Json,
+            cluster: Vec<(usize, Json)>,
+            verdict: fn(&str) -> Json,
+            coll_stats: fn(&str) -> Json,
+        }
+
+        fn orders_imbalanced(namespace: &str) -> Json {
+            if namespace == "shop.orders" { imbalanced() } else { compliant() }
+        }
+
+        fn ten_bytes_on_shard01(_namespace: &str) -> Json {
+            coll_stats_per_shard(&[("shard01", 10, 2)])
+        }
+
+        /// A mongos whose replies are those of `sharding_replies`, where `shop.orders` has chunks to move.
+        fn mongos() -> Server {
+            Server {
+                hello: hello_mongos(),
+                state: Json::Null,
+                cluster: Vec::new(),
+                verdict: orders_imbalanced,
+                coll_stats: ten_bytes_on_shard01,
+            }
+        }
+
+        fn answers(server: &Server, args: &Json) -> Vec<Json> {
+            match step_of(args) {
+                "sharding-state" => vec![server.state.clone()],
+                "cluster" => cluster_replies(&server.cluster),
+                "collections" => namespaces_arg(args, "verdicts")
+                    .iter()
+                    .map(|namespace| (server.verdict)(namespace))
+                    .chain(namespaces_arg(args, "collStats").iter().map(|namespace| (server.coll_stats)(namespace)))
+                    .collect(),
+                "shard-map" => vec![shard_map()],
+                _ => vec![server.hello.clone()],
+            }
+        }
+
+        /// A run of the read, as the runner makes it: a call, answered by the server, and the next, until it pauses or
+        /// ends. Gives the arguments of each call and the step of the last; the calls before the last send nothing.
+        fn run(server: &Server, start: Json) -> (Vec<Json>, ReadStep) {
+            let mut args = start;
+            let mut calls = Vec::new();
+            loop {
+                let result = to_json(&sharding_read(&answers(server, &args), &args));
+                let step = next(&context(), &result, &args);
+                calls.push(args);
+                match &step.next {
+                    ReadNext::Continue(following) => {
+                        assert_eq!(step.delta, Json::Null);
+                        args = following.clone();
+                    }
+                    _ => return (calls, step),
+                }
+            }
+        }
+
+        fn steps_of(calls: &[Json]) -> Vec<&str> {
+            calls.iter().map(step_of).collect()
+        }
+
+        fn full() -> Json {
+            json!({ "connection": "c-cluster", "full": true, "at": js_number(NOW) })
+        }
+
+        fn not_full() -> Json {
+            json!({ "connection": "c-cluster", "full": false, "at": js_number(NOW) })
+        }
+
+        fn paused(step: &ReadStep) -> Json {
+            let ReadNext::Pause(kept) = &step.next else { panic!("not paused: {:?}", step.next) };
+            kept.clone()
+        }
+
+        /// The arguments of the automatic refresh, as the runner makes them from those the pause kept: `resume: true`
+        /// and `{ full: false, at }` over them.
+        fn resumed(step: &ReadStep) -> Json {
+            let mut more = paused(step);
+            more["resume"] = Json::Bool(true);
+            more["full"] = Json::Bool(false);
+            more["at"] = js_number(NOW + 10_000.0);
+            more
+        }
+
+        fn kept_of(step: &ReadStep) -> Option<ShardedCluster> {
+            paused(step).get("merge").map(|merge| serde_json::from_value(merge.clone()).expect("a cluster"))
+        }
+
+        fn result_of(step: &ReadStep) -> ShardingResult {
+            serde_json::from_value(step.delta.clone()).expect("a result")
+        }
+
+        fn shown(step: &ReadStep) -> ShardedCluster {
+            result_of(step).cluster.expect("a cluster")
+        }
+
+        fn verdict_of(cluster: &ShardedCluster, namespace: &str) -> Json {
+            to_json(&collection(cluster, namespace).and_then(|each| each.verdict.clone()))
+        }
+
+        fn sent_in(calls: &[Json]) -> Vec<MongoRequest> {
+            calls.iter().flat_map(|args| requests_of(request(&context(), args))).collect()
         }
 
         fn cluster_step(replace: &[(usize, Json)]) -> ClusterRead {
@@ -587,25 +788,87 @@ mod tests {
 
         #[test]
         fn sends_only_hello_and_sharding_state_in_a_replica_set_to_a_server_that_is_not_a_mongos() {
-            let sent = requests_of(request(&context(), &json!({ "connection": "c-local" })));
-            assert_eq!(first_arguments(&sent), [json!({ "hello": { "$numberInt": "1" } })]);
-            assert_match(
-                &sharding_read(&[recorded("hello-standalone")], &json!({ "step": "hello" })),
-                &json!({ "server": { "kind": "read", "value": { "kind": "standalone" } } }),
-            );
-            assert_match(
-                &sharding_read(&[recorded("hello-replica-set")], &json!({ "step": "hello" })),
-                &json!({ "server": { "kind": "read", "value": { "kind": "replica-set", "me": "localhost:27017" } } }),
-            );
-            let state = requests_of(request(&context(), &json!({ "connection": "c-local", "step": "sharding-state" })));
-            assert_eq!(first_arguments(&state), [json!({ "shardingState": { "$numberInt": "1" } })]);
+            let standalone = Server { hello: recorded("hello-standalone"), ..mongos() };
+            let (calls, step) = run(&standalone, json!({ "connection": "c-local" }));
+            assert_eq!(steps_of(&calls), ["hello"]);
+            assert_eq!(first_arguments(&sent_in(&calls)), [json!({ "hello": { "$numberInt": "1" } })]);
+            assert_match(&step.delta, &json!({ "server": { "kind": "read", "value": { "kind": "standalone" } } }));
+            assert_eq!(step.next, ReadNext::Pause(json!({ "connection": "c-local" })));
+
+            let member = Server {
+                hello: recorded("hello-replica-set"),
+                state: recorded("sharding-state-replica-set"),
+                ..mongos()
+            };
+            let (calls, step) = run(&member, json!({ "connection": "c-local" }));
+            assert_eq!(steps_of(&calls), ["hello", "sharding-state"]);
+            assert_match(&calls[1], &json!({ "step": "sharding-state", "me": "localhost:27017" }));
             assert_eq!(
-                to_json(&sharding_read(
-                    &[recorded("sharding-state-replica-set")],
-                    &json!({ "step": "sharding-state", "me": "localhost:27017" })
-                )),
-                json!({ "step": "sharding-state", "server": { "kind": "replica-set", "me": "localhost:27017" } })
+                first_arguments(&sent_in(&calls)),
+                [json!({ "hello": { "$numberInt": "1" } }), json!({ "shardingState": { "$numberInt": "1" } })]
             );
+            assert_eq!(
+                step.delta,
+                json!({ "server": { "kind": "read", "value": { "kind": "replica-set", "me": "localhost:27017" } } })
+            );
+
+            let config_server = Server { hello: hello_config_server(), ..mongos() };
+            assert_eq!(steps_of(&run(&config_server, full()).0), ["hello"]);
+        }
+
+        #[test]
+        fn says_a_member_of_a_shard_with_its_shard_and_config_servers_once_sharding_state_is_read() {
+            let member = Server { hello: hello_shard_member(), state: sharding_state(), ..mongos() };
+            let (calls, step) = run(&member, full());
+            assert_eq!(steps_of(&calls), ["hello", "sharding-state"]);
+            assert_eq!(
+                step.delta,
+                json!({ "server": { "kind": "read", "value": { "kind": "shard-member", "me": "db1.example.net:27017",
+                    "shard": "shard01", "configServer": "cfg/c1:27019,c2:27019" } } })
+            );
+        }
+
+        #[test]
+        fn stops_after_hello_when_hello_fails() {
+            let refused = Server { hello: failed("connection refused", None), ..mongos() };
+            let (calls, step) = run(&refused, full());
+            assert_eq!(steps_of(&calls), ["hello"]);
+            assert_eq!(
+                step.delta,
+                json!({ "server": { "kind": "failed", "failure": { "message": "connection refused" } } })
+            );
+            assert_eq!(kept_of(&step), None);
+        }
+
+        #[test]
+        fn reads_the_cluster_through_a_mongos_then_the_verdicts_of_a_full_read_and_pauses_keeping_its_cluster() {
+            let (calls, step) = run(&mongos(), full());
+            assert_eq!(steps_of(&calls), ["hello", "cluster", "collections"]);
+            assert_match(&calls[1], &json!({ "connection": "c-cluster", "at": js_number(NOW), "full": true }));
+            assert_match(
+                &calls[2],
+                &json!({ "verdicts": ["logs.events", "shop.orders", "shop.users"], "collStats": [] }),
+            );
+            let cluster = shown(&step);
+            assert_eq!(
+                verdict_of(&cluster, "shop.orders"),
+                json!({ "compliant": false, "violation": "chunksImbalance" })
+            );
+            assert_eq!(result_of(&step).server, Some(PartRead::Read { value: ShardingServer::Mongos }));
+            assert_eq!(kept_of(&step), Some(cluster));
+            assert_eq!(paused(&step).as_object().map(serde_json::Map::len), Some(2));
+        }
+
+        #[test]
+        fn asks_get_shard_map_last_when_server_status_does_not_name_the_config_servers_and_keeps_its_answer() {
+            let unnamed = Server { cluster: vec![(8, json!({ "ok": 1 }))], ..mongos() };
+            let (calls, step) = run(&unnamed, not_full());
+            assert_eq!(steps_of(&calls), ["hello", "cluster", "shard-map"]);
+            assert_eq!(
+                first_arguments(&requests_of(request(&context(), &calls[2]))),
+                [json!({ "getShardMap": { "$numberInt": "1" } })]
+            );
+            assert_eq!(shown(&step).config_server.as_deref(), Some("cfg/c1:27019,c2:27019,c3:27019"));
         }
 
         #[test]
@@ -782,26 +1045,41 @@ mod tests {
 
         #[test]
         fn sends_coll_stats_for_the_first_100_collections_where_sharded_data_distribution_fails_and_says_so_with_140() {
-            let read =
-                cluster_step(&[(4, names_of(140)), (12, failed("Unrecognized pipeline stage name", Some(40324)))]);
-            let steps = collection_steps(&ConnectionId::from("c-cluster"), &read, true);
-            assert_eq!(steps.len(), 13);
-            assert_match(&steps[0], &json!({ "step": "collections" }));
-            assert!(steps[0]["verdicts"].is_array());
-            let sent = requests_of(request(&context(), &steps[0]));
+            let old = Server {
+                cluster: vec![(4, names_of(140)), (12, failed("Unrecognized pipeline stage name", Some(40324)))],
+                ..mongos()
+            };
+            let (calls, step) = run(&old, full());
+            assert_eq!(steps_of(&calls[..2]), ["hello", "cluster"]);
+            let collections = &calls[2..];
+            assert_eq!(collections.len(), 13);
+            assert!(steps_of(collections).iter().all(|step| *step == "collections"));
+            let sent = requests_of(request(&context(), &collections[0]));
             assert_eq!(sent.len(), 16);
             assert_eq!(sent[0].arguments[0], json!({ "balancerCollectionStatus": "shop.c000" }));
             assert_match(&sent[8], &json!({ "database": "shop", "collection": "c000", "method": "aggregate" }));
-            let asked: usize = steps.iter().map(|step| step["collStats"].as_array().map_or(0, Vec::len)).sum();
+            let asked: usize = collections.iter().map(|args| namespaces_arg(args, "collStats").len()).sum();
             assert_eq!(asked, 100);
-            let full = complete_cluster(&read, &[]);
-            assert_eq!(full.data_limited_to, Some(100));
+            let cluster = shown(&step);
+            assert_eq!(cluster.data_limited_to, Some(100));
+            assert_eq!(
+                to_json(&collection(&cluster, "shop.c000").and_then(|each| each.data.clone())),
+                json!([{ "shard": "shard01", "size": 10, "count": 2 }])
+            );
         }
 
         #[test]
         fn sends_neither_balancer_collection_status_nor_coll_stats_on_a_read_that_is_not_full() {
-            let read = cluster_step(&[(12, failed("Unrecognized", None))]);
-            assert!(collection_steps(&ConnectionId::from("c-cluster"), &read, false).is_empty());
+            let old = Server { cluster: vec![(12, failed("Unrecognized", None))], ..mongos() };
+            let (calls, step) = run(&old, not_full());
+            assert_eq!(steps_of(&calls), ["hello", "cluster"]);
+            let sent = sent_in(&calls);
+            let asks_a_verdict = |each: &MongoRequest| {
+                each.arguments.first().and_then(|first| first.get("balancerCollectionStatus")).is_some()
+            };
+            assert!(!sent.iter().any(asks_a_verdict));
+            assert!(!sent.iter().any(|each| each.database == "shop"));
+            assert_eq!(shown(&step).collections.map(|collections| collections.len()), Some(3));
         }
 
         #[test]
@@ -850,35 +1128,103 @@ mod tests {
         }
 
         #[test]
-        fn keeps_the_verdicts_the_data_and_the_two_errors_of_the_last_full_read_on_a_read_that_is_not_full() {
-            let last = cluster_step(&[]).cluster;
-            let previous = ShardedCluster {
-                collections: last.collections.clone().map(|collections| {
-                    collections
-                        .into_iter()
-                        .map(|each| ShardedCollection {
-                            verdict: Some(BalancerVerdict { compliant: true, violation: None }),
-                            ..each
-                        })
-                        .collect()
-                }),
-                errors: vec!["data per shard ($shardedDataDistribution, $collStats): refused".to_owned()],
-                ..last
-            };
-            let current = cluster_step(&[(12, failed("refused", None))]).cluster;
-            let merged = merge_sharding(Some(&previous), &current);
-            assert!(
-                merged
-                    .collections
-                    .iter()
-                    .flatten()
-                    .all(|each| each.verdict.as_ref().is_some_and(|verdict| verdict.compliant))
-            );
+        fn keeps_the_verdicts_and_the_data_of_the_last_full_read_on_a_read_that_is_not_full() {
+            let (_, full_read) = run(&mongos(), full());
+            let last = shown(&full_read);
+            let refused = Server { cluster: vec![(12, failed("refused", None))], ..mongos() };
+            let (calls, step) = run(&refused, resumed(&full_read));
+            assert_eq!(steps_of(&calls), ["hello", "cluster"]);
+            let merged = shown(&step);
             assert_eq!(
-                collection(&merged, "shop.orders").and_then(|orders| orders.data.as_ref()).map(Vec::len),
-                Some(2)
+                verdict_of(&merged, "shop.orders"),
+                json!({ "compliant": false, "violation": "chunksImbalance" })
             );
-            assert_eq!(merged.errors, ["data per shard ($shardedDataDistribution, $collStats): refused"]);
+            assert!(merged.collections.iter().flatten().all(|each| each.verdict.is_some()));
+            let data =
+                |cluster: &ShardedCluster| collection(cluster, "shop.orders").and_then(|orders| orders.data.clone());
+            assert_eq!(data(&merged), data(&last));
+            assert_eq!(data(&merged).map(|data| data.len()), Some(2));
+            // The read that is not full keeps the full read's cluster, not the one it showed, for the next refresh.
+            assert_eq!(kept_of(&step), Some(last.clone()));
+            let (_, again) = run(&refused, resumed(&step));
+            assert_eq!(shown(&again), merged);
+            assert_eq!(kept_of(&again), Some(last));
+        }
+
+        #[test]
+        fn keeps_the_two_errors_of_the_last_full_read_on_a_read_that_is_not_full() {
+            let refusing = Server {
+                cluster: vec![(12, failed("refused", None))],
+                verdict: |_| failed("not authorized on admin", Some(13)),
+                coll_stats: |_| failed("not authorized on shop", Some(13)),
+                ..mongos()
+            };
+            let (_, full_read) = run(&refusing, full());
+            let errors = [
+                "data per shard ($shardedDataDistribution, $collStats): not authorized on shop",
+                "balancer status of the collections (balancerCollectionStatus, clusterManager role): not authorized on admin",
+            ];
+            assert_eq!(shown(&full_read).errors, errors);
+            let (_, step) = run(&refusing, resumed(&full_read));
+            assert_eq!(shown(&step).errors, errors);
+            let (_, unmerged) = run(&refusing, not_full());
+            assert!(shown(&unmerged).errors.is_empty());
+        }
+
+        #[test]
+        fn a_full_read_starts_afresh_and_keeps_its_own_cluster_in_turn() {
+            let (_, first) = run(&mongos(), full());
+            let balanced = Server { verdict: |_| compliant(), ..mongos() };
+            let (calls, second) = run(&balanced, full());
+            assert_eq!(steps_of(&calls), ["hello", "cluster", "collections"]);
+            assert_ne!(kept_of(&second), kept_of(&first));
+            let (_, step) = run(&mongos(), resumed(&second));
+            assert_eq!(verdict_of(&shown(&step), "shop.orders"), json!({ "compliant": true }));
+        }
+
+        #[test]
+        fn a_resume_with_nothing_kept_reads_as_before_with_nothing_to_merge() {
+            // With nothing kept, the runner starts the resume with the arguments it was given alone.
+            let (calls, step) = run(&mongos(), not_full());
+            assert_eq!(steps_of(&calls), ["hello", "cluster"]);
+            assert!(shown(&step).collections.iter().flatten().all(|each| each.verdict.is_none()));
+            assert_eq!(step.next, ReadNext::Pause(json!({ "connection": "c-cluster" })));
+        }
+
+        #[test]
+        fn a_resume_reads_from_hello_again_with_only_the_cluster_to_merge_with_of_the_run_before() {
+            let (calls, full_read) = run(&mongos(), full());
+            // The arguments of a run stopped at its step `collections`, kept and resumed.
+            let mut stopped = calls[2].clone();
+            stopped["merge"] = paused(&full_read)["merge"].clone();
+            stopped["resume"] = Json::Bool(true);
+            stopped["full"] = Json::Bool(false);
+            assert_eq!(
+                first_arguments(&requests_of(request(&context(), &stopped))),
+                [json!({ "hello": { "$numberInt": "1" } })]
+            );
+            let (calls, step) = run(&mongos(), stopped);
+            assert_eq!(steps_of(&calls), ["hello", "cluster"]);
+            assert_eq!(calls[1].get("resume"), None);
+            assert_eq!(calls[1]["run"].as_array().map(Vec::len), Some(1));
+            assert_eq!(
+                verdict_of(&shown(&step), "shop.orders"),
+                json!({ "compliant": false, "violation": "chunksImbalance" })
+            );
+            assert_eq!(kept_of(&step), kept_of(&full_read));
+        }
+
+        #[test]
+        fn reads_a_step_asked_alone_and_gives_what_it_read_as_the_tool_sharding_status_asks() {
+            for args in [
+                json!({ "connection": "c-cluster", "step": "hello" }),
+                json!({ "connection": "c-cluster", "step": "cluster", "at": js_number(NOW) }),
+                json!({ "connection": "c-cluster", "step": "cluster", "full": true }),
+            ] {
+                let read = to_json(&sharding_read(&answers(&mongos(), &args), &args));
+                assert_eq!(next(&context(), &read, &args), ReadStep { delta: read.clone(), next: ReadNext::End });
+                assert_eq!(read["step"], args["step"]);
+            }
         }
 
         #[test]

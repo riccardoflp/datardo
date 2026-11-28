@@ -6,28 +6,25 @@
  * - the statistics of the databases, which the core lists, then reads 8 at a time (`monitor.read-database-stats`, a
  *   continuing read under the tab's `database-stats`), and those of the collections of the chosen database the same
  *   way (`monitor.read-collection-stats`, under its `collection-stats`);
- * - `hello`, then on a replica set its members and oplog (`monitor.read-replication`); the oplog's entries;
- * - the cluster step after step (`parts/sharding-reading.ts`), kept with what the last full read found
- *   (`mergeSharding`) when the read is not full; the recent events.
+ * - the server and its replica set (`monitor.read-replication`), which the core reads call after call; the oplog's
+ *   entries;
+ * - the server and the cluster (`monitor.read-sharding`), which the core reads step after step: a full read (when the
+ *   section is chosen, **Refresh**) starts afresh, and the automatic refresh resumes it, which the core merges with
+ *   the cluster of the last full read it keeps; the recent events.
  *
  * Each returns what its reply changes in the tab, which the page applies unless a newer request of the part was sent.
+ * The reads of the statistics, of the replica set and of the cluster are the tab's continuing reads (D84): a newer one
+ * stops the older, which then changes nothing.
  */
 import { failedPart, valueOfPart, type PartRead } from '../../../features/monitor/parts/failure';
-import {
-  nextShardingRead,
-  nothingSharded,
-  shardingOf,
-  withShardingReply,
-  type ShardingProgress,
-} from '../../../features/monitor/parts/sharding-reading';
 import { emptyHistory, rates } from '../../../features/monitor/rates';
 import type { CollectionStats } from '../../../features/monitor/read-collection-stats';
 import type { DatabaseStats } from '../../../features/monitor/read-database-stats';
 import type { OplogEntries } from '../../../features/monitor/read-oplog';
-import { replicaSetArgs, type ReplicationRead } from '../../../features/monitor/read-replication';
+import type { ReplicationResult } from '../../../features/monitor/read-replication';
 import type { ServerStatus } from '../../../features/monitor/read-server-status';
 import type { ShardingEvent } from '../../../features/monitor/read-sharding-events';
-import { mergeSharding, type ShardingRead } from '../../../features/monitor/read-sharding';
+import type { ShardingResult } from '../../../features/monitor/read-sharding';
 import type { MonitorPart } from '../../../features/monitor/show';
 import type { IntentResult } from '../../../shared/bridge';
 import type { Json } from '../../../shared/engine-request';
@@ -76,7 +73,7 @@ async function serverStatusChange(state: MonitorTab, need: ReadNeed): Promise<Pa
  * Stats section shows, or the failure of the list. A read that a newer one of the same part stopped gives nothing.
  */
 async function statsPartOf<T>(state: MonitorTab, need: ReadNeed, read: string): Promise<PartRead<T> | undefined> {
-  const result = await startReadOn(state, need.read, need.args, read);
+  const result = await startReadOn(state, need, read);
   if (result.kind === 'cancelled') {
     return undefined;
   }
@@ -97,21 +94,23 @@ async function collectionStatsChange(state: MonitorTab, need: ReadNeed, tab: str
     collections === undefined ? now : { ...now, stats: { ...now.stats, collections, collectionsOf: of } };
 }
 
-async function replicationChange(state: MonitorTab, need: ReadNeed): Promise<PartChange> {
-  const said = await readOnce(state, need.read, need.args);
-  const hello = said.value as ReplicationRead | undefined;
-  if (hello?.step !== 'hello') {
-    return (now) => ({ ...now, replication: { ...now.replication, server: failedOf(said.result) } });
+/** What a part does not change: a newer read of it stopped this one. */
+function unchanged(now: MonitorTab): MonitorTab {
+  return now;
+}
+
+async function replicationChange(state: MonitorTab, need: ReadNeed, tab: string): Promise<PartChange> {
+  const result = await startReadOn(state, need, `${tab}:replication`);
+  if (result.kind === 'cancelled') {
+    return unchanged;
   }
-  const args = replicaSetArgs(state.connection, hello);
-  const set = args === undefined ? undefined : ((await readOnce(state, need.read, args)).value as ReplicationRead);
-  const replicaSet = set?.step === 'replica-set' ? set.replicaSet : undefined;
+  if (result.kind !== 'read') {
+    return (now) => ({ ...now, replication: { ...now.replication, server: failedOf(result) } });
+  }
+  const { server, replicaSet } = result.result as ReplicationResult;
   return (now) => {
     const { replicaSet: _dropped, ...others } = now.replication;
-    return {
-      ...now,
-      replication: { ...others, server: hello.server, ...(replicaSet === undefined ? {} : { replicaSet }) },
-    };
+    return { ...now, replication: { ...others, server, ...(replicaSet === undefined ? {} : { replicaSet }) } };
   };
 }
 
@@ -121,28 +120,26 @@ async function oplogChange(state: MonitorTab, need: ReadNeed): Promise<PartChang
   return (now) => ({ ...now, replication: { ...now.replication, oplog } });
 }
 
-async function shardingChange(state: MonitorTab, need: ReadNeed): Promise<PartChange> {
+async function shardingChange(state: MonitorTab, need: ReadNeed, tab: string): Promise<PartChange> {
+  // A full read starts afresh; the automatic refresh resumes the read the last one paused.
   const full = fieldsOf(need.args)['full'] !== false;
-  const input = { connection: state.connection, full, at: Date.now() };
-  let progress: ShardingProgress = nothingSharded;
-  for (let step = nextShardingRead(input, progress); step !== undefined; step = nextShardingRead(input, progress)) {
-    const read = await readOnce(state, need.read, step);
-    if (read.value === undefined) {
-      const server = failedOf<never>(read.result);
-      return (now) => ({ ...now, sharding: { ...now.sharding, server } });
-    }
-    progress = withShardingReply(progress, read.value as ShardingRead);
+  const timed = { ...need, args: { ...fieldsOf(need.args), at: Date.now() } };
+  const result = await startReadOn(state, timed, `${tab}:sharding`, !full);
+  if (result.kind === 'cancelled') {
+    return unchanged;
   }
-  const { server, cluster } = shardingOf(progress);
+  if (result.kind !== 'read') {
+    return (now) => ({ ...now, sharding: { ...now.sharding, server: failedOf(result) } });
+  }
+  const { server, cluster } = result.result as ShardingResult;
   return (now) => {
     const { cluster: _dropped, ...others } = now.sharding;
-    const merged = cluster === undefined ? undefined : full ? cluster : mergeSharding(now.sharding.cluster, cluster);
     return {
       ...now,
       sharding: {
         ...others,
         ...(server === undefined ? {} : { server }),
-        ...(merged === undefined ? {} : { cluster: merged }),
+        ...(cluster === undefined ? {} : { cluster }),
       },
     };
   };
