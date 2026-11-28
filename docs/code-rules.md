@@ -316,8 +316,8 @@ Each rule answers a threat of [security.md](security.md).
 - **R14.9** Datardo makes no network call the user did not cause or a setting did not allow. The only call it makes
   by itself is the check for a newer version, which `datardo.window.checkForUpdates` turns off
   (`window.check-update`,
-  [D44](decisions.md#d44--datardo-says-when-a-newer-version-exists-and-installs-nothing-by-itself)); the Rust core
-  makes none until it has an HTTP client ([Q153](decisions.md#open-questions)). *Answers T15.* *Enforced: a UI test
+  [D44](decisions.md#d44--datardo-says-when-a-newer-version-exists-and-installs-nothing-by-itself)), through
+  `reqwest` ([D83](decisions.md#d83--the-check-for-a-newer-version-uses-reqwest)). *Answers T15.* *Enforced: a UI test
   that counts the requests of a start: one with the setting on, none with it off; review for the rest.*
 - **R14.10** The core opens a file with the system's program only when a step of this session wrote it and its type
   is one that programs open as data; otherwise it shows the file in its folder. A path the window sends is never
