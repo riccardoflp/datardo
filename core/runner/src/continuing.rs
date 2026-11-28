@@ -258,6 +258,76 @@ mod tests {
         assert!(reads.has("tab-12:scan"));
     }
 
+    mod a_feature_that_needs_a_continuing_read {
+        use super::*;
+        use crate::ports::EngineReply;
+        use crate::start::StartOptions;
+        use crate::testing::{Options, Server, harness, intent, key_of};
+        use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, redis_command};
+        use datardo_shared::feature::{
+            Answers, Context, Decided, OperationFeature, Outcome, ReadFeature, ReadNeed, ReadRequest, Reply,
+            RunnableFeature,
+        };
+        use datardo_shared::ids::{ConnectionId, FeatureId, RefusalCode};
+
+        fn request(_context: &Context, _args: &Json) -> Decided<ReadStart> {
+            let request = ConnectionRequest {
+                connection: ConnectionId::from("local"),
+                request: EngineRequest::Redis(redis_command(0, &["GET", "part"])),
+            };
+            Ok(ReadStart::Request(ReadRequest::Engine { requests: vec![request], failed_requests: None }))
+        }
+
+        fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
+            Ok(Json::Array(replies.iter().map(Reply::to_json).collect()))
+        }
+
+        fn next(_context: &Context, _result: &Json, args: &Json) -> ReadStep {
+            ReadStep { delta: serde_json::json!("never sent"), next: ReadNext::Continue(args.clone()) }
+        }
+
+        /// Needs `test.pages`, then says what it was given as a refusal, which the result shows.
+        fn plan(_context: &Context, answers: &Answers) -> Decided<Outcome> {
+            Ok(match answers.get("page") {
+                None => Outcome::Read {
+                    need: ReadNeed {
+                        key: "page".to_owned(),
+                        read: FeatureId::from("test.pages"),
+                        args: serde_json::json!({}),
+                    },
+                },
+                Some(page) => {
+                    Outcome::Refuse { code: RefusalCode::from("test.needs/given"), message: page.to_string() }
+                }
+            })
+        }
+
+        #[tokio::test]
+        async fn gets_what_one_call_of_its_read_gives() {
+            let server: Server = Arc::new(|request, _cancel| {
+                let key = key_of(&request);
+                Box::pin(async move { Ok(EngineReply::Mongo(serde_json::json!(key))) })
+            });
+            let test = harness(Options {
+                features: vec![
+                    RunnableFeature::Continuing(ContinuingRead {
+                        read: ReadFeature { id: "test.pages", request, parse, after: None },
+                        next,
+                    }),
+                    RunnableFeature::Operation(OperationFeature { id: "test.needs", plan }),
+                ],
+                server: Some(server),
+                ..Options::default()
+            });
+            let result = test.runner.start(intent("test.needs"), StartOptions::default()).await;
+            assert_eq!(test.sent_count(), 1);
+            assert_eq!(
+                result,
+                IntentResult::Refused { code: RefusalCode::from("test.needs/given"), message: "[\"part\"]".to_owned() }
+            );
+        }
+    }
+
     #[test]
     fn a_resume_has_resume_true_and_the_arguments_given_over_those_kept() {
         assert_eq!(

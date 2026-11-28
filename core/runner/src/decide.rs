@@ -6,7 +6,9 @@ use crate::ports::CancellationToken;
 use crate::runtime::Runner;
 use crate::thrown::Thrown;
 use datardo_features::runner::text::NEEDS_A_PERSON;
-use datardo_shared::feature::{Answers, Context, Outcome, Plan, ReadNeed, ReadStart, RunnableFeature, StartedBy};
+use datardo_shared::feature::{
+    Answers, Context, ContinuingRead, Outcome, Plan, ReadNeed, ReadStart, RunnableFeature, StartedBy,
+};
 use datardo_shared::ids::{FeatureId, RefusalCode};
 use datardo_shared::json::Json;
 
@@ -109,7 +111,10 @@ impl Runner {
     }
 
     async fn read_for(&self, hook: &Hook, context: &Context, need: &ReadNeed) -> Result<Json, Thrown> {
-        let Some(RunnableFeature::Read(read)) = self.ports().features.get(need.read.as_str()) else {
+        // A feature that needs a continuing read gets one call of it: what that call's Read gives.
+        let (Some(RunnableFeature::Read(read)) | Some(RunnableFeature::Continuing(ContinuingRead { read, .. }))) =
+            self.ports().features.get(need.read.as_str())
+        else {
             return Err(Thrown::message(format!("Datardo has no read named {}.", need.read)));
         };
         let read_context = Context { feature: need.read.clone(), ..context.clone() };

@@ -6,7 +6,7 @@
  */
 import { expiryCellText } from '../../../features/key/format-expiry';
 import type { ValueCount } from '../../../features/value/count';
-import { nextPart, withPart, type StringLoad, type StringPart } from '../../../features/value/read-string';
+import { isWhole } from '../../../features/value/read-string';
 import type { ValueRow } from '../../../features/value/show';
 import { isValueType, type ValueType } from '../../../features/value/types';
 import type { ReadDelta } from '../../../shared/bridge';
@@ -146,13 +146,90 @@ async function continueScan(tab: string, run: number, resume: boolean): Promise<
   }
 }
 
-/** Reads a part of a string and adds it; a value whose length changed is read again from the start. */
-async function readStringPart(tab: string, run: number, load: StringLoad, asked: Json): Promise<void> {
+/** What a part of a string sends (`StringDelta` of `core/features/src/value/read_string.rs`). */
+interface StringDelta {
+  readonly bytes: Uint8Array;
+  /** Where the bytes start: where those loaded end, or 0 when the part starts the value. */
+  readonly offset: number;
+  readonly length: number;
+  readonly calls: number;
+  /** The length changed while the value was read: the part starts it again. */
+  readonly changed: boolean;
+  /** The read of the tab it belongs to: the tab's `run` when the read started. */
+  readonly tabRun?: number;
+}
+
+/** The bytes of a part after those loaded. */
+function joined(loaded: Uint8Array, part: Uint8Array): Uint8Array {
+  const bytes = new Uint8Array(loaded.length + part.length);
+  bytes.set(loaded);
+  bytes.set(part, loaded.length);
+  return bytes;
+}
+
+/**
+ * Adds a part of the string to the tab: after the bytes loaded when it starts where they end, in their place when it
+ * starts the value (the first part, or the first again after the length changed). A part of an older read of the tab,
+ * or one the tab has already (the last also ends the read), is left.
+ */
+function addStringPart(tab: string, delta: StringDelta): void {
+  changeValue(tab, (now) => {
+    const loaded = now.string?.loaded;
+    const starts = delta.changed || delta.offset === 0;
+    if (delta.tabRun !== now.run || now.type !== 'string' || (!starts && delta.offset !== loaded?.length)) {
+      return now;
+    }
+    return {
+      ...now,
+      string: {
+        length: delta.length,
+        loaded: starts || loaded === undefined ? delta.bytes : joined(loaded, delta.bytes),
+      },
+      ...(delta.changed ? { changedWhileRead: true } : {}),
+    };
+  });
+}
+
+let hearingStrings = false;
+
+/** Hears the parts of the strings, once: each goes to the tab whose value it is, while that value is a string. */
+function hearStringParts(): void {
+  if (hearingStrings) {
+    return;
+  }
+  hearingStrings = true;
+  window.datardo.onRead((delta: ReadDelta) => {
+    const tab = delta.read.slice(0, -':value'.length);
+    const part = delta.result;
+    if (
+      delta.read.endsWith(':value') &&
+      valueTabOf(tab)?.type === 'string' &&
+      part !== null &&
+      typeof part === 'object'
+    ) {
+      addStringPart(tab, part as StringDelta);
+    }
+  });
+}
+
+/**
+ * Starts the read of the string in the core, part after part, or resumes it where it paused (**Load more**, **Load the
+ * whole value**); the parts come as they are read, and the tab follows how the read ends.
+ */
+async function readString(tab: string, run: number, args: Json, resume: boolean): Promise<void> {
   const state = valueTabOf(tab);
   if (state === undefined) {
     return;
   }
-  const result = await read(state.where, 'value.read-string', asked);
+  hearStringParts();
+  const result = await window.datardo.start({
+    feature: featureId('value.read-string'),
+    target: keyTarget(state.where),
+    place: 'toolbar',
+    args,
+    read: valueRead(tab),
+    ...(resume ? { resume } : {}),
+  });
   if (!isCurrent(tab, run)) {
     return;
   }
@@ -160,29 +237,10 @@ async function readStringPart(tab: string, run: number, load: StringLoad, asked:
     failed(tab, run, result);
     return;
   }
-  const part = result.result as StringPart;
-  if (part.changed) {
-    await readStringPart(
-      tab,
-      run,
-      { length: part.length, loaded: new Uint8Array() },
-      {
-        form: 'full',
-        length: part.length,
-      },
-    );
-    changeValue(tab, (now) => (now.run === run ? { ...now, changedWhileRead: true } : now));
-    return;
+  if (result.result !== null && typeof result.result === 'object') {
+    addStringPart(tab, result.result as StringDelta);
   }
-  // A part read from the bytes shown before a refresh is dropped once the refresh's first part replaced them.
-  const from = load.loaded.length === 0;
-  changeValue(tab, (now) =>
-    now.run !== run
-      ? now
-      : from || now.string === load
-        ? { ...now, string: withPart(load, part), loadingMore: false }
-        : { ...now, loadingMore: false },
-  );
+  changeValue(tab, (now) => (now.run === run ? { ...now, loadingMore: false } : now));
 }
 
 /** The first page of the type, once its count is known. */
@@ -194,7 +252,7 @@ async function readFirstPage(tab: string, run: number, type: ValueType, count: n
       );
       return;
     }
-    await readStringPart(tab, run, { length: count, loaded: new Uint8Array() }, { form: 'full', length: count });
+    await readString(tab, run, { form: 'full', length: count, tabRun: run }, false);
     return;
   }
   if (type === 'hash' || type === 'set') {
@@ -327,11 +385,7 @@ export async function loadMore(tab: string): Promise<void> {
   }
   const run = state.run;
   if (state.type === 'string' && state.string !== undefined) {
-    const part = nextPart(state.string);
-    if (part !== undefined) {
-      changeValue(tab, (now) => ({ ...now, loadingMore: true }));
-      await readStringPart(tab, run, state.string, part as unknown as Json);
-    }
+    await loadParts(tab, false);
     return;
   }
   if (state.scan !== undefined) {
@@ -349,20 +403,22 @@ export async function loadMore(tab: string): Promise<void> {
   }
 }
 
+/**
+ * **Load more** (the next part) or **Load the whole value** (every part left, one after the other): the core goes on
+ * with the string's read from where it paused.
+ */
+async function loadParts(tab: string, whole: boolean): Promise<void> {
+  const state = valueTabOf(tab);
+  if (state?.type !== 'string' || state.string === undefined || isWhole(state.string) || state.loadingMore) {
+    return;
+  }
+  changeValue(tab, (now) => ({ ...now, loadingMore: true }));
+  await readString(tab, state.run, { form: 'full', whole, tabRun: state.run }, true);
+}
+
 /** **Load the whole value**: every part of the string left, one after the other. */
 export async function loadWhole(tab: string): Promise<void> {
-  for (;;) {
-    const state = valueTabOf(tab);
-    const load = state?.string;
-    if (state === undefined || load === undefined || nextPart(load) === undefined) {
-      return;
-    }
-    const before = load.loaded.length;
-    await loadMore(tab);
-    if (valueTabOf(tab)?.string?.loaded.length === before || valueTabOf(tab)?.status !== 'ready') {
-      return;
-    }
-  }
+  await loadParts(tab, true);
 }
 
 /** `Enter` in **Filter fields**: what is typed becomes the filter, and the scan starts again from cursor 0. */

@@ -16,8 +16,8 @@ use datardo_features::runner::error::{ErrorContext, ErrorFacts, error_message};
 use datardo_features::runner::text::NEEDS_A_PERSON;
 use datardo_shared::bridge::{Intent, IntentResult};
 use datardo_shared::feature::{
-    Answers, Context, Level, OperationFeature, Outcome, ReadFeature, ReadNeed, ReadStart, RunnableFeature, StartedBy,
-    first_answers,
+    Answers, Context, ContinuingRead, Level, OperationFeature, Outcome, ReadFeature, ReadNeed, ReadStart,
+    RunnableFeature, StartedBy, first_answers,
 };
 use datardo_shared::ids::RefusalCode;
 use datardo_shared::json::Json;
@@ -193,7 +193,11 @@ impl Runner {
     }
 
     async fn read_need(self: &Arc<Self>, session: &Session, need: &ReadNeed) -> Result<IntentResult, Thrown> {
-        let Some(RunnableFeature::Read(feature)) = self.ports().features.get(need.read.as_str()) else {
+        // A feature that needs a continuing read gets one call of it: what that call's Read gives.
+        let (Some(RunnableFeature::Read(feature))
+        | Some(RunnableFeature::Continuing(ContinuingRead { read: feature, .. }))) =
+            self.ports().features.get(need.read.as_str())
+        else {
             return Ok(IntentResult::Failed {
                 message: format!("Datardo has no read named {}.", need.read),
                 details: None,

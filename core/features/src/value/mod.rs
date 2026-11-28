@@ -68,7 +68,7 @@ pub fn features() -> Vec<RunnableFeature> {
     vec![
         read(check::CHECK),
         read(count::COUNT),
-        read(read_string::READ_STRING),
+        continuing(read_string::READ_STRING),
         continuing(read_hash::READ_HASH),
         continuing(read_list::READ_LIST),
         continuing(read_set::READ_SET),

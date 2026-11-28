@@ -7,7 +7,7 @@
 import { countText, firstItemsText } from './count';
 import { shown, type Format, type Form, type Shown } from './format';
 import { cellEditing, type EditedCell } from './item-editor';
-import { bytesShown, canLoadWhole, isEditable, nextPart, stringNote, type StringLoad } from './read-string';
+import { bytesShown, canLoadWhole, isEditable, isWhole, stringNote, type StringLoad } from './read-string';
 import { entryTime, fieldsLine, type StreamEntry } from './read-stream';
 import { checkText, itemWords, readText, viewText } from './text';
 import { compactItems, filterPattern, isValueType, utf8, type ValueType } from './types';
@@ -252,7 +252,7 @@ function stringView(state: ValueState, base: ValueView): ValueView {
   const value = shown(bytes, state.choices?.['value'], state.form);
   const note = stringNote(load, state.form);
   const more: Control[] =
-    state.form === 'full' && nextPart(load) !== undefined
+    state.form === 'full' && !isWhole(load)
       ? [
           loadMores.string,
           ...(canLoadWhole(load)
