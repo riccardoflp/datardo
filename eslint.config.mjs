@@ -13,6 +13,8 @@ export default tseslint.config(
   {
     ignores: [
       'out/**',
+      // Cargo's builds when `CARGO_TARGET_DIR` is not set.
+      'target/**',
       'release/**',
       'node_modules/**',
       'test-results/**',
