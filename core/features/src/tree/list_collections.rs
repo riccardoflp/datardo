@@ -5,13 +5,13 @@
 //! (`nameOnly`, which keeps the command from locking the collections), and finds its GridFS buckets.
 
 use super::types::{CollectionEntry, CollectionKind, DatabaseContents, compare_names, failure_of, is_object, text_arg};
+use crate::gridfs::buckets::bucket_names;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::{Json, to_json};
 use serde_json::json;
 use std::cmp::Ordering;
-use std::collections::HashSet;
 
 /// How long the server may take, in ms (R9.2; Datardo's choice).
 pub const LIST_TIME_LIMIT_MS: u64 = 10_000;
@@ -51,20 +51,6 @@ pub fn request(_context: &Context, args: &Json) -> ReadRequest {
 
 fn start(context: &Context, args: &Json) -> Decided<ReadStart> {
     Ok(ReadStart::Request(request(context, args)))
-}
-
-/// The buckets of a database: the names `X` for which both `X.files` and `X.chunks` are listed, sorted by name.
-#[must_use]
-pub fn bucket_names(names: &[String]) -> Vec<String> {
-    let all: HashSet<&str> = names.iter().map(String::as_str).collect();
-    let mut buckets: Vec<String> = names
-        .iter()
-        .filter_map(|name| name.strip_suffix(".files"))
-        .filter(|bucket| all.contains(format!("{bucket}.chunks").as_str()))
-        .map(str::to_owned)
-        .collect();
-    buckets.sort_by(|one, other| compare_names(one, other));
-    buckets
 }
 
 fn kind_of(kind: Option<&Json>) -> CollectionKind {

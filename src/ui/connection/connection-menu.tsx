@@ -7,6 +7,7 @@ import * as ContextMenu from '@radix-ui/react-context-menu';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useRef } from 'react';
 import { view, type MenuEntry, type MenuPlace } from '../../features/connection/menu';
+import { view as cardMenu } from '../../features/home/card-menu';
 import type { ConnectionId } from '../../shared/ids';
 import { savedConnection, type ConnectionsState } from '../../shared/state/connections';
 import { startFeature } from '../shell/intent';
@@ -28,7 +29,13 @@ function menuOf(
   place: MenuPlace,
 ): ReturnType<typeof view> | undefined {
   const saved = savedConnection(connections, connection);
-  return saved === undefined ? undefined : view({ connections, connection: saved, place });
+  if (saved === undefined) {
+    return undefined;
+  }
+  // On Home, the menu of a card (`home.card-menu`): the same entries, opened from the card.
+  return place === 'home'
+    ? cardMenu({ connections, connection: saved })
+    : view({ connections, connection: saved, place });
 }
 
 /** What both menus are given: the connection, and where the menu is drawn. */

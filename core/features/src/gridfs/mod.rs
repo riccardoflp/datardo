@@ -3,6 +3,7 @@
 //! `src/features/gridfs`. Derivations and the views are not listed in [`features`]; `gridfs.show` is, for the tree,
 //! the notification of an upload and Go to, which open the page of a bucket.
 
+pub mod buckets;
 pub mod commands;
 pub mod content_type;
 pub mod create_bucket;

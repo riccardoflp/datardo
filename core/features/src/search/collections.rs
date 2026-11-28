@@ -22,7 +22,7 @@
 //! the read: a refused `listDatabases` and a failed count are part of the rules.
 
 use super::types::{SearchCollection, SearchInput};
-use crate::tree::list_collections::bucket_names;
+use crate::gridfs::buckets::bucket_names;
 use crate::tree::list_databases::database_of_address;
 use crate::tree::types::{compare_names, failure_of, is_object, number_of};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};

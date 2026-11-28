@@ -108,7 +108,7 @@ Which collections of a database make a bucket, for the tree.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/gridfs/buckets.ts › bucketNames(collections)`
+- **Function**: `core/features/src/gridfs/buckets.rs › bucket_names(names)`
 - **Entry points**: the tree island shows the buckets of a database under it (`tree.show`), each with the tooltip
   *GridFS bucket shop.fs (fs.files and fs.chunks)*.
 - **Uses**: used by `tree.show`, `gridfs.show`.

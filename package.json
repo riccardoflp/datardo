@@ -17,7 +17,7 @@
     "lint:styles": "stylelint \"src/**/*.css\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "layers": "depcruise src --config .dependency-cruiser.cjs",
+    "layers": "depcruise src core/playground/js --config .dependency-cruiser.cjs",
     "licenses": "node scripts/licenses.mjs",
     "notices": "node scripts/notices.mjs",
     "check": "node scripts/check.mjs",

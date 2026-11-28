@@ -567,7 +567,8 @@ What happens to the tabs when their connection stops being connected, and when i
 
 - **Kind**: View
 - **Engine**: Any
-- **Function**: `src/features/tab/connection-gone.ts › view(state)`
+- **Function**: `core/features/src/tab/connection_gone.rs › closed_by_removal(state, connection)`, with
+  `is_of_connection(tab, connection)`; the dot of a group is drawn by `tab.strip`
 - **Entry points**: none: it follows `connection.disconnect`, a connection that fails or drops, the save of a
   connection form, and `connection.remove`.
 - **States**:

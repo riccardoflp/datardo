@@ -63,6 +63,10 @@ A change that needs to break a rule changes this page first, in its own commit, 
   --commands`.*
 - **R2.4** A change the user can see changes its card in the same commit; a new feature has its card before its
   code. *Source: project choice.* *Review; `catalog.py` checks the identifiers.*
+- **R2.5** What the core runs is written once, in Rust: a file of `src/features`, `src/shared` or `src/main` is one
+  the window (`src/ui/main.tsx`) or the playground's runtime (`core/playground/js/entry.ts`) loads, and a TypeScript
+  module the Rust core has replaced is deleted with its tests (M43). *Source: D76, D77.* *Enforced: the rule
+  `nothing-dead` of dependency-cruiser.*
 
 ## R3 — Purity and effects
 
@@ -358,7 +362,7 @@ Each rule serves [data.md](data.md).
 | ESLint | R1.5, R3.1, R4.6, R6.1, R6.2, R6.4 partly, R8.1 partly, R9.1, R12.2, R14.5, for the TypeScript |
 | stylelint | R10.2, R10.8 (`datardo/state-keeps-layout`) |
 | Prettier | R12.3, R12.4 |
-| dependency-cruiser | R1.3, R1.4, for the TypeScript |
+| dependency-cruiser | R1.3, R1.4, R2.5, for the TypeScript |
 | license-checker | R1.2, for the packages |
 | `scripts/own-checks.mjs` | R1.1 for the packages, R2.1, R8.2 |
 | `python scripts/check_catalog.py docs` (catalog.py with `--sources`, `--tests`, `--commands`, `--settings`, for the cards built) | R2.3, R4.2, R7.2 for the documents, R8.4, R10.3, R11.1 |

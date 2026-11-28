@@ -34,7 +34,7 @@ run('types', 'npx tsc --noEmit -p tsconfig.json');
 run('lint', 'npx eslint --max-warnings 0 .');
 run('styles', 'npx stylelint "src/**/*.css"');
 run('format', 'npx prettier --check .');
-run('layers', 'npx depcruise src --config .dependency-cruiser.cjs');
+run('layers', 'npx depcruise src core/playground/js --config .dependency-cruiser.cjs');
 run('licenses', 'node scripts/licenses.mjs');
 ownChecks();
 run('catalog', `${python} -B scripts/check_catalog.py docs`);

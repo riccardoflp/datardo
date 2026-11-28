@@ -1,29 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { bucketNames, bucketTooltip } from '../../../src/features/gridfs/buckets';
 import { contentTypeOf } from '../../../src/features/gridfs/content-type';
 import { filesFilter } from '../../../src/features/gridfs/filter';
 import { hexDump } from '../../../src/features/gridfs/hex-dump';
 import { sizeText } from '../../../src/features/gridfs/size-text';
 import { now } from './context';
-
-describe('gridfs.buckets', () => {
-  it.each([
-    [['orders', 'fs.files', 'fs.chunks'], ['fs']],
-    [
-      ['photos.files', 'photos.chunks', 'fs.chunks', 'fs.files'],
-      ['fs', 'photos'],
-    ],
-    [['media.thumbs.files', 'media.thumbs.chunks'], ['media.thumbs']],
-    [['fs.files'], []],
-    [['fs.chunks', 'files', 'chunks'], []],
-  ])('finds in %j the buckets %j', (collections, buckets) => {
-    expect(bucketNames(collections)).toEqual(buckets);
-  });
-
-  it('describes a bucket in the tree', () => {
-    expect(bucketTooltip('shop', 'fs')).toBe('GridFS bucket shop.fs (fs.files and fs.chunks)');
-  });
-});
 
 describe('gridfs.filter', () => {
   it.each([
