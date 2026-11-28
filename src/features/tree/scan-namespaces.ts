@@ -4,7 +4,7 @@
  * Reads a bounded number of key names of one database, from which the tree makes its namespaces: `SCAN <cursor> COUNT
  * 1000`, in the database of the node, from the cursor `0` or from where the last scan stopped, call after call until the
  * server returns the cursor `0` or 10,000 more keys have been returned. `KEYS` is never sent, and neither `MATCH` nor
- * `TYPE` is used. Each call is one read; {@link afterPage} says whether another follows. The names are kept as bytes,
+ * `TYPE` is used. The calls go on in the core (`next` of `core/features/src/tree/scan_namespaces.rs`); {@link afterPage} keeps each page. The names are kept as bytes,
  * in memory, for the tree only.
  */
 import type { Json, RedisRequest } from '../../shared/engine-request';
@@ -94,11 +94,6 @@ export function cancelled(scan: KeyScan): KeyScan {
 export function loadMore(scan: KeyScan): KeyScan {
   const { ended: _ended, ...rest } = scan;
   return scan.ended === 'whole' ? scan : { ...rest, returned: 0 };
-}
-
-/** The arguments of the next call of a scan, or `undefined` when the run has ended. */
-export function nextCall(scan: KeyScan, connection: string, database: number): Json | undefined {
-  return scan.ended === undefined ? { connection, database, cursor: scan.cursor } : undefined;
 }
 
 /** The scan of a database after one more call: still scanning while its run goes on. */

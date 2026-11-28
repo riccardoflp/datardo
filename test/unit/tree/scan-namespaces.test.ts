@@ -6,7 +6,6 @@ import {
   keysOfRun,
   loadingMore,
   loadMore,
-  nextCall,
   parse,
   request,
   scanningAfter,
@@ -43,7 +42,6 @@ describe('tree.scan-namespaces', () => {
     scan = afterPage(scan, page('77', 1000, 9000));
     expect(scan.ended).toBe('paused');
     expect(scan.returned).toBe(keysOfRun);
-    expect(nextCall(scan, 'c-cache', 0)).toBeUndefined();
   });
 
   it('a database of 3,500 keys is scanned to the end, and offers no Load more', () => {
@@ -60,7 +58,7 @@ describe('tree.scan-namespaces', () => {
     const paused = { ...afterPage(freshScan, page('42', 10_000)), ended: 'paused' as const };
     const more = loadMore(paused);
     expect(more.returned).toBe(0);
-    expect(nextCall(more, 'c-cache', 3)).toEqual({ connection: 'c-cache', database: 3, cursor: '42' });
+    expect(more.cursor).toBe('42');
     const after = afterPage(more, page('0', 10, 9995));
     expect(after.keys).toHaveLength(10_005);
     expect(after.ended).toBe('whole');

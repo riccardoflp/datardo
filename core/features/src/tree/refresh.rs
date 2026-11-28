@@ -3,20 +3,23 @@
 //!
 //! Reads again what the tree shows, for the whole connection or for one database: the databases, and for each
 //! database that is expanded what is under it (its collections, or the first keys of its scan from the cursor `0`). A
-//! database that is collapsed is not read; the open tabs are not read again. The counts of the collections follow
-//! once their list has arrived (`tree.count`), and a scan goes on call after call (`tree.scan-namespaces`).
+//! database that is collapsed is not read; the open tabs are not read again. The read goes on in the core (D84): once
+//! the lists of collections have arrived and been sent, their counts are read in a second call (`tree.count`); a scan
+//! goes on call after call in its own read (`tree.scan-namespaces`).
 
 use super::scan_namespaces::{self, ScanPage, after_page, cancelled, fresh_scan};
+use super::types::DatabaseContents;
 use super::types::{Loadable, ScanState, Scanning, TreeIsland, arg, text_arg, whole_arg};
-use super::{list_collections, list_databases, redis_databases};
+use super::{count, list_collections, list_databases, redis_databases};
 use datardo_shared::connection::ConnectionStateName;
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::feature::{
-    After, Context, Decided, FailedRequests, NO_DANGER, Plan, ReadFeature, ReadRequest, ReadStart, Reply, Undo, run,
+    After, Context, ContinuingRead, Decided, FailedRequests, NO_DANGER, Plan, ReadFeature, ReadNext, ReadRequest,
+    ReadStart, ReadStep, Reply, Undo, run,
 };
 use datardo_shared::ids::{ConnectionId, FeatureId};
 use datardo_shared::js::{js_number_text, string_to_number};
-use datardo_shared::json::{Json, serialize_js_number, to_json};
+use datardo_shared::json::{Json, js_number, serialize_js_number, to_json};
 use datardo_shared::state::AppState;
 use datardo_shared::state::connections::{connection_state, saved_connection};
 use datardo_shared::target::Target;
@@ -24,8 +27,11 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-/// Feature: tree.refresh, as the runner starts it.
-pub const REFRESH: ReadFeature = ReadFeature { id: "tree.refresh", request, parse: parse_json, after: None };
+/// Feature: tree.refresh, as the runner starts it: the reads of the tree, then the counts of the collections listed.
+pub const REFRESH: ContinuingRead = ContinuingRead {
+    read: ReadFeature { id: "tree.refresh", request: call_request, parse: call_parse, after: None },
+    next,
+};
 
 /// What is refreshed: the whole connection, or one database of it.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -255,6 +261,102 @@ pub fn parse(replies: &[Reply], args: &Json) -> Vec<RefreshedRead> {
 #[allow(clippy::unnecessary_wraps)]
 fn parse_json(replies: &[Reply], args: &Json) -> Decided<Json> {
     Ok(to_json(&parse(replies, args)))
+}
+
+/// Whether a call of the refresh is the second, the counts of the collections listed (`step: "counts"`).
+fn is_counts(args: &Json) -> bool {
+    args.get("step").and_then(Json::as_str) == Some("counts")
+}
+
+/// The databases whose counts the second call reads, as `tree.count` is started with: `{ connection, database,
+/// collections }`.
+fn counted_of(args: &Json) -> Vec<Json> {
+    args.get("counted").and_then(Json::as_array).cloned().unwrap_or_default()
+}
+
+/// Feature: tree.refresh — a call: the reads of [`refresh_reads`], or the counts of the collections they listed.
+///
+/// # Errors
+/// As [`request`].
+pub fn call_request(context: &Context, args: &Json) -> Decided<ReadStart> {
+    if !is_counts(args) {
+        return request(context, args);
+    }
+    let requests = counted_of(args)
+        .iter()
+        .flat_map(|each| match count::request(context, each) {
+            ReadRequest::Engine { requests, .. } => requests,
+            ReadRequest::App { .. } => Vec::new(),
+        })
+        .collect();
+    Ok(ReadStart::Request(ReadRequest::Engine { requests, failed_requests: Some(FailedRequests::AreReplies) }))
+}
+
+/// Feature: tree.refresh — what a call gave: the result of each read, or the counts that arrived, by database.
+///
+/// # Errors
+/// Never.
+pub fn call_parse(replies: &[Reply], args: &Json) -> Decided<Json> {
+    if !is_counts(args) {
+        return parse_json(replies, args);
+    }
+    let mut at = 0;
+    let mut counts = serde_json::Map::new();
+    for each in counted_of(args) {
+        let sent = each.get("collections").and_then(Json::as_array).map_or(0, Vec::len).min(count::MOST_COUNTED);
+        let own = replies.get(at..).unwrap_or_default();
+        let own = own.get(..sent).unwrap_or(own);
+        at += sent;
+        let database = text_arg(&each, "database", "");
+        counts.insert(database, to_json(&count::parse(own, &each)));
+    }
+    Ok(Json::Object(counts))
+}
+
+/// Feature: tree.refresh — what a call sends and what follows it. The first sends the result of each read
+/// (`step: "reads"`, `results`); when it listed collections, a second call reads their counts and sends them by
+/// database (`step: "counts"`, `counts`). Each delta carries `call`, from 1, and the window's `refreshRun`.
+#[must_use]
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let call = args.get("call").and_then(Json::as_f64).unwrap_or(1.0);
+    let mut delta = serde_json::Map::new();
+    delta.insert("call".to_owned(), js_number(call));
+    if let Some(run) = args.get("refreshRun") {
+        delta.insert("refreshRun".to_owned(), run.clone());
+    }
+    if is_counts(args) {
+        delta.insert("step".to_owned(), Json::from("counts"));
+        delta.insert("counts".to_owned(), result.clone());
+        return ReadStep { delta: Json::Object(delta), next: ReadNext::End };
+    }
+    delta.insert("step".to_owned(), Json::from("reads"));
+    delta.insert("results".to_owned(), result.clone());
+    let results: Vec<RefreshedRead> = serde_json::from_value(result.clone()).unwrap_or_default();
+    let connection = text_arg(args, "connection", "");
+    let counted: Vec<Json> = results
+        .iter()
+        .filter(|each| each.read.read == TreeReadName::ListCollections)
+        .filter_map(|each| match &each.result {
+            Loadable::Loaded { value } => {
+                let contents: DatabaseContents = serde_json::from_value(value.clone()).ok()?;
+                let collections = count::counted_collections(&contents);
+                let database = text_arg(&each.read.args, "database", "");
+                (!collections.is_empty())
+                    .then(|| json!({ "connection": connection, "database": database, "collections": collections }))
+            }
+            _ => None,
+        })
+        .collect();
+    let next = if counted.is_empty() {
+        ReadNext::End
+    } else {
+        let mut following = args.as_object().cloned().unwrap_or_default();
+        following.insert("step".to_owned(), Json::from("counts"));
+        following.insert("counted".to_owned(), Json::Array(counted));
+        following.insert("call".to_owned(), js_number(call + 1.0));
+        ReadNext::Continue(Json::Object(following))
+    };
+    ReadStep { delta: Json::Object(delta), next }
 }
 
 /// What a read of the tree changes in the island: the databases, what one database holds, or its scan.
@@ -532,6 +634,59 @@ mod tests {
                 results.get(2).map(|each| to_json(&each.result)),
                 Some(json!({ "kind": "failed", "message": message }))
             );
+        }
+
+        #[test]
+        fn goes_on_in_the_core_with_the_counts_of_the_collections_listed_once_their_list_was_sent() {
+            let args = refresh_args(&default_state(), &island(), &local(), &RefreshScope::Connection);
+            let args = {
+                let mut with_run = args.as_object().cloned().unwrap_or_default();
+                with_run.insert("refreshRun".to_owned(), json!(3));
+                Json::Object(with_run)
+            };
+            let replies = [
+                recorded(include_str!("../../../../test/fixtures/replies/mongodb-8.2-listDatabases-sizes.json")),
+                recorded(include_str!("../../../../test/fixtures/replies/mongodb-8.2-tree-listCollections.json")),
+                failed("not authorized on media"),
+            ];
+            let context = context_of("tree.refresh", default_state());
+            let results = call_parse(&replies, &args).unwrap();
+            let step = next(&context, &results, &args);
+            assert_eq!(
+                (step.delta["step"].clone(), step.delta["call"].clone(), step.delta["refreshRun"].clone()),
+                (json!("reads"), json!(1), json!(3))
+            );
+            assert_eq!(step.delta["results"], results);
+            let ReadNext::Continue(counts) = step.next else { panic!("Expected the counts to follow") };
+            // Only shop was listed: media failed, and its collections are not counted.
+            let counted = counts["counted"].as_array().cloned().unwrap_or_default();
+            assert_eq!(counted.len(), 1);
+            assert_eq!(counted[0]["database"], "shop");
+            let ReadStart::Request(ReadRequest::Engine { requests, .. }) = call_request(&context, &counts).unwrap()
+            else {
+                panic!("Expected the counts' requests")
+            };
+            let names: Vec<&str> =
+                counted[0]["collections"].as_array().unwrap().iter().filter_map(Json::as_str).collect();
+            assert_eq!(requests.len(), names.len());
+            assert!(requests.iter().all(
+                |each| matches!(&each.request, EngineRequest::Mongodb(sent) if sent.method == "estimatedDocumentCount")
+            ));
+            let replies: Vec<Reply> = names.iter().enumerate().map(|(at, _)| Reply::Mongo(json!(at * 10))).collect();
+            let arrived = call_parse(&replies, &counts).unwrap();
+            let last = next(&context, &arrived, &counts);
+            assert_eq!((last.delta["step"].clone(), last.delta["call"].clone()), (json!("counts"), json!(2)));
+            assert_eq!(last.delta["counts"]["shop"][names[1]], json!(10));
+            assert_eq!(last.next, ReadNext::End);
+        }
+
+        #[test]
+        fn ends_after_the_reads_when_no_collection_was_listed() {
+            let args = refresh_args(&default_state(), &fresh_island(), &local(), &RefreshScope::Connection);
+            let replies =
+                [recorded(include_str!("../../../../test/fixtures/replies/mongodb-8.2-listDatabases-sizes.json"))];
+            let results = call_parse(&replies, &args).unwrap();
+            assert_eq!(next(&context_of("tree.refresh", default_state()), &results, &args).next, ReadNext::End);
         }
 
         #[test]

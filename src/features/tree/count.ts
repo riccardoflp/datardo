@@ -8,21 +8,13 @@
 import type { Json, MongoRequest } from '../../shared/engine-request';
 import type { Context, ReadRequest } from '../../shared/feature';
 import { connectionId } from '../../shared/ids';
-import { failureOf, numberOf, textArg, textsArg, type DatabaseContents } from './types';
+import { failureOf, numberOf, textArg, textsArg } from './types';
 
 /** How many collections of a database are counted, in the order of the tree (Datardo's choice). */
 export const mostCounted = 500;
 
 /** How long each count may take, in ms (R9.2; Datardo's choice). */
 export const countTimeLimitMs = 5000;
-
-/** The collections of a database that are counted: neither a view, a time series nor a system collection; the first 500. */
-export function countedCollections(contents: DatabaseContents): readonly string[] {
-  return contents.entries
-    .filter((entry) => entry.kind === 'collection' && !entry.system)
-    .slice(0, mostCounted)
-    .map((entry) => entry.name);
-}
 
 /** `db.getSiblingDB("<database>").<collection>.estimatedDocumentCount()`. */
 export function countRequest(database: string, collection: string): MongoRequest {

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { contentsOf } from '../../../src/features/tree/list-collections';
 import { isExcluded, type ExclusionTarget } from '../../../src/features/tree/excluded';
 import { matches } from '../../../src/features/tree/match';
 import { view as mongodbView } from '../../../src/features/tree/mongodb';
 import { databasesToList } from '../../../src/features/tree/show';
 import type { MongoTreeData, TreeIsland } from '../../../src/features/tree/types';
-import { inputOf, linesOf, mongoConnection, nodesOf } from './context';
+import { contentsOf, inputOf, linesOf, mongoConnection, nodesOf } from './context';
 
 const names = (list: readonly string[]) => list.map((name) => ({ name, type: 'collection' }));
 

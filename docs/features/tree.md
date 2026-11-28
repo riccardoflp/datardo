@@ -351,13 +351,15 @@ Acceptance:
 
 Reads a bounded number of key names of one database, from which the tree makes its namespaces.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Redis
-- **Function**: `core/features/src/tree/scan_namespaces.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/tree/scan_namespaces.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: expanding a database in the tree (`@tree`); **Load more** under it (`@tree`); `tree.refresh`.
 - **Reads**: in the database of the node (`SELECT <n>` on a client of its own), `SCAN <cursor> COUNT 1000`
   *(Datardo's choice)*, from the cursor `0` or from where the last scan stopped, again and again until the server
-  returns the cursor `0` or 10,000 *(Datardo's choice)* more keys have been returned.
+  returns the cursor `0` or 10,000 *(Datardo's choice)* more keys have been returned. The calls go on in the core,
+  each page sent to the window as it comes; a newer scan of the database (a refresh, **Load more**) stops an older one.
 - **After**: the key names go to `tree.namespaces`; the tree shows **Load more** while the cursor is not `0`.
 - **Uses**: `tree.namespaces`, `runner.progress`, `runner.cancel`.
 - **Ported from**: *New in Datardo*.
@@ -429,16 +431,19 @@ Examples (separator `:` and a scan that reached the end, unless said):
 
 Reads again what the tree shows, for the whole connection or for one database.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Any
-- **Function**: `core/features/src/tree/refresh.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/tree/refresh.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: **Refresh** in the header of the tree island, and the button **Refresh** of a database
   (`@tree`); **Refresh** in the context menu of the heading **Databases**, of a database and of a namespace
   (`@tree-menu`); `F5` while the tree island has the focus; Go to (**Refresh the tree**). The features of other
   areas that create, rename or drop something ask for it in their **After**.
 - **Reads**: for the whole connection, the databases (`tree.list-databases` or `tree.redis-databases`) and, for each
   database that is expanded, what is under it (`tree.list-collections` and `tree.count`, or `tree.scan-namespaces`
-  from the cursor `0`). For one database, that database only.
+  from the cursor `0`). For one database, that database only. The reads are one call; the counts of the collections
+  listed follow in the core as a second call, once the lists are shown, and the scans go on in the core
+  (`tree.scan-namespaces`). A newer refresh of the same connection or database stops an older one.
 - **After**: the references Datardo found between collections are forgotten for what was refreshed, so that they are
   found again when next needed (`relation.detect`).
 - **Commands**: `tree.refresh`.

@@ -4,17 +4,20 @@
 //! Reads a bounded number of key names of one database, from which the tree makes its namespaces: `SCAN <cursor> COUNT
 //! 1000`, in the database of the node, from the cursor `0` or from where the last scan stopped, call after call until
 //! the server returns the cursor `0` or 10,000 more keys have been returned. `KEYS` is never sent, and neither `MATCH`
-//! nor `TYPE` is used. Each call is one read; [`after_page`] says whether another follows. The names are kept as
-//! bytes, in memory, for the tree only.
+//! nor `TYPE` is used. The calls go on in the core (D84), each sending the names it returned; [`next`] says whether
+//! another follows, and the window keeps them with [`after_page`]. The names are kept as bytes, in memory, for the
+//! tree only.
 
 use super::types::{KeyScan, ScanEnd, ScanState, Scanning, failure_of, hex_of, text_arg, whole_arg};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisRequest, redis_command};
-use datardo_shared::feature::{Context, Decided, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
+use datardo_shared::feature::{
+    Context, ContinuingRead, Decided, Failure, ReadFeature, ReadNext, ReadRequest, ReadStart, ReadStep, Reply,
+};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::js::{string_of, text_decode};
-use datardo_shared::json::{Bytes, Json, json_bytes, to_json};
+use datardo_shared::json::{Bytes, Json, js_number, json_bytes, to_json};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+
 use std::collections::BTreeSet;
 
 /// What each `SCAN` asks the server to look at (Datardo's choice).
@@ -26,9 +29,11 @@ pub const KEYS_OF_RUN: u64 = 10_000;
 /// How long each call may take, in ms (R9.2; Datardo's choice).
 pub const SCAN_TIME_LIMIT_MS: u64 = 5000;
 
-/// Feature: tree.scan-namespaces, as the runner starts it.
-pub const SCAN_NAMESPACES: ReadFeature =
-    ReadFeature { id: "tree.scan-namespaces", request: start, parse: parse_json, after: None };
+/// Feature: tree.scan-namespaces, as the runner starts it: call after call until the run ends.
+pub const SCAN_NAMESPACES: ContinuingRead = ContinuingRead {
+    read: ReadFeature { id: "tree.scan-namespaces", request: start, parse: parse_json, after: None },
+    next,
+};
 
 /// `SCAN <cursor> COUNT 1000` in a database.
 #[must_use]
@@ -97,6 +102,39 @@ fn parse_json(replies: &[Reply], args: &Json) -> Decided<Json> {
     parse(replies, args).map(|page| to_json(&page))
 }
 
+/// Feature: tree.scan-namespaces — what a call sends and what follows it. Started with `{ connection, database,
+/// cursor, returned }` (the keys this run returned so far, 0 from **Load more**) and the window's `scanRun`, each call
+/// sends its page with `call`, from 1, and `scanRun`; the next starts from the cursor it gave, until the cursor comes
+/// back `0` (the end) or the run has returned 10,000 keys (a pause: **Load more** starts the next run).
+#[must_use]
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let page: ScanPage = serde_json::from_value(result.clone())
+        .unwrap_or_else(|_| ScanPage { cursor: "0".to_owned(), keys: Vec::new() });
+    let call = args.get("call").and_then(Json::as_f64).unwrap_or(1.0);
+    let returned = args.get("returned").and_then(Json::as_f64).unwrap_or(0.0);
+    #[allow(clippy::cast_precision_loss)]
+    let returned = returned + page.keys.len() as f64;
+    let mut delta = result.as_object().cloned().unwrap_or_default();
+    delta.insert("call".to_owned(), js_number(call));
+    if let Some(run) = args.get("scanRun") {
+        delta.insert("scanRun".to_owned(), run.clone());
+    }
+    let mut following = args.as_object().cloned().unwrap_or_default();
+    following.insert("cursor".to_owned(), Json::from(page.cursor.clone()));
+    following.insert("call".to_owned(), js_number(call + 1.0));
+    #[allow(clippy::cast_precision_loss)]
+    let next = if page.cursor == "0" {
+        ReadNext::End
+    } else if returned >= KEYS_OF_RUN as f64 {
+        following.insert("returned".to_owned(), js_number(0.0));
+        ReadNext::Pause(Json::Object(following))
+    } else {
+        following.insert("returned".to_owned(), js_number(returned));
+        ReadNext::Continue(Json::Object(following))
+    };
+    ReadStep { delta: Json::Object(delta), next }
+}
+
 /// A scan with nothing seen: what expanding a database, and refreshing it, start from.
 #[must_use]
 pub fn fresh_scan() -> KeyScan {
@@ -139,12 +177,6 @@ pub fn load_more(scan: &KeyScan) -> KeyScan {
     KeyScan { ended: None, returned: 0, ..scan.clone() }
 }
 
-/// The arguments of the next call of a scan, or `None` when the run has ended.
-#[must_use]
-pub fn next_call(scan: &KeyScan, connection: &str, database: u32) -> Option<Json> {
-    scan.ended.is_none().then(|| json!({ "connection": connection, "database": database, "cursor": scan.cursor }))
-}
-
 /// The scan of a database after one more call: still scanning while its run goes on.
 #[must_use]
 pub fn scanning_after(state: &ScanState, page: &ScanPage) -> ScanState {
@@ -170,6 +202,7 @@ pub fn scan_stopped(state: &ScanState, message: Option<&str>) -> ScanState {
 mod tests {
     use super::*;
     use crate::tree::testing::{context_of, default_state, failed, recorded_redis};
+    use serde_json::json;
 
     fn page(cursor: &str, count: u64, from: u64) -> ScanPage {
         let names: Vec<String> = (0..count).map(|index| format!("k:{}", from + index)).collect();
@@ -178,6 +211,12 @@ mod tests {
 
     mod tree_scan_namespaces {
         use super::*;
+
+        /// One call of the read in the core: what it sends, and what follows it.
+        fn call(page: &ScanPage, args: &Json) -> (Json, ReadNext) {
+            let step = next(&context_of("tree.scan-namespaces", default_state()), &to_json(page), args);
+            (step.delta, step.next)
+        }
 
         #[test]
         fn expanding_db1_sends_scan_0_count_1000_in_database_1_then_each_cursor_the_server_returned_never_keys_match_or_type()
@@ -212,7 +251,28 @@ mod tests {
             scan = after_page(&scan, &page("77", 1000, 9000));
             assert_eq!(scan.ended, Some(ScanEnd::Paused));
             assert_eq!(scan.returned, KEYS_OF_RUN);
-            assert_eq!(next_call(&scan, "c-cache", 0), None);
+            // The core counts the same way: the call that brings this run to 10,000 keys pauses it at its cursor.
+            let args = json!({ "connection": "c-cache", "database": 0, "cursor": "9", "returned": 9000, "scanRun": 2 });
+            let (delta, after) = call(&page("77", 1000, 9000), &args);
+            assert_eq!(
+                (delta["cursor"].clone(), delta["call"].clone(), delta["scanRun"].clone()),
+                (json!("77"), json!(1), json!(2))
+            );
+            assert_eq!(
+                after,
+                ReadNext::Pause(
+                    json!({ "connection": "c-cache", "database": 0, "cursor": "77", "returned": 0, "scanRun": 2, "call": 2 })
+                )
+            );
+            let (_, going) =
+                call(&page("78", 1000, 0), &json!({ "connection": "c-cache", "database": 0, "returned": 1000 }));
+            assert_eq!(
+                going,
+                ReadNext::Continue(
+                    json!({ "connection": "c-cache", "database": 0, "cursor": "78", "returned": 2000, "call": 2 })
+                )
+            );
+            assert_eq!(call(&page("0", 5, 0), &json!({ "connection": "c-cache", "database": 0 })).1, ReadNext::End);
         }
 
         #[test]
@@ -231,9 +291,15 @@ mod tests {
             let paused = KeyScan { ended: Some(ScanEnd::Paused), ..after_page(&fresh_scan(), &page("42", 10_000, 0)) };
             let more = load_more(&paused);
             assert_eq!(more.returned, 0);
+            let (_, going) = call(
+                &page("43", 5, 0),
+                &json!({ "connection": "c-cache", "database": 3, "cursor": "42", "returned": 0 }),
+            );
             assert_eq!(
-                next_call(&more, "c-cache", 3),
-                Some(json!({ "connection": "c-cache", "database": 3, "cursor": "42" }))
+                going,
+                ReadNext::Continue(
+                    json!({ "connection": "c-cache", "database": 3, "cursor": "43", "returned": 5, "call": 2 })
+                )
             );
             let after = after_page(&more, &page("0", 10, 9995));
             assert_eq!(after.keys.len(), 10_005);

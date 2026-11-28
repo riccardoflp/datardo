@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { contentsOf } from '../../../src/features/tree/list-collections';
 import { noTypeAhead, view as keyboardView } from '../../../src/features/tree/keyboard';
 import {
   selectedNodes,
@@ -9,7 +8,7 @@ import {
 } from '../../../src/features/tree/select';
 import { menuOfItem, revealedFor, view as showView } from '../../../src/features/tree/show';
 import type { MongoTreeData, TreeInput, TreeIsland, TreeItem } from '../../../src/features/tree/types';
-import { inputOf, mongoConnection, redisConnection } from './context';
+import { contentsOf, inputOf, mongoConnection, redisConnection } from './context';
 
 const names = (list: readonly string[]) => list.map((name) => ({ name, type: 'collection' }));
 

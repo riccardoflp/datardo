@@ -7,7 +7,6 @@ import {
   sharedColor,
   withColor,
 } from '../../../src/features/tree/color-of';
-import { contentsOf } from '../../../src/features/tree/list-collections';
 import { view as mongodbView } from '../../../src/features/tree/mongodb';
 import { view as pinnedView } from '../../../src/features/tree/pinned';
 import { view as redisView } from '../../../src/features/tree/redis';
@@ -18,7 +17,7 @@ import type { ConnectionView } from '../../../src/shared/connection';
 import type { AppState } from '../../../src/shared/state';
 import { tabId } from '../../../src/shared/ids';
 import type { TabShows } from '../../../src/shared/state/tabs';
-import { bytes, inputOf, mongoConnection, nodesOf, redisConnection, stateOf } from './context';
+import { bytes, contentsOf, inputOf, mongoConnection, nodesOf, redisConnection, stateOf } from './context';
 
 /** Local, red, with the maps of the worked examples. */
 const local = mongoConnection({

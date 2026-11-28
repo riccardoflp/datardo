@@ -11,7 +11,11 @@ import { featureId } from '../../../src/shared/ids';
 import type { AppState } from '../../../src/shared/state';
 import type { Pin } from '../../../src/shared/state/nav';
 import {
+  compareNames,
   freshIsland,
+  isObject,
+  type CollectionEntry,
+  type DatabaseContents,
   type TreeInput,
   type TreeIsland,
   type TreeItem,
@@ -119,4 +123,30 @@ export function recordedRedis(name: string): RedisReply {
 /** Text as bytes. */
 export function bytes(...names: readonly string[]): readonly Uint8Array[] {
   return names.map((name) => new TextEncoder().encode(name));
+}
+
+/**
+ * What one database's `listCollections` reply gives the tree, as `tree.list-collections` reads it in the core
+ * (`core/features/src/tree/list_collections.rs`): the entries in the order of the tree, system names last, and the
+ * buckets, the names `X` with both `X.files` and `X.chunks`.
+ */
+export function contentsOf(reply: unknown): DatabaseContents {
+  const infos = Array.isArray(reply) ? reply.filter(isObject) : [];
+  const entries = infos.flatMap((info): CollectionEntry[] => {
+    const name = info['name'];
+    const type = info['type'];
+    const kind = type === 'view' || type === 'timeseries' ? type : 'collection';
+    return typeof name === 'string' ? [{ name, kind, system: name.startsWith('system.') }] : [];
+  });
+  const names = new Set(entries.map((entry) => entry.name));
+  const buckets = [...names]
+    .filter((name) => name.endsWith('.files') && names.has(`${name.slice(0, -'.files'.length)}.chunks`))
+    .map((name) => name.slice(0, -'.files'.length))
+    .sort(compareNames);
+  return {
+    buckets,
+    entries: [...entries].sort(
+      (one, other) => Number(one.system) - Number(other.system) || compareNames(one.name, other.name),
+    ),
+  };
 }

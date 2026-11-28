@@ -1,19 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  countText,
-  countedCollections,
-  mostCounted,
-  parse,
-  request,
-  sizeText,
-  withCounts,
-} from '../../../src/features/tree/count';
-import type { CollectionEntry } from '../../../src/features/tree/types';
+import { countText, parse, request, sizeText, withCounts } from '../../../src/features/tree/count';
 import { contextOf, recorded } from './context';
-
-function entry(name: string, kind: CollectionEntry['kind'] = 'collection'): CollectionEntry {
-  return { name, kind, system: name.startsWith('system.') };
-}
 
 describe('tree.count', () => {
   it('reads the estimate the server keeps: estimatedDocumentCount, which scans nothing', () => {
@@ -44,23 +31,6 @@ describe('tree.count', () => {
 
   it('writes a size by 1,024 with one decimal except for B: 512 B, 1.5 KB, 1.0 GB; 0 is not written', () => {
     expect([512, 1536, 1_073_741_824, 0].map(sizeText)).toEqual(['512 B', '1.5 KB', '1.0 GB', '']);
-  });
-
-  it('counts neither views, time series nor system collections, and only the first 500 in the order of the tree', () => {
-    const entries = [
-      entry('active', 'view'),
-      entry('orders'),
-      entry('weather', 'timeseries'),
-      ...Array.from({ length: 600 }, (_, index) => entry(`c${String(index).padStart(3, '0')}`)),
-      entry('system.views'),
-    ];
-    const counted = countedCollections({ buckets: [], entries });
-    expect(counted).toHaveLength(mostCounted);
-    expect(counted[0]).toBe('orders');
-    expect(counted).not.toContain('active');
-    expect(counted).not.toContain('weather');
-    expect(counted).not.toContain('system.views');
-    expect(counted).not.toContain('c599');
   });
 
   it('gives the counts that arrived, by collection (recorded from MongoDB 8.2)', () => {

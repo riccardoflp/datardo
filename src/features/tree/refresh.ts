@@ -1,19 +1,16 @@
 /**
  * Feature: tree.refresh
  *
- * Reads again what the tree shows, for the whole connection or for one database: the databases, and for each
- * database that is expanded what is under it (its collections, or the first keys of its scan from the cursor `0`). A
- * database that is collapsed is not read; the open tabs are not read again. The counts of the collections follow
- * once their list has arrived (`tree.count`), and a scan goes on call after call (`tree.scan-namespaces`).
+ * What the island keeps of a refresh: the arguments it is started with, the reads it makes, and what each result
+ * changes under its node. The core reads them (`core/features/src/tree/refresh.rs`, D84): the databases, and for each
+ * database that is expanded what is under it (its collections, or the first keys of its scan from the cursor `0`),
+ * then the counts of the collections listed (`tree.count`); a scan goes on call after call (`tree.scan-namespaces`).
  */
 import type { EngineName, Json } from '../../shared/engine-request';
-import { run, noDanger, type Context, type Outcome, type ReadFeature, type ReadRequest } from '../../shared/feature';
-import { connectionId, featureId, type ConnectionId } from '../../shared/ids';
+import type { ConnectionId } from '../../shared/ids';
 import type { AppState } from '../../shared/state';
-import { connectionState, savedConnection } from '../../shared/state/connections';
-import * as listCollections from './list-collections';
+import { savedConnection } from '../../shared/state/connections';
 import * as listDatabases from './list-databases';
-import * as redisDatabases from './redis-databases';
 import * as scanNamespaces from './scan-namespaces';
 import {
   argsOf,
@@ -107,66 +104,10 @@ export function refreshReads(args: Json): readonly TreeRead[] {
   return whole ? [databases, ...under] : under;
 }
 
-const reads: Readonly<Record<TreeRead['read'], Pick<ReadFeature, 'request' | 'parse'>>> = {
-  'tree.list-databases': listDatabases,
-  'tree.list-collections': listCollections,
-  'tree.redis-databases': redisDatabases,
-  'tree.scan-namespaces': scanNamespaces,
-};
-
-/** How many requests a read sends: every read of the tree sends one, `tree.redis-databases` two. */
-function requestCount(read: TreeRead): number {
-  return read.read === 'tree.redis-databases' ? redisDatabases.redisDatabasesRequests().length : 1;
-}
-
-/**
- * Feature: tree.refresh — the requests of every read of {@link refreshReads}, one after the other. A connection that
- * is not connected is connected first (`connection.connect`), which reads the tree anew.
- */
-export function request(context: Context, args: Json): ReadRequest | Outcome {
-  const connection = connectionId(textArg(args, 'connection'));
-  if (connectionState(context.state.connections, connection) !== 'connected') {
-    const target = { kind: 'connection', connection } as const;
-    return run({
-      title: 'Refresh the tree',
-      steps: [],
-      danger: noDanger,
-      undo: { cannot: 'Nothing is changed.' },
-      publishes: false,
-      after: [{ kind: 'start', feature: featureId('connection.connect'), target, args: { connection } }],
-    });
-  }
-  const requests = refreshReads(args).flatMap((read) => {
-    const built = reads[read.read].request(context, read.args);
-    return built.kind === 'engine' ? built.requests : [];
-  });
-  // A read that fails is a failure under its node; the other reads of the refresh go on (`parse`).
-  return { kind: 'engine', requests, failedRequests: 'are-replies' };
-}
-
 /** What one read of a refresh gave: its result, or the message of its failure. */
 export interface RefreshedRead {
   readonly read: TreeRead;
   readonly result: Loadable<unknown>;
-}
-
-/**
- * Feature: tree.refresh — the result of each read, in the order of {@link refreshReads}, from the replies split back
- * by read. A read that failed is a failure with its message; the others are not touched by it.
- */
-export function parse(replies: readonly unknown[], args: Json): readonly RefreshedRead[] {
-  let at = 0;
-  return refreshReads(args).map((read): RefreshedRead => {
-    const count = requestCount(read);
-    const own = replies.slice(at, at + count);
-    at += count;
-    try {
-      return { read, result: { kind: 'loaded', value: reads[read.read].parse(own, read.args) } };
-    } catch (error: unknown) {
-      // A read that failed becomes the message shown under its node (`tree.node-states`); the others go on.
-      return { read, result: { kind: 'failed', message: error instanceof Error ? error.message : String(error) } };
-    }
-  });
 }
 
 /** What a read of the tree changes in the island: the databases, what one database holds, or its scan. */

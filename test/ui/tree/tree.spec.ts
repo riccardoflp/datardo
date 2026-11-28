@@ -1,10 +1,10 @@
 /**
  * The tree island driven through the window (`tree.show`, `tree.mongodb`, `tree.redis`, `tree.filter`,
  * `tree.keyboard`, `tree.refresh`, `tree.count`, `tree.node-states`, `tree.menu-mongodb`, `tree.menu-redis`,
- * `tree.pages`, `tree.pinned`): a MongoDB server with a database of 300 collections, filtered by a text and moved
- * through with the arrows (M8's exit criterion), and a Redis server whose database is expanded and scanned. The tree is
- * used from the keyboard alone, and checked for accessibility in both themes. Each test closes every Datardo it
- * started, even when it fails.
+ * `tree.pages`, `tree.pinned`, `tree.scan-namespaces`): a MongoDB server with a database of 300 collections, filtered
+ * by a text and moved through with the arrows (M8's exit criterion), and a Redis server whose database is expanded and
+ * scanned, and one of 12,000 keys whose scan pauses until **Load more**. The tree is used from the keyboard alone, and
+ * checked for accessibility in both themes. Each test closes every Datardo it started, even when it fails.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { MongoClient } from 'mongodb';
@@ -347,5 +347,34 @@ test.describe('tree.redis', () => {
     await window.keyboard.press('Escape');
     await expect(node(window, 'orders, 3 keys, namespace')).toBeFocused();
     await bothThemes(window);
+  });
+
+  test('a database of 12,000 keys stops its scan after 10,000, and Load more scans the rest', async () => {
+    test.setTimeout(120_000);
+    // A database of its own, which no other test writes to: its scan pauses after 10,000 keys.
+    const bulk = createClient({ url: redisUrl, database: 12 });
+    await bulk.connect();
+    const keys = Array.from({ length: 12_000 }, (_, index) => `${prefix}:bulk:${String(index)}`);
+    try {
+      for (let start = 0; start < keys.length; start += 1000) {
+        await bulk.mSet(keys.slice(start, start + 1000).map((key) => [key, 'x'] as [string, string]));
+      }
+      const window = await launch();
+      await addRedis(window);
+      const db12 = node(window, /^db12, .* keys, database, collapsed$/u);
+      await expect(db12).toBeVisible();
+      await db12.focus();
+      await window.keyboard.press('ArrowRight');
+      const scanned = treeOf(window).getByText(/^Scanned [\d,]+ of 12,000 keys$/u);
+      await expect(scanned).toBeVisible();
+      await treeOf(window).getByRole('button', { name: 'Load more', exact: true }).click();
+      await expect(scanned).toBeHidden();
+      await expect(node(window, new RegExp(`^${prefix}, 12K keys, namespace`, 'u'))).toBeVisible();
+    } finally {
+      for (let start = 0; start < keys.length; start += 1000) {
+        await bulk.unlink(keys.slice(start, start + 1000));
+      }
+      bulk.destroy();
+    }
   });
 });

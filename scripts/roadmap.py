@@ -732,9 +732,11 @@ MILESTONES = [
                  "(`aggregate.build`, `aggregate.edit-as-text`), to mark the stage at fault in the editor. "
                  "`document` and `index` have nothing to move: each of their reads is one call (`document.read`, "
                  "`index.list`, `index.list-search`), and the Indexes section only reads its list again while an "
-                 "index is being built. Left: `tree` (the calls of `tree.scan-namespaces` until a run ends, **Load "
-                 "more**, the reads of `tree.refresh`), `gridfs.preview` (its two rounds) and `compare.read` then "
-                 "`compare.read-details`.",
+                 "index is being built. `tree.scan-namespaces` makes its calls in the core until a run ends, under "
+                 "the database's own scan, which **Load more** starts again from the cursor kept; `tree.refresh` "
+                 "sends its reads, then the counts of the collections it listed as a second call, and a newer "
+                 "refresh of the same connection or database stops an older one. Left: `gridfs.preview` (its two "
+                 "rounds) and `compare.read` then `compare.read-details`.",
                  "**`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, "
                  "with the message as its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by "
                  "nothing, and some pages say it their own way (`server.clients`, `server.slow-log`). The controls "

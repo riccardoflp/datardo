@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { expandedAfterClearing, filterDelayMs, view } from '../../../src/features/tree/filter';
-import { contentsOf } from '../../../src/features/tree/list-collections';
 import { expandedByFilter, view as mongodbView } from '../../../src/features/tree/mongodb';
 import { view as redisView } from '../../../src/features/tree/redis';
 import { afterPage, freshScan } from '../../../src/features/tree/scan-namespaces';
 import { databasesToList, view as showView, withFilterText } from '../../../src/features/tree/show';
 import { freshIsland, type MongoTreeData, type RedisTreeData, type TreeIsland } from '../../../src/features/tree/types';
-import { bytes, inputOf, linesOf, mongoConnection, redisConnection } from './context';
+import { bytes, contentsOf, inputOf, linesOf, mongoConnection, redisConnection } from './context';
 
 const names = (list: readonly string[]) => list.map((name) => ({ name, type: 'collection' }));
 

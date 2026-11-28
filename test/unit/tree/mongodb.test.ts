@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { contentsOf } from '../../../src/features/tree/list-collections';
 import { view } from '../../../src/features/tree/mongodb';
 import type { MongoTreeData, TreeIsland } from '../../../src/features/tree/types';
-import { inputOf, linesOf, mongoConnection, nodesOf } from './context';
+import { contentsOf, inputOf, linesOf, mongoConnection, nodesOf } from './context';
 
 const shopInfos = [
   { name: 'orders', type: 'collection' },
