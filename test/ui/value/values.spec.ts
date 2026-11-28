@@ -201,6 +201,56 @@ test.describe('value.show', () => {
   });
 });
 
+/** A large string, read a part at a time by the core (D84). */
+test.describe('value.read-string', () => {
+  const mb = 1_048_576;
+
+  /** The length of the text the string's editor holds. */
+  async function editorLength(window: Page): Promise<number> {
+    return window
+      .getByRole('textbox', { name: /^Value of/ })
+      .evaluate((area) => (area as HTMLTextAreaElement).value.length);
+  }
+
+  test('a string of 2.5 MB is read a part at a time: Load more, then Load the whole value, which makes it editable', async () => {
+    test.setTimeout(120_000);
+    await withRedis(async (client) => {
+      await client.set(`${prefix}:blob`, 'a'.repeat(2.5 * mb));
+    });
+    const window = await launch();
+    await openKey(window, 'blob');
+    const editor = window.getByRole('textbox', { name: /^Value of/ });
+    await expect(window.getByText('Showing the first 1 MB of 2.5 MB.', { exact: true })).toBeVisible();
+    await expect(editor).toHaveAttribute('readonly', '');
+    expect(await editorLength(window)).toBe(mb);
+    await window.getByRole('button', { name: 'Load more', exact: true }).click();
+    await expect(window.getByText('Showing the first 2 MB of 2.5 MB.', { exact: true })).toBeVisible();
+    expect(await editorLength(window)).toBe(2 * mb);
+    await window.getByRole('button', { name: 'Load the whole value', exact: true }).click();
+    await expect(window.getByRole('button', { name: 'Load more', exact: true })).toHaveCount(0);
+    await expect(window.getByText(/^Showing the first/)).toHaveCount(0);
+    await expect(editor).not.toHaveAttribute('readonly');
+    expect(await editorLength(window)).toBe(2.5 * mb);
+  });
+
+  test('a string whose length changed while it was read is read again from the start, and says so', async () => {
+    test.setTimeout(120_000);
+    await withRedis(async (client) => {
+      await client.set(`${prefix}:blob`, 'a'.repeat(3 * mb));
+    });
+    const window = await launch();
+    await openKey(window, 'blob');
+    await expect(window.getByText('Showing the first 1 MB of 3 MB.', { exact: true })).toBeVisible();
+    await withRedis(async (client) => {
+      await client.set(`${prefix}:blob`, 'b'.repeat(1.5 * mb));
+    });
+    await window.getByRole('button', { name: 'Load more', exact: true }).click();
+    await expect(window.getByText('The value changed while it was read: loaded again.', { exact: true })).toBeVisible();
+    await expect(window.getByText('Showing the first 1 MB of 1.5 MB.', { exact: true })).toBeVisible();
+    expect(await editorLength(window)).toBe(mb);
+  });
+});
+
 test.describe('value.save-string', () => {
   test('a string changed and Ctrl+S is saved, and Revert puts back the value loaded', async () => {
     test.setTimeout(120_000);

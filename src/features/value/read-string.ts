@@ -1,12 +1,10 @@
 /**
- * Feature: value.read-string — reads the bytes of a string: whole with `GET` when it is small, a part of 1 MB at a time
- * with `GETRANGE` when it is large, and its first 4 KB in the compact form. Each part is sent with `STRLEN` again, so
- * that a value that changed while it was read is read again from the start.
+ * Feature: value.read-string — what the window draws a string with: the bytes loaded, whether they are whole, whether
+ * the editor can be typed in, and the note under it. The core reads the parts (`core/features/src/value/read_string.rs`,
+ * D84) and sends the window the bytes of each.
  */
-import type { Json } from '../../shared/engine-request';
-import type { Context, ReadRequest } from '../../shared/feature';
 import { readText } from './text';
-import { engineRead, fieldsOf, keyOf, replyBytes, replyNumber, withoutCutCharacter, type Word } from './types';
+import { withoutCutCharacter } from './types';
 
 /** A part of a large string is 1,048,576 bytes (Datardo's choice); a string up to that is read with `GET`. */
 export const partSize = 1_048_576;
@@ -14,72 +12,16 @@ export const partSize = 1_048_576;
 /** Strings of up to 16,777,216 bytes can be loaded whole and edited (Datardo's choice). */
 export const editLimit = 16_777_216;
 
-/** The compact form shows the first 4,096 bytes (Datardo's choice). */
-export const compactLength = 4096;
-
-/** What a read of a string is started with. */
-export interface StringArgs {
-  readonly form: 'full' | 'compact';
-  /** The length read first, once known: absent for the very first read, which asks `STRLEN` alone. */
-  readonly length?: number;
-  /** Where the part starts; 0 for the first. */
-  readonly offset?: number;
-}
-
-/** The arguments of a read, from JSON. */
-export function stringArgs(args: Json): StringArgs {
-  const fields = fieldsOf(args);
-  const length = fields['length'];
-  const offset = fields['offset'];
-  return {
-    form: fields['form'] === 'compact' ? 'compact' : 'full',
-    ...(typeof length === 'number' ? { length } : {}),
-    ...(typeof offset === 'number' ? { offset } : {}),
-  };
-}
-
-/** The commands of a read: `STRLEN`, then `GET`, `GETRANGE <key> <offset> <offset + 1 MB - 1>` or `GETRANGE <key> 0 4095`. */
-export function stringCommands(key: Uint8Array, asked: StringArgs): readonly (readonly Word[])[] {
-  const length: readonly Word[] = ['STRLEN', key];
-  if (asked.form === 'compact') {
-    return [length, ['GETRANGE', key, '0', String(compactLength - 1)]];
-  }
-  if (asked.length === undefined) {
-    return [length];
-  }
-  const offset = asked.offset ?? 0;
-  if (offset === 0 && asked.length <= partSize) {
-    return [length, ['GET', key]];
-  }
-  return [length, ['GETRANGE', key, String(offset), String(offset + partSize - 1)]];
-}
-
-/** Feature: value.read-string — the commands of the part asked by `args` (`StringArgs`). */
-export function request(context: Context, args: Json): ReadRequest {
-  const at = keyOf(context);
-  return engineRead(at, stringCommands(at.key, stringArgs(args)));
-}
-
-/** A part of a string as read: the length now, where the part starts, its bytes, and whether the length changed. */
+/**
+ * A part of a string as `value.read-string:part` reads it (and as each part of `value.read-string` carries it): the
+ * length now, where the part starts, its bytes, and whether the length changed.
+ */
 export interface StringPart {
   readonly length: number;
   readonly offset: number;
   readonly bytes?: Uint8Array;
   /** The length is no longer the one read first: the value is read again from the start. */
   readonly changed: boolean;
-}
-
-/** Feature: value.read-string — the length and the bytes of the part. */
-export function parse(replies: readonly unknown[], args: Json = null): StringPart {
-  const asked = stringArgs(args);
-  const length = replyNumber(replies[0]) ?? 0;
-  const bytes = replies.length > 1 ? (replyBytes(replies[1]) ?? new Uint8Array()) : undefined;
-  return {
-    length,
-    offset: asked.offset ?? 0,
-    ...(bytes === undefined ? {} : { bytes }),
-    changed: asked.form === 'full' && asked.length !== undefined && asked.length !== length,
-  };
 }
 
 /** A string as loaded so far. */
@@ -101,23 +43,6 @@ export function canLoadWhole(load: StringLoad): boolean {
 /** Whether the editor can be typed in: the value is whole and at most 16 MB. */
 export function isEditable(load: StringLoad): boolean {
   return isWhole(load) && load.length <= editLimit;
-}
-
-/** The arguments of **Load more**: the next part; undefined when the value is whole. */
-export function nextPart(load: StringLoad): StringArgs | undefined {
-  return isWhole(load) ? undefined : { form: 'full', length: load.length, offset: load.loaded.length };
-}
-
-/** The load after a part: the part added, or the value from the start when its length changed. */
-export function withPart(load: StringLoad, part: StringPart): StringLoad {
-  const bytes = part.bytes ?? new Uint8Array();
-  if (part.changed || part.offset === 0) {
-    return { length: part.length, loaded: bytes };
-  }
-  const loaded = new Uint8Array(load.loaded.length + bytes.length);
-  loaded.set(load.loaded);
-  loaded.set(bytes, load.loaded.length);
-  return { length: part.length, loaded };
 }
 
 /** The bytes the format is decided on: without the bytes of a character that the end of a part cuts. */

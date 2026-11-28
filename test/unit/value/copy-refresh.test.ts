@@ -49,7 +49,7 @@ describe('value.copy', () => {
     const loaded = { hex: '61'.repeat(1_048_576) };
     expect(needOf(copy.plan(context, { type: 'string', length, loaded }))).toEqual({
       key: 'part:1048576',
-      read: 'value.read-string',
+      read: 'value.read-string:part',
       args: { form: 'full', length, offset: 1_048_576 },
     });
     const part = (offset: number): unknown => ({

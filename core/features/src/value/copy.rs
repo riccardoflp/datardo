@@ -132,7 +132,7 @@ fn string_copy(context: &Context, answers: &Answers, as_: CopyAs) -> Decided<Out
         Whole::Next(offset) => {
             let key = format!("part:{}", js_number_text(offset));
             let args = json!({ "form": "full", "length": js_number(length), "offset": js_number(offset) });
-            return Ok(need_read(&key, "value.read-string", args));
+            return Ok(need_read(&key, "value.read-string:part", args));
         }
         Whole::Bytes(bytes) => bytes,
     };
@@ -257,7 +257,7 @@ mod tests {
             let loaded = json!({ "hex": "61".repeat(1_048_576) });
             assert_eq!(
                 need_of(&copy(&context, json!({ "type": "string", "length": length, "loaded": loaded }))),
-                json!({ "key": "part:1048576", "read": "value.read-string",
+                json!({ "key": "part:1048576", "read": "value.read-string:part",
                         "args": { "form": "full", "length": length, "offset": 1_048_576 } })
             );
             let part = |offset: u64| json!({ "length": length, "offset": offset, "bytes": bytes_json(&[0x61; 1_048_576]), "changed": false });

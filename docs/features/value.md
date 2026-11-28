@@ -413,9 +413,10 @@ Acceptance:
 
 Reads the bytes of a string: whole when it is small, a part at a time when it is large.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Redis
-- **Function**: `core/features/src/value/read_string.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/value/read_string.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(result, args)`
 - **Entry points**: none of its own: `value.show`; **Load more** and **Load the whole value** under the editor of a
   large string (`@toolbar`).
 - **Reads**: `STRLEN <key>`, then:
@@ -424,11 +425,13 @@ Reads the bytes of a string: whole when it is small, a part at a time when it is
     the next part, `GETRANGE <key> 1048576 2097151`. **Load the whole value** reads every part left, one after the
     other, and is offered up to 16,777,216 bytes *(Datardo's choice)*;
   - in the compact form: `GETRANGE <key> 0 4095`.
-- **After**: each part is sent with `STRLEN <key>` again: when the length is no longer the first one read, the value
-  is read again from the start, with the note *The value changed while it was read: loaded again.* The format is
-  decided (`value.format`) on the bytes loaded, without the bytes of a character that the end of a part cuts. A
-  string that is not whole cannot be edited; one longer than 16,777,216 bytes says *This value is 512 MB: Datardo
-  edits strings of up to 16 MB.*
+- **After**: the core sends the page the bytes of each part as it is read, and keeps where the read is (not the
+  bytes) until the tab closes: it stops after a part while more is left, and **Load more** and **Load the whole
+  value** go on from there; the compact form is one call. Each part is sent with `STRLEN <key>` again: when the
+  length is no longer the first one read, the value is read again from the start, with the note *The value changed
+  while it was read: loaded again.* The format is decided (`value.format`) on the bytes loaded, without the bytes of
+  a character that the end of a part cuts. A string that is not whole cannot be edited; one longer than 16,777,216
+  bytes says *This value is 512 MB: Datardo edits strings of up to 16 MB.*
 - **Uses**: `value.format`, `value.count`.
 - **Ported from**: *New in Datardo*
 
@@ -1364,7 +1367,7 @@ that would write it.
   the selected rows (`@table`); Go to as **Copy Redis value** (Q75). Text selected in an editor is copied by `Ctrl+C` as in any
   editor.
 - **Offered when**: a value is shown.
-- **Reads**: for a string that is not whole, the parts not loaded yet (`value.read-string`); nothing else: items
+- **Reads**: for a string that is not whole, the parts not loaded yet, one call each (`value.read-string:part`); nothing else: items
   are copied as they were read.
 - **Plan**: no step: what follows copies.
 - **Danger**: None.

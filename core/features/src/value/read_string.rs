@@ -1,7 +1,9 @@
 //! Ported from `src/features/value/read-string.ts`
 //! Feature: value.read-string — reads the bytes of a string: whole with `GET` when it is small, a part of 1 MB at a time
 //! with `GETRANGE` when it is large, and its first 4 KB in the compact form. Each part is sent with `STRLEN` again, so
-//! that a value that changed while it was read is read again from the start.
+//! that a value that changed while it was read is read again from the start. The core carries the read from part to
+//! part (D84): it keeps where the read is, sends the window the bytes of each part, and pauses while more is left;
+//! **Load more** goes on with the next part, **Load the whole value** with every part left.
 
 use super::format::Form;
 use super::read_hash::form_arg;
@@ -10,9 +12,9 @@ use super::types::{
     Word, engine_read, fields_of, key_of, redis_replies, reply_bytes, reply_number, text_word, without_cut_character,
 };
 use datardo_shared::engine_request::RedisReply;
-use datardo_shared::feature::{Context, Decided, ReadFeature, ReadStart, Reply};
+use datardo_shared::feature::{Context, ContinuingRead, Decided, ReadFeature, ReadNext, ReadStart, ReadStep, Reply};
 use datardo_shared::js::{js_number_text, math_round, serialize_opt_js_number};
-use datardo_shared::json::{Bytes, Json, serialize_js_number, to_json};
+use datardo_shared::json::{Bytes, Json, js_number, serialize_js_number, to_json};
 use serde::{Deserialize, Serialize};
 
 /// A part of a large string is 1,048,576 bytes (Datardo's choice); a string up to that is read with `GET`.
@@ -123,8 +125,104 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
     Ok(to_json(&string_part(&redis_replies(replies), args)))
 }
 
-/// Feature: value.read-string.
-pub const READ_STRING: ReadFeature = ReadFeature { id: "value.read-string", request, parse, after: None };
+/// `value.read-string:part`: one part, as `value.copy` reads the parts of a string not loaded yet.
+pub const READ_STRING_PART: ReadFeature = ReadFeature { id: "value.read-string:part", request, parse, after: None };
+
+/// Where a read of a string is, as the arguments of its next call carry it with `length` and `offset` (D84): never
+/// the bytes, which the window keeps.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub struct StringCarried {
+    /// The calls of the whole read.
+    #[serde(default)]
+    pub calls: usize,
+    /// **Load the whole value**: every part left, one after the other, as far as 16 MB.
+    #[serde(default)]
+    pub whole: bool,
+    /// The length changed while the value was read: the part read next starts it again.
+    #[serde(default)]
+    pub changed: bool,
+}
+
+fn carried_of(args: &Json) -> StringCarried {
+    serde_json::from_value(args.clone()).unwrap_or_default()
+}
+
+/// What a part sends to the window: its bytes, where they start, the length of the value, the calls made, whether the
+/// window drops what it had and starts again (the length changed), and which run of the tab it is (`tabRun`, as the
+/// page gave it).
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StringDelta {
+    /// The bytes of the part.
+    pub bytes: Bytes,
+    /// Where they start: after the bytes loaded, or 0.
+    #[serde(serialize_with = "serialize_js_number")]
+    pub offset: f64,
+    /// The length of the value.
+    #[serde(serialize_with = "serialize_js_number")]
+    pub length: f64,
+    /// The calls of the whole read.
+    pub calls: usize,
+    /// The length changed while the value was read: the part starts the value again, and the window says so.
+    pub changed: bool,
+    /// Which run of the tab this is, as the page started it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tab_run: Option<Json>,
+}
+
+/// The arguments of the next call: those given, with where the read is.
+fn next_args(args: &Json, length: f64, offset: f64, carried: StringCarried) -> Json {
+    let mut next = args.as_object().cloned().unwrap_or_default();
+    next.remove("resume");
+    next.insert("length".to_owned(), js_number(length));
+    next.insert("offset".to_owned(), js_number(offset));
+    if let Json::Object(carried) = to_json(&carried) {
+        next.extend(carried);
+    }
+    Json::Object(next)
+}
+
+/// Feature: value.read-string — what a part sends and what follows it. A length that changed, or a first read that
+/// asked `STRLEN` alone, sends nothing and reads from the start with the length now. Otherwise the part goes to the
+/// window; then the read ends when every byte is read (or in the compact form), goes on at once with **Load the whole
+/// value** up to 16 MB, and pauses otherwise: **Load more** goes on from there.
+#[must_use]
+#[allow(clippy::cast_precision_loss)]
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let Ok(part) = serde_json::from_value::<StringPart>(result.clone()) else {
+        return ReadStep { delta: Json::Null, next: ReadNext::End };
+    };
+    let asked = string_args(args);
+    let carried = carried_of(args);
+    let calls = carried.calls + 1;
+    let Some(bytes) = part.bytes.filter(|_| !part.changed) else {
+        let again = StringCarried { calls, changed: carried.changed || part.changed, ..carried };
+        return ReadStep { delta: Json::Null, next: ReadNext::Continue(next_args(args, part.length, 0.0, again)) };
+    };
+    let end = part.offset + bytes.0.len() as f64;
+    let read_all = bytes.0.is_empty() || end >= part.length;
+    let delta = StringDelta {
+        bytes,
+        offset: part.offset,
+        length: part.length,
+        calls,
+        changed: carried.changed,
+        tab_run: args.get("tabRun").cloned(),
+    };
+    let carried = StringCarried { calls, changed: false, ..carried };
+    let next = if asked.form == Form::Compact || read_all {
+        ReadNext::End
+    } else if carried.whole && part.length <= EDIT_LIMIT {
+        ReadNext::Continue(next_args(args, part.length, end, carried))
+    } else {
+        ReadNext::Pause(next_args(args, part.length, end, StringCarried { whole: false, ..carried }))
+    };
+    ReadStep { delta: to_json(&delta), next }
+}
+
+/// `value.read-string`: the parts of a string, part after part in the core (D84).
+pub const READ_STRING: ContinuingRead =
+    ContinuingRead { read: ReadFeature { id: "value.read-string", request, parse, after: None }, next };
 
 /// A string as loaded so far.
 #[derive(Clone, PartialEq, Debug)]
@@ -156,28 +254,6 @@ pub fn can_load_whole(load: &StringLoad) -> bool {
 #[must_use]
 pub fn is_editable(load: &StringLoad) -> bool {
     is_whole(load) && load.length <= EDIT_LIMIT
-}
-
-/// The arguments of **Load more**: the next part; none when the value is whole.
-#[must_use]
-pub fn next_part(load: &StringLoad) -> Option<StringArgs> {
-    (!is_whole(load)).then(|| StringArgs {
-        form: Form::Full,
-        length: Some(load.length),
-        offset: Some(loaded_length(load)),
-    })
-}
-
-/// The load after a part: the part added, or the value from the start when its length changed.
-#[must_use]
-pub fn with_part(load: &StringLoad, part: &StringPart) -> StringLoad {
-    let bytes = part.bytes.as_ref().map(|bytes| bytes.0.clone()).unwrap_or_default();
-    if part.changed || part.offset == 0.0 {
-        return StringLoad { length: part.length, loaded: bytes };
-    }
-    let mut loaded = load.loaded.clone();
-    loaded.extend(bytes);
-    StringLoad { length: part.length, loaded }
 }
 
 /// The bytes the format is decided on: without the bytes of a character that the end of a part cuts.
@@ -218,6 +294,8 @@ mod tests {
         use crate::value::types::redis_replies;
         use serde_json::json;
 
+        const MB: f64 = 1_048_576.0;
+
         fn context() -> Context {
             key_context_with(
                 "value.read-string",
@@ -238,11 +316,69 @@ mod tests {
             string_part(&redis_replies(&replies), &args)
         }
 
+        /// The replies of a call on a string of `length` bytes: its length, then the bytes the call asks.
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        fn replies_of(args: &Json, length: f64) -> Vec<RedisReply> {
+            let asked = string_args(args);
+            let mut replies = vec![RedisReply::Number(length)];
+            if asked.form == Form::Compact || asked.length.is_some() {
+                let offset = asked.offset.unwrap_or(0.0);
+                let most = if asked.form == Form::Compact { COMPACT_LENGTH } else { PART_SIZE };
+                let whole = asked.form == Form::Full && offset == 0.0 && asked.length.is_some_and(|it| it <= PART_SIZE);
+                let size = if whole { length } else { (length - offset).clamp(0.0, most) };
+                replies.push(RedisReply::Bytes(Bytes(vec![0x61; size as usize])));
+            }
+            replies
+        }
+
+        /// The calls of a read from `args`, as the runner makes them on a string of `length` bytes, until it pauses or
+        /// ends: the commands of each call, the parts sent, and what comes after.
+        fn run(args: &Json, length: f64) -> (Vec<Vec<String>>, Vec<StringDelta>, ReadNext) {
+            let (mut sent, mut parts, mut args) = (vec![], vec![], args.clone());
+            for _ in 0..10 {
+                sent.push(commands(&args));
+                let part = string_part(&replies_of(&args, length), &args);
+                let step = next(&context(), &to_json(&part), &args);
+                if !step.delta.is_null() {
+                    parts.push(serde_json::from_value(step.delta).unwrap());
+                }
+                match step.next {
+                    ReadNext::Continue(more) => args = more,
+                    other => return (sent, parts, other),
+                }
+            }
+            panic!("more than 10 calls");
+        }
+
+        /// The arguments of a resume, as the runner makes them: those kept, `resume: true`, and those given over them.
+        fn resumed(kept: &ReadNext, given: &Json) -> Json {
+            let ReadNext::Pause(kept) = kept else { panic!("not paused: {kept:?}") };
+            let mut more = kept.clone();
+            more["resume"] = json!(true);
+            for (name, value) in given.as_object().unwrap() {
+                more[name] = value.clone();
+            }
+            more
+        }
+
+        /// The last command of each call: the one that reads the bytes.
+        fn ranges(sent: &[Vec<String>]) -> Vec<String> {
+            sent.iter().map(|commands| commands.last().cloned().unwrap_or_default()).collect()
+        }
+
         #[test]
         fn reads_a_string_of_1_204_bytes_with_strlen_and_get_and_it_can_be_edited() {
-            assert_eq!(commands(&json!({})), vec!["STRLEN orders:blob"]);
-            assert_eq!(commands(&json!({ "length": 1204 })), vec!["STRLEN orders:blob", "GET orders:blob"]);
-            assert!(is_editable(&StringLoad { length: 1204.0, loaded: vec![0; 1204] }));
+            let (sent, parts, end) = run(&json!({ "form": "full", "length": 1204, "tabRun": 2 }), 1204.0);
+            assert_eq!(sent, [["STRLEN orders:blob", "GET orders:blob"]]);
+            assert_eq!(parts.len(), 1);
+            assert_eq!((parts[0].offset, parts[0].bytes.0.len()), (0.0, 1204));
+            assert_eq!(parts[0].tab_run, Some(json!(2)));
+            assert_eq!(end, ReadNext::End);
+            assert!(is_editable(&StringLoad { length: 1204.0, loaded: parts[0].bytes.0.clone() }));
+            // Started without the length, it asks `STRLEN` alone first.
+            let (sent, parts, _) = run(&json!({ "form": "full" }), 1204.0);
+            assert_eq!(sent, [vec!["STRLEN orders:blob"], vec!["STRLEN orders:blob", "GET orders:blob"]]);
+            assert_eq!(parts.len(), 1);
         }
 
         #[test]
@@ -261,39 +397,52 @@ mod tests {
 
         #[test]
         fn reads_the_first_mb_of_a_string_of_3_mb_read_only_with_its_note() {
-            let length = 3.0 * 1_048_576.0;
-            assert_eq!(
-                commands(&json!({ "length": length })),
-                vec!["STRLEN orders:blob", "GETRANGE orders:blob 0 1048575"]
-            );
-            let load = StringLoad { length, loaded: vec![0; 1_048_576] };
+            let length = 3.0 * MB;
+            let (sent, parts, paused) = run(&json!({ "form": "full", "length": length }), length);
+            assert_eq!(sent, [["STRLEN orders:blob", "GETRANGE orders:blob 0 1048575"]]);
+            assert!(matches!(paused, ReadNext::Pause(_)));
+            let load = StringLoad { length, loaded: parts[0].bytes.0.clone() };
             assert!(!is_editable(&load));
+            assert!(can_load_whole(&load));
             assert_eq!(string_note(&load, Form::Full).as_deref(), Some("Showing the first 1 MB of 3 MB."));
         }
 
         #[test]
-        fn loads_more_from_where_the_first_part_ended_and_is_editable_once_whole() {
-            let length = 3.0 * 1_048_576.0;
-            let mut load = StringLoad { length, loaded: vec![0; 1_048_576] };
-            let next = next_part(&load).unwrap();
-            assert_eq!(to_json(&next), json!({ "form": "full", "length": 3_145_728, "offset": 1_048_576 }));
-            assert_eq!(commands(&to_json(&next)), vec!["STRLEN orders:blob", "GETRANGE orders:blob 1048576 2097151"]);
-            for offset in [1_048_576.0, 2_097_152.0] {
-                let part = StringPart { length, offset, bytes: Some(Bytes(vec![0; 1_048_576])), changed: false };
-                load = with_part(&load, &part);
-            }
-            assert!(is_editable(&load));
-            assert_eq!(next_part(&load), None);
+        fn load_more_reads_the_next_part_from_where_the_first_ended() {
+            let length = 3.0 * MB;
+            let (_, _, paused) = run(&json!({ "form": "full", "length": length, "tabRun": 1 }), length);
+            let (sent, parts, paused) = run(&resumed(&paused, &json!({ "tabRun": 1 })), length);
+            assert_eq!(ranges(&sent), ["GETRANGE orders:blob 1048576 2097151"]);
+            assert_eq!((parts[0].offset, parts[0].calls, parts[0].changed), (MB, 2, false));
+            assert!(matches!(paused, ReadNext::Pause(_)));
+        }
+
+        #[test]
+        fn load_the_whole_value_sends_the_two_parts_left_each_as_it_comes_and_the_editor_can_then_be_edited() {
+            let length = 3.0 * MB;
+            let (_, first, paused) = run(&json!({ "form": "full", "length": length }), length);
+            let (sent, parts, end) = run(&resumed(&paused, &json!({ "whole": true })), length);
+            assert_eq!(ranges(&sent), ["GETRANGE orders:blob 1048576 2097151", "GETRANGE orders:blob 2097152 3145727"]);
+            assert_eq!(parts.iter().map(|part| part.offset).collect::<Vec<_>>(), [MB, 2.0 * MB]);
+            assert_eq!(end, ReadNext::End);
+            let loaded: Vec<u8> = first.iter().chain(&parts).flat_map(|part| part.bytes.0.clone()).collect();
+            assert!(is_editable(&StringLoad { length, loaded }));
         }
 
         #[test]
         fn offers_no_load_the_whole_value_on_a_string_of_20_mb() {
-            let load = StringLoad { length: 20.0 * 1_048_576.0, loaded: vec![0; 1_048_576] };
+            let length = 20.0 * MB;
+            let (_, first, paused) = run(&json!({ "form": "full", "length": length }), length);
+            let load = StringLoad { length, loaded: first[0].bytes.0.clone() };
             assert!(!can_load_whole(&load));
             assert_eq!(
                 string_note(&load, Form::Full).as_deref(),
                 Some("This value is 20 MB: Datardo edits strings of up to 16 MB.")
             );
+            // Asked all the same, it reads one part and pauses.
+            let (sent, _, paused) = run(&resumed(&paused, &json!({ "whole": true })), length);
+            assert_eq!(sent.len(), 1);
+            assert!(matches!(paused, ReadNext::Pause(_)));
         }
 
         #[test]
@@ -305,10 +454,10 @@ mod tests {
 
         #[test]
         fn reads_the_start_of_the_string_in_the_compact_form() {
-            assert_eq!(
-                commands(&json!({ "form": "compact" })),
-                vec!["STRLEN orders:blob", "GETRANGE orders:blob 0 4095"]
-            );
+            let (sent, parts, end) = run(&json!({ "form": "compact" }), 3.0 * MB);
+            assert_eq!(sent, [["STRLEN orders:blob", "GETRANGE orders:blob 0 4095"]]);
+            assert_eq!((parts[0].bytes.0.len(), parts[0].length), (4096, 3.0 * MB));
+            assert_eq!(end, ReadNext::End);
             assert_eq!(text(&part_of("string-compact").bytes.unwrap_or_default().0), "hello");
         }
 
@@ -317,6 +466,26 @@ mod tests {
             let replies = [RedisReply::Number(7.0), RedisReply::Bytes(Bytes::from_text("changed"))];
             let part = string_part(&replies, &json!({ "length": 3 * 1_048_576, "offset": 1_048_576 }));
             assert!(part.changed);
+            let length = 3.0 * MB;
+            let (_, _, paused) = run(&json!({ "form": "full", "length": length }), length);
+            let (sent, parts, end) = run(&resumed(&paused, &json!({})), 7.0);
+            assert_eq!(ranges(&sent), ["GETRANGE orders:blob 1048576 2097151", "GET orders:blob"]);
+            assert_eq!(parts.len(), 1);
+            assert_eq!((parts[0].offset, parts[0].length, parts[0].changed), (0.0, 7.0, true));
+            assert_eq!(end, ReadNext::End);
+        }
+
+        #[test]
+        fn a_part_crosses_the_bridge_with_its_bytes_and_the_run_of_its_tab() {
+            let args = json!({ "form": "full", "length": 5, "tabRun": 3 });
+            let (_, replies) = recorded_read("string-whole");
+            let step = next(&context(), &parse(&replies, &args).unwrap(), &args);
+            assert_eq!(
+                step.delta,
+                json!({ "bytes": { "__datardo_bytes": "aGVsbG8=" }, "offset": 0, "length": 5, "calls": 1,
+                        "changed": false, "tabRun": 3 })
+            );
+            assert_eq!(step.next, ReadNext::End);
         }
     }
 }

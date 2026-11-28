@@ -96,7 +96,7 @@ function stringCopy(context: Context, answers: Answers, as: CopyAs): Outcome {
   }
   const whole = wholeString(answers, length);
   if (typeof whole === 'number') {
-    return needRead(`part:${String(whole)}`, 'value.read-string', { form: 'full', length, offset: whole });
+    return needRead(`part:${String(whole)}`, 'value.read-string:part', { form: 'full', length, offset: whole });
   }
   if (as === 'command' || as === 'rows') {
     return copied(commandLines('string', keyOf(context).key, [[whole]]));
