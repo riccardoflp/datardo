@@ -36,6 +36,7 @@ run('styles', 'npx stylelint "src/**/*.css"');
 run('format', 'npx prettier --check .');
 run('layers', 'npx depcruise src core/playground/js --config .dependency-cruiser.cjs');
 run('licenses', 'node scripts/licenses.mjs');
+run('playground runtime', 'node scripts/build-playground-runtime.mjs --check');
 ownChecks();
 run('catalog', `${python} -B scripts/check_catalog.py docs`);
 run('unit tests', 'npx vitest run --project unit');

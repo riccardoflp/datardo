@@ -42,6 +42,9 @@ async function runtimeScript() {
       platform: 'neutral',
       cwd: root,
       resolve: {
+        // A worktree whose node_modules is a link to another checkout's names the same modules: the comments of the
+        // bundle say node_modules/…, never the path the link leads to.
+        symlinks: false,
         alias: {
           'node:vm': join(shims, 'vm.ts'),
           'node:crypto': join(shims, 'crypto.ts'),

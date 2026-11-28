@@ -182,7 +182,7 @@
 		return 0;
 	}
 
-// ../../../node_modules/acorn/dist/acorn.mjs
+// node_modules/acorn/dist/acorn.mjs
 	var astralIdentifierCodes = [
 		509,
 		0,
