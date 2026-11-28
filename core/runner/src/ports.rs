@@ -35,11 +35,18 @@ pub trait Features: Send + Sync {
     fn has(&self, id: &str) -> bool {
         self.get(id).is_some()
     }
+
+    /// The identifiers of every one, which the window reads to draw only the controls of what the runner can start.
+    fn ids(&self) -> Vec<String>;
 }
 
 impl Features for HashMap<String, RunnableFeature> {
     fn get(&self, id: &str) -> Option<RunnableFeature> {
         HashMap::get(self, id).copied()
+    }
+
+    fn ids(&self) -> Vec<String> {
+        self.keys().cloned().collect()
     }
 }
 
@@ -50,6 +57,10 @@ pub struct Catalog;
 impl Features for Catalog {
     fn get(&self, id: &str) -> Option<RunnableFeature> {
         datardo_features::registry::feature(id)
+    }
+
+    fn ids(&self) -> Vec<String> {
+        datardo_features::registry::features().keys().map(|id| (*id).to_owned()).collect()
     }
 }
 

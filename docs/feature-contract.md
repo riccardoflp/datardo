@@ -109,7 +109,9 @@ What the TypeScript threw, a feature returns as `Err(Failure)`: the runner shows
 A feature never panics (R12.1).
 
 Each area of `datardo-features` lists its Operations and Reads in its `features()`, and `registry.rs` gathers the
-areas: the runner starts a feature by its identifier, never by its name in the code.
+areas: the runner starts a feature by its identifier, never by its name in the code. The core names the identifiers
+of what the runner can start in `app.features` of the state, and the window draws a control only for a feature
+named there (`isRunnable`, `src/ui/query/built.ts`).
 
 ## Identifiers
 

@@ -222,6 +222,12 @@ impl datardo_runner::ports::Features for Features {
         }
         datardo_runner::ports::Features::get(&Catalog, id)
     }
+
+    fn ids(&self) -> Vec<String> {
+        let mut ids = datardo_runner::ports::Features::ids(&Catalog);
+        ids.push("test.write".to_owned());
+        ids
+    }
 }
 
 /// The runner on a real `mongod`, as the connection `local` of database `database`, linked to `cache` for

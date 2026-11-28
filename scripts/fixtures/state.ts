@@ -169,6 +169,7 @@ const events: unknown[] = [
       system: 'Linux x64',
       runtime: { shell: { name: 'Tauri', version: '1' }, webView: { name: 'WebKitGTK', version: '2' } },
       dataFolder: '/d',
+      features: ['connection.add', 'document.delete'],
     },
   },
   {

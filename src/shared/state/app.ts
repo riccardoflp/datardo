@@ -28,6 +28,11 @@ export interface AppInfoState {
   readonly runtime: Runtime;
   /** The data folder in use (data.md). */
   readonly dataFolder: string;
+  /**
+   * The identifiers of the features the runner can start, in order: the window draws a control only when the feature
+   * it starts is one of them.
+   */
+  readonly features: readonly string[];
 }
 
 /** The events of this part of the state. */
@@ -40,6 +45,7 @@ export const initialAppInfo: AppInfoState = {
   system: '',
   runtime: { shell: { name: '', version: '' }, webView: { name: '', version: '' } },
   dataFolder: '',
+  features: [],
 };
 
 /** Changes this part of the state. */

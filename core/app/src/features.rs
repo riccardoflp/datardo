@@ -68,6 +68,12 @@ impl Features for AppFeatures {
                 .copied()
         })
     }
+
+    fn ids(&self) -> Vec<String> {
+        let mut ids = Catalog.ids();
+        ids.extend(unlisted().into_iter().map(|feature| feature.id().to_owned()));
+        ids
+    }
 }
 
 #[cfg(test)]

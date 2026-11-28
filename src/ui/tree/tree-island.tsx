@@ -8,13 +8,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { view as emptyView } from '../../features/nav/empty';
 import { text as navText } from '../../features/nav/text';
 import type { NavInput } from '../../features/nav/types';
-import { runnableFeatures } from '../../features/registry';
 import { view as selectView, withShownSelection } from '../../features/tree/select';
 import { view, type TreeIslandView } from '../../features/tree/show';
 import { currentConnection, type TreeInput } from '../../features/tree/types';
 import type { ConnectionView } from '../../shared/connection';
 import type { AppState } from '../../shared/state';
 import { Tree, type TreeHandle } from '../components/tree';
+import { isRunnable } from '../query/built';
 import { useAppState } from '../state/store';
 import { useActiveTabReveal, useConnectionReads, useLoadingClock } from './tree-hooks';
 import { setFilterOpener } from './tree-commands';
@@ -26,10 +26,8 @@ import { changeIsland, rememberScroll, scrollOf, useTree, type WindowTree } from
 import styles from './tree-island.module.css';
 
 /** The features that are built: an entry of a menu is shown only when the feature it starts is (roadmap, M8). */
-const built: ReadonlySet<string> = new Set(runnableFeatures().keys());
-
 function isAvailable(feature: string): boolean {
-  return built.has(feature);
+  return isRunnable(feature);
 }
 
 /** What the tree of the current connection is drawn from. */

@@ -38,6 +38,9 @@ pub struct AppInfoState {
     pub runtime: Runtime,
     /// The data folder in use (data.md).
     pub data_folder: String,
+    /// The identifiers of the features the runner can start, in order: the window draws a control only when the
+    /// feature it starts is one of them.
+    pub features: Vec<String>,
 }
 
 /// The events of this part of the state.
@@ -60,6 +63,7 @@ pub fn initial_app_info() -> AppInfoState {
         system: String::new(),
         runtime: Runtime::default(),
         data_folder: String::new(),
+        features: Vec::new(),
     }
 }
 

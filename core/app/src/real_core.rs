@@ -67,6 +67,14 @@ pub struct RealCore {
 }
 
 /// The system and its architecture as About shows them: `Windows 11 x64`, `macOS 15.1 arm64`, `Linux 6.8 x64`.
+/// The identifiers of the features the runner can start, sorted and once each, for `app.features` of the state.
+fn feature_ids(features: &dyn Features) -> Vec<String> {
+    let mut ids = features.ids();
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
 fn system_name(platform: Platform) -> String {
     let arch = match std::env::consts::ARCH {
         "x86_64" => "x64",
@@ -155,6 +163,7 @@ impl RealCore {
                 system: system_name(platform),
                 runtime: options.runtime,
                 data_folder: options.data_folder.to_string_lossy().into_owned(),
+                features: feature_ids(options.features.as_ref()),
             },
         }));
         let services = Services::new(ServicesParts {

@@ -13,7 +13,8 @@
         "version": ""
       }
     },
-    "dataFolder": ""
+    "dataFolder": "",
+    "features": []
   },
   "settings": {
     "stored": {},

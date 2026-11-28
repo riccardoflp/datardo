@@ -224,6 +224,10 @@ impl Features for TestFeatures {
             _ => self.0.get(id),
         }
     }
+
+    fn ids(&self) -> Vec<String> {
+        self.0.ids()
+    }
 }
 
 /// The identifier of a test feature, as the `'static` text a feature has.

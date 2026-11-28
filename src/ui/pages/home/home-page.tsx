@@ -7,11 +7,11 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useState, type KeyboardEvent } from 'react';
 import { view as homeView, type HomeButton, type WithConnections } from '../../../features/home/show';
-import { runnableFeatures } from '../../../features/registry';
 import { featureId } from '../../../shared/ids';
 import type { AppState } from '../../../shared/state';
 import menuStyles from '../../connection/connection-menu.module.css';
 import { FolderMenuButton } from '../../connection/folder-menu';
+import { isRunnable } from '../../query/built';
 import { startFeature } from '../../shell/intent';
 import { AppIcon } from '../../shell/top-bar/app-icon';
 import { useAppState } from '../../state/store';
@@ -19,14 +19,12 @@ import { HomeCard } from './home-card';
 import { JumpBackIn } from './jump-back-in';
 import styles from './home-page.module.css';
 
-const runnable = runnableFeatures();
-
 /** The filter field, which typing anywhere in the page types in. */
 const filterId = 'home-filter';
 
 /** Whether the feature a button starts is built: the import and the export of connections come with their cards. */
 function isBuilt(button: HomeButton): boolean {
-  return runnable.has(featureId(button.feature));
+  return isRunnable(featureId(button.feature));
 }
 
 function start(button: HomeButton): void {

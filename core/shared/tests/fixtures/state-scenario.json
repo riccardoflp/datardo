@@ -18,7 +18,8 @@
               "version": "2"
             }
           },
-          "dataFolder": "/d"
+          "dataFolder": "/d",
+          "features": ["connection.add", "document.delete"]
         }
       },
       "part": "app",
@@ -36,7 +37,8 @@
             "version": "2"
           }
         },
-        "dataFolder": "/d"
+        "dataFolder": "/d",
+        "features": ["connection.add", "document.delete"]
       }
     },
     {
@@ -26256,7 +26258,8 @@
           "version": "2"
         }
       },
-      "dataFolder": "/d"
+      "dataFolder": "/d",
+      "features": ["connection.add", "document.delete"]
     },
     "settings": {
       "stored": {
