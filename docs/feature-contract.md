@@ -188,10 +188,12 @@ What it is for, in one or two sentences, from the user's side.
 
 - **Kind**: Operation | Read | View | Derivation
 - **Engine**: MongoDB | Redis | Any
-- **Function**: `src/features/area/action.ts › plan(context, answers)` for an Operation; `› request(context, args)`
-  and `› parse(reply)` for a Read; `› view(state)` for a View; `› nameOfTheResult(input)` for a Derivation. The Rust
-  module of an Operation, a Read or a Derivation is the same path under `core/features/src`, with `.rs` and the names
-  in snake case; a card names the TypeScript file while it exists.
+- **Function**: `core/features/src/area/action.rs › plan(context, answers)` for an Operation; `› request(context,
+  args)` and `› parse(replies, args)` for a Read; `› name_of_the_result(input)` for a Derivation: the Rust module, the
+  path of the TypeScript one under `core/features/src` with `.rs`, underscores and the names in snake case. A View,
+  a Derivation or an Operation the window computes as it draws (an autocomplete, a highlight, a key pressed), and
+  what the playground's runtime runs in QuickJS name their TypeScript module: `src/features/area/action.ts ›
+  view(state)`.
 - **Entry points**: where the user finds it, each control with its place: the context menu of a row (`@row-menu`), the
   toolbar (`@toolbar`). Then the key, if any (`Delete`), Go to with the title it has there (**Delete document**), and
   the tool of the MCP server, if any.
