@@ -908,6 +908,28 @@ CDLA-Permissive-2.0, allowed for it as [D81](#d81--the-licenses-the-crates-of-ta
 for `webpki-roots`.
 *Decided by the author on 2026-11-28 (Q153).*
 
+## D84 — A Read can go on in the core, call after call
+
+A Read whose page needs several calls (a scan's cursor, the next page of a value, the sections of Monitor) is a
+**continuing read**: a Read with `next(result, args)`, which says what each call sends to the window (its delta, or
+nothing for a call that only prepares the next) and what follows it: another call at once with the arguments it gives
+(`Continue`), an end that **Scan more** or the like can resume with the arguments it gives (`Pause`), or the end
+(`End`). The runner makes the calls one after the other, in one item of work, and sends each
+delta to the window as it comes, on the channel `datardo:read`, with the identifier the window gave the read
+in its intent (`read`). A delta is what is new since the call before (the rows found, the counters, the cursor),
+never the whole page again, so that a table of 100,000 keys does not cross the bridge at every call; what the core
+needs to go on (the names already found, the cursor) stays in the arguments of the next call and never crosses it. A
+newer read with the same identifier stops the older one; `stopRead` stops it (**Cancel**) and keeps where it was, and
+an intent with `resume` goes on from where it paused or was stopped, with `resume: true` and the arguments of the resume over those
+kept, which the Read reads to start a new run; `stopRead` with `forget` drops it. The identifier of a read starts with its tab's and `:` (`tab-3:scan`), and the
+core drops the reads of a tab that closes. The window starts a page's read
+with what the user chose (the pattern, the type, **Scan more**), keeps the results it is given and draws them: it
+builds no request and reads no reply. Built for `key.scan` first, then for each area of M43. Rejected: the state of
+every page in the app's state (the reducer and its mirror would grow by every page); the whole page in each result
+(what crosses the bridge would grow with the square of the rows). The cost: a channel and a command of the bridge, two
+fields of an intent and a kind of feature, in the runner, both transports of the bridge and the fakes of the tests.
+*Decided by the author on 2026-11-28 (Q154).*
+
 ## Open questions
 
 - **Q1** — *Answered on 2026-11-18 by [D7](#d7--home-is-the-first-page)*: the last active tab when tabs are restored,
@@ -1868,11 +1890,5 @@ Raised while the catalog was written; each names the cards that hold the current
   leave the refusal? Left as it is until the author answers.
 - **Q153** — *Answered on 2026-11-28 by [D83](#d83--the-check-for-a-newer-version-uses-reqwest)*: `reqwest`
   0.13 on the engines' `rustls`.
-- **Q154** — The window still runs the reads of its pages call by call: it computes the arguments of each call (the
-  cursor of `key.scan`, the sections of `monitor.show`, the next page of a value), starts one Read per call, and merges
-  the replies into the page, with TypeScript of `src/features` that has a Rust copy (M43). For that TypeScript to
-  leave the window, the core must carry a read across its calls, and the contract of a Read changes. Proposed: a Read
-  may say what to read next from its result and its arguments (`next(result, args) -> Option<Json>`); the runner
-  sends each result to the window as it comes, as the state of the page, until the read ends, a newer one starts, it
-  is cancelled or its tab closes; the window starts a page's read with what the user chose (the pattern, the type,
-  **Scan more**) and only draws. Built area by area, `key` first as the pattern for the others.
+- **Q154** — *Answered on 2026-11-28 by [D84](#d84--a-read-can-go-on-in-the-core-call-after-call)*: a continuing
+  read, `key.scan` first.

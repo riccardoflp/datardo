@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { pattern } from '../../../src/features/key/pattern';
-import { request } from '../../../src/features/key/scan';
 import type { ScanState } from '../../../src/features/key/scan';
 import type { KeysPageState } from '../../../src/features/key/show';
 import { open, scanArgsOf, startingField, startingScan, view } from '../../../src/features/key/show';
 import { noSelection } from '../../../src/features/key/select';
-import type { ReadRequest } from '../../../src/shared/feature';
 import { hexOf } from '../../../src/features/key/types';
-import { cache, connected, keyContext, name, onDatabase, planOf, requestWords } from './context';
+import { cache, connected, keyContext, name, onDatabase, planOf } from './context';
 
 const now = 1_763_400_000_000;
 
@@ -37,9 +35,10 @@ function scanOf(names: readonly string[], ended: ScanState['ended'], total = nam
   };
 }
 
-function firstCommand(state: KeysPageState): string | undefined {
-  const read = request(keyContext('key.scan', onDatabase()), scanArgsOf(state, '0'));
-  return (read as Extract<ReadRequest, { kind: 'engine' }>).requests.map(requestWords)[0];
+/** The pattern and the type the first call of the scan is started with: the core writes its `SCAN` (`key.scan`). */
+function firstScan(state: KeysPageState): string {
+  const args = scanArgsOf(state, '0') as { readonly pattern: string; readonly type: string; readonly cursor: string };
+  return `${args.cursor} ${args.pattern} ${args.type}`;
 }
 
 describe('key.show', () => {
@@ -47,14 +46,14 @@ describe('key.show', () => {
     const state = page();
     expect(view(state).toolbar.field.value).toBe('');
     expect(view(state).toolbar.type.value).toBe('all');
-    expect(firstCommand(state)).toBe('SCAN 0 COUNT 500');
+    expect(firstScan(state)).toBe('0 * all');
   });
 
   it('opens the namespace orders: with the pattern field orders:*', () => {
     expect(startingField('orders:')).toBe('orders:*');
     const state = page({ namespace: 'orders:', field: 'orders:*', last: startingScan('orders:') });
     expect(view(state).toolbar.field.value).toBe('orders:*');
-    expect(firstCommand(state)).toBe('SCAN 0 MATCH orders:* COUNT 500');
+    expect(firstScan(state)).toBe('0 orders:* all');
   });
 
   it('shows *orders* at the right end of the field after orders and Enter, and scans with MATCH *orders*', () => {
@@ -63,7 +62,7 @@ describe('key.show', () => {
       last: { typed: 'orders', pattern: pattern({ kind: 'typed', text: 'orders' }), type: 'all' },
     });
     expect(view(state).toolbar.field.sent).toBe('*orders*');
-    expect(firstCommand(state)).toBe('SCAN 0 MATCH *orders* COUNT 500');
+    expect(firstScan(state)).toBe('0 *orders* all');
   });
 
   it('sends nothing while typing: the scan is that of the last Enter', () => {
@@ -74,7 +73,7 @@ describe('key.show', () => {
 
   it('scans again from cursor 0 with TYPE hash when Hash is chosen', () => {
     const state = page({ last: { ...startingScan(undefined), type: 'hash' } });
-    expect(firstCommand(state)).toBe('SCAN 0 TYPE hash COUNT 500');
+    expect(firstScan(state)).toBe('0 * hash');
     expect(view(state).toolbar.type.options.map((option) => option.label)).toEqual([
       'All types',
       'String',

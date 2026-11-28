@@ -2,6 +2,7 @@
 //! connection and the events of redis-oplog waiting to be sent. Ported from `src/runner/runtime.ts`, where the same
 //! memory was kept for each set of ports.
 
+use crate::continuing::ContinuingReads;
 use crate::log::{LogEntry, write_log};
 use crate::notify::{Notice, notify, report_refusal};
 use crate::oplog_queue::PublishQueue;
@@ -19,6 +20,7 @@ pub struct Runner {
     work: WorkRegistry,
     queue: ConnectionQueue,
     publishing: PublishQueue,
+    reads: ContinuingReads,
 }
 
 impl Runner {
@@ -27,13 +29,19 @@ impl Runner {
     pub fn new(ports: RunnerPorts) -> Arc<Self> {
         let work = WorkRegistry::new(Arc::clone(&ports.state), Arc::clone(&ports.clock));
         let publishing = PublishQueue::new(ports.clone());
-        Arc::new(Self { ports, work, queue: ConnectionQueue::new(), publishing })
+        Arc::new(Self { ports, work, queue: ConnectionQueue::new(), publishing, reads: ContinuingReads::default() })
     }
 
     /// Its ports.
     #[must_use]
     pub fn ports(&self) -> &RunnerPorts {
         &self.ports
+    }
+
+    /// The continuing reads the window started (D84).
+    #[must_use]
+    pub fn reads(&self) -> &ContinuingReads {
+        &self.reads
     }
 
     /// The work in progress.

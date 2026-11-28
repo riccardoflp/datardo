@@ -42,6 +42,8 @@ export interface KeysTab {
   readonly selection: KeySelection;
   /** The run of the scan in progress: a newer one (a refresh, a new pattern) stops an older one. */
   readonly run: number;
+  /** The run that started the scan shown: the steps the core sends of an older scan are left. */
+  readonly scanRun: number;
   readonly scanning: boolean;
   readonly inspected?: InspectedState;
   /** The refresh of the connection last followed (`state.runner.refreshed.times`). */
@@ -76,6 +78,7 @@ export function freshTab(where: KeysWhere, refreshes: number): KeysTab {
     sort: undefined,
     selection: noSelection,
     run: 0,
+    scanRun: 0,
     scanning: false,
     refreshes,
   };

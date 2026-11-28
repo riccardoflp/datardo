@@ -121,9 +121,10 @@ Acceptance:
 
 Lists the keys of a database that match a pattern and a type, a page at a time, without ever blocking the server.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: Redis
-- **Function**: `core/features/src/key/scan.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/key/scan.rs › continuing_request(context, args)`, `› continuing_parse(replies,
+  args)` and `› next(result, args)`
 - **Entry points**: none of its own: the keys tab (`key.show`) and **Scan more** (`@toolbar`, `@empty-state`). The
   tool `redis_scan_keys` of the MCP server lists keys in the same way, with numbers of its own (`mcp.server`).
 - **Reads**: with the arguments database, pattern, type and cursor:
@@ -133,14 +134,16 @@ Lists the keys of a database that match a pattern and a type, a page at a time, 
   - with the first call of a new scan (cursor 0), `DBSIZE`, the total the status line shows; and, when the text typed
     was plain (`key.pattern`), `TYPE <text>`: a key with exactly that name is the first row, before the scan finds it
     (with a type filter, only when its type is the one asked).
-- **After**: the page calls it again with the cursor each reply gives, until one of:
+- **After**: the core calls it again with the cursor each reply gives, and sends the page the rows each call adds
+  (with the cursor and the counters), until one of:
   - the cursor is 0: the scan is complete;
   - this run found 500 keys or more *(Datardo's choice)*;
   - this run made 200 calls *(Datardo's choice)*, about 100,000 keys scanned.
 
-  Then **Scan more** starts another run from the cursor it stopped at. A key the server returns twice is listed once.
-  The number scanned is the calls made times 500, never more than `DBSIZE`, and is shown as *about*. **Cancel**
-  stops after the call in flight; the keys found and the cursor are kept.
+  Then **Scan more** starts another run from the cursor it stopped at: the core keeps where the scan is until the tab
+  closes. A key the server returns twice is listed once. The number scanned is the calls made times 500, never more
+  than `DBSIZE`, and is shown as *about*. **Cancel** stops after the call in flight; the keys found and the cursor
+  are kept.
 - **Refuses**: a server that does not accept `TYPE` in `SCAN`: *This server cannot filter keys by type.*
   (`/unsupported`), and the filter goes back to **All types**; a user without the permission: the server's error.
 - **Uses**: `key.pattern`, `runner.progress`, `runner.cancel`, `mcp.server`.

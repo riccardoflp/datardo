@@ -20,13 +20,14 @@ use datardo_features::runner::notify::{EndedWork, notifies_the_system};
 use datardo_features::settings::read::setting;
 use datardo_features::settings::types::SettingValue;
 use datardo_runner::ports::{Features, RunnerPorts, StateHolder, SystemClock};
-use datardo_runner::{Runner, StartOptions};
+use datardo_runner::{ReadHandle, Runner, StartOptions};
 use datardo_shared::bridge::{DialogAnswer, Dismissal, DismissalKind, ExportResult, Intent, IntentResult};
 use datardo_shared::feature::{Failure, Platform};
 use datardo_shared::ids::WorkId;
 use datardo_shared::json::Json;
 use datardo_shared::state::app::{AppInfoEvent, AppInfoState, Runtime};
 use datardo_shared::state::runner::{LogKind, RunnerEvent};
+use datardo_shared::state::tabs::TabsEvent;
 use datardo_shared::state::{AppEvent, initial_state};
 use datardo_shared::zone::LocalZone;
 use datardo_storage::electron::ElectronScheme;
@@ -205,6 +206,7 @@ impl RealCore {
             ends_with_own_message: Some(crate::transfer_steps::own_message_port()),
         }));
         services.set_runner(&runner);
+        forget_reads_of_closed_tabs(&services, &runner);
         crate::areas::load_settings(&services);
         crate::connections::load(&services, options.electron);
         crate::undo::start(&services);
@@ -272,6 +274,16 @@ impl RealCore {
     }
 }
 
+/// A tab that closes takes its continuing reads with it (D84): their identifiers start with the tab's.
+fn forget_reads_of_closed_tabs(services: &Services, runner: &Arc<Runner>) {
+    let runner = Arc::downgrade(runner);
+    services.state.listen(Arc::new(move |event, _| {
+        if let (AppEvent::Tabs(TabsEvent::Closed { tab, .. }), Some(runner)) = (event, runner.upgrade()) {
+            runner.reads().forget_tab(tab.as_str());
+        }
+    }));
+}
+
 impl Core for RealCore {
     fn state(&self) -> CoreFuture<'_, Json> {
         Box::pin(async move { self.services.state.json() })
@@ -279,13 +291,23 @@ impl Core for RealCore {
 
     /// What the window starts goes through what the Pub/Sub pages and the consoles add around their features; once it
     /// has ended, what follows the window's features is told ([`follow_intent`]).
-    fn start(&self, intent: Intent) -> CoreFuture<'_, IntentResult> {
+    /// A continuing read goes to the runner as it is: nothing the Pub/Sub pages or the consoles add concerns it.
+    fn start_read(&self, intent: Intent, read: ReadHandle) -> CoreFuture<'_, IntentResult> {
         Box::pin(async move {
             let started = Instant::now();
-            let result = self.start_intent(intent.clone()).await;
+            let result = if read.read.is_some() {
+                self.runner.start(intent.clone(), StartOptions { read, ..StartOptions::default() }).await
+            } else {
+                self.start_intent(intent.clone()).await
+            };
             follow_intent(&self.services, &intent, &result, started.elapsed());
             result
         })
+    }
+
+    fn stop_read(&self, read: String, forget: bool) -> CoreFuture<'_, ()> {
+        self.runner.reads().stop(&read, forget);
+        Box::pin(async {})
     }
 
     fn answer(&self, answer: DialogAnswer) -> CoreFuture<'_, ()> {

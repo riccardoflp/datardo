@@ -17,7 +17,7 @@
 
 use super::shell::TestShell;
 use crate::bridge::start_from_json;
-use crate::core::{Core, Events};
+use crate::core::{Core, Events, READ_KEY};
 use crate::real_core::RealCore;
 use crate::stores::lock;
 use datardo_runner::ports::StateHolder;
@@ -180,7 +180,10 @@ impl Server {
                 }
                 continue;
             }
-            let frame = format!("data: {message}\n\n");
+            let frame = match message.get(READ_KEY) {
+                Some(read) => format!("event: read\ndata: {read}\n\n"),
+                None => format!("data: {message}\n\n"),
+            };
             lock(&self.streams).retain(|_, sender| sender.send(frame.clone()).is_ok());
         }
     }
@@ -296,6 +299,10 @@ impl Server {
             "start" => json!(start_from_json(core, args.get("intent").cloned().unwrap_or(Json::Null)).await),
             "answer" => {
                 core.answer(arg::<DialogAnswer>(&args, "answer")?).await;
+                Json::Null
+            }
+            "stop_read" => {
+                core.stop_read(arg::<String>(&args, "read")?, arg::<bool>(&args, "forget")?).await;
                 Json::Null
             }
             "cancel" => {

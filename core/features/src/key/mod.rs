@@ -53,8 +53,7 @@ pub fn features() -> Vec<RunnableFeature> {
         operation("key.export", export::plan),
         operation("key.import", import::plan),
         RunnableFeature::Operation(switch_database::SWITCH_DATABASE),
-        RunnableFeature::Read(scan::SCAN),
-        RunnableFeature::Read(scan::TYPES),
+        RunnableFeature::Continuing(scan::SCAN_READ),
         RunnableFeature::Read(ReadFeature {
             id: "key.details",
             request: details::request,

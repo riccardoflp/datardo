@@ -2,9 +2,10 @@
 //! Feature: key.scan
 //!
 //! Lists the keys of a database that match a pattern and a type, a page at a time, without ever blocking the server:
-//! `SCAN <cursor> MATCH <pattern> TYPE <type> COUNT 500`, never `KEYS` (R9.3). The page calls it again with the cursor
-//! each reply gives until the scan is complete or the run stops (500 keys found, or 200 calls), and **Scan more**
-//! starts another run. Without a type filter, the type of each key found is read with `key.scan:types`.
+//! `SCAN <cursor> MATCH <pattern> TYPE <type> COUNT 500`, never `KEYS` (R9.3). The core calls it again with the cursor
+//! each reply gives until the scan is complete or the run stops (500 keys found, or 200 calls), sending the page the
+//! rows each call adds (D84), and **Scan more** starts another run from where it stopped. Without a type filter, the
+//! type of each key found is read by the next call, in one pipeline of `TYPE`.
 
 use super::pattern::EVERY_KEY;
 use super::text;
@@ -14,7 +15,9 @@ use super::types::{
 };
 use datardo_shared::connection::ServerInfo;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, RedisReply, redis_command_bytes};
-use datardo_shared::feature::{Context, Decided, Failure, ReadFeature, ReadRequest, ReadStart, Reply, refuse};
+use datardo_shared::feature::{
+    Context, ContinuingRead, Decided, Failure, ReadFeature, ReadNext, ReadRequest, ReadStart, ReadStep, Reply, refuse,
+};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::js::{js_number_text, string_to_number};
 use datardo_shared::json::{Bytes, Json, to_json};
@@ -199,10 +202,7 @@ pub fn parse(replies: &[Reply], args: &Json) -> Decided<Json> {
     parse_page(replies, args).map(|page| to_json(&page))
 }
 
-/// `key.scan`: one call of the scan.
-pub const SCAN: ReadFeature = ReadFeature { id: "key.scan", request, parse, after: None };
-
-/// What `key.scan:types` is started with: the names found, in hexadecimal.
+/// What the `TYPE` of each key is read with: the names found, in hexadecimal.
 #[must_use]
 pub fn types_args(connection: &ConnectionId, database: u32, keys: &[KeyName]) -> Json {
     json!({
@@ -212,7 +212,7 @@ pub fn types_args(connection: &ConnectionId, database: u32, keys: &[KeyName]) ->
     })
 }
 
-/// `key.scan:types`: one pipeline of `TYPE <key>` for each key a reply returned, when no type is asked.
+/// The `TYPE <key>` of each key a reply returned, in one pipeline for each key a reply returned, when no type is asked.
 ///
 /// # Errors
 /// Never.
@@ -231,19 +231,11 @@ pub fn types_request(_context: &Context, args: &Json) -> Decided<ReadStart> {
     Ok(ReadStart::Request(ReadRequest::Engine { requests, failed_requests: None }))
 }
 
-/// `key.scan:types`: the type of each key, in order; `none` for a key that is gone.
+/// The type of each key, in order; `none` for a key that is gone.
 #[must_use]
 pub fn parse_types(replies: &[Reply]) -> Vec<KeyType> {
     (0..replies.len()).map(|index| word_of(redis_reply(replies, index)).unwrap_or_else(|| "none".to_owned())).collect()
 }
-
-fn parse_types_json(replies: &[Reply], _args: &Json) -> Decided<Json> {
-    Ok(to_json(&parse_types(replies)))
-}
-
-/// `key.scan:types`: the types of the keys a reply returned.
-pub const TYPES: ReadFeature =
-    ReadFeature { id: "key.scan:types", request: types_request, parse: parse_types_json, after: None };
 
 /// A row of the scan: a key, its type when known, and whether it is gone.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -300,22 +292,97 @@ pub struct ScanState {
     pub ended: Option<ScanEnded>,
 }
 
-/// No call made.
-#[must_use]
-pub fn scan_start() -> ScanState {
-    ScanState { rows: vec![], cursor: "0".to_owned(), total: None, calls: 0, run: ScanRun::default(), ended: None }
-}
-
 /// The table holds at most this many keys (Datardo's choice): **Scan more** is disabled there.
 pub const MOST_KEYS: usize = 100_000;
 
-/// The scan after one more page: names it had already are left out; the key typed comes first.
-#[must_use]
-pub fn after_page(state: &ScanState, page: &ScanPage, types: &[KeyType]) -> ScanState {
-    let mut seen: HashSet<String> = state.rows.iter().map(|row| hex_of(row.name.as_slice())).collect();
+/// Where a scan is, as the arguments of its next call carry it (D84): what the window never needs again.
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanCarried {
+    /// The names found so far, in hexadecimal: a name a later reply gives again is left out.
+    #[serde(default)]
+    pub seen: Vec<String>,
+    /// The calls of the whole scan.
+    #[serde(default)]
+    pub calls: usize,
+    /// The calls and the keys found of the run in progress.
+    #[serde(default)]
+    pub run: ScanRun,
+    /// What `DBSIZE` answered when the scan started.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<f64>,
+    /// The page whose types the next call reads, when no type is asked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<ScanPage>,
+    /// The first call of a run that **Scan more** started: the counters of the run start again.
+    #[serde(default)]
+    pub resume: bool,
+}
+
+fn carried_of(args: &Json) -> ScanCarried {
+    serde_json::from_value(args.clone()).unwrap_or_default()
+}
+
+/// What a step of the scan sends to the window: the rows new since the step before, where the scan is, how the run
+/// ended, and which run of the tab it is (`tabRun`, as the page gave it).
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanDelta {
+    /// The rows found by this step, after those before; the key typed comes first.
+    pub rows: Vec<ScanRow>,
+    /// The cursor.
+    pub cursor: String,
+    /// What `DBSIZE` answered when the scan started.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "datardo_shared::js::serialize_opt_js_number"
+    )]
+    pub total: Option<f64>,
+    /// The calls of the whole scan, which say how much was scanned.
+    pub calls: usize,
+    /// The calls and the keys found of the run in progress.
+    pub run: ScanRun,
+    /// How the run ended; none while it goes on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ended: Option<ScanEnded>,
+    /// Which run of the tab this is, as the page started it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tab_run: Option<Json>,
+}
+
+/// Feature: key.scan — one call of the scan: the `SCAN` (with `DBSIZE` and the key typed on cursor 0), or the `TYPE` of
+/// each key the `SCAN` before found, when no type is asked.
+///
+/// # Errors
+/// Never.
+pub fn continuing_request(context: &Context, args: &Json) -> Decided<ReadStart> {
+    match carried_of(args).page {
+        Some(page) => {
+            let asked = scan_args(args);
+            types_request(context, &types_args(&asked.connection, asked.database, &page.keys))
+        }
+        None => request(context, args),
+    }
+}
+
+/// Feature: key.scan — what one call read: the page of a `SCAN` ([`parse`]), or `{ types }`, the type of each key of
+/// the page the arguments carry.
+///
+/// # Errors
+/// As [`parse`].
+pub fn continuing_parse(replies: &[Reply], args: &Json) -> Decided<Json> {
+    if carried_of(args).page.is_some() {
+        return Ok(json!({ "types": parse_types(replies) }));
+    }
+    parse(replies, args)
+}
+
+/// The rows a page adds: names found before are left out, the key typed comes first, a key of type `none` is gone.
+fn fresh_rows(seen: &mut HashSet<String>, page: &ScanPage, types: &[KeyType], room: usize) -> Vec<ScanRow> {
     let mut fresh: Vec<ScanRow> = Vec::new();
     let mut add = |row: ScanRow| {
-        if seen.insert(hex_of(row.name.as_slice())) {
+        if fresh.len() < room && seen.insert(hex_of(row.name.as_slice())) {
             fresh.push(row);
         }
     };
@@ -330,33 +397,97 @@ pub fn after_page(state: &ScanState, page: &ScanPage, types: &[KeyType]) -> Scan
         };
         add(row);
     }
-    let fresh_count = fresh.len();
-    let mut rows = state.rows.clone();
-    rows.extend(fresh);
-    rows.truncate(MOST_KEYS);
-    let run = ScanRun { calls: state.run.calls + 1, found: state.run.found + fresh_count };
+    fresh
+}
+
+/// The arguments of the next call: those given, with the cursor and what the scan carries.
+fn next_args(args: &Json, cursor: &str, carried: &ScanCarried) -> Json {
+    let mut next = args.as_object().cloned().unwrap_or_default();
+    for name in ["plain", "page", "resume"] {
+        next.remove(name);
+    }
+    next.insert("cursor".to_owned(), Json::String(cursor.to_owned()));
+    if let Json::Object(carried) = to_json(carried) {
+        next.extend(carried);
+    }
+    Json::Object(next)
+}
+
+/// Feature: key.scan — what a call sends and what follows it. A page whose keys need their types sends nothing and
+/// reads them next; then the rows new since the page before go to the window, and the scan goes on until its cursor
+/// comes back 0 (the end) or its run found 500 keys, made 200 calls or filled the table (a pause **Scan more** goes on
+/// from).
+#[must_use]
+pub fn next(result: &Json, args: &Json) -> ReadStep {
+    let asked = scan_args(args);
+    let carried = carried_of(args);
+    let (page, types) = match &carried.page {
+        Some(page) => {
+            let types: Vec<KeyType> =
+                result.get("types").and_then(|types| serde_json::from_value(types.clone()).ok()).unwrap_or_default();
+            (page.clone(), types)
+        }
+        None => {
+            let Ok(page) = serde_json::from_value::<ScanPage>(result.clone()) else {
+                return ReadStep { delta: Json::Null, next: ReadNext::End };
+            };
+            match asked.type_ {
+                TypeFilter::All if !page.keys.is_empty() => {
+                    let waiting = ScanCarried { page: Some(page), ..carried };
+                    let next = next_args(args, &asked.cursor, &waiting);
+                    return ReadStep { delta: Json::Null, next: ReadNext::Continue(next) };
+                }
+                TypeFilter::All => (page, vec![]),
+                TypeFilter::Of(known) => {
+                    let types = vec![known.as_str().to_owned(); page.keys.len()];
+                    (page, types)
+                }
+            }
+        }
+    };
+    let mut seen: HashSet<String> = carried.seen.iter().cloned().collect();
+    let room = MOST_KEYS.saturating_sub(seen.len());
+    let rows = fresh_rows(&mut seen, &page, &types, room);
+    let before = if carried.resume { ScanRun::default() } else { carried.run };
+    let run = ScanRun { calls: before.calls + 1, found: before.found + rows.len() };
     let ended = if page.cursor == "0" {
         Some(ScanEnded::Complete)
-    } else if run.found >= RUN_FINDS || run.calls >= RUN_CALLS || rows.len() >= MOST_KEYS {
+    } else if run.found >= RUN_FINDS || run.calls >= RUN_CALLS || seen.len() >= MOST_KEYS {
         Some(ScanEnded::Stopped)
     } else {
         None
     };
-    ScanState {
+    let mut carried = ScanCarried {
+        seen: carried.seen,
+        calls: carried.calls + 1,
+        run,
+        total: page.total.or(carried.total),
+        page: None,
+        resume: false,
+    };
+    carried.seen.extend(rows.iter().map(|row| hex_of(row.name.as_slice())));
+    let delta = ScanDelta {
         rows,
         cursor: page.cursor.clone(),
-        total: page.total.or(state.total),
-        calls: state.calls + 1,
+        total: carried.total,
+        calls: carried.calls,
         run,
         ended,
-    }
+        tab_run: args.get("tabRun").cloned(),
+    };
+    let next = match ended {
+        Some(ScanEnded::Complete) => ReadNext::End,
+        Some(ScanEnded::Stopped) => ReadNext::Pause(next_args(args, &page.cursor, &carried)),
+        None => ReadNext::Continue(next_args(args, &page.cursor, &carried)),
+    };
+    ReadStep { delta: to_json(&delta), next }
 }
 
-/// **Scan more**: another run from the cursor the last stopped at.
-#[must_use]
-pub fn scan_more(state: &ScanState) -> ScanState {
-    ScanState { ended: None, run: ScanRun::default(), ..state.clone() }
-}
+/// `key.scan`: the scan of a keys tab, call after call in the core (D84).
+pub const SCAN_READ: ContinuingRead = ContinuingRead {
+    read: ReadFeature { id: "key.scan", request: continuing_request, parse: continuing_parse, after: None },
+    next,
+};
 
 /// The keys scanned, about: the calls made times 500, never more than `DBSIZE`.
 #[must_use]
@@ -405,8 +536,32 @@ mod tests {
         keys.iter().map(|key| (*key).to_owned()).collect()
     }
 
-    fn row_names(state: &ScanState) -> Vec<String> {
-        state.rows.iter().map(|row| text_decode(row.name.as_slice())).collect()
+    fn row_names(rows: &[ScanRow]) -> Vec<String> {
+        rows.iter().map(|row| text_decode(row.name.as_slice())).collect()
+    }
+
+    /// One step of the scan from `args`: the page, then the types of its keys when no type is asked and it has keys.
+    fn step(args: &Json, page: &ScanPage, types: &[&str]) -> (ScanDelta, ReadNext) {
+        let mut step = next(&to_json(page), args);
+        if step.delta.is_null() {
+            let ReadNext::Continue(typed) = &step.next else { panic!("no types read") };
+            step = next(&json!({ "types": types }), typed);
+        }
+        (from_json(step.delta), step.next)
+    }
+
+    fn args_of(next: &ReadNext) -> Json {
+        match next {
+            ReadNext::Continue(args) | ReadNext::Pause(args) => args.clone(),
+            ReadNext::End => panic!("ended"),
+        }
+    }
+
+    /// The arguments of a resume, as the runner makes them from those kept.
+    fn resumed(kept: &Json) -> Json {
+        let mut more = kept.clone();
+        more["resume"] = json!(true);
+        more
     }
 
     /// Every Rust file under a folder, with its path.
@@ -479,40 +634,44 @@ mod tests {
         #[test]
         fn stops_a_run_at_the_first_reply_that_brings_the_keys_found_to_500_or_more_and_scan_more_goes_on_from_its_cursor()
          {
-            let one = after_page(&scan_start(), &page("40", &many(0, 300), Some(1_204_331.0)), &[]);
+            let (one, after_one) =
+                step(&args(&json!({ "pattern": "*" })), &page("40", &many(0, 300), Some(1_204_331.0)), &[]);
             assert_eq!(one.ended, None);
-            let two = after_page(&one, &page("80", &many(300, 300), None), &[]);
+            assert!(matches!(after_one, ReadNext::Continue(_)));
+            let (two, after_two) = step(&args_of(&after_one), &page("80", &many(300, 300), None), &[]);
             assert_eq!(two.ended, Some(ScanEnded::Stopped));
-            assert_eq!(two.rows.len(), 600);
-            let more = scan_more(&two);
-            assert_eq!(more.ended, None);
-            assert_eq!(more.cursor, "80");
-            assert_eq!(more.rows.len(), 600);
-            assert_eq!(more.run, ScanRun { calls: 0, found: 0 });
+            assert_eq!(two.rows.len(), 300);
+            let ReadNext::Pause(kept) = after_two else { panic!("not paused") };
+            let more = resumed(&kept);
+            assert_eq!(sent(&continuing_request(&context(), &more).unwrap()), ["SCAN 80 COUNT 500"]);
+            let (three, _) = step(&more, &page("120", &many(600, 1), None), &[]);
+            assert_eq!(three.run, ScanRun { calls: 1, found: 1 });
+            assert_eq!(three.calls, 3);
         }
 
         #[test]
         fn stops_after_200_calls_that_find_nothing_among_1_204_331_keys_about_100_000_scanned() {
-            let mut state = after_page(&scan_start(), &page("1", &[], Some(1_204_331.0)), &[]);
+            let (mut last, mut after) =
+                step(&args(&json!({ "pattern": "*" })), &page("1", &[], Some(1_204_331.0)), &[]);
             let mut call = 2;
-            while state.ended.is_none() {
-                state = after_page(&state, &page(&call.to_string(), &[], None), &[]);
+            while let ReadNext::Continue(next) = &after {
+                (last, after) = step(next, &page(&call.to_string(), &[], None), &[]);
                 call += 1;
             }
-            assert_eq!(state.calls, 200);
-            assert_eq!(state.ended, Some(ScanEnded::Stopped));
-            assert_eq!(scanned_about(&state), 100_000.0);
+            assert_eq!(last.calls, 200);
+            assert_eq!(last.ended, Some(ScanEnded::Stopped));
+            assert_eq!(last.calls * SCAN_COUNT, 100_000);
+            assert_eq!(last.total, Some(1_204_331.0));
         }
 
         #[test]
         fn lists_a_key_returned_by_two_replies_as_one_row() {
-            let state = after_page(
-                &after_page(&scan_start(), &page("5", &texts(&["a", "b"]), None), &[]),
-                &page("0", &texts(&["b", "c"]), None),
-                &[],
-            );
-            assert_eq!(row_names(&state), ["a", "b", "c"]);
-            assert_eq!(state.ended, Some(ScanEnded::Complete));
+            let (one, after) = step(&args(&json!({ "pattern": "*" })), &page("5", &texts(&["a", "b"]), None), &[]);
+            let (two, end) = step(&args_of(&after), &page("0", &texts(&["b", "c"]), None), &[]);
+            assert_eq!(row_names(&one.rows), ["a", "b"]);
+            assert_eq!(row_names(&two.rows), ["c"]);
+            assert_eq!(two.ended, Some(ScanEnded::Complete));
+            assert_eq!(end, ReadNext::End);
         }
 
         #[test]
@@ -525,9 +684,16 @@ mod tests {
             let first = parse_page(&redis(recorded_replies("scan-plain")), &typed).unwrap();
             assert_eq!(first.exact, Some(ExactKey { name: name("user:7"), type_: "hash".to_owned() }));
             let with_others = ScanPage { keys: vec![name("a:user:7:b"), name("user:7")], ..first };
-            let state = after_page(&scan_start(), &with_others, &[]);
-            assert_eq!(row_names(&state), ["user:7", "a:user:7:b"]);
-            assert_eq!(state.rows[0].type_.as_deref(), Some("hash"));
+            let types = next(&to_json(&with_others), &typed);
+            assert_eq!(types.delta, Json::Null);
+            assert_eq!(
+                sent(&continuing_request(&context(), &args_of(&types.next)).unwrap()),
+                ["TYPE a:user:7:b", "TYPE user:7"]
+            );
+            let (delta, _) = step(&typed, &with_others, &["string", "hash"]);
+            assert_eq!(row_names(&delta.rows), ["user:7", "a:user:7:b"]);
+            assert_eq!(delta.rows[0].type_.as_deref(), Some("hash"));
+            assert_eq!(delta.rows[1].type_.as_deref(), Some("string"));
         }
 
         #[test]
@@ -538,20 +704,22 @@ mod tests {
 
         #[test]
         fn keeps_the_rows_found_when_cancelled_and_scan_more_goes_on_from_the_cursor() {
-            let cancelled = after_page(&scan_start(), &page("77", &texts(&["a", "b"]), Some(10_000.0)), &[]);
-            let more = scan_more(&cancelled);
-            assert_eq!(more.rows.len(), 2);
-            assert_eq!(more.cursor, "77");
+            // Cancelled during the next call, the runner keeps that call's arguments: a resume sends it again.
+            let (found, after) =
+                step(&args(&json!({ "pattern": "*" })), &page("77", &texts(&["a", "b"]), Some(10_000.0)), &[]);
+            assert_eq!(found.rows.len(), 2);
+            let more = resumed(&args_of(&after));
+            assert_eq!(sent(&continuing_request(&context(), &more).unwrap()), ["SCAN 77 COUNT 500"]);
+            let (again, _) = step(&more, &page("0", &texts(&["a", "c"]), None), &[]);
+            assert_eq!(row_names(&again.rows), ["c"]);
         }
 
         #[test]
         fn keeps_as_the_total_what_dbsize_answered_when_the_scan_started() {
-            let state = after_page(
-                &after_page(&scan_start(), &page("9", &texts(&["a"]), Some(1_204_331.0)), &[]),
-                &page("12", &texts(&["b"]), None),
-                &[],
-            );
-            assert_eq!(state.total, Some(1_204_331.0));
+            let (_, after) =
+                step(&args(&json!({ "pattern": "*" })), &page("9", &texts(&["a"]), Some(1_204_331.0)), &[]);
+            let (second, _) = step(&args_of(&after), &page("12", &texts(&["b"]), None), &[]);
+            assert_eq!(second.total, Some(1_204_331.0));
         }
 
         #[test]
@@ -577,10 +745,14 @@ mod tests {
             );
             let types = parse_types(&redis(recorded_replies("scan-types")));
             assert_eq!(types, ["hash", "zset", "none"]);
-            let state =
-                after_page(&scan_start(), &page("0", &texts(&["user:7", "board", "nothing:here"]), None), &types);
+            let types: Vec<&str> = types.iter().map(String::as_str).collect();
+            let (delta, _) = step(
+                &args(&json!({ "pattern": "*" })),
+                &page("0", &texts(&["user:7", "board", "nothing:here"]), None),
+                &types,
+            );
             assert_eq!(
-                state.rows.iter().map(|row| row.type_.clone().unwrap_or_else(|| "gone".to_owned())).collect::<Vec<_>>(),
+                delta.rows.iter().map(|row| row.type_.clone().unwrap_or_else(|| "gone".to_owned())).collect::<Vec<_>>(),
                 ["hash", "zset", "gone"]
             );
         }
@@ -609,8 +781,21 @@ mod tests {
 
     #[test]
     fn a_page_crosses_the_bridge_with_its_names_as_bytes() {
-        let page = ScanPage { cursor: "0".to_owned(), keys: vec![name("a")], total: Some(3.0), exact: None };
-        assert_json(&page, &json!({ "cursor": "0", "keys": [name("a")], "total": 3 }));
+        let one = ScanPage { cursor: "0".to_owned(), keys: vec![name("a")], total: Some(3.0), exact: None };
+        assert_json(&one, &json!({ "cursor": "0", "keys": [name("a")], "total": 3 }));
+        let (delta, _) =
+            step(&args(&json!({ "pattern": "*", "type": "hash", "tabRun": 3 })), &page("0", &texts(&["a"]), None), &[]);
+        assert_json(
+            &delta,
+            &json!({
+                "rows": [{ "name": name("a"), "type": "hash" }],
+                "cursor": "0",
+                "calls": 1,
+                "run": { "calls": 1, "found": 1 },
+                "ended": "complete",
+                "tabRun": 3,
+            }),
+        );
         let read: ScanArgs = from_json(args(&json!({ "pattern": "*" })));
         assert_eq!(read, scan_args(&args(&json!({ "pattern": "*" }))));
     }

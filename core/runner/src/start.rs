@@ -3,6 +3,7 @@
 //! `src/runner/start.ts`.
 
 use crate::cancel::unless_cancelled;
+use crate::continuing::ReadHandle;
 use crate::decide::merged;
 use crate::log::LogEntry;
 use crate::notify::Notice;
@@ -34,11 +35,13 @@ pub struct StartOptions {
     pub started_by: StartedBy,
     /// What else cancels it.
     pub cancel: Option<CancellationToken>,
+    /// For a continuing read: where its results go, and whether it resumes (D84).
+    pub read: ReadHandle,
 }
 
 impl Default for StartOptions {
     fn default() -> Self {
-        Self { started_by: StartedBy::User, cancel: None }
+        Self { started_by: StartedBy::User, cancel: None, read: ReadHandle::default() }
     }
 }
 
@@ -46,7 +49,7 @@ impl StartOptions {
     /// Started by this one.
     #[must_use]
     pub fn by(started_by: StartedBy) -> Self {
-        Self { started_by, cancel: None }
+        Self { started_by, cancel: None, read: ReadHandle::default() }
     }
 }
 
@@ -65,7 +68,7 @@ enum ReadAfter {
 }
 
 /// What one call of the feature gave: how it ended, or what it learned.
-enum Followed {
+pub(crate) enum Followed {
     Result(IntentResult),
     Learned(Answers),
 }
@@ -100,6 +103,7 @@ impl Runner {
         let result = match feature {
             RunnableFeature::Read(read) => self.start_read(&session, read, args, ReadAfter::With).await,
             RunnableFeature::Operation(operation) => self.start_operation(&session, operation, args).await,
+            RunnableFeature::Continuing(read) => self.start_continuing(&session, read, args, &options.read).await,
         };
         result.unwrap_or_else(|error| self.failed(&session, &error))
     }
@@ -142,7 +146,7 @@ impl Runner {
         })
     }
 
-    fn follow<'a>(
+    pub(crate) fn follow<'a>(
         self: &'a Arc<Self>,
         session: &'a Session,
         outcome: Outcome,

@@ -10,6 +10,7 @@
 
 pub mod after;
 pub mod cancel;
+pub mod continuing;
 pub mod decide;
 pub mod dialogs;
 pub mod fed;
@@ -35,6 +36,7 @@ pub mod workers;
 #[cfg(test)]
 mod testing;
 
+pub use continuing::ReadHandle;
 pub use dialogs::WindowDialogs;
 pub use ports::{CancellationToken, RunnerPorts};
 pub use runtime::Runner;

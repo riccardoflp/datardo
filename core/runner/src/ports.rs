@@ -159,6 +159,10 @@ pub trait StateHolder: Send + Sync {
 
     /// Changes it.
     fn dispatch(&self, event: AppEvent);
+
+    /// Sends the window a result of the continuing read it named `read` (D84), on the channel `datardo:read`. A
+    /// result is no event of the state: nothing is reduced. Nobody hears it unless the window does.
+    fn send_read(&self, _read: &str, _result: &Json) {}
 }
 
 /// What hears each event of the state once it is reduced.

@@ -702,13 +702,14 @@ MILESTONES = [
                  "**The Views in Rust the core never shows**: the `view` functions of `core/features` that only "
                  "their tests call, with the helpers and the tests only they use; the tray's (`window.tray`) stays, "
                  "as the core draws the menu of the tray.",
-                 "**The reads the window runs call by call** ([Q154](decisions.md#open-questions)): the window "
+                 "**The reads the window runs call by call** ([D84](decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call)): the window "
                  "computes the arguments of each call of a page's reads (a scan's cursor, the sections of Monitor, "
                  "the pages of a value), starts one Read per call and merges the replies into the page, with "
                  "TypeScript of `src/features` that has a Rust copy (about 33k lines: 113 files the window imports, "
-                 "176 its Views import). Once Q154 is answered, area by area: `key` first, then `value`, `monitor`, "
+                 "176 its Views import). Each becomes a continuing read, area by area: `key` first, then `value`, `monitor`, "
                  "`server`, `pubsub`, `table`, `query`, `aggregate`, `document`, `index`, `tree` and the others; each "
-                 "area's TypeScript copy goes with its unit tests, and its UI tests keep passing.",
+                 "area's TypeScript copy goes with its unit tests, and its UI tests keep passing. `key.scan` is done: the "
+                 "core carries the scan and sends the rows each call adds; `key.scan:types` is gone.",
                  "**`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, "
                  "with the message as its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by "
                  "nothing, and some pages say it their own way (`server.clients`, `server.slow-log`). The controls "
@@ -720,7 +721,7 @@ MILESTONES = [
                  "any checkout, a worktree whose `node_modules` is a link too, and `npm run check` checks it.",
                  "**Packages** (done): `@codemirror/autocomplete`, `@codemirror/language`, `@codemirror/lint`, "
                  "`@codemirror/search` and `@lezer/highlight`, which nothing imported, leave `package.json`.",
-                 "**Decisions**: relies on D76 and D77; Q154."],
+                 "**Decisions**: relies on D76 and D77; D84 answers Q154."],
          exit=["[x] `npm run check` fails on a file of `src/features`, `src/shared` or `src/main` that neither the "
                "window nor the playground's runtime loads (`nothing-dead`, R2.5); none is left but the exception "
                "named above.",

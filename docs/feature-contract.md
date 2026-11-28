@@ -101,7 +101,11 @@ itself ([D31](decisions.md#d31--a-step-says-what-happens-when-it-fails)).
 A Read is a `ReadFeature`: `request(&Context, &Json) -> Decided<ReadStart>` says what to send (requests to engines,
 or an app read of Datardo's own data) or gives an outcome instead, and `parse(&[Reply], &Json) -> Decided<Json>` turns
 the replies, in the order of the requests, into the result that crosses the bridge; `after` says what follows when
-the user, not another feature, started the read. A View exports `view(state)` in TypeScript, which returns what is
+the user, not another feature, started the read. A Read whose page takes several calls (a scan's cursor, the next page
+of a value) is a `ContinuingRead`: the Read and `next(result, args) -> ReadStep`, which gives the delta the call sends,
+what is new since the call before (`null` for none), and the arguments of the next call (`Continue`), of a later
+resume (`Pause`), or ends (`End`); the runner makes the calls and sends each delta to the window as it comes
+([D84](decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call)). A View exports `view(state)` in TypeScript, which returns what is
 shown and, for each control, the intent it sends; a React component of the window draws it and nothing else. A
 Derivation is one public function named for what it returns.
 

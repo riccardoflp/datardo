@@ -1,28 +1,29 @@
 /**
- * The reads of a keys tab, started through the bridge as Read features the runner carries out: the calls of a scan one
- * after the other until its run ends (`key.scan`, `key.scan:types`), **Scan more**, a new pattern or type, a refresh
- * (`key.refresh` asks it), the expiry and the size of the rows on screen (`key.details`) and the key the inspector
- * island shows (`key.inspect:read`). The window keeps what they give; a newer run stops an older one.
+ * The reads of a keys tab, started through the bridge as Read features the runner carries out: the scan, which the
+ * core carries call after call and whose steps come as they are read (`key.scan`, D84), **Scan more**, a new pattern or
+ * type, a refresh (`key.refresh` asks it), the expiry and the size of the rows on screen (`key.details`) and the key
+ * the inspector island shows (`key.inspect:read`). The window keeps what they give; a newer scan stops an older one.
  */
 import { detailsArgs, type DetailsRead } from '../../../features/key/details';
 import { type InspectedKey } from '../../../features/key/inspect';
 import { pattern } from '../../../features/key/pattern';
-import { afterPage, scanMore as scanMoreOf, scanStart, typesArgs, type ScanPage } from '../../../features/key/scan';
+import type { ScanRow, ScanState } from '../../../features/key/scan';
 import { selectionAfter, selectionFound } from '../../../features/key/select';
 import { scanArgsOf, type ReadDetails } from '../../../features/key/show';
-import { bytesOfHex, hexOf, typeFilterOf, type KeyName, type KeyType } from '../../../features/key/types';
-import type { IntentResult } from '../../../shared/bridge';
+import { bytesOfHex, hexOf, typeFilterOf, type KeyName } from '../../../features/key/types';
+import type { Intent, IntentResult, ReadDelta } from '../../../shared/bridge';
 import type { Json } from '../../../shared/engine-request';
 import { featureId } from '../../../shared/ids';
 import { changeTab, keysTabOf, type KeysTab } from './keys-store';
 import { pageStateOf } from './keys-state';
 
-async function read(state: KeysTab, feature: string, args: Json): Promise<IntentResult> {
+async function read(state: KeysTab, feature: string, args: Json, more: Partial<Intent> = {}): Promise<IntentResult> {
   return window.datardo.start({
     feature: featureId(feature),
     target: { kind: 'redis-database', connection: state.where.connection, database: state.where.database },
     place: 'toolbar',
     args,
+    ...more,
   });
 }
 
@@ -49,61 +50,94 @@ function afterRun(state: KeysTab): KeysTab {
   };
 }
 
-async function typesOf(state: KeysTab, page: ScanPage): Promise<readonly KeyType[]> {
-  if (state.last.type !== 'all') {
-    return page.keys.map(() => state.last.type);
-  }
-  if (page.keys.length === 0) {
-    return [];
-  }
-  const result = await read(
-    state,
-    'key.scan:types',
-    typesArgs(state.where.connection, state.where.database, page.keys),
-  );
-  return result.kind === 'read' ? (result.result as readonly KeyType[]) : [];
+/** What a step of the scan sends (`ScanDelta` of `core/features/src/key/scan.rs`): the rows it adds and where it is. */
+interface ScanDelta {
+  readonly rows: readonly ScanRow[];
+  readonly cursor: string;
+  readonly total?: number;
+  readonly calls: number;
+  readonly run: ScanState['run'];
+  readonly ended?: ScanState['ended'];
+  /** The scan of the tab it belongs to, as {@link scanAgain} numbered it. */
+  readonly tabRun?: number;
 }
 
-/** Makes the calls of a run one after the other, until it ends, it is stopped or a newer run starts. */
-async function continueScan(tab: string, run: number): Promise<void> {
-  for (;;) {
-    const state = keysTabOf(tab);
-    if (state?.run !== run || !state.scanning) {
-      return;
+/** The identifier of a tab's scan: it starts with the tab's, so that the core drops it when the tab closes. */
+function scanRead(tab: string): string {
+  return `${tab}:scan`;
+}
+
+/**
+ * Adds a step of the scan to the tab: its rows after those found, and where the scan is. A step of an older scan, or
+ * one the tab has already (the last also ends the read), is left; one that comes after **Cancel** keeps the run ended.
+ */
+function applyStep(tab: string, delta: ScanDelta): void {
+  changeTab(tab, (now) => {
+    if (delta.tabRun !== now.scanRun || delta.calls <= (now.scan?.calls ?? 0)) {
+      return now;
     }
-    const cursor = state.scan?.cursor ?? '0';
-    const result = await read(state, 'key.scan', scanArgsOf(pageStateOf(state), cursor));
-    const page = result.kind === 'read' ? (result.result as ScanPage) : undefined;
-    const types = page === undefined ? [] : await typesOf(state, page);
-    if (keysTabOf(tab)?.run !== run) {
-      return;
-    }
-    if (page === undefined) {
-      const error = messageOf(result);
-      const unsupported = result.kind === 'refused' && result.code === 'key.scan/unsupported';
-      changeTab(tab, (now) => {
-        const { previous: _previous, ...rest } = now;
-        return {
-          ...rest,
-          scanning: false,
-          ...(error === undefined || unsupported ? {} : { error }),
-          ...(unsupported ? { last: { ...now.last, type: 'all' as const } } : {}),
-        };
-      });
-      return;
-    }
-    const scan = afterPage(state.scan ?? scanStart, page, types);
-    changeTab(tab, (now) => {
-      const { previous: _previous, ...rest } = now;
-      // The first page of a new scan takes the place of the scan before: what was read of each key is read again.
-      const first = now.scan === undefined ? { details: staleDetails(now.details) } : {};
-      const next = { ...rest, ...first, scan, scanning: scan.ended === undefined };
-      return scan.ended === undefined ? next : afterRun(next);
-    });
-    if (scan.ended !== undefined) {
-      return;
-    }
+    const { previous: _previous, ...rest } = now;
+    // The first step of a new scan takes the place of the scan before: what was read of each key is read again.
+    const first = now.scan === undefined ? { details: staleDetails(now.details) } : {};
+    const ended = now.scanning ? delta.ended : (delta.ended ?? now.scan?.ended ?? 'stopped');
+    const total = delta.total ?? now.scan?.total;
+    const scan: ScanState = {
+      rows: [...(now.scan?.rows ?? []), ...delta.rows],
+      cursor: delta.cursor,
+      calls: delta.calls,
+      run: delta.run,
+      ...(total === undefined ? {} : { total }),
+      ...(ended === undefined ? {} : { ended }),
+    };
+    const next = { ...rest, ...first, scan, scanning: now.scanning && ended === undefined };
+    return ended === undefined ? next : afterRun(next);
+  });
+}
+
+let hearing = false;
+
+/** Hears the steps of the scans, once: each goes to the tab whose scan it is. */
+function hearSteps(): void {
+  if (hearing) {
+    return;
   }
+  hearing = true;
+  window.datardo.onRead((delta: ReadDelta) => {
+    if (delta.read.endsWith(':scan') && delta.result !== null && typeof delta.result === 'object') {
+      applyStep(delta.read.slice(0, -':scan'.length), delta.result as ScanDelta);
+    }
+  });
+}
+
+/** Starts the scan's read in the core, or resumes it, and follows how it ends. */
+async function continueScan(tab: string, run: number, resume: boolean): Promise<void> {
+  const state = keysTabOf(tab);
+  if (state?.run !== run || !state.scanning) {
+    return;
+  }
+  hearSteps();
+  const args = resume ? { tabRun: state.scanRun } : { ...(scanArgsOf(pageStateOf(state), '0') as object), tabRun: run };
+  const result = await read(state, 'key.scan', args, { read: scanRead(tab), ...(resume ? { resume } : {}) });
+  if (keysTabOf(tab)?.run !== run) {
+    return;
+  }
+  if (result.kind === 'read') {
+    if (result.result !== null && typeof result.result === 'object') {
+      applyStep(tab, result.result as ScanDelta);
+    }
+    return;
+  }
+  const error = messageOf(result);
+  const unsupported = result.kind === 'refused' && result.code === 'key.scan/unsupported';
+  changeTab(tab, (now) => {
+    const { previous: _previous, ...rest } = now;
+    return {
+      ...rest,
+      scanning: false,
+      ...(error === undefined || unsupported ? {} : { error }),
+      ...(unsupported ? { last: { ...now.last, type: 'all' as const } } : {}),
+    };
+  });
 }
 
 /**
@@ -120,12 +154,13 @@ export function scanAgain(tab: string, change: (state: KeysTab) => KeysTab = (st
     return {
       ...rest,
       run,
+      scanRun: run,
       scanning: true,
       ...(previous === undefined ? {} : { previous }),
       ...(inspected === undefined ? {} : { inspected: { ...inspected, stale: true } }),
     };
   });
-  void continueScan(tab, run);
+  void continueScan(tab, run, false);
 }
 
 /** `Enter` in the pattern field: what is typed becomes the pattern (`key.pattern`), and a new scan starts. */
@@ -141,18 +176,23 @@ export function scanType(tab: string, type: string): void {
   scanAgain(tab, (state) => ({ ...state, last: { ...state.last, type: typeFilterOf(type) } }));
 }
 
-/** **Scan more**: another run from the cursor the last stopped at; the rows and the selection are kept. */
+/** **Scan more**: the core goes on from where the last run stopped; the rows and the selection are kept. */
 export function scanMore(tab: string): void {
   let run = 0;
   changeTab(tab, (state) => {
     run = state.run + 1;
-    return state.scan === undefined ? state : { ...state, run, scanning: true, scan: scanMoreOf(state.scan) };
+    if (state.scan === undefined) {
+      return state;
+    }
+    const { ended: _ended, ...scan } = state.scan;
+    return { ...state, run, scanning: true, scan: { ...scan, run: { calls: 0, found: 0 } } };
   });
-  void continueScan(tab, run);
+  void continueScan(tab, run, true);
 }
 
-/** **Cancel**: the run stops after the call in flight; the keys found and the cursor are kept. */
+/** **Cancel**: the core stops the scan after the call in flight; the keys found and the cursor are kept. */
 export function stopScan(tab: string): void {
+  void window.datardo.stopRead(scanRead(tab), false);
   changeTab(tab, (state) => {
     const { previous: _previous, ...rest } = state;
     const stopped = { ...rest, run: state.run + 1, scanning: false };

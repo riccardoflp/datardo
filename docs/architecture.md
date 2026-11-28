@@ -222,7 +222,9 @@ blocking pool.
 - The **window's own state** is what is lost without harm: what is hovered, where a list is scrolled, the text being
   typed in a field before it is run.
 - The **results** of reads (the documents of a page, the keys of a scan) are sent to the window for the tab that asked
-  and are not kept in the core.
+  and are not kept in the core. A continuing read keeps only what its next call needs, while it goes on or can resume
+  (a scan's cursor, its counters and the names it found, [D84](decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call)),
+  until the tab closes.
 - What is **persisted**, and how, is in [data.md](data.md).
 
 ## Values

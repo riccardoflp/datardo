@@ -39,7 +39,7 @@ fn runner_of(services: &Services) -> Result<Arc<Runner>, Thrown> {
 
 /// Starts a feature as the MCP server does: nothing asks, and the work is cancelled with `cancel`.
 fn start_by_mcp(runner: &Arc<Runner>, intent: Intent, cancel: &CancellationToken) -> PortFuture<'static, IntentResult> {
-    runner.start(intent, StartOptions { started_by: StartedBy::Mcp, cancel: Some(cancel.clone()) })
+    runner.start(intent, StartOptions { cancel: Some(cancel.clone()), ..StartOptions::by(StartedBy::Mcp) })
 }
 
 fn on_connection(feature: FeatureId, connection: ConnectionId, args: Option<Json>) -> Intent {

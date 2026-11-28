@@ -5,7 +5,7 @@
  * the core made them; each command is a `POST` answered at once, its reply coming on that stream, so that a command
  * that waits holds no connection of the page. Every value is decoded and encoded by the same codec as over Tauri.
  */
-import { isPingReply, type Bridge, type ExportResult, type IntentResult } from '../../shared/bridge';
+import { isPingReply, type Bridge, type ExportResult, type IntentResult, type ReadDelta } from '../../shared/bridge';
 import type { AppEvent, AppState } from '../../shared/state';
 import { decode, encode } from './codec';
 import { bridgeCommand } from './tauri';
@@ -47,6 +47,7 @@ function dataOf(message: Event): unknown {
 export function httpBridge(transport: HttpTransport = pageTransport): Bridge {
   const source = transport.openEvents(eventsPath);
   const listeners = new Set<(event: AppEvent) => void>();
+  const readers = new Set<(delta: ReadDelta) => void>();
   const waiting = new Map<number, Waiting>();
   let nextCall = 1;
   let opened!: (stream: number) => void;
@@ -66,6 +67,12 @@ export function httpBridge(transport: HttpTransport = pageTransport): Bridge {
     const event = decode(dataOf(message)) as AppEvent;
     for (const listener of [...listeners]) {
       listener(event);
+    }
+  });
+  source.addEventListener('read', (message) => {
+    const delta = decode(dataOf(message)) as ReadDelta;
+    for (const reader of [...readers]) {
+      reader(delta);
     }
   });
   source.addEventListener('reply', (message) => {
@@ -133,6 +140,13 @@ export function httpBridge(transport: HttpTransport = pageTransport): Bridge {
       await call(bridgeCommand.clearLog);
     },
     exportLog: async (text) => (await call(bridgeCommand.exportLog, { text })) as ExportResult,
+    stopRead: async (read, forget) => {
+      await call(bridgeCommand.stopRead, { read, forget });
+    },
+    onRead: (reader) => {
+      readers.add(reader);
+      return () => readers.delete(reader);
+    },
     onEvent: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

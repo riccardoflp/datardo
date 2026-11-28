@@ -5,7 +5,8 @@ import type { Intent } from '../../../src/shared/bridge';
 import { connectionId, featureId, type WorkId } from '../../../src/shared/ids';
 import type { AppEvent } from '../../../src/shared/state';
 import { bytesTag } from '../../../src/ui/bridge/codec';
-import { eventChannel, runsUnderTauri, tauriBridge } from '../../../src/ui/bridge/tauri';
+import type { ReadDelta } from '../../../src/shared/bridge';
+import { eventChannel, readChannel, runsUnderTauri, tauriBridge } from '../../../src/ui/bridge/tauri';
 
 /** The calls the mocked core received, with their arguments as they crossed. */
 let calls: { readonly command: string; readonly args: unknown }[] = [];
@@ -88,5 +89,18 @@ describe('the bridge over Tauri', () => {
     stop();
     await emit(eventChannel, { slice: 'runner', type: 'log-cleared' });
     expect(heard).toEqual([{ slice: 'runner', type: 'log-cleared' }]);
+  });
+
+  it('hears what the calls of a continuing read give, decoded, and stops a read by its identifier', async () => {
+    const bridge = tauriBridge();
+    const heard: ReadDelta[] = [];
+    const stop = bridge.onRead((delta) => heard.push(delta));
+    await bridge.state();
+    await emit(readChannel, { read: 't1:scan', result: { key: { [bytesTag]: 'YQ==' } } });
+    stop();
+    await emit(readChannel, { read: 't1:scan', result: null });
+    expect(heard).toEqual([{ read: 't1:scan', result: { key: new Uint8Array([97]) } }]);
+    await bridge.stopRead('t1:scan', true);
+    expect(calls.at(-1)).toEqual({ command: 'stop_read', args: { read: 't1:scan', forget: true } });
   });
 });

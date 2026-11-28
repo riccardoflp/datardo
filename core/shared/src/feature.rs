@@ -536,6 +536,38 @@ pub struct ReadFeature {
     pub after: Option<fn(&Json, &Context) -> Vec<After>>,
 }
 
+/// What follows one call of a continuing read (D84): what it sends to the window, and what comes after.
+#[derive(Clone, PartialEq, Debug)]
+pub struct ReadStep {
+    /// What is new since the call before, sent to the window now; `null` sends nothing (a call that only prepares the
+    /// next, as the `TYPE` of each key a `SCAN` found).
+    pub delta: Json,
+    /// What comes after.
+    pub next: ReadNext,
+}
+
+/// What comes after one call of a continuing read (D84).
+#[derive(Clone, PartialEq, Debug)]
+pub enum ReadNext {
+    /// Another call at once, with these arguments.
+    Continue(Json),
+    /// The end of this run: a resume goes on with these arguments, with `resume: true` and those of the resume over
+    /// them.
+    Pause(Json),
+    /// The end.
+    End,
+}
+
+/// A Read whose page takes several calls: the runner makes them one after the other and sends what each gave, what is
+/// new since the call before, to the window as it comes (D84). What the next call needs stays in its arguments.
+#[derive(Clone, Copy)]
+pub struct ContinuingRead {
+    /// The Read of one call.
+    pub read: ReadFeature,
+    /// What a call sends and what follows it, from its result and its arguments.
+    pub next: fn(&Json, &Json) -> ReadStep,
+}
+
 /// A feature the runner can start by its identifier.
 #[derive(Clone, Copy)]
 pub enum RunnableFeature {
@@ -543,6 +575,8 @@ pub enum RunnableFeature {
     Operation(OperationFeature),
     /// A Read.
     Read(ReadFeature),
+    /// A Read that goes on, call after call (D84).
+    Continuing(ContinuingRead),
 }
 
 impl RunnableFeature {
@@ -552,6 +586,7 @@ impl RunnableFeature {
         match self {
             Self::Operation(feature) => feature.id,
             Self::Read(feature) => feature.id,
+            Self::Continuing(feature) => feature.read.id,
         }
     }
 }
@@ -561,6 +596,7 @@ impl fmt::Debug for RunnableFeature {
         match self {
             Self::Operation(feature) => write!(f, "Operation({})", feature.id),
             Self::Read(feature) => write!(f, "Read({})", feature.id),
+            Self::Continuing(feature) => write!(f, "Continuing({})", feature.read.id),
         }
     }
 }

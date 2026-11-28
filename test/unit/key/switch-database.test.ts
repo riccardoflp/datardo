@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { request } from '../../../src/features/key/scan';
 import { databaseList, plan } from '../../../src/features/key/switch-database';
-import type { ReadRequest } from '../../../src/shared/feature';
 import { view as treeRedis } from '../../../src/features/tree/redis';
 import { inputOf, nodesOf } from '../tree/context';
-import { cache, connected, keyContext, onDatabase, planOf, requestWords } from './context';
+import { cache, connected, keyContext, onDatabase, planOf } from './context';
 
 const databases = { count: 16, keys: { '0': 1204, '3': 7 } };
 const context = keyContext('key.switch-database', onDatabase());
@@ -29,16 +27,7 @@ describe('key.switch-database', () => {
         text: 'open the keys tab of db3 on Cache local',
       },
     ]);
-    const read = request(keyContext('key.scan', onDatabase(3)), {
-      connection: cache.id,
-      database: 3,
-      pattern: '*',
-      type: 'all',
-      cursor: '0',
-    });
-    const requests = (read as Extract<ReadRequest, { kind: 'engine' }>).requests;
-    expect(requests.map(requestWords)).toEqual(['SCAN 0 COUNT 500', 'DBSIZE']);
-    expect(requests.every((each) => (each.request as { database: number }).database === 3)).toBe(true);
+    // The scan of the tab is that of database 3: `core/features/src/key/switch_database.rs` reads the SCAN it sends.
   });
 
   it('leaves the tab of db0 on database 0: no command is sent to the open tabs', () => {

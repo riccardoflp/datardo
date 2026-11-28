@@ -341,6 +341,7 @@ pub fn run(data_folder: PathBuf, held: DataFolderLock) -> ExitCode {
             bridge::ping,
             bridge::state,
             bridge::start,
+            bridge::stop_read,
             bridge::answer,
             bridge::cancel,
             bridge::dismiss,

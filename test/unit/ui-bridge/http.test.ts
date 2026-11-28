@@ -84,4 +84,24 @@ describe('the bridge over the test bridge', () => {
     core.send('reply', { call: 2, ok: null });
     await expect(next).resolves.toBeUndefined();
   });
+
+  it('gives the readers what each call of a continuing read gave, decoded, and posts a stop', async () => {
+    const core = fakeCore();
+    const bridge = httpBridge(core.transport);
+    const heard: unknown[] = [];
+    const stop = bridge.onRead((delta) => heard.push(delta));
+    core.send('hello', { stream: 3 });
+    core.send('read', { read: 't1:scan', result: { [bytesTag]: 'YQ==' } });
+    stop();
+    core.send('read', { read: 't1:scan', result: null });
+    expect(heard).toEqual([{ read: 't1:scan', result: new Uint8Array([97]) }]);
+    const stopped = bridge.stopRead('t1:scan', false);
+    await settle();
+    expect(core.posted.at(-1)).toEqual({
+      path: '/bridge/stop_read',
+      body: { stream: 3, call: 1, args: { read: 't1:scan', forget: false } },
+    });
+    core.send('reply', { call: 1, ok: null });
+    await expect(stopped).resolves.toBeUndefined();
+  });
 });

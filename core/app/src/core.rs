@@ -3,12 +3,15 @@
 //! carries out.
 //!
 //! The core tells the window what changes through [`Events`]: every event of the app's state, as the JSON of
-//! `src/shared/state` (an `AppEvent`), which the application sends on the channel `datardo:event`.
+//! `src/shared/state` (an `AppEvent`), which the application sends on the channel `datardo:event`; and what each call
+//! of a continuing read gave (D84), which it sends on `datardo:read`.
 
+use datardo_runner::ReadHandle;
 use datardo_shared::bridge::{DialogAnswer, Dismissal, ExportResult, Intent, IntentResult};
 use datardo_shared::feature::{Failure, Platform};
 use datardo_shared::ids::WorkId;
 use datardo_shared::json::Json;
+use serde_json::json;
 use std::future::Future;
 use std::pin::Pin;
 use tokio::sync::mpsc;
@@ -23,7 +26,15 @@ pub trait Core: Send + Sync {
     fn state(&self) -> CoreFuture<'_, Json>;
 
     /// Starts a feature; resolves when it has ended.
-    fn start(&self, intent: Intent) -> CoreFuture<'_, IntentResult>;
+    fn start(&self, intent: Intent) -> CoreFuture<'_, IntentResult> {
+        self.start_read(intent, ReadHandle::default())
+    }
+
+    /// Starts a feature as [`Core::start`] does; a continuing read sends the result of each call under `read` (D84).
+    fn start_read(&self, intent: Intent, read: ReadHandle) -> CoreFuture<'_, IntentResult>;
+
+    /// Stops the continuing read under this identifier; it is kept for a resume unless `forget` (its tab is closed).
+    fn stop_read(&self, read: String, forget: bool) -> CoreFuture<'_, ()>;
 
     /// Answers, or cancels, what the runner opened in the window.
     fn answer(&self, answer: DialogAnswer) -> CoreFuture<'_, ()>;
@@ -44,6 +55,9 @@ pub trait Core: Send + Sync {
     fn export_log(&self, text: String) -> CoreFuture<'_, Result<ExportResult, Failure>>;
 }
 
+/// The key under which [`Events`] carries what a call of a continuing read gave, rather than an event of the state.
+pub const READ_KEY: &str = "__datardo_read";
+
 /// Where the core sends the events of the app's state; the application forwards them to the window in order.
 #[derive(Clone, Debug)]
 pub struct Events(mpsc::UnboundedSender<Json>);
@@ -60,6 +74,11 @@ impl Events {
     pub fn send(&self, event: Json) {
         // The receiver is dropped only when the application ends: an event sent then has nobody to reach.
         let _ = self.0.send(event);
+    }
+
+    /// Sends what a call of the continuing read `read` gave: `{ read, result }`, under [`READ_KEY`].
+    pub fn send_read(&self, read: &str, result: &Json) {
+        self.send(json!({ READ_KEY: { "read": read, "result": result } }));
     }
 }
 

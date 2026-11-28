@@ -46,6 +46,10 @@ impl StateHolder for AppStateHolder {
         Arc::clone(&lock(&self.state))
     }
 
+    fn send_read(&self, read: &str, result: &Json) {
+        self.events.send_read(read, result);
+    }
+
     fn dispatch(&self, event: AppEvent) {
         let now = {
             let mut state = lock(&self.state);

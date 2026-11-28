@@ -22,7 +22,9 @@ export const bridgeChannel = {
   dismiss: 'datardo:dismiss',
   clearLog: 'datardo:clear-log',
   exportLog: 'datardo:export-log',
+  stopRead: 'datardo:stop-read',
   event: 'datardo:event',
+  read: 'datardo:read',
 } as const;
 
 /** What the main process answers to a ping: that it runs, and which Datardo it is. */
@@ -38,6 +40,19 @@ export interface Intent {
   readonly place?: Place;
   /** The arguments of a Read, or what an Operation is started with (the text typed, the value picked). */
   readonly args?: Json;
+  /**
+   * The identifier of a continuing read (D84): what each of its calls gives comes to {@link Bridge.onRead} under it, and
+   * a newer read with the same identifier stops the older one.
+   */
+  readonly read?: string;
+  /** Goes on from where the continuing read under {@link Intent.read} paused or was stopped (**Scan more**). */
+  readonly resume?: boolean;
+}
+
+/** What one call of a continuing read gave (D84), under the identifier the window gave the read. */
+export interface ReadDelta {
+  readonly read: string;
+  readonly result: unknown;
 }
 
 /** How a feature that was started ended, as the control that started it learns it. */
@@ -81,6 +96,10 @@ export interface Bridge {
   readonly clearLog: () => Promise<void>;
   /** **Export…** of the Log (`runner.log`): asks the system for a file and writes the lines shown to it. */
   readonly exportLog: (text: string) => Promise<ExportResult>;
+  /** Stops the continuing read under `read`; it is kept for a resume unless `forget` (its tab is closed). */
+  readonly stopRead: (read: string, forget: boolean) => Promise<void>;
+  /** Calls `listener` with what each call of a continuing read gives; returns what stops it. */
+  readonly onRead: (listener: (delta: ReadDelta) => void) => () => void;
   /** Calls `listener` with every event of the app's state; returns what stops it. */
   readonly onEvent: (listener: (event: AppEvent) => void) => () => void;
 }

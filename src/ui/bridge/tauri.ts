@@ -5,7 +5,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-import { isPingReply, type Bridge, type ExportResult, type IntentResult } from '../../shared/bridge';
+import { isPingReply, type Bridge, type ExportResult, type IntentResult, type ReadDelta } from '../../shared/bridge';
 import type { AppEvent, AppState } from '../../shared/state';
 import { decode, encode } from './codec';
 
@@ -19,10 +19,14 @@ export const bridgeCommand = {
   dismiss: 'dismiss',
   clearLog: 'clear_log',
   exportLog: 'export_log',
+  stopRead: 'stop_read',
 } as const;
 
 /** The channel of the app's events, as `bridgeChannel.event` names it. */
 export const eventChannel = 'datardo:event';
+
+/** The channel of what the calls of continuing reads give, as `bridgeChannel.read` names it. */
+export const readChannel = 'datardo:read';
 
 /** Whether the page runs in Tauri's web view, rather than in Electron's window. */
 export function runsUnderTauri(): boolean {
@@ -53,12 +57,13 @@ async function call(command: string, args?: Readonly<Record<string, unknown>>): 
  */
 const registering = new Set<Promise<unknown>>();
 
-function onEvent(listener: (event: AppEvent) => void): () => void {
+/** Calls `listener` with each payload of `channel`, decoded, until what it returns is called. */
+function onChannel(channel: string, listener: (payload: unknown) => void): () => void {
   let stopped = false;
   let unlisten: UnlistenFn | undefined;
-  const registered = listen<unknown>(eventChannel, (event) => {
+  const registered = listen<unknown>(channel, (event) => {
     if (!stopped) {
-      listener(decode(event.payload) as AppEvent);
+      listener(decode(event.payload));
     }
   }).then((stop) => {
     if (stopped) {
@@ -103,7 +108,17 @@ export function tauriBridge(): Bridge {
       await call(bridgeCommand.clearLog);
     },
     exportLog: async (text) => (await call(bridgeCommand.exportLog, { text })) as ExportResult,
-    onEvent,
+    stopRead: async (read, forget) => {
+      await call(bridgeCommand.stopRead, { read, forget });
+    },
+    onRead: (listener) =>
+      onChannel(readChannel, (payload) => {
+        listener(payload as ReadDelta);
+      }),
+    onEvent: (listener) =>
+      onChannel(eventChannel, (payload) => {
+        listener(payload as AppEvent);
+      }),
   };
 }
 

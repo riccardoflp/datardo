@@ -2,7 +2,8 @@
 //! of `datardo_shared::bridge`, and the channel on which the app's events reach the window. The window's side is
 //! `src/ui/bridge/tauri.ts`; the names of the commands are written there whole, as here.
 
-use crate::core::Core;
+use crate::core::{Core, READ_KEY};
+use datardo_runner::ReadHandle;
 use datardo_shared::bridge::{DialogAnswer, Dismissal, ExportResult, Intent, IntentResult, PingReply};
 use datardo_shared::ids::WorkId;
 use datardo_shared::json::Json;
@@ -12,6 +13,9 @@ use tokio::sync::mpsc;
 
 /// The channel of the app's events, as `bridgeChannel.event` names it.
 pub const EVENT_CHANNEL: &str = "datardo:event";
+
+/// The channel of what each call of a continuing read gave (D84), as `bridgeChannel.read` names it.
+pub const READ_CHANNEL: &str = "datardo:read";
 
 /// The core the commands reach, held by Tauri.
 pub struct Bridge(pub Arc<dyn Core>);
@@ -41,15 +45,30 @@ pub async fn start(bridge: State<'_, Bridge>, intent: Json) -> Result<IntentResu
     Ok(start_from_json(bridge.0.as_ref(), intent).await)
 }
 
-/// What `start` does with the intent the window sent, whichever bridge carried it: Tauri's, or the test bridge's.
+/// What `start` does with the intent the window sent, whichever bridge carried it: Tauri's, or the test bridge's. Its
+/// `read` and `resume` say how a continuing read was started (D84).
 pub async fn start_from_json(core: &dyn Core, intent: Json) -> IntentResult {
+    let read = ReadHandle {
+        read: intent.get("read").and_then(Json::as_str).map(str::to_owned),
+        resume: intent.get("resume").and_then(Json::as_bool).unwrap_or(false),
+    };
     match serde_json::from_value::<Intent>(intent) {
-        Ok(intent) => core.start(intent).await,
+        Ok(intent) => core.start_read(intent, read).await,
         Err(error) => IntentResult::Failed {
             message: "Datardo could not read what was started.".to_owned(),
             details: Some(error.to_string()),
         },
     }
+}
+
+/// `stop_read`: stops a continuing read; it is kept for **Scan more** unless `forget`.
+///
+/// # Errors
+/// None, as for [`state`].
+#[tauri::command]
+pub async fn stop_read(bridge: State<'_, Bridge>, read: String, forget: bool) -> Result<(), String> {
+    bridge.0.stop_read(read, forget).await;
+    Ok(())
 }
 
 /// `answer`: answers, or cancels, what the runner opened in the window.
@@ -104,7 +123,11 @@ pub async fn export_log(bridge: State<'_, Bridge>, text: String) -> Result<Expor
 /// Sends every event the core makes to the window, in order, until the core stops making them.
 pub async fn forward_events<R: Runtime>(app: AppHandle<R>, mut events: mpsc::UnboundedReceiver<Json>) {
     while let Some(event) = events.recv().await {
-        if let Err(error) = app.emit(EVENT_CHANNEL, event) {
+        let sent = match event.get(READ_KEY) {
+            Some(read) => app.emit(READ_CHANNEL, read),
+            None => app.emit(EVENT_CHANNEL, event),
+        };
+        if let Err(error) = sent {
             eprintln!("datardo: an event could not reach the window: {error}");
         }
     }
