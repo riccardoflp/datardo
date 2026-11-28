@@ -73,8 +73,8 @@ export interface ValueTab {
   readonly scan?: ValueScan;
   /** Whether **Load more** was offered before a refresh, while its scan has found no row yet and the rows stay. */
   readonly moreBefore?: boolean;
-  /** The arguments of **Load more** for a list, a sorted set or a stream; none when everything is loaded. */
-  readonly next?: Json;
+  /** **Load more** goes on with the next page of a list, a sorted set or a stream, which the core keeps (D84). */
+  readonly next?: true;
   /**
    * The arguments of the first page of a list, a sorted set or a stream, as the toolbar last set them (the end, the
    * order, **Go to index**, the range of scores or of IDs); none for the type's default. A refresh reads them again.

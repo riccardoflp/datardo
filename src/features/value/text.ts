@@ -47,13 +47,8 @@ export const readText = {
   tooLargeToEdit: (size: string): string => `This value is ${size}: Datardo edits strings of up to 16 MB.`,
   found: (found: string, total: string): string => `${found} found of ${total}`,
   firstItems: (shownCount: number, total: string): string => `First ${groupThousands(shownCount)} of ${total}.`,
-  index: 'Enter an index, for example 0, 5000 or -1.',
-  noElementAt: (index: string, count: number): string =>
-    `No element at index ${index}: the list has ${groupThousands(count)}.`,
-  scoreBound: 'Enter a number, -inf or +inf; put ( before it to leave it out.',
   inScores: (found: number, total: number): string =>
     `${counted(found, 'member', 'members')} of ${groupThousands(total)}`,
-  streamBound: 'Enter an ID, for example 1700000000000-0, or a date and time.',
 };
 
 /** The texts of the writes to strings and hashes. */
