@@ -3122,7 +3122,10 @@ of the cards named below.
   `aggregate.run` reads the page and the count in one call, so nothing went on in the window; it is now a continuing
   read of one call under the tab's `pipeline`, so that a newer run stops the older one in the core. The window still
   builds the pipeline before it runs it (`aggregate.build`, `aggregate.edit-as-text`), to mark the stage at fault in
-  the editor.
+  the editor. `document` and `index` have nothing to move: each of their reads is one call (`document.read`,
+  `index.list`, `index.list-search`), and the Indexes section only reads its list again while an index is being built.
+  Left: `tree` (the calls of `tree.scan-namespaces` until a run ends, **Load more**, the reads of `tree.refresh`),
+  `gridfs.preview` (its two rounds) and `compare.read` then `compare.read-details`.
 - **`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, with the message as
   its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by nothing, and some pages say it their
   own way (`server.clients`, `server.slow-log`). The controls use one function, or the card says what each page does;
