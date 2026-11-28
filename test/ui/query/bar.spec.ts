@@ -179,7 +179,9 @@ test.describe('query.autocomplete', () => {
     test.setTimeout(120_000);
     const window = await openOrders();
     await fieldOf(window, 'Filter').click();
-    await window.keyboard.type('{ st');
+    // The fields are read when the box first gets the focus, and come back from the core a few milliseconds later:
+    // typed as a person types, they are there for the `s`, which opens the list.
+    await window.keyboard.type('{ st', { delay: 100 });
     const list = window.getByRole('listbox', { name: 'Suggestions' });
     await expect(list.getByRole('option', { name: /status/u })).toBeVisible();
     await list
