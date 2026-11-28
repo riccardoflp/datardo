@@ -10,6 +10,7 @@ pub mod app_reads;
 pub mod areas;
 pub mod bridge;
 pub mod chart;
+pub mod check_update;
 pub mod compare_reads;
 pub mod connection_states;
 pub mod connections;

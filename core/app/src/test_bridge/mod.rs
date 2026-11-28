@@ -7,7 +7,8 @@
 //! The variables a test gives: `DATARDO_DATA`, the data folder, as for the application; `DATARDO_TEST_WINDOW`, the
 //! folder of the page (`out/window` of the working folder by default); `DATARDO_TEST_KEYCHAIN`, the 64 hexadecimal
 //! digits of the key a keychain would hold, without which no keychain encrypts and the secrets stay in memory (D26).
-//! `DATARDO_TEST=1` starts the test features and connections of the runner's tests (`features.rs`).
+//! `DATARDO_TEST=1`, `DATARDO_TEST_UPDATE_ADDRESS` and `DATARDO_TEST_UPDATE_DELAY_MS` are read by the core as by the
+//! application (`check_update.rs`).
 
 pub mod features;
 pub mod http;
@@ -160,6 +161,8 @@ async fn serve(data_folder: PathBuf) -> ExitCode {
     let mut stdout = std::io::stdout();
     let _ = writeln!(stdout, "{LISTENING} {port}");
     let _ = stdout.flush();
+    // The window shows once the bridge listens: `window.check-update` by itself, as the application starts it.
+    crate::check_update::start_timer(&core);
     let mut exited = shell.exited();
     loop {
         tokio::select! {

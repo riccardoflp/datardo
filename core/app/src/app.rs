@@ -333,6 +333,8 @@ pub fn run(data_folder: PathBuf, held: DataFolderLock) -> ExitCode {
                 );
             }
             window.show()?;
+            // `window.check-update` by itself, 10 seconds after the window shows, then every 24 hours.
+            crate::check_update::start_timer(&core);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
