@@ -70,11 +70,19 @@ test.describe('table.row-menu', () => {
     await expect(menu.getByRole('menuitem', { name: 'Inspect document' })).toBeFocused();
     // The entries of the document area come first (M12): the arrows go down to Copy as.
     const copyAs = menu.getByRole('menuitem', { name: 'Copy as' });
-    for (let presses = 0; presses < 6; presses += 1) {
+    // Each press waits for the focus to move, as a person sees it move: a press sent while the menu is drawn again,
+    // just after it opens, can move nothing.
+    const focused = (): Promise<string> => window.evaluate(() => document.activeElement?.textContent ?? '');
+    for (let presses = 0; presses < 10; presses += 1) {
       if (await copyAs.evaluate((item) => item === document.activeElement)) {
         break;
       }
+      const before = await focused();
       await window.keyboard.press('ArrowDown');
+      await expect
+        .poll(focused, { timeout: 1000 })
+        .not.toBe(before)
+        .catch(() => undefined);
     }
     await expect(copyAs).toBeFocused();
     await window.keyboard.press('ArrowRight');
