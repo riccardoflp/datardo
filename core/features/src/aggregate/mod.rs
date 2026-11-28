@@ -42,7 +42,7 @@ pub fn features() -> Vec<RunnableFeature> {
         RunnableFeature::Operation(show_stage::SHOW_STAGE),
         RunnableFeature::Operation(edit_as_text::EDIT_AS_TEXT),
         RunnableFeature::Operation(copy::COPY),
-        RunnableFeature::Read(run::RUN),
+        RunnableFeature::Continuing(run::RUN),
         RunnableFeature::Operation(write_output::WRITE_OUTPUT),
         RunnableFeature::Operation(drop_condition::DROP_CONDITION),
         RunnableFeature::Operation(sort_column::SORT_COLUMN),

@@ -2,8 +2,9 @@
  * Running the pipeline of a collection tab from the window (`aggregate.run`, `aggregate.write-output`): the page and
  * the count of its output, kept in the window's memory of the tab as `query.run` keeps the documents of a query, so
  * that the table, its paging and the status line show them. A pipeline that does not build is refused before anything
- * is sent, with its stage marked; one that writes starts `aggregate.write-output`, which asks its confirmation. A newer
- * run of a tab drops the result of an older one.
+ * is sent, with its stage marked; one that writes starts `aggregate.write-output`, which asks its confirmation. The run
+ * is the tab's `pipeline` read in the core (D84), one call: a newer run of the tab stops an older one, whose result is
+ * dropped.
  */
 import { builtPipeline, type WriteStage } from '../../../features/aggregate/build';
 import { stagesOfEditor } from '../../../features/aggregate/edit-as-text';
@@ -49,6 +50,11 @@ export function startOnTab(ref: CollectionRef, feature: string, args: Json, plac
     ...(place === undefined ? {} : { place }),
     args,
   });
+}
+
+/** The identifier of a tab's run of its pipeline: it starts with the tab's, so that the core drops it when it closes. */
+function pipelineRead(tab: string): string {
+  return `${tab}:pipeline`;
 }
 
 /** Shows a message above the table: the error line of the tab. */
@@ -196,7 +202,12 @@ export async function runPipeline(ref: CollectionRef, how: RunHow): Promise<void
     pageSize: query.pageSize,
     keep: keptText({ ...keptQuery(query), mode: 'aggregate' }),
   };
-  const result = await startOnTab(ref, 'aggregate.run', args);
+  const result = await window.datardo.start({
+    feature: featureId('aggregate.run'),
+    target: { kind: 'collection', connection: ref.connection, database: ref.database, collection: ref.collection },
+    args,
+    read: pipelineRead(ref.tab),
+  });
   if (runs.get(ref.tab) !== run) {
     return;
   }

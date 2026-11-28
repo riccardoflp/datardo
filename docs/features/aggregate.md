@@ -588,9 +588,10 @@ Acceptance:
 
 Sends the pipeline, up to the stage shown, and shows a page of its output in the table with its count.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call)), of one call
 - **Engine**: MongoDB
-- **Function**: `core/features/src/aggregate/run.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/aggregate/run.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: **Run** in the toolbar of the pipeline editor, which runs the whole pipeline (`@toolbar`);
   `Ctrl+Enter` in the body of a stage, which runs up to the stage shown, and in the text, which runs the whole pipeline
   (`@editor`); Go to (**Run pipeline**); the paging of the table and its refresh, which run it again for another page;
@@ -620,7 +621,7 @@ Sends the pipeline, up to the stage shown, and shows a page of its output in the
 Limits: the page is given up after 60 seconds and the count after 10 seconds (`maxTimeMS`); both may use temporary
 files on the server (`allowDiskUse`). While it runs, the status line shows the work in progress with **Cancel**
 (`runner.cancel`), which stops the page and the count as it stops a query of `query.run`; the table keeps what it
-showed. A newer run takes the place of one still going: the reply of the older one is dropped.
+showed. A newer run takes the place of one still going: the core stops the older one, and its reply is dropped.
 
 Acceptance:
 

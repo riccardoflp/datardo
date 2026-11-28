@@ -20,8 +20,8 @@ use super::types::{
 };
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{
-    After, Context, Decided, FailedRequests, Outcome, ReadFeature, ReadRequest, ReadStart, Reply, first_answers,
-    refuse, run,
+    After, Context, ContinuingRead, Decided, FailedRequests, Outcome, ReadFeature, ReadNext, ReadRequest, ReadStart,
+    ReadStep, Reply, first_answers, refuse, run,
 };
 use datardo_shared::ids::FeatureId;
 use datardo_shared::js::{js_number_text, json_to_number};
@@ -221,8 +221,17 @@ pub fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
     Ok(to_json(&pipeline_output(replies)))
 }
 
-/// Feature: aggregate.run.
-pub const RUN: ReadFeature = ReadFeature { id: "aggregate.run", request, parse, after: None };
+/// Feature: aggregate.run — the page and the count are read at once: the read ends after its one call, which sends
+/// them to the window. It goes on in the core (D84) under the tab's read of its pipeline, so that a newer run of the tab
+/// stops the work of an older one on the server.
+#[must_use]
+pub fn next(_context: &Context, result: &Json, _args: &Json) -> ReadStep {
+    ReadStep { delta: result.clone(), next: ReadNext::End }
+}
+
+/// Feature: aggregate.run, as the runner starts it.
+pub const RUN: ContinuingRead =
+    ContinuingRead { read: ReadFeature { id: "aggregate.run", request, parse, after: None }, next };
 
 #[cfg(test)]
 mod tests {
@@ -345,6 +354,13 @@ mod tests {
             assert_eq!(output["documents"].as_array().unwrap().len(), 3);
             assert_eq!(output["documents"][0]["quantity"], json!({ "$numberLong": "2" }));
             assert_eq!(output["documents"][0]["total"], json!({ "$numberDouble": "20.5" }));
+        }
+
+        #[test]
+        fn ends_after_its_one_call_and_sends_the_page_with_its_count() {
+            let page = output(&[recorded(PAGE), recorded(COUNT)]);
+            let step = next(&context_on("aggregate.run", false), &page, &json!({ "tab": "t-1" }));
+            assert_eq!((step.delta, step.next), (page, ReadNext::End));
         }
 
         #[test]

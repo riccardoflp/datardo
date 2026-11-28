@@ -725,7 +725,11 @@ MILESTONES = [
                  "repeats: the page of a collection tab, its count and, when the page is past the end of the result, "
                  "the last page that has documents are read by the core one call after the other (`query.run` and "
                  "`table.refresh`); **Cancel** stops the read. The window still checks the query's texts before "
-                 "it runs (`query.parse`), which the bar outlines as they are typed.",
+                 "it runs (`query.parse`), which the bar outlines as they are typed. `aggregate` is done: "
+                 "`aggregate.run` reads the page and the count in one call, so nothing went on in the window; it "
+                 "is now a continuing read of one call under the tab's `pipeline`, so that a newer run stops the "
+                 "older one in the core. The window still builds the pipeline before it runs it "
+                 "(`aggregate.build`, `aggregate.edit-as-text`), to mark the stage at fault in the editor.",
                  "**`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, "
                  "with the message as its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by "
                  "nothing, and some pages say it their own way (`server.clients`, `server.slow-log`). The controls "

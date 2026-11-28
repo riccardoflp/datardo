@@ -204,6 +204,25 @@ test.describe('aggregate.show', () => {
     await expect(cardOf(window, 2).getByRole('combobox', { name: 'Stage operator' })).toHaveValue('$sort');
   });
 
+  test('Cancel on the status line while a pipeline runs ends the work, and the table still shows what it showed', async () => {
+    test.setTimeout(120_000);
+    const window = await started();
+    await aggregateOrders(window);
+    // A stage the server takes 2 seconds on: the pipeline is still running when Cancel is pressed.
+    await addStage(
+      window,
+      '$match',
+      '{ $expr: { $function: { body: "function() { sleep(2000); return true; }", args: [], lang: "js" } } }',
+    );
+    await run(window);
+    const cancel = statusOf(window).getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeVisible();
+    await cancel.click();
+    await expect(cancel).toBeHidden();
+    await expect(window.getByText('Cancelled', { exact: false }).first()).toBeVisible();
+    await expect(documentRows(window)).toHaveCount(4);
+  });
+
   test('a stage that does not build is marked and its message shown; nothing runs', async () => {
     test.setTimeout(120_000);
     const window = await started();
