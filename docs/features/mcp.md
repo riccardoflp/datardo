@@ -1176,10 +1176,7 @@ the Server page; and the undo history.
   refused as in Mongoster 0.9.0; the bounds of `open_search` from Mongoster 0.11.0 (`src/mcpTools.ts › slowRegex`,
   `SEARCH_DEFAULT_LIMIT`, `SEARCH_REGEX_MAX`); the collation and the hint left empty by an opened query from
   Mongoster 0.11.0 (`src/webview/main.ts › loadQuery`).
-- **Differs**: (M44) `open_search` takes `limit` 0 on a database or a connection, reads every document of every
-  collection when no `limit` is given, and takes any regular expression that compiles, whatever its length or form
-  (`core/features/src/mcp/tab_tools.rs`). (M47) the collection tab has no **Collation** and no **Hint** to leave
-  empty.
+- **Differs**: (M47) the collection tab has no **Collation** and no **Hint** to leave empty.
 
 The tools (all offered with `datardo.mcp.readData` off):
 
@@ -1215,7 +1212,7 @@ Acceptance:
 - [ ] `open_search` reads every document only of one collection: `limit` 0 without a `collection` is refused with
   `limit 0 (every document) needs a collection: on a database or a connection, give 1000, 10000 or 100000.`, and
   without `limit` a database or a connection is searched 10,000 documents per collection; with a `collection` and no
-  `limit` every document of it is read *(differs)*.
+  `limit` every document of it is read.
 - [ ] `open_search` with `regex: true` refuses a regular expression of more than 200 characters (`The regular
   expression is longer than 200 characters.`), and one that repeats a group which repeats in itself or has
   alternatives: `The regular expression repeats a group that repeats in itself or has alternatives (as in (a+)+ or
@@ -1223,7 +1220,7 @@ Acceptance:
   `(\w*)*x`, `(a|ab)+c`, `((a+)b)+`, `(.*a){20}`, `(?:x+)*`, `([a-z]+)+`. Taken: `^abc$`, `order-\d+`, `(foo)?bar`,
   `\(a+\)+`, `[(a+)]+`, `a+b*c{2,5}`, `(ab)+`, `^(GET|POST) /api`. The check reads the text of the expression
   (written `/…/i` or bare): it also refuses harmless ones of that form, and is no proof for the others. Nothing opens
-  when it refuses *(differs)*.
+  when it refuses.
 - [ ] `open_watch` on a standalone server still opens the page and adds
   `The server is a standalone: change streams need a replica set or a sharded cluster, so the page shows an error.`
 - [ ] `open_monitor` refuses an unknown section: `section must be one of operations, slow-queries, stats, replication,
