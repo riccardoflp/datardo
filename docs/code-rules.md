@@ -231,6 +231,13 @@ A change that needs to break a rule changes this page first, in its own commit, 
   no border of that contrast; the border of an island, which marks no control, is drawn but not held to a ratio.
   *Source: WCAG 2.2, 1.4.3 and 1.4.11.* *Enforced: `test/unit/theme/contrast.test.ts`, which reads the tokens and
   computes every pair.*
+- **R10.11** Every control is a component of the kit in `src/ui/components` (the button, the icon button, the
+  checkbox, the radio group, the switch, the field, the select, the segmented control, the menu button, the badge, the
+  tooltip), drawn from the tokens; no file of `src/ui` outside `src/ui/components` renders a `<select>`, an
+  `<input type="checkbox">` or an `<input type="radio">`, nor sets `appearance`. The browser's own controls take the
+  look of the system and differ between the web views (in WebKitGTK a checkbox is drawn as an oval), and a module that
+  styles its own buttons and fields drifts from the others. *Source: [D88](decisions.md#d88--controls-of-datardos-own-drawn-from-the-tokens).*
+  *Enforced: `scripts/own-checks.mjs`.*
 
 ## R11 — Tests
 
@@ -364,7 +371,7 @@ Each rule serves [data.md](data.md).
 | Prettier | R12.3, R12.4 |
 | dependency-cruiser | R1.3, R1.4, R2.5, for the TypeScript |
 | license-checker | R1.2, for the packages |
-| `scripts/own-checks.mjs` | R1.1 for the packages, R2.1, R8.2 |
+| `scripts/own-checks.mjs` | R1.1 for the packages, R2.1, R8.2, R10.11 |
 | `python scripts/check_catalog.py docs` (catalog.py with `--sources`, `--tests`, `--commands`, `--settings`, for the cards built) | R2.3, R4.2, R7.2 for the documents, R8.4, R10.3, R11.1 |
 | Unit tests of the TypeScript (`npm test`) | R10.10, and the acceptance lines of the cards while the TypeScript holds them |
 | `cargo fmt --all --check` | R12.3, R12.4 |
