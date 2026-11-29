@@ -1,11 +1,11 @@
 # Transfer
 
 Moving documents in and out of a collection: exporting them to a JSON, JSON Lines or CSV file, importing such a file,
-copying a collection to another database or connection, and generating test documents that look like a
-collection's. Backups in mongodump's formats are in [backup.md](backup.md); exports that run by themselves are
+copying a collection to another database or connection, pasting and moving databases, collections, views and buckets
+cut or copied in the tree, and generating test documents that look like a collection's. Backups in mongodump's formats are in [backup.md](backup.md); exports that run by themselves are
 scheduled tasks (`task.run`).
 
-Export, import, copy and generate are long work: each shows on the status line what it is doing and how far it is
+Export, import, copy, paste, move and generate are long work: each shows on the status line what it is doing and how far it is
 (`runner.progress`), with **Cancel** (`runner.cancel`). Documents are always read with every value in its BSON type
 (`Int32` and `Double` apart, a regular expression with its flags), so that what is written elsewhere is what was
 read.
@@ -33,11 +33,14 @@ file, to read elsewhere or to import again.
      documents)*, without the count when it is not known, or *Current page (\<first\>–\<last\>)*;
   3. the file, in the system's save dialog titled **Export \<collection\>**, which proposes `<collection>.json`,
      `<collection>.jsonl` or `<collection>.csv` in the folder of the last export, otherwise in the home folder.
-- **Reads**: for a query, `db.orders.find(<filter>, <projection>).sort(<sort>).skip(<skip>).limit(<limit>)`; for a
+- **Reads**: for a query, `db.orders.find(<filter>, <projection>).sort(<sort>).collation(<collation>).hint(<hint>)
+  .skip(<skip>).limit(<limit>)`, with the collation and the hint of the query when it has them (`query.find-options`),
+  left out when they are empty; the count of *All results* is the query's, with its collation and hint; for a
   pipeline, `db.orders.aggregate([<the stages up to the one shown>, { $skip: <skip> }, { $limit: <limit> }], {
   allowDiskUse: true })`; both in batches of 1,000, and without skip and limit for all the results. From the tree:
-  the whole collection, with no filter, sort or projection. The selection: the query's filter replaced by `{ _id: {
-  $in: [<ids>] } }`, or a `$match` on the `_id`s after the stage shown.
+  the whole collection, with no filter, sort, projection, collation or hint. The selection: the query's filter
+  replaced by `{ _id: { $in: [<ids>] } }`, with the query's collation and without its hint, or a `$match` on the
+  `_id`s after the stage shown.
 - **Plan**: `write <file>`.
   - JSON: `[`, then each document as relaxed Extended JSON indented by 2 spaces, separated by `,` and a new line,
     then `]`; `[]` when there are no documents.
@@ -55,15 +58,18 @@ file, to read elsewhere or to import again.
   shown in its folder instead *(Datardo's choice)*.
 - **Refuses**: before asking anything, a pipeline whose last stage shown is `$out` or `$merge`: *Export failed: A
   pipeline ending with $out writes to the database and can't be exported. Select an earlier stage to export its
-  output.* (`/writes`); a filter, sort, projection or stage that does not parse: *Export failed: \<error\>*
-  (`/invalid-query`). An error while reading or writing: *Export failed: \<error\>*, and the partial file is removed.
+  output.* (`/writes`); a filter, sort, projection, collation, hint or stage that does not parse, and a collation
+  without a locale: *Export failed: \<error\>* (`/invalid-query`). An error while reading or writing: *Export failed: \<error\>*, and the partial file is removed.
 - **Commands**: `transfer.export`.
-- **Uses**: `transfer.csv-write`, `table.columns`, `table.selection`, `query.parse`, `aggregate.show`,
-  `runner.progress`, `runner.cancel`, `runner.notify`; `task.run` writes its exports the same way.
+- **Uses**: `transfer.csv-write`, `table.columns`, `table.selection`, `query.parse`, `query.find-options`,
+  `aggregate.show`, `runner.progress`, `runner.cancel`, `runner.notify`; `task.run` writes its exports the same way.
 - **Ported from**: Mongoster's card transfer.export; `src/transfer.ts` (`exportDocuments`, `exportSource`,
   `writeExport`, `FileWriter`), `src/queries.ts` (`buildPipeline`), `src/shared/csv.ts`, `src/shared/columns.ts`; the
   check of what **Open** hands to the system follows Mongoster 0.9.0's (`src/shared/openable.ts › opensAsData`); the
-  check that the path is the file just written is *New in Datardo*.
+  check that the path is the file just written is *New in Datardo*. The collation and the hint: Mongoster 0.11.0
+  (query.find-options; `src/transfer.ts › exportSource`, `src/queries.ts › findOptions`, `src/webview/main.ts ›
+  exportRows`).
+- **Differs**: (M47) the export of a query sends neither a collation nor a hint: the query has none.
 
 Acceptance:
 
@@ -88,6 +94,14 @@ Acceptance:
 - [ ] Asked by the window to open a path that no export of this session wrote, the main process opens nothing.
 - [ ] With the pipeline shown up to a `$merge` stage, nothing is asked and the message names `$merge`.
 - [ ] The export works on a read-only connection.
+- [ ] Among `mario`, `Mario`, `MARIO` and `luigi`, **Export** of the query `{ name: "mario" }` with the collation `{
+  locale: "en", strength: 2 }` offers *All results (3 documents)* and exports the 3. *(differs)*
+- [ ] **Export** of a query with the hint `status_1` reads with `.hint("status_1")`; with the hint `no_such_index` it
+  says *Export failed:* and MongoDB's error, and writes no file. *(differs)*
+- [ ] **Export N documents…** of 2 selected rows of a query with a collation and a hint reads `{ _id: { $in: [<the 2
+  ids>] } }` with the collation and without the hint. *(differs)*
+- [ ] **Export collection…** from the tree, while the collection tab has a collation, reads with no collation.
+  *(differs)*
 
 ### `transfer.csv-write` — Documents as CSV
 
@@ -291,7 +305,9 @@ Acceptance:
 ### `transfer.copy-collection` — Copy a collection to another database or connection
 
 Copies the documents of a collection or view, optionally filtered, with its indexes and options, into a collection of
-any database on any MongoDB connection, for example from production to a local server.
+any database on any MongoDB connection, for example from production to a local server. **Paste** in the tree copies
+whole databases, collections, views and buckets, several at once and without a filter (`transfer.paste`); this copies
+one, filtered or not, under the name of one's choice.
 
 - **Kind**: Operation
 - **Engine**: MongoDB
@@ -346,8 +362,9 @@ any database on any MongoDB connection, for example from production to a local s
   be undone with **Drop and recreate**: the confirmation says *Dropping the destination can't be undone.* Not
   recorded beyond `datardo.undo.maxDocumentsPerOperation` documents, which the confirmation says, or beyond the size
   of an operation, which is asked before the batch that passes it (`undo.record`).
-- **Publishes**: Not published: copying is one of the writes Mongoster documents as not published, and Datardo keeps
-  that list until the question is answered (`oplog.publish`).
+- **Publishes**: Published for redis-oplog (`oplog.publish`) on the destination, batch by batch, as Mongoster 0.12.0
+  does (D86): an insert for each document written, and with **Replace matching** an update with the fields of each
+  document replaced. Dropping the destination publishes nothing.
 - **After**: the tree and the open pages of the destination collection read again. *Copied \<n\> documents[ and \<k\>
   indexes] to \<destination\> in \<s\> s.*, followed, when they apply, by *\<k\> skipped (their _id already existed)*,
   *\<f\> failed: \<first error\>*, *Index not created — \<name\>: \<error\>* and *It can't be undone: \<reason\>, too
@@ -360,9 +377,11 @@ any database on any MongoDB connection, for example from production to a local s
 - **Settings**: `datardo.undo.enabled`, `datardo.undo.maxDocumentsPerOperation`, `datardo.undo.maxOperationSizeMb`.
 - **Uses**: `undo.record`, `undo.note`, `undo.limits`, `undo.notification`, `connection.read-only`,
   `connection.connect`, `query.parse`, `runner.ask`, `runner.confirm`, `runner.progress`, `runner.cancel`,
-  `tree.refresh`, `tab.open`.
+  `tree.refresh`, `tab.open`, `oplog.publish`, `transfer.paste`.
 - **Ported from**: Mongoster's card transfer.copy-collection; `src/copy.ts` (`Copier.start`, `copyCollection`,
-  `COPIED_OPTIONS`), `src/manage.ts` (`databaseNameError`, `collectionNameError`), `src/history.ts`.
+  `COPIED_OPTIONS`), `src/manage.ts` (`databaseNameError`, `collectionNameError`), `src/history.ts`. The events for
+  redis-oplog: Mongoster 0.12.0 (`src/copy.ts › copyCollection`, its sink).
+- **Differs**: (M49) a copy sends no event for redis-oplog: its plan says `publishes: false`.
 
 Acceptance:
 
@@ -383,10 +402,207 @@ Acceptance:
 - [ ] Choosing a read-only destination connection shows *The connection \<name\> is read-only: it can't receive a
   copy.* and asks nothing more.
 - [ ] A view is copied as a collection with its documents, without indexes or options being offered.
-- [ ] On a destination that publishes for redis-oplog, a copy sends no event.
+- [ ] On a destination that publishes for redis-oplog, the copied documents are published: `{ e: 'i' }` for each one
+  inserted, `{ e: 'u' }` with its fields for each one replaced, nothing for those skipped or failed, and nothing for
+  the drop of **Drop and recreate**. *(differs)*
+- [ ] Copying 2,500 documents to a destination outside the **Databases and collections** of its connection sends no
+  event (`oplog.scope`). *(differs)*
 - [ ] An open collection tab of the destination shows the copied documents when the copy ends.
 - [ ] A **Replace matching** whose replaced documents pass 20 MB asks **Copy without the possibility to undo?**
   before the batch that passes it.
+
+### `transfer.paste` — Paste a database, collections or views
+
+Copies what the tree clipboard holds to where it is pasted: a database to a connection, collections, views and GridFS
+buckets to a database, whole and several at once, on the same connection or on another; `transfer.move` is the
+**Paste** of what was cut.
+
+- **Kind**: Operation
+- **Engine**: MongoDB
+- **Function**: `core/features/src/transfer/paste.rs › plan(context, answers)`
+- **Entry points**: **Paste** in the context menu of the heading **Databases**, a database, a collection, a view, a
+  time series collection or a GridFS bucket (`@tree-menu`); `Ctrl+V` while the tree island has the focus, on the node
+  with the focus (`tree.keyboard`); a drop of nodes of the tree (`tree.drag`: `@tree`, `@connection-switcher`), with
+  what was dragged in place of the tree clipboard. To paste on another connection, it is made current in the
+  connection switcher (`nav.switch-connection`) and **Paste** is chosen on a node of its tree. Go to does not list
+  it.
+- **Offered when**: the tree clipboard holds what **Copy** put there (`tree.copy`), on a MongoDB connection that is
+  not read-only. With databases copied, on the heading **Databases** and on a database, which stands for its
+  connection; with collections, views or buckets, on those nodes too, the database being that node's.
+- **Asks**:
+  1. for each copied database, **Paste the database \<database\> on \<connection\>**: *Name of the copy (an existing
+     database receives the collections)*, filled with `<database>` when the connection has none of that name,
+     otherwise its free `_copy` name (`tree.paste-plan`); refused while typing: an invalid name (`manage.name-rules`),
+     *That is the database being copied*;
+  2. for collections pasted on the heading **Databases**, **Paste on \<connection\>: database**: the copied
+     collections' database first if it exists there, the others except `admin`, `local` and `config`, and **New
+     database…**, which asks *Database name on \<connection\>* and answers *This database already exists* when it
+     does. Pasted on a database, a collection, a view or a bucket, the database is that node's;
+  3. when names exist in the destination, **\<name\> exists in \<connection\> › \<database\>** or **\<k\> of the \<n\>
+     collections exist in \<connection\> › \<database\>**, with the names: **Skip**, **Append**, **Replace
+     matching**, **Drop and recreate** (`tree.paste-plan`). Nothing is asked in the source's own database, where
+     every copy takes a free `_copy` name.
+- **Reads**: `listDatabases` of the destination; `listCollections` of the copied database (for a database, all its
+  collections and views but the `system.` ones) and of the destination database; `estimatedDocumentCount()` of each
+  collection pasted; then what `transfer.copy-collection` reads, with no filter, and for a view its definition,
+  `db.getCollectionInfos({ name: "<view>" })`.
+- **Plan**, on the destination, the collections first, then the views:
+  1. for each collection, the steps of `transfer.copy-collection` with **Indexes** and **Collection options** checked
+     and the mode `tree.paste-plan` gives it; a bucket is its two collections;
+  2. for each view, with **Drop and recreate** `db.<view>.drop()`, then `db.createCollection("<view>", { viewOn:
+     "<collection>", pipeline: [<stages>], collation: <collation> })`, without `collation` when it has none.
+- **Danger**: Confirm: **Paste \<the database shop | shop.orders | 3 collections of shop\> from \<source connection\>
+  into \<connection\> › \<database\>?**, with the names pasted (`<source> → <target>` when renamed, the first 8 and
+  *and \<k\> more*), *\<n\> collection[s] with \<d\> document[s], the indexes and the collection options.*, *\<n\>
+  view[s], created with \<its definition | their definitions\>.*, *\<k\> existing one[s] skipped.*, the line of the
+  mode, *Dropped first: \<names\>. That can't be undone.* and the line of `undo.note` for the largest collection;
+  button **Paste**. Destructive with **Drop and recreate**: the documents and indexes of what exists under the pasted
+  names are lost, and the user types the name of the destination database *(Datardo's choice)*.
+- **Read-only**: Refused when the destination connection is read-only: *The connection \<name\> is read-only:
+  nothing can be pasted on it.* (`/read-only`). A read-only connection can be copied from.
+- **Undo**: Recorded in the undo history (`undo.record`), one operation per collection, `Paste <source connection> ›
+  <database>.<collection>`, on the destination, as `transfer.copy-collection` records **Append** and **Replace
+  matching**; a new collection is emptied by its undo, not dropped. Cannot be undone for a dropped collection, which
+  the confirmation says, nor for a view.
+- **Publishes**: Published for redis-oplog (`oplog.publish`) on each destination collection, as
+  `transfer.copy-collection` publishes. A view and a dropped collection publish nothing.
+- **After**: the tree and the open pages of the destination collections read again. *Pasted \<n\> collection[s]
+  (\<d\> document[s])[ and \<k\> view[s]] into \<connection\> › \<database\> in \<s\> s.*, followed, when they apply,
+  by *\<name\> failed: \<error\>*, *\<k\> documents skipped (their _id already existed)*, *\<f\> documents failed:
+  \<first error\>*, *Index of \<name\> not created — \<index\>: \<error\>*, *\<name\> can't be undone: \<reason\>, too
+  many for the undo history* (then it is a warning), and *Each collection can be undone from the undo history* when
+  several were recorded; with **Open** when one collection or view was pasted (`tab.open`) and **Undo** when one
+  operation was recorded. A collection that fails is named and the ones after it are pasted. The next copied
+  database is asked for without waiting for the notification. The tree clipboard keeps what was copied.
+- **Refuses**: nothing on the tree clipboard: *Nothing to paste: copy a database or collections in the tree first.*
+  (`/empty`); the connection of what was copied removed: *The connection of what was copied has been removed.*
+  (`/source-removed`); the focus on a pinned item or a page: *Select the database to paste on.* (`/no-destination`);
+  a connection that cannot be reached, the source's or the destination's: *Could not connect to \<name\>:
+  \<error\>* (`/not-connected`); a database without collections: *The database \<database\> has no collections to
+  copy.* (`/empty-database`); everything skipped: *Nothing to paste: everything exists in \<connection\> ›
+  \<database\>.* (`/nothing-left`); *The connection \<name\> is read-only: nothing can be pasted on it.*
+  (`/read-only`). An error outside a collection's copy: *Paste failed: \<error\>*.
+- **Commands**: `transfer.paste`.
+- **Settings**: `datardo.undo.enabled`, `datardo.undo.maxDocumentsPerOperation`, `datardo.undo.maxOperationSizeMb`.
+- **Uses**: `tree.copy`, `tree.paste-plan`, `tree.drag`, `transfer.copy-collection`, `transfer.move`,
+  `manage.name-rules`, `undo.record`, `undo.note`, `undo.limits`, `undo.notification`, `oplog.publish`,
+  `connection.read-only`, `connection.connect`, `nav.switch-connection`, `runner.ask`, `runner.confirm`,
+  `runner.progress`, `runner.cancel`, `tree.refresh`, `tab.open`.
+- **Ported from**: Mongoster 0.12.0's card transfer.paste; `src/paste.ts › TreeClipboard.paste` (`pasteInto`),
+  `src/copy.ts` (`pasteCollections`, `pasteSources`, `existingNames`, `copyCollection`), `src/shared/paste.ts`,
+  `src/manage.ts › databaseNameError`, `src/history.ts`.
+
+Acceptance:
+
+- [ ] `shop` copied and pasted on its own connection proposes `shop_copy`; confirmed, `shop_copy` has every
+  collection of `shop` with its documents, indexes and validation rules, and every view as a view with the same
+  pipeline.
+- [ ] `shop.orders`, with 120 documents and 2 indexes besides `_id_`, pasted on the database `shop` becomes
+  `orders_copy` with the same 120 documents and the same 2 indexes, and nothing is asked but the confirmation.
+- [ ] `orders` and the view `paid` of `shop`, copied and pasted on the database `crm`, say *Pasted 1 collection
+  (2,500 documents) and 1 view into Local › crm in \<s\> s.*
+- [ ] `orders` copied on Local, Staging made current in the connection switcher, then **Paste** on its database `crm`
+  asks **Paste shop.orders from Local into Staging › crm?** and copies it there; Local's `orders` is unchanged.
+- [ ] **Paste** on the heading **Databases** of Staging with `orders` copied asks **Paste on Staging: database**,
+  offering `shop` first when Staging has it, then the others without `admin`, `local` and `config`, then **New
+  database…**.
+- [ ] Where `orders`, `paid` and `people` exist, **Append** adds to `orders` and `people` the documents whose `_id`
+  they lack, leaves the view `paid`, and the confirmation says *1 existing one skipped.*
+- [ ] With **Drop and recreate**, the confirmation says *Dropped first: orders, paid. That can't be undone.* and
+  **Paste** stays disabled until the name of the destination database is typed.
+- [ ] `Int32`, `Int64`, `Decimal128` and the other BSON types are identical in the pasted collections.
+- [ ] A collection that fails is named with its error and the ones after it are pasted.
+- [ ] **Cancel** stops after the current batch; the collections already pasted stay, and the views are not created.
+- [ ] **Paste** is not offered on a read-only connection, and `Ctrl+V` on one says *The connection Production is
+  read-only: nothing can be pasted on it.*
+- [ ] On a destination linked to a Redis connection that publishes, the 120 documents of `orders` pasted as
+  `orders_copy` send 120 events `{"e":"i","d":{"_id":…}}`, each on `app:orders_copy` with the prefix `app:`;
+  a pasted view sends none.
+- [ ] A bucket `photos` pasted in its own database is the bucket `photos_copy`, whose files open and download.
+- [ ] Undoing the paste of a new collection empties it and leaves it in the tree.
+- [ ] After the connection of what was copied is removed, **Paste** says *The connection of what was copied has been
+  removed.*
+
+### `transfer.move` — Move a database, collections or views
+
+Pasting what was cut moves it: collections, views and buckets to another database, a database to another connection
+or name, leaving nothing where they were.
+
+- **Kind**: Operation
+- **Engine**: MongoDB
+- **Function**: `core/features/src/transfer/move.rs › plan(context, answers)`
+- **Entry points**: **Paste** in the context menu of a node (`@tree-menu`) and `Ctrl+V` (`tree.keyboard`), after
+  `tree.cut`; on another connection, made current in the connection switcher. Go to does not list it.
+- **Offered when**: as `transfer.paste`, with the tree clipboard holding what **Cut** put there.
+- **Asks**: what `transfer.paste` asks, saying **Move** for **Paste** (**Move the database \<database\> on
+  \<connection\>**, **Move on \<connection\>: database**).
+- **Reads**: what `transfer.paste` reads.
+- **Plan**:
+  1. on the same connection, for a collection that is new in the destination or replaces a dropped one:
+     `db.adminCommand({ renameCollection: "shop.people", to: "crm.people", dropTarget: <true with Drop and recreate>
+     })`, which takes the indexes and options along and copies no document;
+  2. a collection the server refuses to rename (a time series collection, a lack of rights), one appended or
+     replaced into an existing collection, and every collection moved to another connection: the steps of
+     `transfer.paste`, then `db.<collection>.drop()` of the source, only when its copy wrote every document;
+  3. a view: created in the destination, then `db.<view>.drop()` from the source;
+  4. a moved database left without collections but `system.` ones: `db.getSiblingDB("shop").dropDatabase()`;
+  5. `move what Datardo keeps for shop.people to crm.people` (an app step), for each one moved: the recent queries,
+     the saved queries *for me*, the column layout with its expanded columns, the pin and the formatting rules; its
+     color and its exclusion from searches follow on the same connection and are forgotten on the old one otherwise
+     (`tree.color-of`, `tree.excluded`). A dropped database loses its color, its exclusions and its formatting rules,
+     as `manage.drop-database` says.
+- **Danger**: Confirm: **Move \<the database shop | shop.orders | 3 collections of shop\> from \<source connection\>
+  into \<connection\> › \<database\>?**, with the lines of `transfer.paste`, *The server moves each collection whole;
+  one it cannot move is copied, then dropped.* on the same connection or *Each one is copied, then dropped from
+  \<connection\> › \<database\>.* on another, and *Open tabs of what is moved are closed. A move can't be undone from
+  the undo history.*; button **Move**. Destructive with **Drop and recreate**, as `transfer.paste`: what exists under
+  the moved names is lost, and the user types the name of the destination database.
+- **Read-only**: Refused when either connection is read-only: *The connection \<name\> is read-only: nothing can be
+  moved to it.*, *The connection \<name\> is read-only: nothing can be moved from it.* (`/read-only`).
+- **Undo**: Cannot be undone, and the confirmation says so: undoing the copy of a move would delete the only documents
+  left. Moving it back undoes it.
+- **Publishes**: Published for redis-oplog (`oplog.publish`) for a collection that is copied, as `transfer.paste`;
+  not published for one the server renames, which writes no document, as `manage.rename-collection`.
+- **After**: the open tabs of what was moved are closed (`tab.close`); the tree of both connections reads again.
+  *Moved \<n\> collection[s] (\<d\> document[s])[ and \<k\> view[s]] into \<connection\> › \<database\> in \<s\> s.*,
+  with the lines of `transfer.paste` and *\<name\> stays in \<connection\> › \<database\>: \<why\>* for a source that
+  was kept; **Open** for a single one. After the move, the tree clipboard is empty; a move given up or cancelled
+  keeps it.
+- **Refuses**: what `transfer.paste` refuses (`/empty`, `/source-removed`, `/no-destination`, `/not-connected`,
+  `/empty-database`, `/nothing-left`); the same database on the same connection: *\<name\> is already in
+  \<connection\> › \<database\>.* (`/same-place`); a database of the server: *The database \<admin | local | config\>
+  is the server's own: it can't be moved.* (`/server-database`); *The connection \<name\> is read-only: …*
+  (`/read-only`).
+- **Commands**: `transfer.move`, which `Ctrl+V` starts in place of `transfer.paste` when the tree clipboard was cut.
+- **Uses**: `tree.cut`, `tree.paste-plan`, `transfer.paste`, `oplog.publish`, `connection.read-only`,
+  `manage.rename-collection`, `manage.drop-database`, `tree.color-of`, `tree.excluded`, `saved-query.recent`,
+  `table.columns`, `nav.pin`, `table.add-format-rule`, `tab.close`, `tree.refresh`, `runner.confirm`,
+  `runner.progress`, `runner.cancel`.
+- **Ported from**: Mongoster 0.12.0's card transfer.move; `src/paste.ts › TreeClipboard.paste` (`put`, `pasteInto`
+  with a move, `dropMoved`), `src/copy.ts › pasteCollections` with `MoveOptions`, `src/collectionPanel.ts ›
+  moveCollectionState`, `src/shared/paste.ts` (`colorsAfterMove`, `exclusionsAfterMove`).
+
+Acceptance:
+
+- [ ] `people` of `shop` cut and pasted on `crm` of the same connection is in `crm` with its indexes, and no longer in
+  `shop`; the Log shows `db.adminCommand({ renameCollection: "shop.people", to: "crm.people", dropTarget: false })`
+  and no `insertMany`, and no progress of documents is shown.
+- [ ] Moved to another connection, a collection is copied whole, then dropped; if the copy is cancelled or a document
+  fails, it stays where it was and the result says why.
+- [ ] With **Skip**, a collection that exists in the destination stays in both places.
+- [ ] A moved view reads from the collection of the same name in the destination database.
+- [ ] The saved queries *for me* and the column layout of a moved collection are there when its new tab opens; its
+  open tab was closed.
+- [ ] The teal `shop.people` moved to `crm` on the same connection is teal there; moved to another connection, the
+  old connection has no `shop.people` in `collectionColors` and the new one no color for it.
+- [ ] A database moved whole to another connection is no longer listed on its old one.
+- [ ] `people` cut and pasted on `shop`, its own database, is refused with *people is already in Local › shop.*
+- [ ] A move on the same connection sends no event for redis-oplog; a move to another connection that publishes
+  sends one insert per document copied.
+- [ ] The time series collection `weather` moved to `crm` on the same connection is copied, then dropped, with its
+  `timeseries` options.
+- [ ] Cutting `people` on Production, which is read-only, is refused by `tree.cut`; pasting a cut collection on
+  Production says *The connection Production is read-only: nothing can be moved to it.*
 
 ### `transfer.generate` — Generate test documents
 

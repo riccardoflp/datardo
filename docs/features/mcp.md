@@ -234,7 +234,16 @@ the structure, the statistics, the names of keys and the query shapes, and opens
 - **Ported from**: Mongoster's card mcp.read-documents (`src/mcpTools.ts › mcpTools`, `src/shared/mcp.ts ›
   McpTool.documents`); what the tools that stay leave out, from Mongoster 0.9.0 (`src/mcp/context.ts ›
   safeErrorText`, `errorCode`, `shape`, `schemaShape`, `validatorShape`; `src/mcp/data.ts`, `src/mcp/topology.ts ›
-  formatShardingStatus`).
+  formatShardingStatus`); the strings that start with `$`, the numbers of a sort or a projection and the commands the
+  server cut short from Mongoster 0.11.0 (`src/shared/profile.ts › shapeOf`, `FIELD_PATH`; `src/mcp/performance.ts ›
+  commandLine`); the collation and the hint of a saved query from Mongoster 0.11.0 (`src/mcp/workspace.ts ›
+  queryLines`).
+- **Differs**: (M44) with the setting off, a string that starts with `$` is kept as if it were a field path, so a
+  password hash (`"$2b$10$…"`) or a price (`"$19.99"`) reaches the AI through `slow_queries`, `current_operations`,
+  `index_advice` and `list_saved_queries`; every number and boolean of a sort or a projection, at any depth, is kept
+  (`{ $literal: 4242 }`); a command the server cut short is a string like any other, kept when it starts with `$`
+  (`core/features/src/mcp/tool/slow_ops.rs › query_shape`). (M47) a saved or recent query has no collation and no
+  hint to give.
 
 Rules:
 
@@ -247,10 +256,18 @@ Rules:
   documents examined against returned is a count per filter.
 - Off, `count_documents` gives only a collection's total: a filter that is not empty is refused before anything is
   sent, because a count per filter tells the values one question at a time (`{ email: /^a/ }`).
-- Off: these tools that stay write `?` where a value would be, the field names and operators kept.
+- Off: these tools that stay write `?` where a value would be, the field names and operators kept. A string is kept
+  only when it has the form of a field path or of a variable: `$` or `$$`, then a letter or `_`, then letters, digits,
+  `_` and `.` (`"$total"`, `"$items.qty"`, `"$$ROOT"`); any other string is a value, also one that starts with `$` (a
+  password hash such as `"$2b$10$N9qo8uLOickgx2ZMRZoMye"`, a price such as `"$19.99"`). Of a sort or a projection,
+  only what it says of a field stays, at any depth: `1`, `-1`, `0`, `true` and `false`; any other number is a value
+  (`{ $literal: 4242 }`, the `7` of `{ $cond: ["$x", 7, false] }`). A command the server cut short for its size
+  (`{ $truncated: "…" }`, the text of the command with its values in it) is given as `{ $truncated: ? }`.
   `current_operations` gives the command of each operation as its query shape (`find shop.orders: { status: ?, total:
   { $gt: ? } }`). `list_saved_queries` gives the saved and recent queries with their literal values as `?`; names,
-  descriptions and files stay. `datardo_writes` gives the title of each operation without the `_id` values and
+  descriptions and files stay; a collation is given as its shape (`{ locale: ?, strength: 1 }`), a hint by the keys
+  of an index as its shape (`{ status: 1 }`) and a hint by the name of an index as `?`, since the text is the user's
+  and nothing says it holds only a locale or a name. `datardo_writes` gives the title of each operation without the `_id` values and
   filters it carries (`Delete document`, not `Delete document ObjectId("…")`). `redis_slow_log` gives each command
   with its name and `?` for every argument (`HSET ? ? ?`). A view's pipeline (`collection_options`,
   `collection_stats`) and the partial filter expression of an index (`describe_collection`, `collection_stats`) are
@@ -281,6 +298,14 @@ Worked examples (the setting off):
   to show the user the matching documents.`; with no filter, or `{}` → `shop.orders has 2 documents.` and the
   estimate.
 - `slow_queries` → shapes such as `find shop.orders: { a: ?, s: ? } · sort { b: 1 }`, never the values of the queries.
+- A slow update `{ $set: { hash: "$2b$10$N9qo8uLOickgx2ZMRZoMye", price: "$19.99", copy: "$a.b", all: "$$ROOT" } }` →
+  `{ $set: { hash: ?, price: ?, copy: "$a.b", all: "$$ROOT" } }`.
+- A find with the projection `{ a: 1, b: true, c: { $literal: 4242 }, d: { $cond: ["$x", 7, false] } }` → `project {
+  a: 1, b: true, c: { $literal: ? }, d: { $cond: ["$x", ?, false] } }`.
+- A running command over the server's limit, `{ $truncated: "{ insert: 'users', documents: [ { email: … } ] }" }`, in
+  `current_operations` → `{ $truncated: ? }`.
+- A saved query with the filter `{ name: "mario" }`, the collation `{ locale: "it", strength: 1 }` and the hint
+  `by_name` in `list_saved_queries` → `filter: { name: ? }`, `collation: { locale: ?, strength: 1 }`, `hint: ?`.
 - `redis_scan_keys` with the pattern `orders:*` → the names and types of the keys; `redis_key_details` of `orders:42`
   → its type, encoding, size and expiry.
 - A running `update` with `{ $set: { email: "ada@example.com" } }` in `current_operations` → `update shop.users:
@@ -310,6 +335,12 @@ Acceptance:
   does not exist) and a network error keep their text.
 - [ ] With the setting off, no tool returns a field value of a document, a value of a Redis key, or a value of a
   query or a command the AI did not write: not in a result, not in a count, and not in the text of an error.
+- [ ] With the setting off, the four worked examples of the slow update, the projection, the command cut short and the
+  saved query give exactly their shapes: no `$2b$10$N9qo8uLOickgx2ZMRZoMye`, `$19.99`, `4242`, `7`, `users`, `mario`,
+  `it` or `by_name` in what `slow_queries`, `current_operations`, `index_advice` and `list_saved_queries` return
+  *(differs)*.
+- [ ] With the setting on, `list_saved_queries` gives a saved query's collation and hint as they were saved
+  (`collation: { locale: "it", strength: 1 }`, `hint: by_name`) *(differs)*.
 - [ ] With the setting on, every tool returns its full commands, validators, pipelines, queries, titles and error
   texts.
 - [ ] Turning the setting on makes the eight tools callable at the next request, without restarting the server.
@@ -323,7 +354,12 @@ The JSON-RPC 2.0 messages the server understands, and how a tool's success or fa
 - **Function**: `core/features/src/mcp/protocol.rs › answer(message, tools, info)`
 - **Uses**: `mcp.read-data`, `mcp.log`.
 - **Ported from**: Mongoster's card mcp.protocol (`src/shared/mcp.ts › handleMessage`, `src/mcpServer.ts ›
-  INSTRUCTIONS`); the batches of at most 20 messages from Mongoster 0.9.0 (`src/mcp/http.ts › handleRequest`).
+  INSTRUCTIONS`); the batches of at most 20 messages from Mongoster 0.9.0 (`src/mcp/http.ts › handleRequest`); the
+  errors without their credentials from Mongoster 0.11.0 (`src/shared/mcp.ts › handleMessage`,
+  `src/shared/plainText.ts › noCredentials`).
+- **Differs**: (M44) the message of a tool that failed loses only the password of a connection string it quotes, and
+  only up to the first `@` after it: the user stays (`mongodb://ada:***@db1`), and a password with an `@` in it leaves
+  its end in the result and in the Log (`redis://:***@ss@cache:6379`), as `runner.error` says.
 
 Rules:
 
@@ -346,11 +382,12 @@ Rules:
 - `tools/call`: an unknown name gets -32602 `Unknown tool: <name>`; arguments that are not an object get -32602
   `The arguments must be an object`; a required argument absent, null or `""` gives the result
   `Missing argument: connection.` (`Missing arguments: database, collection.` for several) with `isError: true`; a
-  tool that fails gives its message as the result with `isError: true` (a server's error as `mcp.read-data` says);
+  tool that fails gives its message as the result with `isError: true` (a server's error as `mcp.read-data` says),
+  without the user and the password of any connection string or Redis connection string it quotes (`runner.error`);
   otherwise the result is `{ content: [{ type: "text", text }] }`.
 - Any other method gets -32601 `Method not found: <method>`.
 - Each `tools/call` that reaches a known tool is passed to the Log with its outcome: `ok`, `error: <message>` or
-  `missing <keys>`.
+  `missing <keys>`; the message is the one the model got, without credentials.
 
 Worked examples:
 
@@ -359,6 +396,8 @@ Worked examples:
 - `{ "jsonrpc": "2.0", "method": "notifications/initialized" }` → no answer (HTTP 202).
 - `{ "jsonrpc": "2.0", "id": 2, "method": "resources/list" }` → error -32601 `Method not found: resources/list`.
 - `initialize` asking for `protocolVersion: "2023-01-01"` → `protocolVersion: "2025-06-18"`.
+- A tool that fails with `can't reach redis://:p@ss@cache:6379 nor mongodb://ada:pa/ss@db1/app` → the result
+  `can't reach redis://…@cache:6379 nor mongodb://…@db1/app` with `isError: true`, and the same in the Log.
 
 Acceptance:
 
@@ -367,7 +406,9 @@ Acceptance:
 - [ ] With `datardo.mcp.readData` off, a tool that failed on a server's error gives `server error <code> (<code
   name>); its text is left out because datardo.mcp.readData is off` as its result, with `isError: true`.
 - [ ] Every tool is announced with `readOnlyHint: true` and `destructiveHint: false`.
-- [ ] Each worked example above gives its answer.
+- [ ] No result and no line of the Log holds the user or the password of a connection string a tool's error quoted,
+  whatever the password holds (`/`, `@`) *(differs)*.
+- [ ] Each worked example above gives its answer; the one of the failing tool *(differs)*.
 - [ ] The instructions name no tool that `tools/list` does not offer with `datardo.mcp.readData` on.
 
 ### `mcp.arguments` — Read the arguments of a tool
@@ -382,7 +423,12 @@ arguments, with the refusals the model sees.
 - **Uses**: `mcp.refuse-write-stages`, `query.parse`, `connection.connect`.
 - **Ported from**: Mongoster's card mcp.arguments (`src/mcp/context.ts › toolContext`, `src/shared/mcp.ts ›
   stringArg`, `› intArg`, `› boolArg`, `src/mcp/changes.ts › parseTime`, `› resumeToken`); the refusal of the
-  `system.*` collections from Mongoster 0.9.0 (`src/mcp/context.ts › refuseSystemCollection`).
+  `system.*` collections from Mongoster 0.9.0 (`src/mcp/context.ts › refuseSystemCollection`); the oplog and the
+  operators that run JavaScript on the server from Mongoster 0.11.0 (`src/mcp/context.ts › isOplogCollection`,
+  `serverScript`, `refuseServerScript`).
+- **Differs**: (M44) `local.oplog.rs` and `local.oplog.$main` are read like any collection with
+  `datardo.mcp.readData` on (`core/features/src/mcp/tool/system_collections.rs` looks only for `system.`), and a
+  filter or a projection with `$where`, `$function` or `$accumulator` is sent, for the server to run or refuse.
 
 Rules:
 
@@ -401,6 +447,13 @@ Rules:
   collection, whatever `datardo.mcp.readData` says, before anything is sent: `<database>.<collection> is a system
   collection: Datardo's MCP server doesn't read the system.* collections (users, profiler, views…).` The tools that
   need one read it by themselves (`slow_queries` the profiler).
+- MongoDB: the oplog, `oplog.rs` or `oplog.$main` of the `local` database, is refused the same way, because it holds
+  every write, those to the `system.*` collections too (users and their credentials): `local.oplog.rs is the oplog:
+  Datardo's MCP server doesn't read it as a collection (write_history and watch_changes give the writes).`
+  `write_history` reads it by itself, and leaves out the writes to the `system.*` collections (`mcp.debugging-tools`).
+- MongoDB: a `filter` or a `projection` with `$where`, `$function` or `$accumulator`, at any depth, is refused
+  before anything is sent, whatever `datardo.mcp.readData` says: `<operator> runs JavaScript on the server:
+  Datardo's MCP server only runs plain reads.`
 - Asked for by name, a connection, a database or a collection excluded from searches (`tree.excluded`) answers like
   any other: only the lists of `mcp.data-tools` leave them out.
 - Redis: `database` is a whole number, the index of the database (`0` for `db0`); left out, it is the database of the
@@ -435,6 +488,11 @@ Worked examples:
   has no database 16.`
 - `describe_collection` with `{ database: "admin", collection: "system.users" }` → `admin.system.users is a system
   collection: Datardo's MCP server doesn't read the system.* collections (users, profiler, views…).`
+- `find_documents` with `{ database: "local", collection: "oplog.rs" }` → `local.oplog.rs is the oplog: Datardo's MCP
+  server doesn't read it as a collection (write_history and watch_changes give the writes).`
+- `find_documents` with the filter `{ $where: "sleep(100) || true" }` → `$where runs JavaScript on the server:
+  Datardo's MCP server only runs plain reads.`; `count_documents` with `{ $expr: { $function: { body: "…", args: [],
+  lang: "js" } } }` → the same for `$function`.
 
 Acceptance:
 
@@ -442,6 +500,12 @@ Acceptance:
 - [ ] `find_documents`, `count_documents`, `describe_collection`, `collection_stats`, `watch_changes`,
   `write_history`, `open_query` and every other tool that takes a collection refuse `system.users`, `system.profile`
   and `system.views` with the sentence above, with `datardo.mcp.readData` on or off, and send nothing.
+- [ ] `find_documents`, `count_documents`, `describe_collection`, `collection_stats`, `watch_changes`, `open_query`
+  and every other tool that takes a collection refuse `local.oplog.rs` and `local.oplog.$main` with the sentence
+  above, with `datardo.mcp.readData` on or off, and send nothing *(differs)*.
+- [ ] `find_documents`, `count_documents`, `distinct_values`, `explain_query`, `open_query` and `open_explain` refuse a
+  filter or a projection with `$where`, `$function` or `$accumulator`, also nested in `$expr`, `$and` or `$or`, with
+  the sentence above, and send nothing *(differs)*.
 - [ ] Every refusal above reaches the model as a result with `isError: true` and the exact sentence.
 - [ ] No tool for one engine sends anything to a deployment of the other.
 - [ ] A tool never opens a dialog in the window to connect: what only the user can answer is refused with the sentence
@@ -507,8 +571,8 @@ Acceptance:
 ### `mcp.refuse-write-stages` — Refuse pipelines that write, are not a plain read, or read a system collection
 
 Pipelines are the one way a read of MongoDB could write, stay open, or reach what the collection does not hold: a
-pipeline with `$out` or `$merge`, with a stage that is not a plain read of the collection, or that joins a `system.*`
-collection is refused before anything is sent.
+pipeline with `$out` or `$merge`, with a stage that is not a plain read of the collection, that joins a `system.*`
+collection or the oplog, or that runs JavaScript on the server is refused before anything is sent.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
@@ -518,7 +582,11 @@ collection is refused before anything is sent.
 - **Ported from**: Mongoster's card mcp.refuse-write-stages (`src/mcp/context.ts › toolContext`,
   `src/shared/pipeline.ts › isWriteStage`); the nested pipelines, the stages that are not a plain read and the joined
   system collections from Mongoster 0.9.0 (`src/shared/pipeline.ts › notPlainReadStage`, `joinedCollections`,
-  `NOT_PLAIN_READ_STAGES`; `src/mcp/context.ts › isSystemCollection`).
+  `NOT_PLAIN_READ_STAGES`; `src/mcp/context.ts › isSystemCollection`); the oplog joined and the operators that run
+  JavaScript on the server from Mongoster 0.11.0 (`src/mcp/context.ts › isOplogCollection`, `serverScript`).
+- **Differs**: (M44) a pipeline that joins `oplog.rs` or `oplog.$main` is sent, and so is one with `$where`,
+  `$function` or `$accumulator` (`core/features/src/mcp/refuse_write_stages.rs` leaves them to the server, which runs
+  them where server-side JavaScript is on).
 
 Rules:
 
@@ -536,6 +604,12 @@ Rules:
 - A `$lookup` or `$graphLookup` whose `from`, or a `$unionWith` whose collection (the string, or its `coll`), starts
   with `system.`: `The pipeline reads <collection>: Datardo's MCP server doesn't read the system.* collections (users,
   profiler, views…).`
+- The same for a `$lookup` or `$graphLookup` whose `from`, or a `$unionWith` whose collection, is `oplog.rs` or
+  `oplog.$main`, whatever the database the pipeline runs on or names: `The pipeline reads oplog.rs: Datardo's MCP
+  server doesn't read the oplog as a collection (write_history and watch_changes give the writes).`
+- `$where`, `$function` or `$accumulator` anywhere in the pipeline, at any depth (a `$match`, an `$expr`, a `$group`'s
+  accumulator, a nested pipeline): `<operator> runs JavaScript on the server: Datardo's MCP server only runs plain
+  reads.`
 - These refusals hold whatever `datardo.mcp.readData` says.
 - Text that cannot be read: `Pipeline: <the parser's message>`.
 - Otherwise the stages are built into the pipeline sent to MongoDB, or put in the collection tab.
@@ -555,6 +629,13 @@ Worked examples:
 - `[ { $lookup: { from: "system.users", localField: "a", foreignField: "user", as: "u" } } ]` on the `admin`
   database → `The pipeline reads system.users: …`
 - `[ { $unionWith: "system.profile" } ]` → `The pipeline reads system.profile: …`
+- `[ { $lookup: { from: "oplog.rs", localField: "a", foreignField: "o._id", as: "w" } } ]` on the `local` database →
+  `The pipeline reads oplog.rs: Datardo's MCP server doesn't read the oplog as a collection (write_history and
+  watch_changes give the writes).`
+- `[ { $group: { _id: null, all: { $accumulator: { init: "function () { return 0 }", accumulate: "…", accumulateArgs:
+  [], merge: "…", lang: "js" } } } } ]` → `$accumulator runs JavaScript on the server: Datardo's MCP server only runs
+  plain reads.`
+- `[ { $facet: { a: [ { $match: { $where: "true" } } ] } } ]` → the same for `$where`.
 
 Acceptance:
 
@@ -565,7 +646,12 @@ Acceptance:
   any depth.
 - [ ] No tool reads a `system.*` collection as the source of a `$lookup`, `$graphLookup` or `$unionWith`, at any
   depth.
-- [ ] Each worked example above gives its result, and the refused ones send nothing and open no tab.
+- [ ] No tool sends, explains or opens in a tab a pipeline that joins `oplog.rs` or `oplog.$main`, at any depth and
+  from any database *(differs)*.
+- [ ] No tool sends, explains or opens in a tab a pipeline with `$where`, `$function` or `$accumulator`, at any depth
+  *(differs)*.
+- [ ] Each worked example above gives its result, and the refused ones send nothing and open no tab; those of the
+  oplog, `$accumulator` and `$where` *(differs)*.
 
 ### `mcp.log` — The MCP server in the Log
 
@@ -694,7 +780,11 @@ the writes made from Datardo itself, to documents and to keys, with what was the
 - **Uses**: `mcp.arguments`, `mcp.output-limits`, `mcp.read-data`, `undo.record`, `undo.limits`, `undo.show`.
 - **Ported from**: Mongoster's card mcp.debugging-tools (`src/mcp/changes.ts › changesTools`, `src/mcp/workspace.ts ›
   workspaceTools`), where the last two tools are named mongoster_writes and mongoster_write_details; the `system.*`
-  collections left out from Mongoster 0.9.0 (`src/mcp/changes.ts`).
+  collections left out from Mongoster 0.9.0 (`src/mcp/changes.ts`); a change stream that does not open given up from
+  Mongoster 0.11.0 (`src/mcp/changes.ts › within`, `LATE`).
+- **Differs**: (M44) a `watch_changes` whose change stream does not open is given up after 45 seconds whatever its
+  `waitSeconds`, with `MongoDB did not answer in time.`, which names neither the stream nor `since`
+  (`core/app/src/mcp/calls.rs`, the wait of every MongoDB request).
 
 The tools:
 
@@ -721,6 +811,12 @@ Acceptance:
   oplog: …`); `Invalid resume token: …`; missing roles (`Not authorized to open a change stream on <connection>: …`);
   expanded events (`create`, `createIndexes`, `dropIndexes`, `modify`, `shardCollection`, `refineCollectionShardKey`,
   `reshardCollection`) before MongoDB 6.0 (`… events need MongoDB 6.0 or later.`).
+- [ ] `watch_changes` gives up when the server has not opened the change stream within `waitSeconds` and 30 seconds
+  more (an old `since` on a large oplog, which the server reads from there for as long as it takes), closes the stream
+  and answers `<connection> did not open the change stream within <n> seconds.`; with `since`, ``<connection> did not
+  open the change stream within <n> seconds: there may be too much of the oplog to read from `since`, give a later
+  time.`` With the default `waitSeconds` of 10 on `Prod`: `Prod did not open the change stream within 40 seconds.`
+  Once the stream is open, the call ends after `waitSeconds` as above *(differs)*.
 - [ ] `write_history` starts with `Writes to shop.orders (_id "w1", since …), newest first: 3 operations.`, lists the
   operations of a transaction under one heading (`transaction, lsid …, txnNumber …`), and ends with
   `Oplog window: <first> → <last> (3.2 h).`
@@ -1084,7 +1180,13 @@ the Server page; and the undo history.
   `server.slow-log`, `window.tray`.
 - **Ported from**: Mongoster's card mcp.tab-tools (`src/mcpTools.ts › mcpTools`, `src/mcp/workspace.ts ›
   workspaceTools`); the three tools for Redis are *New in Datardo*; the pipelines and the `system.*` collections
-  refused as in Mongoster 0.9.0.
+  refused as in Mongoster 0.9.0; the bounds of `open_search` from Mongoster 0.11.0 (`src/mcpTools.ts › slowRegex`,
+  `SEARCH_DEFAULT_LIMIT`, `SEARCH_REGEX_MAX`); the collation and the hint left empty by an opened query from
+  Mongoster 0.11.0 (`src/webview/main.ts › loadQuery`).
+- **Differs**: (M44) `open_search` takes `limit` 0 on a database or a connection, reads every document of every
+  collection when no `limit` is given, and takes any regular expression that compiles, whatever its length or form
+  (`core/features/src/mcp/tab_tools.rs`). (M47) the collection tab has no **Collation** and no **Hint** to leave
+  empty.
 
 The tools (all offered with `datardo.mcp.readData` off):
 
@@ -1092,7 +1194,7 @@ The tools (all offered with `datardo.mcp.readData` off):
 | --- | --- | --- |
 | `open_query` | `connection`, `database`, `collection`, `filter`, `sort`, `projection` | the collection tab with the query filled in and run; `Opened shop.orders on Local with the filter { a: 1 }, sort { b: -1 }.` |
 | `open_aggregation` | `connection`, `database`, `collection`, `pipeline` | the collection tab with the pipeline editor and its stages, run; `Opened shop.orders on Local in Aggregate mode with 2 stages: $match, $group.` |
-| `open_search` | `connection`, `database`, `collection`, `text`, `regex`, `matchCase`, `fieldNames`, `views` (all default false), `limit` (0, 1000, 10000 or 100000; default 0, all) | the Search documents page, searching; `Opened the search for "…" in every database on Local. The results appear in Datardo's Search documents page.` |
+| `open_search` | `connection`, `database`, `collection`, `text`, `regex`, `matchCase`, `fieldNames`, `views` (all default false), `limit` (0, 1000, 10000 or 100000; 0, all, only with a `collection`; default 0 with a collection, 10000 without) | the Search documents page, searching; `Opened the search for "…" in every database on Local. The results appear in Datardo's Search documents page.` |
 | `open_watch` | `connection`, `database`, `collection` | the Watch changes page on the scope; `Opened the Watch changes page on shop.orders of Local.` |
 | `open_monitor` | `connection`, `section` (`operations`, `slow-queries`, `stats`, `replication`, `sharding`) | the Monitor page on that section; `Opened the Monitor page of Prod on slow-queries.` |
 | `open_explain` | `connection`, `database`, `collection`, and either `filter`, `sort`, `projection` or `pipeline` | the collection tab with the query or the stages, on its Explain section; `Opened shop.orders on Local with the filter { a: 1 }, sort { b: -1 } and its explain plan.` |
@@ -1117,6 +1219,18 @@ Acceptance:
 - [ ] `open_search` refuses `collection` without `database` (`collection needs database.`), an invalid regular
   expression (`Invalid regular expression: …`) and a `limit` not in the list (`limit must be one of 0, 1000, 10000,
   100000.`).
+- [ ] `open_search` reads every document only of one collection: `limit` 0 without a `collection` is refused with
+  `limit 0 (every document) needs a collection: on a database or a connection, give 1000, 10000 or 100000.`, and
+  without `limit` a database or a connection is searched 10,000 documents per collection; with a `collection` and no
+  `limit` every document of it is read *(differs)*.
+- [ ] `open_search` with `regex: true` refuses a regular expression of more than 200 characters (`The regular
+  expression is longer than 200 characters.`), and one that repeats a group which repeats in itself or has
+  alternatives: `The regular expression repeats a group that repeats in itself or has alternatives (as in (a+)+ or
+  (a|ab)+): it could take very long on a long text. Write it without that, or search a plain text.` Refused: `(a+)+$`,
+  `(\w*)*x`, `(a|ab)+c`, `((a+)b)+`, `(.*a){20}`, `(?:x+)*`, `([a-z]+)+`. Taken: `^abc$`, `order-\d+`, `(foo)?bar`,
+  `\(a+\)+`, `[(a+)]+`, `a+b*c{2,5}`, `(ab)+`, `^(GET|POST) /api`. The check reads the text of the expression
+  (written `/…/i` or bare): it also refuses harmless ones of that form, and is no proof for the others. Nothing opens
+  when it refuses *(differs)*.
 - [ ] `open_watch` on a standalone server still opens the page and adds
   `The server is a standalone: change streams need a replica set or a sharded cluster, so the page shows an error.`
 - [ ] `open_monitor` refuses an unknown section: `section must be one of operations, slow-queries, stats, replication,
@@ -1133,3 +1247,6 @@ Acceptance:
 - [ ] A tab opened by a tool makes its connection the current one, as a tab opened by the user does, and can be closed
   like any other.
 - [ ] No tool opens a console tab or a playground tab, and none fills in a command or a script for the user to run.
+- [ ] `open_query` and `open_explain` take no collation and no hint: the collection tab opens with **Collation** and
+  **Hint** empty, also when it was already open with them, so that what runs is the query the AI gave
+  (`query.find-options`) *(differs)*.

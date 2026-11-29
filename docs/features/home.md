@@ -68,10 +68,11 @@ The things used last, to go on from where the work stopped.
 - **Function**: `src/features/home/jump-back-in.ts › view(state)`
 - **Entry points**: the first part of Home under the filter row (`@home`).
 - **Offered when**: there is at least one recent place (`palette.recent`).
-- **Shows**: the heading **Jump back in**, with **Clear** at its right, and the first 8 recent places *(Datardo's
-  choice)*, most recent first, in a row that wraps. Each is: the icon of its kind (a collection, a view, keys, a key,
-  a document, a page); its title (`tab.title`); the dot of its connection in its color, and the connection's name;
-  under them, dimmed, its path without the connection (`shop / orders`).
+- **Shows**: one row that wraps ([D90](../decisions.md#d90--the-sketches-chosen-for-m45-and-m46)): the heading **Jump
+  back in**, then the first 8 recent places *(Datardo's choice)*, most recent first, then **Clear** at its end. Each
+  place is a chip: the dot of its connection in its color, the icon of its kind (a collection, a view, keys, a key, a
+  document, a page) and its title (`tab.title`); its whole path, connection first (`Local / shop / orders`), is its
+  tooltip and what a screen reader says after its title.
 - **States**:
   - A click, or `Enter` with the focus on it, opens it (`tab.open`) on the section it had, and connects its
     connection if needed. A click with the middle button or with `Ctrl` opens it in the background.
@@ -82,11 +83,15 @@ The things used last, to go on from where the work stopped.
   - `Left` and `Right` move between the items.
 - **Uses**: `palette.recent`, `tab.open`, `tab.title`, `home.forget-recent`, `playground.open-file`.
 - **Ported from**: *New in Datardo*.
+- **Differs**: (M46) The heading is above the places, with **Clear** at its right; each place is a card of two lines,
+  its icon, title, dot and the name of its connection, then its path without the connection (`shop / orders`).
 
 Acceptance:
 
 - [ ] After the tabs of `orders` and then `users` of Local were active, **Jump back in** starts with `users`, then
-  `orders`, each with the dot and the name of Local and the path `shop / users` or `shop / orders`.
+  `orders`, each a chip with the dot of Local, whose tooltip is `Local / shop / users` or `Local / shop / orders`.
+  *(differs)*
+- [ ] **Jump back in** with 3 places is one row: the heading, the 3 chips and **Clear**. *(differs)*
 - [ ] A click on `orders` after a restart opens its collection tab and connects Local.
 - [ ] With 12 recent places, 8 are shown.
 - [ ] On a first run, with no recent place, Home shows no **Jump back in**.
@@ -148,9 +153,19 @@ Every saved connection, in its folder.
   - The card of the current connection is marked with a line in its color (`nav.current-connection`).
   - With the focus on a card, the arrow keys move between the cards, across the groups; `Enter` presses the card's
     button; `Shift+F10` or the menu key opens its menu (`home.card-menu`).
-- **Uses**: `home.card`, `home.filter`, `home.card-menu`, `connection.folder-menu`, `nav.current-connection`.
+  - With the focus on a card, `Ctrl+X` cuts its connection (`connection.cut`), `Ctrl+C` copies it
+    (`connection.copy`) and `Ctrl+V` pastes the connection on the clipboard on it (`connection.paste`); `Ctrl+V`
+    with the focus on a folder's heading pastes on that folder, and elsewhere in **Connections** in the copied
+    connection's own folder. In the filter field the three keys act on its text.
+  - A card can be dragged onto a folder, onto another card, or out of its folder (`home.drag-card`). While a card
+    is dragged, the group it would join is marked: a folder's group under the pointer, the group of the card under
+    the pointer, or the connections in no folder; a collapsed folder is a target by its heading.
+- **Uses**: `home.card`, `home.filter`, `home.card-menu`, `home.drag-card`, `connection.folder-menu`,
+  `connection.cut`, `connection.copy`, `connection.paste`, `nav.current-connection`.
 - **Ported from**: *New in Datardo*. Mongoster's tree sorts the folders by name in the same way: `src/tree.ts`
-  (`getChildren`), `src/connections.ts` (`folders`).
+  (`getChildren`), `src/connections.ts` (`folders`). The keys and the drags come from the connections view of
+  Mongoster 0.12.0 (`Ctrl+X`, `Ctrl+C`, `Ctrl+V` of tree.copy, tree.cut and connection.paste; tree.drag).
+- **Differs**: (M49) `Ctrl+X`, `Ctrl+C` and `Ctrl+V` do nothing on a card or a heading, and no card can be dragged.
 
 Acceptance:
 
@@ -163,6 +178,54 @@ Acceptance:
 - [ ] The context menu of `Live` shows the entries of `connection.folder-menu`; the cards in no folder have no
   heading to open one on.
 - [ ] `Right` on the last card of a group moves the focus to the first card of the next group.
+- [ ] `Ctrl+C` on the card of Production, then `Ctrl+V` with the focus on the heading `Dev`, adds the card of
+  `Production copy` to `Dev`; `Ctrl+X` on Staging, then `Ctrl+V` on the card of Local, moves Staging out of its
+  folder *(differs)*.
+- [ ] `Ctrl+C` with the focus in the filter field copies its selected text, and copies no connection.
+- [ ] While the card of Production is dragged over the card of Staging, the group `Dev` is marked; over the cards in
+  no folder, those are marked *(differs)*.
+
+### `home.drag-card` — Drag a connection card to another folder
+
+Moves a connection between the folders of Home by dragging its card, as **Move to folder…** does with a list to pick
+from.
+
+- **Kind**: Operation
+- **Engine**: Any
+- **Function**: `core/features/src/home/drag_card.rs › plan(context, answers)`
+- **Entry points**: dragging a card of **Connections** (`@home`) and dropping it on a folder (its heading or its
+  cards), on another card, or on the connections in no folder.
+- **Offered when**: a card is dragged with the pointer; every card can be dragged, a read-only connection's too.
+- **Asks**: nothing.
+- **Plan**: the step of `connection.move-to-folder`: `move Production to the folder Live` when dropped on the group
+  of the folder `Live` or on a card of it; `move Production out of its folder` when dropped on a card in no folder
+  or on the connections in no folder. No step, and nothing is said, when the card is dropped on its own folder, on
+  itself, or outside **Connections**.
+- **Danger**: None.
+- **Read-only**: Allowed, because it writes nothing to a deployment.
+- **Undo**: Cannot be undone from the undo history; drag it back.
+- **After**: the card is in its new folder, in its place among that folder's cards by the order the connections
+  were saved (`home.connections`); a notification says **1 connection moved to Live** or **1 connection moved out
+  of its folder**. A folder left without a connection is gone (`connection.move-to-folder`). The clipboard is not
+  touched (`connection.paste`).
+- **Uses**: `connection.move-to-folder`, `home.connections`, `connection.paste`, `runner.notify`.
+- **Ported from**: tree.drag of Mongoster 0.12.0, for connections (`src/paste.ts › TreeClipboard.drop`,
+  `moveConnections`; `src/standalone/shell/tree.ts`, the rows' drag events). Mongoster drags rows of its tree; Datardo
+  drags the cards of Home, where it keeps its connections.
+
+Acceptance:
+
+- [ ] Production, in the folder `Work`, dragged onto the heading `Live` is in `Live`, and the notification says **1
+  connection moved to Live**.
+- [ ] Production dragged onto the card of Staging, in the folder `Dev`, is in `Dev`; dragged onto the card of Local,
+  in no folder, it is in no folder, and the notification says **1 connection moved out of its folder**.
+- [ ] A card dropped on itself, on another card of its own folder or outside **Connections** moves nothing and says
+  nothing.
+- [ ] Dragging the last card of `Work` out of it removes the group `Work` from Home and from the connection
+  switcher.
+- [ ] `Escape` while dragging puts the card back and moves nothing.
+- [ ] A connected connection dragged to another folder stays connected, with its tabs open.
+- [ ] A connection copied before the drag is still the one **Paste** pastes.
 
 ### `home.card` — A connection card
 
@@ -238,8 +301,10 @@ What a card shows for where a connection leads: enough to tell two connections a
 - **Engine**: Any
 - **Function**: `core/features/src/home/address.rs › address(connection)`
 - **Inputs**: what the connection area keeps beside the connection for showing it: its hosts, each as it was
-  written (a name or an address, and a port if one was written), whether it is an SRV name, and the host of its SSH
-  tunnel if it has one. Not the connection string: this never reads the secret storage.
+  written (a name or an address, and a port if one was written), as `connection.string-secrets` reads them, so that
+  they hold nothing of the user and the password whatever the password holds, or none when the connection string has
+  no hosts to show (`connection.save`); whether it is an SRV name; and the host of its SSH tunnel if it has one. Not
+  the connection string: this never reads the secret storage.
 - **Output**: one line of text.
 - **Rules**:
   1. One host: the host, and `:` and the port when a port was written. No default port is added.
@@ -248,6 +313,7 @@ What a card shows for where a connection leads: enough to tell two connections a
   4. An IPv6 address keeps its brackets.
   5. With an SSH tunnel: the line is followed by ` via ` and the host of the SSH server, without its user or port.
   6. Never in it: the scheme, a user, a password, a database, an option.
+  7. No hosts: the address is empty, also with an SSH tunnel, and the card shows no address *(Datardo's choice)*.
 - **Invariants**: the result holds no character of the user name or of the password; two connections with the same
   hosts and the same tunnel have the same address, whatever their credentials.
 - **Worked examples** (the connection string the user typed → the address shown):
@@ -260,8 +326,17 @@ What a card shows for where a connection leads: enough to tell two connections a
   - `rediss://default:s3cret@cache.example.com:6380` → `cache.example.com:6380`
   - `mongodb://10.0.0.5:27017`, through an SSH tunnel to `deploy@bastion.example.com:2222` → `10.0.0.5:27017 via
     bastion.example.com`
-- **Uses**: `connection.secrets`, for what must not be read.
-- **Ported from**: *New in Datardo*.
+  - `mongodb://u:pa/ss@h:27017`, a password with a `/` that was not percent-encoded → `h:27017` *(differs)*
+  - `mongodb://ada:p@ss@db1:27017,db2:27017/app` → `db1:27017 +1`
+  - `redis://:p@ss@cache:6379` → `cache:6379`
+  - `mongodb://u:p@h:port`, no hosts to show → an empty address *(differs)*
+- **Uses**: `connection.secrets`, for what must not be read; `connection.string-secrets`, `connection.save`, for the
+  hosts kept.
+- **Ported from**: *New in Datardo*. The hosts without any part of a password come from Mongoster 0.11.0's default
+  name of a connection (`src/shared/connectionsFile.ts › hostOf`).
+- **Differs**: (M44) the hosts kept beside a MongoDB connection whose password has a `/` in it are the text before
+  that `/`, which the card shows as its address: `mongodb://u:pa/ss@h:27017` shows `u:pa`; and hosts that are not a
+  list of hosts are shown as they were written.
 
 Acceptance:
 
@@ -269,6 +344,8 @@ Acceptance:
 - [ ] Building the address of a connection asks nothing of the secret storage.
 - [ ] Resting the pointer on `db1.example.com:27017 +2` shows the three hosts, one for each line, and nothing else.
 - [ ] Two connections to `localhost:27017` with different users show the same address.
+- [ ] No card shows a character of a password, whatever it holds: saved with `mongodb://u:pa/ss@h:27017`, the card
+  shows `h:27017`, and nothing of `pa/ss` is in its text or its tooltip *(differs)*.
 
 ### `home.filter` — Filter the cards by text and by engine
 
@@ -336,9 +413,10 @@ the same wherever a connection is shown.
   - What each entry asks, confirms and refuses is on the card of its feature.
   - The connection island and the connection switcher open the same menu from their own controls
     (`nav.connection-island`, `nav.switch-connection`).
-- **Uses**: `connection.menu`, `home.card`.
+- **Uses**: `connection.menu`, `home.card`, `connection.cut`, `connection.copy`, `connection.paste`.
 - **Ported from**: *New in Datardo*. Mongoster's context menu of a connection is ported by the card that holds the
   entries, `connection.menu`.
+- **Differs**: (M49) the menu has no **Cut**, **Copy** or **Paste**, since `connection.menu` has none yet.
 
 Acceptance:
 
@@ -349,3 +427,6 @@ Acceptance:
   before.
 - [ ] The menu of a failed connection has **Reconnect**, which starts `connection.reconnect`.
 - [ ] `Esc` closes the menu, runs nothing and puts the focus back on the card.
+- [ ] The menu of a card has **Cut** and **Copy** after **Open overview**, and, with a connection on the clipboard,
+  **Paste**, which pastes on the card's connection: with Production copied, **Paste** in the menu of Staging, in
+  `Dev`, makes `Production copy` in `Dev` *(differs)*.

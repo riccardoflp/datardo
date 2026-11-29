@@ -267,17 +267,22 @@ Acceptance:
 
 ### `nav.connection-island` — The connection island
 
-Shows the current connection and its state, and opens the connection switcher.
+Shows the current connection and its state, and opens the connection switcher, also for nodes of the tree dragged
+onto another connection.
 
 - **Kind**: View
 - **Engine**: Any
 - **Function**: `src/features/nav/connection-island.ts › view(state)`
-- **Entry points**: the first island of the explorer (`@connection-island`).
+- **Entry points**: the first island of the explorer (`@connection-island`); nodes of the tree dragged onto it
+  (`tree.drag`).
 - **Reads**: the current connection (`nav.current-connection`), its state as the connection area keeps it, what the
   server said it is when it connected, the latency (`nav.ping`).
-- **Shows**: one button as wide as the island, which opens the connection switcher (`nav.switch-connection`), with:
-  - first line: the dot of the connection in its color, its name, **Read-only** when it is a read-only connection,
-    and the sign of the switcher at the right end;
+- **Shows**: one row, no taller than its two lines of text
+  ([D90](../decisions.md#d90--the-sketches-chosen-for-m45-and-m46)): the dot of the connection in its color, then its
+  two lines, which open the connection switcher (`nav.switch-connection`) when clicked, then the buttons of its state
+  (below), **Switch connection** (the sign of the switcher alone, with the tooltip *Switch connection*), which opens
+  the switcher too, and the `⋯` button at the right end:
+  - first line: the name of the connection, and **Read-only** when it is a read-only connection;
   - second line, according to the state:
 
     | State | Dot | Second line | Buttons |
@@ -289,9 +294,8 @@ Shows the current connection and its state, and opens the connection switcher.
     | Reconnecting | a ring that turns, in the warning color | the engine, then *Reconnecting…* (`MongoDB · Reconnecting…`) | **Reconnect** |
     | Failed | filled, in the error color | *Failed* and the first line of the reason | **Retry**, **Reconnect**, **Edit** |
 
-  - at the right of the first line, the `…` button, which opens the menu of the connection (`connection.menu`): its
-    entries, their order and their wording are on that card, the same here as on Home and in the connection
-    switcher.
+  - the `⋯` button, which opens the menu of the connection (`connection.menu`): its entries, their order and their
+    wording are on that card, the same here as on Home and in the connection switcher.
 - **States**:
   - The five states of a connection, and when it passes from one to another, are those of `connection.state`: **not
     connected**, **connecting…**, **connected**, **reconnecting…** and **failed**. The island writes them with a
@@ -309,10 +313,23 @@ Shows the current connection and its state, and opens the connection switcher.
   - **Connect** starts `connection.connect`; **Cancel** stops the connecting, which leaves the state not connected.
   - The whole reason of a failed connection is shown when the pointer rests on its first line, and is what a screen
     reader says.
-  - The name is cut with `…` when it does not fit; the whole name is shown when the pointer rests on it.
+  - The name is cut with `…` when it does not fit; the whole name is shown when the pointer rests on it. When the
+    buttons of a state do not fit in the row, they go under the two lines.
+- **Drops**: databases, collections, views or buckets of a MongoDB connection dragged from the tree (`tree.drag`)
+  and resting on the island for 600 ms *(Datardo's choice)* open the connection switcher, as a click does, without
+  its filter taking the focus. While the drag goes on, the rows of the MongoDB connections that are not read-only,
+  the current one included, take the drop and are highlighted under the pointer; the rows of Redis connections and of
+  read-only connections show the pointer that refuses. A drop on a row starts `transfer.paste` on that connection,
+  which asks for the database, and leaves the current connection as it was; a drag that leaves the switcher, or
+  `Escape`, closes it with nothing dropped. A drop on the island itself does nothing.
 - **Uses**: `nav.switch-connection`, `nav.current-connection`, `nav.ping`, `nav.linked-connection`,
-  `connection.state`, `connection.connect`, `connection.reconnect`, `connection.form`, `connection.menu`.
-- **Ported from**: *New in Datardo*.
+  `connection.state`, `connection.connect`, `connection.reconnect`, `connection.form`, `connection.menu`,
+  `tree.drag`, `transfer.paste`.
+- **Ported from**: *New in Datardo*. Dropping on a connection: Mongoster 0.12.0's tree.drag, where every connection
+  is a node of the same tree.
+- **Differs**: (M46) The island is one button as wide as itself, of two lines with the sign of the switcher at the
+  right end of the first, and the `…` button after it; it has no **Switch connection** button. (M49) A drag resting
+  on the island opens nothing, and the connection switcher takes no drop.
 
 Acceptance:
 
@@ -328,11 +345,21 @@ Acceptance:
   latency; when Local is connected again it reads the connected line.
 - [ ] When the attempts to reconnect end, the island reads *Failed* with the reason of the drop, and **Reconnect**
   starts `connection.reconnect`.
-- [ ] The `…` button shows the entries of `connection.menu`, in its order.
+- [ ] The `⋯` button shows the entries of `connection.menu`, in its order.
+- [ ] With Local connected, the island is one row: the dot, `Local` over `MongoDB 8.0 · rs0 · 4 ms`, then **Switch
+  connection** and `⋯`, and no taller than those two lines; **Switch connection** opens the connection switcher.
+  *(differs)*
 - [ ] A read-only connection shows **Read-only** beside its name in every state.
 - [ ] A click anywhere on the island that is not one of its buttons opens the connection switcher.
 - [ ] With no connection current the island reads **Choose a connection**, and a click opens the connection
   switcher.
+- [ ] `shop.orders` of Local dragged onto the island and held there for 600 ms opens the connection switcher; dropped
+  on the row of Staging, it asks **Paste on Staging: database**, Local stays current, and the switcher closes.
+  *(differs)*
+- [ ] During that drag, the rows of Cache local (Redis) and of Production (read-only) take no drop, and a drop on them
+  pastes nothing. *(differs)*
+- [ ] A drag that passes over the island in less than 600 ms opens nothing; `Escape` while the switcher is open for a
+  drag closes it and drops nothing. *(differs)*
 
 ### `nav.ping` — The latency of the current connection
 

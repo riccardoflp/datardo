@@ -126,9 +126,13 @@ having been saved.
 - **Undo**: Cannot be undone from the undo history: it changes Datardo's own data. **Remove from history** takes one
   away.
 - **After**: the queries list, when open, shows the query first under **Recent**.
-- **Uses**: `query.parse`.
+- **Uses**: `query.parse`, `query.find-options`.
 - **Ported from**: `src/queryHistory.ts` (`record`, `sameQuery`, `normalize`, `MAX_RECENT`), `src/collectionPanel.ts`
-  (`runQuery`, `runAggregate`, `moveCollectionState`).
+  (`runQuery`, `runAggregate`, `moveCollectionState`). The collation and the hint are Mongoster 0.11.0's:
+  query.find-options (`docs/features/03-collection-tab.md`), `src/queryHistory.ts` (`record`, `normalize`,
+  `sameQuery`).
+- **Differs**: (M47) A find is kept without a collation or a hint, and two finds that differ only by them are
+  taken as the same.
 
 Rules:
 
@@ -136,12 +140,16 @@ Rules:
   at the next start.
 - At most 50 are kept: adding one beyond 50 drops the oldest.
 - A query is added only when it ran without an error. Paging through its results adds nothing new.
-- A find with an empty filter, sort and projection is not added; nor is a pipeline with no enabled stage.
-- What is kept: for a find, the filter, the sort and the projection as typed, without the spaces around them; for a
-  pipeline, every stage with its name trimmed, its body as typed, and whether it is enabled. And the time.
+- A find with an empty filter, sort, projection, collation and hint is not added; nor is a pipeline with no enabled
+  stage.
+- What is kept: for a find, the filter, the sort and the projection as typed, without the spaces around them, and the
+  `collation` and the `hint` the same way, each only when it is not empty, so that a recent query kept before them
+  reads the same; for a pipeline, every stage with its name trimmed, its body as typed, and whether it is enabled. And
+  the time.
 - The same query is never there twice: when the one that ran equals a recent one, the older is removed and the new one
   goes first. Two finds are equal when their filter, sort and projection parse to the same values, so spaces, quotes
-  and line breaks do not count; a text that does not parse is compared as text. Two pipelines are equal when they have
+  and line breaks do not count; a text that does not parse is compared as text. The collation and the hint are
+compared the same way, a missing one as an empty one. Two pipelines are equal when they have
   the same stages in the same order, each with the same name, the same parsed body and the same enabled state.
 - A find and a pipeline are never equal.
 - Renaming a collection carries its recent and saved queries for me to the new name; removing a connection deletes
@@ -153,6 +161,12 @@ Acceptance:
       Local only.
 - [ ] Running `{status:'paid'}` afterwards leaves one recent query, the new text, first.
 - [ ] Running the same filter with another sort adds a second recent query.
+- [ ] Running `{ name: "mario" }` with the collation `{ locale: "it", strength: 1 }` and the hint `by_city` adds a
+      recent query holding both, which is not the same as `{ name: "mario" }` alone; running it again with the
+      collation typed `{locale:'it',strength:1}` leaves one. *(differs)*
+- [ ] A recent query kept with no `collation` and no `hint` is the same as one run with both empty: running it again
+      leaves one.
+- [ ] A find with only the collation `{ locale: "it" }` is added. *(differs)*
 - [ ] With 50 recent queries, a 51st that is new leaves 50, without the one that ran longest ago.
 - [ ] A find with everything empty is not added; a pipeline whose stages are all disabled is not added.
 - [ ] A query the server refuses is not added.
@@ -245,12 +259,15 @@ Keeps the query or the pipeline of the tab, or a recent one, under a name: for m
 - **Uses**: `saved-query.file-format`, `saved-query.file-path`, `saved-query.choose-folder`, `saved-query.list`,
   `runner.ask`, `runner.confirm`.
 - **Ported from**: `src/savedQueryActions.ts` (`save`, `askPlace`, `saveInProject`), `src/projectQueries.ts` (`save`),
-  `src/queryHistory.ts` (`save`), `src/webview/history.ts` (`saveCurrent`), Mongoster's decision D15.
+  `src/queryHistory.ts` (`save`), `src/webview/history.ts` (`saveCurrent`), Mongoster's decision D15; the collation
+  and the hint, Mongoster 0.11.0 (`src/savedQueryActions.ts`, `src/history.ts`).
+- **Differs**: (M47) the collation and the hint of the tab are not saved, and a query with only a collation or a hint
+  is refused as empty.
 
 Rules:
 
-- What is saved is what is typed in the tab, run or not: the filter, the sort and the projection in Find; every stage
-  of the pipeline in Aggregate, disabled ones included.
+- What is saved is what is typed in the tab, run or not: the filter, the sort, the projection, the collation and the
+  hint in Find (`query.find-options`); every stage of the pipeline in Aggregate, disabled ones included.
 - For me: a saved query for me of this collection with the same name is replaced, without a question.
 - In the folder: a file of this collection with the same name and no `connection`, lying in the queries folder, is
   written again in place, and its description is kept. Otherwise a new file is written at the path of
@@ -274,6 +291,11 @@ Acceptance:
       and projection are empty.*; with a pipeline of no stages, *Nothing to save: the pipeline has no stages.*
 - [ ] **Save with a name** on a recent query starts with an empty name, or with the name of the saved query equal to
       it.
+- [ ] **Save current** with the filter `{ name: "mario" }`, the collation `{ locale: "it", strength: 1 }` and the hint
+      `name_1`, named *Mario*, **In the folder**: the file holds `collation` and `hint` as `saved-query.file-format`
+      writes them, and running it again fills both *(differs)*.
+- [ ] **Save current** with an empty filter, sort and projection and the collation `{ locale: "it" }` saves the query
+      *(differs)*.
 - [ ] **Save query in the folder…** from Go to asks the name and not where.
 - [ ] On a read-only connection a query is saved, for me and in the folder.
 - [ ] With a queries folder that cannot be written, the save says *Could not save the query in the folder:* and the
@@ -326,9 +348,11 @@ The text of a file in the queries folder: JSON that reads well and gives small d
 - **Kind**: Derivation
 - **Engine**: MongoDB
 - **Function**: `core/features/src/saved_query/file_format.rs › query_file_text(query)`
-- **Uses**: `saved-query.parse-file`, which reads the same format.
+- **Uses**: `saved-query.parse-file`, which reads the same format; `query.find-options`.
 - **Ported from**: `src/shared/savedQueries.ts` (`serializeProjectQuery`, `textValue`), Mongoster's decision D15
-  (`docs/08-decisions.md`).
+  (`docs/08-decisions.md`). `collation` and `hint` are Mongoster 0.11.0's: query.find-options
+  (`docs/features/03-collection-tab.md`), `src/shared/savedQueries.ts` (`FIND_KEYS`, `serializeProjectQuery`).
+- **Differs**: (M47) A file has no `collation` and no `hint`.
 
 Rules:
 
@@ -339,11 +363,12 @@ Rules:
   3. `connection`: only when the query is to be listed on the connections with this name only. Datardo never adds it
      and never removes it;
   4. `database` and `collection`;
-  5. for a find, `filter`, `sort` and `projection`, each only when it is not empty; when all three are empty, `filter`
-     is `"{}"`. For a pipeline, `pipeline`: an array with, for each stage, `stage` (its name), `body`, and `enabled:
-     false` only when the stage is disabled.
-- A filter, a sort, a projection, a body and a description are the mongosh text as the user typed it, without the
-  spaces around it: nothing is parsed, formatted or converted, so comments and layout are kept.
+  5. for a find, `filter`, `sort`, `projection`, `collation` and `hint`, each only when it is not empty; when all five
+     are empty, `filter` is `"{}"`. For a pipeline, `pipeline`: an array with, for each stage, `stage` (its name),
+     `body`, and `enabled: false` only when the stage is disabled.
+- A filter, a sort, a projection, a collation, a hint, a body and a description are the mongosh text as the user
+  typed it, without the spaces around it: nothing is parsed, formatted or converted, so comments and layout are kept.
+  A find without a collation and a hint is written as before they existed.
 - A text of one line is a JSON string. A text of several lines is an array with one string per line, whatever line
   breaks it had, so that git compares it line by line.
 - The file has no version field and nothing that belongs to one machine: no identifier of the connection, no
@@ -402,10 +427,29 @@ Worked examples:
   ```
 
 - A find *All* with nothing typed → the four fields `name`, `database`, `collection` and `"filter": "{}"`.
+- The find *Mario* of `shop.people`, with the filter `{ name: "mario" }`, the collation `{ locale: "it", strength: 1
+  }` and the hint `by_city` →
+
+  ```json
+  {
+    "name": "Mario",
+    "database": "shop",
+    "collection": "people",
+    "filter": "{ name: \"mario\" }",
+    "collation": "{ locale: \"it\", strength: 1 }",
+    "hint": "by_city"
+  }
+  ```
+
+- A find *Italian* with only the collation `{ locale: "it" }` → `name`, `database`, `collection` and `"collation": "{
+  locale: \"it\" }"`, without `filter`.
 
 Acceptance:
 
-- [ ] The three worked examples give exactly these files, byte for byte, with `\n` line ends and one at the end.
+- [ ] The first three worked examples give exactly these files, byte for byte, with `\n` line ends and one at the end.
+- [ ] The find *Mario* and the find *Italian* give exactly the files above. *(differs)*
+- [ ] A file written by Mongoster 0.11.0 for a find with a collation and a hint has the same bytes as Datardo's.
+      *(differs)*
 - [ ] A file written by Datardo and read by `saved-query.parse-file` gives back the same query, and writing that again
       gives the same bytes.
 - [ ] A file written by Mongoster 0.8.0 for the same query has the same bytes, and a folder shared by Datardo and
@@ -422,15 +466,20 @@ Reads one file of the queries folder, or says what is wrong with it.
 - **Kind**: Derivation
 - **Engine**: MongoDB
 - **Function**: `core/features/src/saved_query/parse_file.rs › parsed_query_file(file)`
-- **Ported from**: `src/shared/savedQueries.ts` (`parseProjectQuery`, `QueryFileError`).
+- **Ported from**: `src/shared/savedQueries.ts` (`parseProjectQuery`, `QueryFileError`). `collation` and `hint`, and
+  the message of a file that has them with a `pipeline`, are Mongoster 0.11.0's: query.find-options
+  (`docs/features/03-collection-tab.md`), `src/shared/savedQueries.ts › parseProjectQuery`.
+- **Differs**: (M47) `collation` and `hint` are ignored as fields the format does not name, and a file with them and a
+  `pipeline` is read as the pipeline.
 
 Rules:
 
 - Input: the text of the file. Output: the query, or a message.
 - A byte order mark at the start is skipped.
 - `name`, `database` and `collection` must be strings that are not empty; the spaces around them are dropped.
-- `description`, `filter`, `sort`, `projection` and the `body` of a stage are a string or an array of strings, which is
-  joined with line breaks; missing or `null` is the empty text.
+- `description`, `filter`, `sort`, `projection`, `collation`, `hint` and the `body` of a stage are a string or an array
+  of strings, which is joined with line breaks; missing or `null` is the empty text. A `collation` or a `hint` that is
+  empty once the spaces around it are dropped counts as missing, as in a file written before they existed.
 - `connection` is a string, or is missing or `null`; an empty one counts as missing.
 - `pipeline`, when present, is an array of objects with `stage`, a name that starts with `$` followed by letters,
   digits or `_`, an optional `body`, and an optional `enabled`, `true` or `false`; a stage without `enabled` is
@@ -446,9 +495,9 @@ The messages, each completing *Datardo skipped the saved query <file>:*
 | is not JSON | *not valid JSON:* and the parser's reason |
 | is JSON but not an object | *it must be a JSON object.* |
 | has no `name`, or an empty one, or one that is not a string | *"name" is missing: it must be a non-empty string.* (the same for `database` and `collection`) |
-| has a `filter` that is a number | *"filter" must be a string or an array of lines.* (the same for `sort`, `projection`, `description`) |
+| has a `filter` that is a number | *"filter" must be a string or an array of lines.* (the same for `sort`, `projection`, `collation`, `hint`, `description`) |
 | has a `connection` that is not a string | *"connection" must be a string.* |
-| has `pipeline` and a `filter`, `sort` or `projection` that is not empty | *it has both a "pipeline" and "filter", "sort" or "projection": keep one or the other.* |
+| has `pipeline` and a `filter`, `sort`, `projection`, `collation` or `hint` that is not empty | *it has both a "pipeline" and "filter", "sort", "projection", "collation" or "hint": keep one or the other.* |
 | has a `pipeline` that is not an array | *"pipeline" must be an array of stages.* |
 | has a stage that is not an object | *stage 1 of "pipeline" must be an object with "stage" and "body".* |
 | has a stage whose `stage` is `match` | *"stage" of stage 1 must be a stage name such as "$match".* |
@@ -462,14 +511,22 @@ Worked examples (file → result):
 - The second file of `saved-query.file-format` → the pipeline *Totals by customer* for the connection Production, with
   three stages, the body of `$group` on four lines, `$sort` disabled.
 - `{"name":"a","database":"shop"}` → *"collection" is missing: it must be a non-empty string.*
+- The file *Mario* of `saved-query.file-format` → the find *Mario* of `shop.people` with its filter, the collation `{
+  locale: "it", strength: 1 }` and the hint `by_city`.
+- `{"name":"a","database":"shop","collection":"orders","hint":"  "}` → the find *a* with no hint.
 - `[]` → *it must be a JSON object.*
 
 Acceptance:
 
-- [ ] Each row of the table gives exactly its message, and the four worked examples their results.
+- [ ] Each row of the table gives exactly its message, and the first four worked examples their results.
+- [ ] The last two worked examples give their results, and the rows that name `collation` and `hint` their messages.
+      *(differs)*
 - [ ] A file saved with a byte order mark is read.
 - [ ] A file with `"filter": ["{", "  a: 1", "}"]` gives the filter on three lines.
 - [ ] A file with an extra field `"owner": "ada"` is read, and the field is ignored.
+- [ ] The file *Mario* gives the collation and the hint; `"hint": 1` gives *"hint" must be a string or an array of
+      lines.*; `"pipeline": []` with `"collation": "{ locale: \"it\" }"` gives *it has both a "pipeline" and
+      "filter", "sort", "projection", "collation" or "hint": keep one or the other.* *(differs)*
 - [ ] A file whose filter is `{ a: ` is read and listed; running it marks the filter as invalid, as `query.run` does
       for a filter typed so.
 
@@ -590,12 +647,21 @@ Puts a saved or recent query back in its collection tab and runs it.
   (`aggregate.run`). From Go to and **Pinned**, the collection tab is opened first, or made active when it is open
   (`tab.open`).
 - **Uses**: `tab.open`, `query.bar`, `query.run`, `aggregate.show`, `aggregate.run`, `saved-query.connection-list`.
-- **Ported from**: `src/webview/history.ts` (`choose`), `src/webview/main.ts` (`loadQuery`).
+- **Ported from**: `src/webview/history.ts` (`choose`), `src/webview/main.ts` (`loadQuery`); the collation and the
+  hint, Mongoster 0.11.0 (`loadQuery`).
+- **Differs**: (M47) a find fills neither **Collation** nor **Hint**, and the row of the options is not opened.
+
+Rules:
+
+- A find fills **Collation** and **Hint** too (`query.find-options`), emptying them when the query has none, and opens
+  their row when either is filled.
 
 Acceptance:
 
 - [ ] Running the saved find *Paid this month* replaces the filter, the sort and the projection of the tab with its
       three texts as saved, an empty one emptying its field, and shows its first page.
+- [ ] Running a saved find with the collation `{ locale: "it", strength: 1 }` and the hint `name_1` fills both, opens
+      the row of the options and runs with them; running one without them afterwards empties both *(differs)*.
 - [ ] Running a saved pipeline from a tab in **Find** switches the tab to **Aggregate** with its stages, disabled ones
       disabled, and runs it.
 - [ ] Running a saved find from a tab in **Aggregate** switches the tab to **Find**; the pipeline of the tab is kept.

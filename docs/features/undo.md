@@ -72,7 +72,7 @@ can be undone later, also after Datardo is closed and started again.
   `datardo.undo.maxOperationSizeMb` (20), and the limits of `undo.limits`.
 - **Uses**: `undo.kept`, `undo.note`, `undo.limits`, `undo.per-connection`, `runner.run`, `runner.confirm`. Recorded:
   `document.insert`, `document.delete`, `document.inline-edit`, `document.update-many`, `document.delete-many`,
-  `document.restore-version`, `transfer.import`, `transfer.generate`, `transfer.copy-collection`, `backup.restore`,
+  `document.restore-version`, `transfer.import`, `transfer.generate`, `transfer.copy-collection`, `transfer.paste`, `backup.restore`,
   `key.delete`, `undo.revert`, and, of the cards that are not in the contract's list, saving a document tab, deleting
   the selected rows, the column actions, the comparison's **Make … like …**, and the writes of the key and value
   areas.

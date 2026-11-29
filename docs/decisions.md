@@ -507,6 +507,7 @@ and `$merge`, `runCommand`, and drops; their plans say `publishes: false`. Rejec
 documents, as Mongoster's promise says (events for writes of thousands of documents that a Meteor app would read
 again one by one, and none known for `$out`, `$merge` or `runCommand`).
 *Built in M11 on 2026-11-19 as the cards say; answers Q4 unless the author decides otherwise.*
+*Replaced for copying a collection by [D86](#d86--copies-and-moves-of-collections-are-published-for-redis-oplog).*
 
 ## D56 — Skip and Limit are fields of the bar, an empty filter shows an estimate, and the time limit is a setting
 
@@ -930,6 +931,109 @@ every page in the app's state (the reducer and its mirror would grow by every pa
 (what crosses the bridge would grow with the square of the rows). The cost: a channel and a command of the bridge, two
 fields of an intent and a kind of feature, in the runner, both transports of the bridge and the fakes of the tests.
 *Decided by the author on 2026-11-28 (Q154).*
+
+## D85 — What of Mongoster 0.11.0 to 0.12.0 comes to Datardo
+
+Mongoster 0.11.0, 0.11.1 and 0.12.0 came after M37 to M42 were planned, and M44 to M49 bring what they added, adapted
+to Datardo. First the fixes of its security analysis that Datardo needs too, several of them in code Datardo ported
+(M44): the credentials of a connection string kept out of errors, default names and exports whatever the password
+holds; the MCP server refusing the oplog and JavaScript run on the server, bounding `open_search`, giving up a
+`watch_changes` that does not open, and with `datardo.mcp.readData` off showing no `$` value; the notes of the import
+list on how a connection signs in and on key files of another machine; `NumberLong` in generated code; `profile` and
+`validate` refused by a read-only playground; field names such as `__proto__` in the history the window rebuilds. Then,
+after the window is rethought (M45, M46), the options of a query (M47): **Cancel** for every query, the time limit for
+every query with `0` for none, collation and hint, **Project visible columns**, and a drop on Project that no longer
+runs the query. Then the playground waiting inside callbacks and plain functions (M48,
+[D87](#d87--the-playgrounds-scripts-are-rewritten-with-babel)). Then **Cut**, **Copy**, **Paste** and dragging, with
+**Rename database…** (M49): databases, collections, views and GridFS buckets in the tree, onto another connection
+through the connection island; connections between the folders of Home, where Datardo keeps them (it has no tree of
+connections); copies and moves published for redis-oplog
+([D86](#d86--copies-and-moves-of-collections-are-published-for-redis-oplog)). Not ported, since Datardo has no such
+part: Electron 45 (0.11.1), the optional modules of Node, a port of the MCP server handed between windows, the saved
+queries folder of a workspace, and a tab loading the window's address. Already in Datardo: no keychain on Linux
+without a keyring (D26), and a CSV header or an imported field named `__proto__`, which Rust reads as any other name.
+*Decided by the author on 2026-11-29.*
+
+## D86 — Copies and moves of collections are published for redis-oplog
+
+The documents that **Copy collection to…**, **Paste** and a drop write, and those a move writes to another connection,
+are published for redis-oplog like the other writes of [D55](#d55--the-writes-published-for-redis-oplog-are-those-whose-plan-says-so),
+as Mongoster 0.12.0 does: a Meteor app sees them at once. A move on the same connection (`renameCollection`) writes no
+document and publishes nothing. This replaces D55 for copying a collection only; the other writes D55 leaves out stay
+out. Rejected: keeping copies out (a Meteor app sees the copied documents only when it reads them again).
+*Decided by the author on 2026-11-29, for M49.*
+
+## D87 — The playground's scripts are rewritten with Babel
+
+A playground's script is parsed with `@babel/parser`, changed as a tree and written back with `@babel/generator`,
+every statement on its line, as Mongoster 0.11.0 does (its D23): a function of the script that is not `async` waits for
+the database by itself, and so do the callbacks of `forEach`, `map`, `filter`, `find`, `some`, `every`, `flatMap` and
+`reduce`, one element after the other, and a cursor's `map`; where nothing can wait (a getter, a setter, a constructor,
+a generator, a class field, the function given to `sort` or `replace`) an error names the call. The three packages
+`@babel/parser`, `@babel/generator` and `@babel/types` (MIT) join the list of D22 and are bundled into the script of
+QuickJS (D78), in place of `acorn`, which leaves the list when nothing else imports it. Rejected: staying on text
+inserted at the offsets of `acorn`'s nodes (each form of function its own case), and every function `async` (breaks the
+comparator of a `sort`). The cost: a larger script for QuickJS to load at each run, and a call of a function that makes
+calls costs more.
+*Decided by the author on 2026-11-29, for M48.*
+
+## D88 — Controls of Datardo's own, drawn from the tokens
+
+Every control of the window is a component of `src/ui/components`, drawn by Datardo from the tokens: the button in
+its three weights (D65), the icon button, the checkbox, the radio group, the switch, the select, the field of text and
+of numbers, the segmented control, the menu button, the tooltip and the badge, each with its states (hovered, pressed,
+focused, disabled, read-only, invalid) and the same look in WebKit and Chromium. No page draws a native `<input
+type="checkbox">`, `type="radio"` or `<select>` of its own, nor styles a control in its own module: the browser's
+controls took the look of the system (in WebKitGTK, a checkbox drawn as an oval), and 56 modules each styled their
+own. The kit keeps the Radix Primitives already in the window for menus, dialogs and tooltips, and adds no package. Its
+look comes from the sketches of [D89](#d89--the-window-is-rethought-from-new-sketches-before-it-is-rebuilt). This
+completes D3 (styles from tokens, no component library with its own look). Rejected: the Radix primitives of the
+checkbox, the radio group, the switch and the select (a package each, for behavior that is short to write).
+*Decided by the author on 2026-11-29, for M45.*
+
+## D89 — The window is rethought from new sketches before it is rebuilt
+
+The author found the window short of what was asked: checkboxes drawn as ovals, tabs whose groups cannot be told
+apart, and much else. Before M45 and M46 are written in full, the main screens are drawn again on the canvas of the UI
+sketches, in two or three variants each: the kit of controls, the tab strip with its groups, a collection tab with its
+query bar, the connection form and a dialog, Home and the connection island. The author picks; the milestones then
+say what changes, card by card, and their exit criteria compare the window with the chosen sketch. What was seen on
+2026-11-29, in Chromium at 1440 × 900, is where it starts: the name of a group stands alone in the strip, with no
+frame or color around its tabs, and a page such as Settings sits between Home and a group; Sort, Project, Skip and
+Limit are fields without a label whose placeholders are cut; the filter wraps; many small buttons with icons only;
+**Which engine?** said twice in the dialog that adds a connection; the path of the connection form reads
+**Connection-form**; the connection island holds a lone `⋯` in an empty band. Rejected: rebuilding the pages from
+that list alone, without sketches (the author judges a look, not a list).
+*Decided by the author on 2026-11-29. The sketches chosen are in
+[D90](#d90--the-sketches-chosen-for-m45-and-m46).*
+
+## D90 — The sketches chosen for M45 and M46
+
+From the sketches of D89, on the page **Rethink, November 2026** of the canvas of the UI sketches, the author chose the
+first variant of each row:
+
+- **The kit, outlined** (M45): controls 28 px high with a radius of 6 px; buttons in three weights (filled in the
+  accent, outlined, plain) and the danger one outlined in the error color; a checkbox of 16 px with a radius of 4 px, a
+  border of 1.5 px at 3:1, filled in the accent with its mark when on, and a dash for a part; a round radio with a dot;
+  a switch of 30 × 18 px; the label of a field always above it, its message under it; a select and its menu drawn by
+  Datardo, with the chosen entry ticked; a segmented control on a dark well; round badges; a light tooltip with its
+  key.
+- **The tabs in capsules** (M46): each group a capsule tinted in its connection's color, framed in it, opened by a chip
+  with the connection's dot, its name, **read-only** when it is one, and the sign that collapses it; a collapsed group
+  is its chip with the number of its tabs. The tabs of the app (Home, Settings and the others) are icons at the start
+  of the strip, apart from the groups.
+- **The query bar of labeled fields** (M46, and M47 for its options): the mode as a segmented control, **Filter** with
+  its label over the whole width with **Find** and **Reset**, then **Sort**, **Project**, **Skip** and **Limit** each
+  with its label in a second row, and the tools after them, each with its name.
+- **The form in sections** (M46): an index of the sections at the left that marks the one in sight, the engine chosen
+  in the form among two cards, and a footer that stays in sight with the result of the test and the buttons.
+- **Home and a compact connection island** (M46): the island one row (the dot, the name over the state, then Refresh,
+  Switch connection and `⋯`); **Jump back in** a row of chips.
+
+The dialogs take the kit and keep their behavior (`nav.dialog`): the variant drawn for them was the second form's,
+which was not chosen. Rejected: the filled and the compact kits, the tabs in two rows and in bands, the query bar of
+chips and of one line, the form in tabs.
+*Decided by the author on 2026-11-29, for M45 and M46.*
 
 ## Open questions
 

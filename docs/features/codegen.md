@@ -71,12 +71,17 @@ What the code is made from: the values of the query bar, of the pipeline or of a
 - **Kind**: Derivation
 - **Engine**: MongoDB
 - **Function**: `core/features/src/codegen/source.rs › code_query(source)`
-- **Uses**: `query.parse`, `aggregate.build`, `chart.pipeline`. Used by `codegen.show`.
+- **Uses**: `query.parse`, `query.find-options`, `aggregate.build`, `chart.pipeline`. Used by `codegen.show`.
 - **Ported from**: `src/webview/codeDialog.ts` (`toCodeQuery`, `open`, `show`), `src/webview/main.ts` (`showCode`, the
-  `code` callback of the chart), `src/shared/codegen.ts` (`CodeQuery`, `CodeTarget`).
+  `code` callback of the chart), `src/shared/codegen.ts` (`CodeQuery`, `CodeTarget`); the collation and the hint from
+  Mongoster 0.11.0 (`src/shared/codegen.ts › hintValue`, `hintOf`, `collationFields`, `javaCollation`,
+  `csharpCollation`, `goCollation`, and the `shell`, `javascript`, `python`, `java`, `csharp` and `go` of a find).
+- **Differs**: (M47) a find has no collation and no hint, since the query bar has neither: the code is the filter,
+  the projection and the sort alone.
 
-Output: a find, with a filter, an optional projection and an optional sort; or an aggregate, with its stages; the
-names of the database and of the collection, or the view, of the tab; and the words of the title.
+Output: a find, with a filter, an optional projection, an optional sort, an optional collation and an optional hint;
+or an aggregate, with its stages; the names of the database and of the collection, or the view, of the tab; and the
+words of the title.
 
 Rules:
 
@@ -92,6 +97,29 @@ Rules:
   *Project must be an object* or *Sort must be an object* for a value that is not a document, and by the parser's
   message otherwise.
 - A stage that writes is written like any other: the code is only shown.
+- **Find** also takes the collation and the hint of **Options** (`query.find-options`), typed, run or not: the
+  collation a document, the hint the name of an index (`status_1`, also typed `"status_1"`) or its keys (`{ status: 1
+  }`). An empty one, and keys that are `{}`, are left out, so that a query without them gives the code it gave
+  before. An aggregate and a chart take neither.
+- Each language writes them after the sort:
+  - mongosh: `.collation({ locale: "it", strength: 1 })`, then `.hint("status_1")` or `.hint({ status: 1 })`.
+  - Node.js: `const collation = …;` and `const hint = …;` after `sort`, passed with the others in the options of
+    `find`: `find(filter, { projection, sort, collation, hint })`.
+  - Python: `collation = {…}` and `hint = …` after `sort`, a hint by keys as a list of pairs like a sort (`[("status",
+    1)]`), passed as `collation=collation` and `hint=hint`.
+  - Java: `Collation collation = Collation.builder().locale("it").collationStrength(CollationStrength.PRIMARY).build();`
+    and `.collation(collation)`; a hint by name `.hintString("status_1")`, by keys `Document hint = …;` and
+    `.hint(hint)`. A full program imports `com.mongodb.client.model.Collation` and the type of each option it sets
+    (`com.mongodb.client.model.CollationStrength`).
+  - C#: `var options = new FindOptions { Collation = new Collation("it", strength: CollationStrength.Primary), Hint =
+    "status_1" };` after `filter`, and `collection.Find(filter, options)`; a hint by keys is a `BsonDocument`.
+  - Go: `collation := &options.Collation{Locale: "it", Strength: 1}` and `hint := "status_1"` (keys as a `bson.D`),
+    set on `opts` with `.SetCollation(collation)` and `.SetHint(hint)`.
+- Java, C# and Go take a collation as an object of their own: only the options they have a name for are written, each
+  with a value of its type (`locale`; `caseLevel`, `numericOrdering`, `normalization` and `backwards` as `true` or
+  `false`; `caseFirst` `upper`, `lower` or `off`; `strength` 1 to 5; `alternate` `non-ignorable` or `shifted`;
+  `maxVariable` `punct` or `space`), and any other is left out rather than written as code that does not compile.
+  mongosh, Node.js and Python write the collation as it was typed.
 
 The two queries the worked examples of the languages use, on `shop.orders`:
 
@@ -111,10 +139,23 @@ Worked examples (source → output):
   total: { $gte: 100 } } }` and the five stages of the chart, titled *bar chart*.
 - The projection `"total"` → *Invalid query: Project must be an object*.
 - The filter `{ a: ` → *Invalid query:* and the parser's message.
+- The filter `{ name: "mario" }` with the collation `{ locale: "it", strength: 1 }` and the hint `status_1` → a find
+  with the filter, the collation and the hint `"status_1"`; in mongosh `db.getCollection("orders").find({ name:
+  "mario" }).collation({ locale: "it", strength: 1 }).hint("status_1");`.
 
 Acceptance:
 
-- [ ] The eight worked examples give exactly these results.
+- [ ] The eight worked examples before the last give exactly these results.
+- [ ] The last worked example gives its find and its mongosh line; in Python `collation = {"locale": "it", "strength":
+      1}`, `hint = "status_1"` and `cursor = client["shop"]["orders"].find(query, collation=collation, hint=hint)`;
+      in Java `.collation(collation).hintString("status_1")`; in C# the `FindOptions` above; in Go `opts :=
+      options.Find().SetCollation(collation).SetHint(hint)` *(differs)*.
+- [ ] The hint `{ status: 1 }` is `hint = [("status", 1)]` in Python and `.hint({ status: 1 })` in mongosh
+      *(differs)*.
+- [ ] The collation `{ locale: "it", strength: 7, colour: "red" }` is `Collation.builder().locale("it").build()` in
+      Java and `&options.Collation{Locale: "it"}` in Go, and is written as typed in mongosh *(differs)*.
+- [ ] A query run with that collation and hint, and the Python program generated from it, give the same documents
+      *(differs)*.
 - [ ] A filter typed and not yet run is the one written as code.
 - [ ] The code of a chart of a pipeline shown up to its second stage has two stages before the chart's.
 - [ ] On the tab of a view, the name written in the code is the view's.
@@ -172,7 +213,12 @@ Acceptance:
 - **Function**: `core/features/src/codegen/types.rs › written(value, language)`
 - **Uses**: `query.parse` (the values and their types), `codegen.layout`.
 - **Ported from**: `src/shared/codegen.ts` (`Printer`, `JsPrinter`, `PyPrinter`, `JavaPrinter`, `CsPrinter`,
-  `GoPrinter`, `GO_HELPERS`), `test/unit/codegen.test.ts`.
+  `GoPrinter`, `GO_HELPERS`), `test/unit/codegen.test.ts`; a Long that is not a whole number from Mongoster 0.11.0
+  (`src/shared/codegen.ts › wholeNumber`).
+- **Differs**: (M44) the text of a Long is copied into the code as it is, whatever it holds, in Python
+  (`Int64(<text>)`), Java and C# (`<text>L`) and Go (`int64(<text>)`): a query from a saved query file someone else
+  wrote, `{ n: { $numberLong: "1); __import__('os').system('id'" } }`, puts its own code in what the user copies and
+  runs (`core/features/src/codegen/python.rs`, `java.rs`, `csharp.rs`, `go.rs`).
 
 Rules that hold for every language:
 
@@ -180,6 +226,11 @@ Rules that hold for every language:
 - A date is written in UTC, to the millisecond.
 - An integer and a double are written as numbers; a number typed `2.0` is written `2`.
 - A Long and a Decimal128 are never written as a plain number: their digits are copied as text.
+- A Long is written as a number of the language only when its text is a whole number (`-` or nothing, then digits:
+  `5`, `-42`, `9007199254740993`). Any other text, which a query read from someone else's file can hold, is never
+  written as code: it is a string for the language to parse, `Int64("<text>")` in Python, `Long.parseLong("<text>")`
+  in Java, `long.Parse("<text>")` in C#, and in Go, which has no such call that fits, `int64(0)`. mongosh and Node.js
+  already write the text of a Long as a string (`NumberLong("…")`, `Long.fromString("…")`).
 - A document keeps the order of its fields.
 
 **mongosh**: the value as the query bar formats it (`query.format`): `ObjectId("65f1c0de9a1b2c3d4e5f6a7b")`,
@@ -332,6 +383,11 @@ Acceptance:
 - [ ] Each row of the five tables gives exactly its text, and mongosh the texts of its paragraph.
 - [ ] A filter with the Long `9007199254740993` keeps all its digits in every language; none writes
       `9007199254740992`.
+- [ ] The filter `{ n: { $numberLong: "1); __import__('os').system('id'" }, m: { $numberLong: "-42" } }` gives, in
+      every language, code where that text is only inside a string literal, and `-42` as a number: in Python
+      `Int64("1); __import__('os').system('id'")` and `Int64(-42)`, in Java `Long.parseLong("1);
+      __import__('os').system('id'")` and `-42L`, in C# `long.Parse("1); __import__('os').system('id'")` and `-42L`,
+      in Go `int64(0)` and `int64(-42)` *(differs)*.
 - [ ] `NumberDecimal("0.10")` keeps its last zero in every language.
 - [ ] `/^ma/i` is a literal in Node.js and `/^ma/x` a `BSONRegExp`; both are a `Regex`, a `BsonRegularExpression` or
       a `bson.Regex` in the other drivers, with the pattern and the options as two strings.

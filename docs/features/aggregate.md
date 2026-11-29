@@ -29,13 +29,16 @@ query bar. The table under it shows the output.
   `aggregate.toggle-stage`, `aggregate.clear`, `aggregate.show-stage`, `aggregate.edit-as-text`, `aggregate.copy`,
   `aggregate.run`, `aggregate.write-output`, `aggregate.stage-marks`, `aggregate.autocomplete`,
   `aggregate.drop-condition`, `aggregate.sort-column`, `aggregate.save-as-view`, `explain.show`, `codegen.show`,
-  `saved-query.save`, `saved-query.show`, `table.show`, `transfer.export`.
+  `saved-query.save`, `saved-query.show`, `table.show`, `transfer.export`, `runner.cancel`.
 - **Ported from**: the Aggregate mode of the collection tab: `src/webview/pipeline.ts` (`PipelineEditor`),
   `src/shared/pipeline.ts`, `src/collectionPanel.ts` (`html`, the `aggregate-only` rows), `src/webview/main.ts`
   (`setMode`, `runAggregate`). The toolbar in two groups with icons, and the stages one under the other in the query
   pane, are Mongoster 0.9.0's: `src/queryBarHtml.ts` (the `pipeline-actions` row), `src/webview/pipeline.ts`
   (`setTextMode`, the `stage-add` button), `media/webview.css` (`body.query-side .stages`, `.stage`, `.stage-arrow`,
-  `.pipeline-text`, `.pipeline-actions`); CHANGELOG 0.9.0, **Query above or beside the results**.
+  `.pipeline-text`, `.pipeline-actions`); CHANGELOG 0.9.0, **Query above or beside the results**. **Cancel** in place
+  of **Run** is Mongoster 0.11.0's: query.cancel (`docs/features/03-collection-tab.md`), `src/queryBarHtml.ts`
+  (`#cancelPipeline`), `media/webview.css` (`.cancel-run`); CHANGELOG 0.11.0, **Cancelling a query**.
+- **Differs**: (M47) **Run** stays **Run** while the pipeline runs: **Cancel** is on the status line only.
 
 What it shows, top to bottom:
 
@@ -49,7 +52,9 @@ What it shows, top to bottom:
 2. **The text**, in place of the stage list after **Edit as text**: the whole pipeline in one editor.
 3. **The toolbar**, in two groups, each button with a Codicon before its name
    ([D23](../decisions.md#d23--codicons-for-every-icon)):
-   - **Run** (icon `play`, tooltip *Run the whole pipeline (Ctrl+Enter in a stage)*), **Edit as text** (icon `json`,
+   - **Run** (icon `play`, tooltip *Run the whole pipeline (Ctrl+Enter in a stage)*), which reads **Cancel** (icon
+     `debug-stop`, tooltip *Stop the running pipeline, also on the server*) in its place while a pipeline it started
+     runs, from 400 ms after it started, and starts `runner.cancel`; **Edit as text** (icon `json`,
      tooltip *Edit or paste the whole pipeline as text*), which reads **Edit as stages** while the text is shown and
      keeps its icon, and **Clear** (icon `clear-all`, tooltip *Remove all stages*);
    - **Explain** (icon `telescope`, tooltip *Show how MongoDB runs the pipeline (up to the stage shown)*), **Code**
@@ -102,6 +107,10 @@ Acceptance:
       60 lines shows all its lines, and the pane scrolls.
 - [ ] In the query pane, **Run**, **Edit as text** and **Clear** are on one line, and **Explain**, **Code**, **Copy**
       and **Save as view…** on the next.
+- [ ] While a pipeline runs for longer than 400 ms, **Run** reads **Cancel** with the icon `debug-stop` and the tooltip
+      *Stop the running pipeline, also on the server*, in the same place; pressing it ends the run, the table keeps the
+      rows it had, and the button reads **Run** again. A pipeline that answers within 400 ms never shows **Cancel**.
+      *(differs)*
 
 ### `aggregate.add-stage` — Add a stage
 
@@ -602,7 +611,8 @@ Sends the pipeline, up to the stage shown, and shows a page of its output in the
   50 unless changed).
 - **Plan**: nothing is planned: it reads. What is sent, both at once:
   - the page: `db.orders.aggregate([ …stages, { $skip: 0 }, { $limit: 50 } ], { allowDiskUse: true, maxTimeMS: 60000
-    })`, with the `$skip` and `$limit` of the page;
+    })`, with the `$skip` and `$limit` of the page, and the `maxTimeMS` of `datardo.query.timeLimitSeconds`, none when
+    it is 0;
   - the count: `db.orders.aggregate([ …stages, { $count: "n" } ], { allowDiskUse: true, maxTimeMS: 10000 })`.
 - **After**: the table shows the documents with their BSON types kept (`table.show`); the status line says how many of
   how many and the time; the pipeline is added to the recent queries of the collection when it has at least one enabled
@@ -611,17 +621,26 @@ Sends the pipeline, up to the stage shown, and shows a page of its output in the
 - **Refuses**: a text that does not parse, *Invalid pipeline: …* (`/invalid-text`); a stage that does not parse, a
   search stage that is not first, a `$out` or `$merge` that is not last, with the message of `aggregate.build`
   (`/invalid-stage`), and that stage is marked (`aggregate.stage-marks`). An error of the server is shown above the
-  table, as the server words it, and the table keeps what it showed.
+  table, as the server words it, and the table keeps what it showed; a page stopped at the time limit says *Stopped
+  after 60 seconds, the time limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow the query.*,
+  with the number of the setting, as a find does (`query.run`).
 - **Commands**: `aggregate.run`
+- **Settings**: `datardo.query.timeLimitSeconds`: the time limit of the page.
 - **Uses**: `aggregate.build`, `aggregate.write-output` when the pipeline writes, `table.show`, `saved-query.recent`,
-  `runner.progress`, `runner.cancel`, `aggregate.stage-marks`.
+  `runner.progress`, `runner.cancel`, `aggregate.stage-marks`, `settings.read`.
 - **Ported from**: `src/collectionPanel.ts` (`runAggregate`, `countPipeline`), `src/webview/main.ts`
-  (`runAggregate`, the `result` and `error` messages).
+  (`runAggregate`, the `result` and `error` messages). The time limit of the setting, its message and **Cancel** in
+  place of **Run** are Mongoster 0.11.0's: query.timeout and query.cancel (`docs/features/03-collection-tab.md`),
+  `src/queryRunner.ts › pipelinePage`, `QueryRun.describe`.
+- **Differs**: (M47) The page is always sent with `maxTimeMS: 60000`, whatever the setting, and one stopped at that
+  limit shows the server's error; **Cancel** is on the status line only.
 
-Limits: the page is given up after 60 seconds and the count after 10 seconds (`maxTimeMS`); both may use temporary
-files on the server (`allowDiskUse`). While it runs, the status line shows the work in progress with **Cancel**
-(`runner.cancel`), which stops the page and the count as it stops a query of `query.run`; the table keeps what it
-showed. A newer run takes the place of one still going: the core stops the older one, and its reply is dropped.
+Limits: the page is given up after the time limit of the setting, 60 seconds by default and never when it is 0, and
+the count after 10 seconds (`maxTimeMS`); both may use temporary files on the server (`allowDiskUse`). While it runs,
+**Cancel** takes the place of **Run** in the toolbar (`aggregate.show`) and the status line shows the work in progress
+with **Cancel** (`runner.cancel`); either stops the page and the count as it stops a query of `query.run`, on the
+server too, and the table keeps what it showed. A newer run takes the place of one still going: the core stops the
+older one, and its reply is dropped.
 
 Acceptance:
 
@@ -641,6 +660,11 @@ Acceptance:
 - [ ] A pipeline on a view runs the same way, and so does one through a read-only connection.
 - [ ] **Cancel** on the status line while a pipeline runs ends the work in progress, and the table still shows the
       rows it had.
+- [ ] **Cancel** in the toolbar, after 1 second of a pipeline that would run 30, leaves no operation of it in
+      `$currentOp` within 2 seconds, and the table still shows the rows it had. *(differs)*
+- [ ] With `datardo.query.timeLimitSeconds` at 5 the page is sent with `maxTimeMS: 5000` and the count with `10000`;
+      at 0 the page is sent without `maxTimeMS`. A page stopped at 5 seconds says *Stopped after 5 seconds, the time
+      limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow the query.* *(differs)*
 - [ ] A pipeline that ends with an enabled `$out` is not sent by this read: **Run** starts `aggregate.write-output`.
 - [ ] A pipeline that ran is the first of **Recent** in the queries list, shown as *aggregate $match → $group*.
 
@@ -661,7 +685,8 @@ returning it.
   collection and a time series collection exist; a view of that name is not a collection. When the read fails, the
   collection is taken as existing.
 - **Plan**: one step, the whole pipeline without paging: `db.orders.aggregate([ { $match: { status: "paid" } }, { $out:
-  "paid_orders" } ], { allowDiskUse: true, maxTimeMS: 600000 })`.
+  "paid_orders" } ], { allowDiskUse: true, maxTimeMS: 600000 })`, whose `maxTimeMS` is ten times the time limit of
+  the query, `datardo.query.timeLimitSeconds`, since it goes through every document; none when the setting is 0.
 - **Danger**: Destructive, when the last stage is `$out` and the collection it names exists (D39): that collection is
   replaced whole, and the documents it holds are lost without a copy. The confirmation says *Run this pipeline? Its
   $out stage writes to "archive".* with *It replaces the collection archive: the documents it holds now are lost.
@@ -684,17 +709,22 @@ returning it.
 - **Refuses**: a read-only connection, *The connection Production is read-only. Pipelines ending with $out write to the
   database.* (`/read-only`); the stage errors of `aggregate.build` (`/invalid-stage`).
 - **Commands**: `aggregate.run`
+- **Settings**: `datardo.query.timeLimitSeconds`: ten times its value is the time limit of the step.
 - **Uses**: `aggregate.build`, `manage.read-options`, `runner.confirm`, `runner.progress`, `runner.cancel`,
-  `tree.refresh`, `saved-query.recent`.
+  `tree.refresh`, `saved-query.recent`, `settings.read`.
 - **Ported from**: `src/collectionPanel.ts` (`runAggregate`, the branch of `write`), `src/shared/pipeline.ts`
   (`WRITE_STAGES`, `isWriteStage`). Mongoster asks the same confirmation for every pipeline that writes; typing the
-  name of a collection that `$out` replaces is new in Datardo (D39).
+  name of a collection that `$out` replaces is new in Datardo (D39). Ten times the time limit of the setting is
+  Mongoster 0.11.0's: query.timeout (`docs/features/03-collection-tab.md`), `src/queryRunner.ts › runWritePipeline`.
+- **Differs**: (M47) The step is always sent with `maxTimeMS: 600000`, whatever the setting.
 
 What the two stages do, as the confirmation must let the user understand: `$out` replaces the whole target collection
 with the output, creating it when it does not exist, which is why its plan is destructive when the collection is
 there; `$merge` inserts the output into the target and, by its options, replaces, merges or keeps the documents
 already there. A `$out` that creates a time series collection follows the same rule as any other. The step is given
-up after 600 seconds.
+up after ten times the time limit of the setting, 600 seconds by default, and never when the setting is 0. It can be
+cancelled while it runs, as `aggregate.run` is: the server writes the output aside and puts it in place only at the
+end, so a cancelled `$out` leaves the target as it was.
 
 Acceptance:
 
@@ -726,6 +756,8 @@ Acceptance:
       both for other writes.
 - [ ] A pipeline that writes cannot be explained, charted, exported or saved as a view from its last stage: each says
       to select an earlier stage (`explain.run`, `chart.draw`, `aggregate.save-as-view`).
+- [ ] With `datardo.query.timeLimitSeconds` at 30 the step is `db.orders.aggregate([ { $match: { status: "paid" } }, {
+      $out: "paid_orders" } ], { allowDiskUse: true, maxTimeMS: 300000 })`; at 0 it has no `maxTimeMS`. *(differs)*
 
 ### `aggregate.stage-marks` — What a stage card says about its stage
 

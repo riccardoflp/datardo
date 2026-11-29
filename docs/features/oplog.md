@@ -47,15 +47,19 @@ Meteor app reads those documents again.
   `connection.link-redis`, `connection.secrets`, `undo.revert`, `runner.run`, `pubsub.show`.
 - **Ported from**: Mongoster's card oplog.publish; `src/redisOplog.ts` (`RedisOplog.sink`, `RedisOplog.publish`,
   `RedisOplog.enqueue`, `OplogSink`), `src/shared/oplog.ts`. Mongoster's own Redis client (`RedisConnection`,
-  `parseRedisUrl`) is not ported: the linked connection and Datardo's client take its place.
+  `parseRedisUrl`) is not ported: the linked connection and Datardo's client take its place. Copies, pastes and moves
+  published: Mongoster 0.12.0 (D86).
+- **Differs**: (M49) copying a collection is not published (`transfer.copy-collection` plans `publishes: false`), and
+  there is no paste or move to publish.
 
 Acceptance:
 
 - [ ] These writes are published, on a connection that publishes and a collection among its databases and
   collections: `document.inline-edit`, `document.insert`, `document.delete`, `document.update-many`,
   `document.delete-many`, `document.restore-version`, `undo.revert` on documents, saving a document tab, inserting
-  from a document tab, deleting the selected rows, the column actions (rename, remove and convert a field), and the
-  playground's writes (`oplog.playground-writes`).
+  from a document tab, deleting the selected rows, the column actions (rename, remove and convert a field), the
+  playground's writes (`oplog.playground-writes`), and the documents written by `transfer.copy-collection`,
+  `transfer.paste` (a drop of nodes of the tree, `tree.drag`, included) and `transfer.move` when it copies. *(differs)*
 - [ ] An edit of `qty` in the document `"abc"` of `shop.orders`, with the prefix `app:` and the namespace `tenant1`,
   sends `PUBLISH app:orders {"e":"u","d":{"_id":"abc"},"f":["qty"]}`, then the same message to
   `app:tenant1::orders` and to `app:orders::abc`.
@@ -78,9 +82,13 @@ Acceptance:
   linked connection that was removed gives *The linked connection is missing: choose it again in the connection.*;
   in both cases the write to MongoDB is done.
 - [ ] A document whose `_id` can't be a Meteor id (not a string, an `ObjectId` or a number) publishes nothing.
-- [ ] Not published: importing documents (`transfer.import`), generated documents (`transfer.generate`), copying a
-  collection (`transfer.copy-collection`), restoring a backup (`backup.restore`), the writes of the comparison of two
-  collections, GridFS, `$out` and `$merge`, `runCommand`, dropping collections.
+- [ ] Not published: importing documents (`transfer.import`), generated documents (`transfer.generate`), restoring a
+  backup (`backup.restore`), the writes of the comparison of two collections, GridFS, `$out` and `$merge`,
+  `runCommand`, dropping collections, and what the server moves without writing a document: a move on the same
+  connection (`transfer.move`) and renaming a collection or a database (`manage.rename-collection`,
+  `manage.rename-database`). *(differs)*
+- [ ] Pasting `shop.orders`, 120 documents, as `orders_copy` on a connection that publishes with the prefix `app:`
+  sends 120 inserts on `app:orders_copy`, after the batches that wrote them, in their order. *(differs)*
 
 ### `oplog.scope` — Which databases and collections publish
 

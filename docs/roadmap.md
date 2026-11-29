@@ -1,6 +1,6 @@
 # Roadmap
 
-M0 to M43 are done. A new milestone is planned here first. A milestone is taken by reading its section, then every
+M0 to M43 are done; M44 to M49 are planned. A new milestone is planned here first. A milestone is taken by reading its section, then every
 card it lists, in order; nothing outside it is built without asking. The [index of the catalog](features/README.md)
 shows each card's milestone and status.
 
@@ -11,8 +11,13 @@ what Mongoster does, by how often it is used; **M36** makes the window steady an
 ([D68](decisions.md#d68--what-of-mongoster-090-and-0100-comes-to-datardo)): the fixes of its security audit first,
 then the colors of collections and databases, exclusions from searches, the query beside the results and conditional
 formatting. **M43** leaves one copy of the logic, in Rust, once the core is ported to it
-([D77](decisions.md#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)). Each milestone ends
-with something that runs.
+([D77](decisions.md#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)). **M44 to M49**
+bring what Mongoster 0.11.0 and 0.12.0 added ([D85](decisions.md#d85--what-of-mongoster-0110-to-0120-comes-to-datardo)):
+the fixes of its security analysis first; then the window is rethought from new sketches, its controls first
+([D88](decisions.md#d88--controls-of-datardos-own-drawn-from-the-tokens),
+[D89](decisions.md#d89--the-window-is-rethought-from-new-sketches-before-it-is-rebuilt), the sketches chosen in
+[D90](decisions.md#d90--the-sketches-chosen-for-m45-and-m46)); then the options of a query,
+the playground waiting as mongosh, and cut, copy, paste and drag. Each milestone ends with something that runs.
 
 In each list of **Features** the cards are in the order to build them: what a card uses inside the milestone comes
 before it. An item marked *(changed)* is a card an earlier milestone built, whose **Differs** line says what this one
@@ -234,6 +239,7 @@ dialogs behave in one way.
 - Named by cards above and built in M26: `task.show`.
 - Named by cards above and built in M34: `search.show`.
 - Named by cards above and built in M41: `table.formatting`.
+- Named by cards above and built in M49: `transfer.paste`, `tree.drag`.
 
 ## M3 — The runner and the settings
 
@@ -307,8 +313,12 @@ notify and write the Log; the settings are read from one schema and changed in t
 - Publishing for redis-oplog: M11.
 - Named by cards above and built in M4: `tab.open`.
 - Named by cards above and built in M6: `connection.read-only`.
-- Named by cards above and built in M9: `query.format`.
+- Named by cards above and built in M9: `query.run`, `query.format`.
 - Named by cards above and built in M11: `oplog.publish`, `undo.record`, `undo.note`, `undo.notification`.
+- Named by cards above and built in M19: `aggregate.run`.
+- Named by cards above and built in M23: `schema.analyze`.
+- Named by cards above and built in M24: `chart.draw`.
+- Named by cards above and built in M29: `mcp.protocol`.
 
 ## M4 — Tabs
 
@@ -431,8 +441,8 @@ saved connections by folder and the places used last.
 ### Not in this milestone
 
 - Go to finds collections, keys and saved queries when their areas are built (M8, M13, M20).
-- Named by cards above and built in M6: `connection.add`, `connection.connect`, `connection.state`,
-  `connection.reconnect`, `connection.menu`, `connection.secrets`.
+- Named by cards above and built in M6: `connection.add`, `connection.string-secrets`, `connection.save`,
+  `connection.connect`, `connection.state`, `connection.reconnect`, `connection.menu`, `connection.secrets`.
 - Named by cards above and built in M7: `connection.folder-menu`, `connection.link-redis`.
 - Named by cards above and built in M8: `tree.show`, `tree.refresh`.
 - Named by cards above and built in M13: `key.show`, `key.scan`, `key.open`.
@@ -441,6 +451,7 @@ saved connections by folder and the places used last.
 - Named by cards above and built in M33: `gridfs.show`.
 - Named by cards above and built in M38: `connection.color-presets`.
 - Named by cards above and built in M39: `tree.exclude-from-searches`, `tree.excluded`.
+- Named by cards above and built in M49: `connection.copy`, `connection.cut`, `connection.paste`, `home.drag-card`.
 
 ## M6 — Connect to MongoDB and to Redis
 
@@ -541,6 +552,8 @@ the secret storage, connects and disconnects, makes it read-only, and sees its O
 - Named by cards above and built in M38: `connection.color-presets`, `connection.custom-color`.
 - Named by cards above and built in M39: `tree.exclude-from-searches`.
 - Named by cards above and built in M42: `table.format-scopes`.
+- Named by cards above and built in M49: `connection.copy`, `connection.cut`, `connection.paste`,
+  `manage.rename-database`, `transfer.paste`, `transfer.move`.
 
 ## M7 — Connections, organized and shared
 
@@ -620,6 +633,8 @@ connection.
 - Named by cards above and built in M11: `oplog.publish`.
 - Named by cards above and built in M38: `connection.color-presets`, `connection.custom-color`, `tree.color-of`.
 - Named by cards above and built in M39: `tree.excluded`.
+- Named by cards above and built in M42: `table.formatting-file`.
+- Named by cards above and built in M49: `connection.paste`.
 
 ## M8 — The tree
 
@@ -706,6 +721,8 @@ from the keyboard.
 - Named by cards above and built in M35: `compare.show`, `structure.show`.
 - Named by cards above and built in M38: `tree.set-collection-color`, `tree.set-database-color`, `tree.color-of`.
 - Named by cards above and built in M39: `tree.select`, `tree.exclude-from-searches`, `tree.excluded`.
+- Named by cards above and built in M49: `manage.rename-database`, `transfer.paste`, `transfer.move`, `tree.copy`,
+  `tree.cut`.
 
 ## M9 — Query a collection
 
@@ -749,9 +766,9 @@ colors, autocomplete, the query builder, a count, a time limit and Cancel.
 16. [`query.builder`](features/query.md#querybuilder--the-query-builder) — The query builder. *View.*
 17. [`query.autocomplete`](features/query.md#queryautocomplete--suggestions-while-typing) — Suggestions while typing.
     *View.*
-18. [`query.drag`](features/query.md#querydrag--drag-a-field-or-a-value-into-the-bar) — Drag a field or a value into
+18. [`query.bar`](features/query.md#querybar--the-query-bar) — The query bar. *View.*
+19. [`query.drag`](features/query.md#querydrag--drag-a-field-or-a-value-into-the-bar) — Drag a field or a value into
     the bar. *View.*
-19. [`query.bar`](features/query.md#querybar--the-query-bar) — The query bar. *View.*
 
 ### Beyond the cards
 
@@ -788,6 +805,7 @@ colors, autocomplete, the query builder, a count, a time limit and Cancel.
 - Named by cards above and built in M23: `explain.show`, `schema.analyze`.
 - Named by cards above and built in M24: `codegen.show`.
 - Named by cards above and built in M40: `query.position`.
+- Named by cards above and built in M47: `query.find-options`.
 
 ## M10 — The table of documents
 
@@ -873,6 +891,7 @@ several formats, paging.
 - Named by cards above and built in M34: `relation.follow`.
 - Named by cards above and built in M41: `table.format-table`, `table.formatting`, `table.add-format-rule`.
 - Named by cards above and built in M42: `table.color-by-field`, `table.format-scopes`.
+- Named by cards above and built in M47: `query.project-visible`.
 
 ## M11 — What every write does: the undo history and redis-oplog
 
@@ -966,6 +985,7 @@ within limits the user sets; a write to MongoDB documents is published to the li
 - Named by cards above and built in M27: `history.show`.
 - Named by cards above and built in M28: `playground.run`.
 - Named by cards above and built in M29: `mcp.server`.
+- Named by cards above and built in M49: `transfer.paste`.
 
 ## M12 — Read and write documents
 
@@ -1579,7 +1599,7 @@ to and the pins.
 
 ### Not in this milestone
 
-- Nothing that its cards name.
+- Named by cards above and built in M47: `query.find-options`.
 
 ## M21 — Manage collections and fields
 
@@ -1783,6 +1803,7 @@ filters on a value; the Explain section sums up how a query or a pipeline ran, s
 - Named by cards above and built in M25: `transfer.generate`.
 - Named by cards above and built in M29: `mcp.server`.
 - Named by cards above and built in M30: `advisor.show`, `monitor.show`.
+- Named by cards above and built in M47: `query.find-options`.
 
 ## M24 — Chart and Code
 
@@ -1841,7 +1862,7 @@ picture; the Code section writes the query or the pipeline as code for mongosh, 
 
 ### Not in this milestone
 
-- Nothing that its cards name.
+- Named by cards above and built in M47: `query.find-options`.
 
 ## M25 — Export, import, copy and back up
 
@@ -1903,6 +1924,8 @@ restored in mongodump's formats.
 
 - Running these at set times: M26.
 - Named by cards above and built in M26: `task.run`.
+- Named by cards above and built in M47: `query.find-options`.
+- Named by cards above and built in M49: `transfer.paste`.
 
 ## M26 — Scheduled tasks
 
@@ -2705,6 +2728,7 @@ passing.
 
 - Named by cards above and built in M38: `tree.color-of`.
 - Named by cards above and built in M39: `tree.excluded`.
+- Named by cards above and built in M47: `query.find-options`.
 
 ## M38 — The colors of collections and databases
 
@@ -2803,7 +2827,9 @@ lines must keep passing.
 
 - Named by cards above and built in M39: `tree.select`, `tree.exclude-from-searches`, `tree.excluded`.
 - Named by cards above and built in M41: `table.add-format-rule`.
-- Named by cards above and built in M42: `table.format-scopes`.
+- Named by cards above and built in M42: `table.format-scopes`, `table.formatting-file`.
+- Named by cards above and built in M49: `connection.paste`, `manage.rename-database`, `transfer.paste`,
+  `transfer.move`, `tree.copy`, `tree.cut`.
 
 ## M39 — Exclude from searches, and several nodes selected
 
@@ -2885,7 +2911,9 @@ lines must keep passing.
 ### Not in this milestone
 
 - Named by cards above and built in M41: `table.add-format-rule`.
-- Named by cards above and built in M42: `table.format-scopes`.
+- Named by cards above and built in M42: `table.format-scopes`, `table.formatting-file`.
+- Named by cards above and built in M49: `connection.copy`, `connection.cut`, `connection.paste`,
+  `manage.rename-database`, `transfer.paste`, `transfer.move`, `tree.copy`, `tree.cut`, `tree.drag`.
 
 ## M40 — The query beside the results
 
@@ -2903,22 +2931,22 @@ lines must keep passing.
 
 1. *(changed)* [`query.add-sort`](features/query.md#queryadd-sort--add-a-field-to-the-sort) — Add a field to the sort.
    *Derivation.*
-2. *(changed)* [`query.add-projection`](features/query.md#queryadd-projection--add-a-field-to-the-projection) — Add a
-   field to the projection. *Derivation.*
-3. *(changed)* [`aggregate.move-stage`](features/aggregate.md#aggregatemove-stage--move-a-stage) — Move a stage.
+2. *(changed)* [`aggregate.move-stage`](features/aggregate.md#aggregatemove-stage--move-a-stage) — Move a stage.
    *Operation.*
-4. *(changed)* [`query.builder`](features/query.md#querybuilder--the-query-builder) — The query builder. *View.*
+3. *(changed)* [`query.builder`](features/query.md#querybuilder--the-query-builder) — The query builder. *View.*
+4. *(changed)* [`query.add-projection`](features/query.md#queryadd-projection--add-a-field-to-the-projection) — Add a
+   field to the projection. *Derivation.*
 5. *(changed)* [`document.update-many`](features/document.md#documentupdate-many--update-many) — Update many.
    *Operation.*
 6. *(changed)* [`document.delete-many`](features/document.md#documentdelete-many--delete-many) — Delete many.
    *Operation.*
 7. [`query.position`](features/query.md#queryposition--put-the-query-above-or-beside-the-results) — Put the query
    above or beside the results. *Operation.*
-8. *(changed)* [`query.drag`](features/query.md#querydrag--drag-a-field-or-a-value-into-the-bar) — Drag a field or a
-   value into the bar. *View.*
-9. *(changed)* [`aggregate.show`](features/aggregate.md#aggregateshow--the-pipeline-editor) — The pipeline editor.
+8. *(changed)* [`aggregate.show`](features/aggregate.md#aggregateshow--the-pipeline-editor) — The pipeline editor.
    *View.*
-10. *(changed)* [`query.bar`](features/query.md#querybar--the-query-bar) — The query bar. *View.*
+9. *(changed)* [`query.bar`](features/query.md#querybar--the-query-bar) — The query bar. *View.*
+10. *(changed)* [`query.drag`](features/query.md#querydrag--drag-a-field-or-a-value-into-the-bar) — Drag a field or a
+    value into the bar. *View.*
 11. *(changed)* [`table.show`](features/table.md#tableshow--the-documents-section) — The Documents section. *View.*
 
 ### Beyond the cards
@@ -2944,6 +2972,7 @@ lines must keep passing.
 
 - Named by cards above and built in M41: `table.format-table`, `table.formatting`.
 - Named by cards above and built in M42: `table.format-scopes`.
+- Named by cards above and built in M47: `query.find-options`.
 
 ## M41 — Conditional formatting
 
@@ -3015,6 +3044,7 @@ lines must keep passing.
 
 - Named by cards above and built in M42: `table.format-field`, `table.color-by-field`, `table.edit-field-rule`,
   `table.format-scopes`, `table.move-format-rule`, `table.export-formatting`, `table.import-formatting`.
+- Named by cards above and built in M47: `query.project-visible`.
 
 ## M42 — Formatting by a field's values, beyond one collection
 
@@ -3072,7 +3102,7 @@ lines must keep passing.
 
 ### Not in this milestone
 
-- Nothing that its cards name.
+- Named by cards above and built in M47: `query.project-visible`.
 
 ## M43 — One copy of the logic
 
@@ -3166,6 +3196,418 @@ of the cards named below.
 
 - Views in Rust: D76 keeps them in the window.
 - WebAssembly in the window: not needed once the window computes only what it draws.
+
+## M44 — The fixes of Mongoster 0.11's security analysis
+
+**Goal**: What Mongoster 0.11.0 fixed after its security analysis is fixed in Datardo too, much of it in code Datardo
+ported: no user or password of a connection string reaches an error, a default name, the Home card or an export
+without passwords, whatever the password holds; the MCP server refuses the oplog and JavaScript run on the server,
+bounds `open_search`, gives up a `watch_changes` that does not open, and with `datardo.mcp.readData` off shows no `$`
+value; the import list says how a connection signs in and when its key files are on another machine; generated code
+takes no `NumberLong` that is not a whole number; a read-only playground refuses `profile` and `validate` with
+`repair`; the history the window rebuilds keeps a field named `__proto__`.
+**Depends on**: M43.
+**Status**: planned
+
+### Features
+
+18 changed cards, in the order to build them. A changed card was built by an earlier milestone: its **Differs** line
+says what changes, and its acceptance lines marked *(differs)* are this milestone's tests; the other lines must keep
+passing.
+
+1. *(changed)* [`codegen.types`](features/codegen.md#codegentypes--how-each-bson-type-is-written-in-each-language) —
+   How each BSON type is written in each language. *Derivation.*
+2. *(changed)* [`connection.string-secrets`](features/connection.md#connectionstring-secrets--the-secrets-in-and-out-of-a-connection-string)
+   — The secrets in and out of a connection string. *Derivation.*
+3. *(changed)* [`connection.read-form`](features/connection.md#connectionread-form--what-the-form-says-checked) — What
+   the form says, checked. *Derivation.*
+4. *(changed)* [`connection.write-file`](features/connection.md#connectionwrite-file--write-a-connections-file) —
+   Write a connections file. *Derivation.*
+5. *(changed)* [`history.versions`](features/history.md#historyversions--rebuild-the-versions-of-a-document) — Rebuild
+   the versions of a document. *Derivation.*
+6. *(changed)* [`playground.writes`](features/playground.md#playgroundwrites--the-writes-of-a-playground) — The writes
+   of a playground. *Derivation.*
+7. *(changed)* [`home.address`](features/home.md#homeaddress--the-address-of-a-connection-without-credentials) — The
+   address of a connection, without credentials. *Derivation.*
+8. *(changed)* [`mcp.read-data`](features/mcp.md#mcpread-data--the-tools-offered-without-reading-data) — The tools
+   offered without reading data. *Derivation.*
+9. *(changed)* [`mcp.protocol`](features/mcp.md#mcpprotocol--answer-a-message-of-the-model-context-protocol) — Answer
+   a message of the Model Context Protocol. *Derivation.*
+10. *(changed)* [`runner.error`](features/runner.md#runnererror--show-an-error-of-a-server-or-of-the-system) — Show an
+    error of a server or of the system. *Derivation.*
+11. *(changed)* [`mcp.arguments`](features/mcp.md#mcparguments--read-the-arguments-of-a-tool) — Read the arguments of
+    a tool. *Derivation.*
+12. *(changed)* [`mcp.refuse-write-stages`](features/mcp.md#mcprefuse-write-stages--refuse-pipelines-that-write-are-not-a-plain-read-or-read-a-system-collection)
+    — Refuse pipelines that write, are not a plain read, or read a system collection. *Derivation.*
+13. *(changed)* [`mcp.debugging-tools`](features/mcp.md#mcpdebugging-tools--follow-what-an-application-writes) —
+    Follow what an application writes. *Read.*
+14. *(changed)* [`mcp.tab-tools`](features/mcp.md#mcptab-tools--open-datardos-tabs-for-the-user) — Open Datardo's tabs
+    for the user. *Read.*
+15. *(changed)* [`connection.save`](features/connection.md#connectionsave--save-the-connection-form) — Save the
+    connection form. *Operation.*
+16. *(changed)* [`connection.secrets`](features/connection.md#connectionsecrets--keep-the-secrets-of-a-connection) —
+    Keep the secrets of a connection. *Operation.*
+17. *(changed)* [`connection.import`](features/connection.md#connectionimport--import-connections) — Import
+    connections. *Operation.*
+18. *(changed)* [`connection.export`](features/connection.md#connectionexport--export-connections) — Export
+    connections. *Operation.*
+
+### Beyond the cards
+
+- **Modules**: `core/features/src/connection` (`uri_parts` and what reads it), `core/engines/src/transport` (the
+  masks), `core/features/src/runner`, `core/features/src/mcp`, `core/features/src/codegen`,
+  `core/features/src/playground/runtime`, `src/features/history/rebuild` (the window's rebuild of versions).
+- **Decisions**: D85; relies on D16, D26, D73.
+- **Threats**: T5, T9 and T18 as Mongoster 0.11.0 rewrote them.
+- **Stored data**: no format changes; the `hosts` of a connection saved with a password holding a `/` or an `@` is
+  written again at its next save.
+- **A test, no change**: a CSV file whose header names `__proto__` and `constructor` imports with those fields
+  (`transfer.csv-read`).
+
+### Exit criteria
+
+- [ ] `mongodb://u:pa/ss@h:27017` and `redis://:p@ss@cache:6379` give the default names `h:27017` and `cache:6379`, an
+      export **Without passwords** holds neither `pa/ss` nor `p@ss`, and an error quoting either string shows neither
+      the user nor the password.
+- [ ] The MCP server refuses `local.oplog.rs` named or joined, and `$where`, `$function` and `$accumulator` in a
+      filter, a projection or a pipeline, without a command reaching the server; `open_search` with `(a+)+` is
+      refused.
+- [ ] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
+      `npm run test:integration`, `npm run test:ui`; `catalog.py --tests` reports none missing for these cards.
+- [ ] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
+      the keyboard alone (QA15, QA16).
+- [ ] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
+      and this milestone's **Status** is *done*.
+
+### Not in this milestone
+
+- The options of a query (Cancel everywhere, the time limit, collation and hint): M47.
+- The playground waiting inside callbacks: M48.
+
+## M45 — Controls of Datardo's own
+
+**Goal**: Every control of the window (buttons, icon buttons, checkboxes, radios, switches, selects, fields, segmented
+controls, menu buttons, tooltips, badges) is a component of `src/ui/components`, drawn from the tokens as the outlined
+kit of D90 draws it, with the same look in WebKit and Chromium; no page draws a native checkbox, radio or select, nor
+styles a control of its own.
+**Depends on**: M44.
+**Status**: planned
+
+### Features
+
+No card: what each feature does stays as its card says; what changes is how its controls are drawn (D88), as the
+outlined kit of D90.
+
+### Beyond the cards
+
+- **The kit** (D90, the board *Kit A* of the canvas of the UI sketches, page **Rethink, November 2026**): controls 28
+  px high with a radius of 6 px; **Button** in three weights (primary filled in the accent, secondary outlined, plain)
+  and `danger` outlined in the error color, each hovered, pressed, focused (a ring of 2 px in the accent, 2 px out)
+  and disabled; **IconButton** of 28 × 28 px with its name as its tooltip and its label; **Checkbox** of 16 px, radius
+  4 px, a border of 1.5 px at 3:1 against its ground, filled in the accent with a tick when on and a dash when mixed;
+  **RadioGroup** of round radios of 16 px with a dot; **Switch** of 30 × 18 px; **Field** with its label always above
+  it, its hint or message under it, invalid in the error color and read-only dashed; **Select** drawn by Datardo, its
+  menu with the chosen entry ticked, typing to find an entry; **Segmented** on a dark well, the chosen one raised;
+  **MenuButton**; **Badge** round, in the neutral, accent, warning and error colors and outlined; **Tooltip** light on
+  the dark theme, with its key in mono.
+- **Modules**: `src/ui/components` (the kit, one CSS module per control), every page of `src/ui` that drew a control
+  of its own, `src/ui/theme` (the tokens the kit needs).
+- **Code rules**: a rule that no file of `src/ui` outside `src/ui/components` renders `<select>`,
+  `<input type="checkbox">` or `<input type="radio">`, or sets `appearance`, checked by `npm run check`.
+- **Decisions**: D88, D90; relies on D3, D65, D66.
+
+### Exit criteria
+
+- [ ] `npm run check` finds no native checkbox, radio or select outside `src/ui/components`.
+- [ ] A page of the kit (every control in every state, both themes) looks the same in WebKit and Chromium: a
+      screenshot test of `test/ui/components/kit.spec.ts` in each project, and the page beside the board *Kit A*
+      approved by the author.
+- [ ] Every page passes axe-core in both themes and can be used from the keyboard alone (QA15, QA16);
+      `test/ui/polish/steady.spec.ts` and `fits.spec.ts` pass.
+- [ ] `CHANGELOG.md` says what the user sees change; this milestone's **Status** is *done*.
+
+### Not in this milestone
+
+- The layout of the tab strip, the query bar, the forms and Home: M46.
+
+## M46 — The window rethought
+
+**Goal**: The window follows the sketches the author chose (D90): each group of tabs is a capsule in its connection's
+color, with the pages of the app as icons apart; the query bar is two rows of labeled fields and named tools; the
+connection form has an index of its sections, its engine chosen inside it and a footer in sight; the connection island
+is one row and **Jump back in** a row of chips.
+**Depends on**: M45.
+**Status**: planned
+
+### Features
+
+8 changed cards, in the order to build them. A changed card was built by an earlier milestone: its **Differs** line
+says what changes, and its acceptance lines marked *(differs)* are this milestone's tests; the other lines must keep
+passing.
+
+1. *(changed)* [`query.mode`](features/query.md#querymode--switch-between-find-and-aggregate) — Switch between Find
+   and Aggregate. *Derivation.*
+2. *(changed)* [`tab.groups`](features/tab.md#tabgroups--the-groups-of-the-strip) — The groups of the strip.
+   *Derivation.*
+3. *(changed)* [`home.jump-back-in`](features/home.md#homejump-back-in--jump-back-in) — Jump back in. *View.*
+4. *(changed)* [`query.bar`](features/query.md#querybar--the-query-bar) — The query bar. *View.*
+5. *(changed)* [`tab.strip`](features/tab.md#tabstrip--the-tab-strip) — The tab strip. *View.*
+6. *(changed)* [`connection.add`](features/connection.md#connectionadd--add-a-connection) — Add a connection.
+   *Operation.*
+7. *(changed)* [`connection.form`](features/connection.md#connectionform--the-connection-form) — The connection form.
+   *View.*
+8. *(changed)* [`nav.connection-island`](features/nav.md#navconnection-island--the-connection-island) — The connection
+   island. *View.*
+
+### Beyond the cards
+
+- **The sketches** (D90, page **Rethink, November 2026** of the canvas of the UI sketches): the boards *Tabs A*,
+  *Query A*, *Form A* and *Home A*; what a card says wins over a detail of a board (the words of the glossary, the
+  tools and fields the cards keep).
+- **What was seen on 2026-11-29** (D89) and is not on a card: the path of a connection form reads **Connection-form**
+  where `nav.path` gives the tab's title; the placeholders of **Sort**, **Project**, **Skip** and **Limit** are cut.
+  Both are fixed here.
+- **Modules**: `src/ui/shell/tab-strip` (the strip and its groups), `src/ui/query` (the bar and its mode),
+  `src/ui/pages/connection` (the form), `src/ui/shell/explorer.tsx` (the island), `src/ui/pages/home` (**Jump back
+  in**); `core/features/src/connection/add.rs` (no question).
+- **Decisions**: D89, D90; relies on D65, D71, D88.
+
+### Exit criteria
+
+- [ ] The strip, a collection tab of `shop.orders`, the form of a new connection and Home with the connection island,
+      at 1440 × 900 in both themes in WebKit, each beside its board of D90, approved by the author.
+- [ ] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
+      `npm run test:integration`, `npm run test:ui`; `catalog.py --tests` reports none missing for these cards.
+- [ ] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
+      the keyboard alone (QA15, QA16).
+- [ ] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
+      and this milestone's **Status** is *done*.
+
+### Not in this milestone
+
+- The dialogs: they take the kit in M45 and keep their behavior (`nav.dialog`).
+- The options of the query bar (**Options**, **Collation**, **Hint**, *not applied*): M47.
+- Named by cards above and built in M47: `query.find-options`.
+- Named by cards above and built in M49: `transfer.paste`, `tree.drag`.
+
+## M47 — The options of a query
+
+**Goal**: Every query can be cancelled, on the server too, and has the time limit of a setting where `0` means none;
+**Find** takes a collation and a hint, kept with the query in its history, its saved file, its code and its export;
+**Project visible columns** projects what the table shows; a field dropped on Project waits for **Find** instead of
+running the query.
+**Depends on**: M46.
+**Status**: planned
+
+### Features
+
+2 new cards and 27 changed, in the order to build them. A changed card was built by an earlier milestone: its
+**Differs** line says what changes, and its acceptance lines marked *(differs)* are this milestone's tests; the other
+lines must keep passing.
+
+1. *(changed)* [`mcp.read-data`](features/mcp.md#mcpread-data--the-tools-offered-without-reading-data) — The tools
+   offered without reading data. *Derivation.*
+2. *(changed)* [`runner.error`](features/runner.md#runnererror--show-an-error-of-a-server-or-of-the-system) — Show an
+   error of a server or of the system. *Derivation.*
+3. *(changed)* [`saved-query.parse-file`](features/saved-query.md#saved-queryparse-file--a-saved-query-read-from-its-file)
+   — A saved query read from its file. *Derivation.*
+4. *(changed)* [`codegen.source`](features/codegen.md#codegensource--the-query-that-is-written-as-code) — The query
+   that is written as code. *Derivation.*
+5. [`query.find-options`](features/query.md#queryfind-options--the-collation-and-the-hint-of-a-find) — The collation
+   and the hint of a find. *Derivation.*
+6. *(changed)* [`saved-query.file-format`](features/saved-query.md#saved-queryfile-format--the-file-of-a-saved-query)
+   — The file of a saved query. *Derivation.*
+7. *(changed)* [`saved-query.recent`](features/saved-query.md#saved-queryrecent--the-recent-queries-of-a-collection) —
+   The recent queries of a collection. *Operation.*
+8. *(changed)* [`saved-query.save`](features/saved-query.md#saved-querysave--save-a-query) — Save a query.
+   *Operation.*
+9. *(changed)* [`query.reset`](features/query.md#queryreset--reset-the-query) — Reset the query. *Derivation.*
+10. *(changed)* [`query.restore`](features/query.md#queryrestore--the-query-a-tab-remembers) — The query a tab
+    remembers. *Derivation.*
+11. *(changed)* [`query.add-projection`](features/query.md#queryadd-projection--add-a-field-to-the-projection) — Add a
+    field to the projection. *Derivation.*
+12. [`query.project-visible`](features/query.md#queryproject-visible--put-the-visible-columns-into-project) — Put the
+    visible columns into Project. *Derivation.*
+13. *(changed)* [`table.columns`](features/table.md#tablecolumns--the-columns-layout) — The columns' layout. *View.*
+14. *(changed)* [`table.column-menu`](features/table.md#tablecolumn-menu--the-context-menu-of-a-column-header) — The
+    context menu of a column header. *View.*
+15. *(changed)* [`aggregate.run`](features/aggregate.md#aggregaterun--run-the-pipeline) — Run the pipeline. *Read.*
+16. *(changed)* [`chart.draw`](features/chart.md#chartdraw--run-the-aggregation-of-a-chart) — Run the aggregation of a
+    chart. *Read.*
+17. *(changed)* [`explain.run`](features/explain.md#explainrun--ask-the-server-for-the-explain) — Ask the server for
+    the explain. *Read.*
+18. *(changed)* [`mcp.tab-tools`](features/mcp.md#mcptab-tools--open-datardos-tabs-for-the-user) — Open Datardo's tabs
+    for the user. *Read.*
+19. *(changed)* [`query.run`](features/query.md#queryrun--run-the-query) — Run the query. *Read.*
+20. *(changed)* [`runner.cancel`](features/runner.md#runnercancel--cancel-work-in-progress) — Cancel work in progress.
+    *Operation.*
+21. *(changed)* [`query.count`](features/query.md#querycount--count-the-matching-documents) — Count the matching
+    documents. *Read.*
+22. *(changed)* [`aggregate.write-output`](features/aggregate.md#aggregatewrite-output--run-a-pipeline-that-writes) —
+    Run a pipeline that writes. *Operation.*
+23. *(changed)* [`saved-query.run`](features/saved-query.md#saved-queryrun--run-a-saved-or-recent-query) — Run a saved
+    or recent query. *Operation.*
+24. *(changed)* [`transfer.export`](features/transfer.md#transferexport--export-documents-to-a-file) — Export
+    documents to a file. *Operation.*
+25. *(changed)* [`aggregate.show`](features/aggregate.md#aggregateshow--the-pipeline-editor) — The pipeline editor.
+    *View.*
+26. *(changed)* [`chart.show`](features/chart.md#chartshow--the-chart-section) — The Chart section. *View.*
+27. *(changed)* [`query.bar`](features/query.md#querybar--the-query-bar) — The query bar. *View.*
+28. *(changed)* [`query.drag`](features/query.md#querydrag--drag-a-field-or-a-value-into-the-bar) — Drag a field or a
+    value into the bar. *View.*
+29. *(changed)* [`schema.show`](features/schema.md#schemashow--the-schema-section) — The Schema section. *View.*
+
+### Beyond the cards
+
+- **Modules**: `core/features/src/query`, `core/features/src/runner` (the `killOp` of a cancelled query),
+  `core/features/src/explain`, `core/features/src/aggregate`, `core/features/src/saved_query`, `src/ui/query` (the
+  options row and the *not applied* mark).
+- **Decisions**: D85; relies on D56, D84.
+- **Stored data**: the optional `collation` and `hint` of a saved query's file and of the recent queries, recorded in
+  `test/fixtures/stored/`.
+- **Settings**: `datardo.query.timeLimitSeconds` takes `0` for no limit.
+
+### Exit criteria
+
+- [ ] A `find` of 30 seconds cancelled after 1 is gone from `$currentOp` within 2 seconds, and the table keeps what it
+      showed.
+- [ ] A query with collation `{ locale: "it", strength: 1 }` and hint `status_1` saved, run from the saved file and
+      generated as Python gives the same documents and names both.
+- [ ] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
+      `npm run test:integration`, `npm run test:ui`; `catalog.py --tests` reports none missing for these cards.
+- [ ] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
+      the keyboard alone (QA15, QA16).
+- [ ] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
+      and this milestone's **Status** is *done*.
+
+### Not in this milestone
+
+- Nothing that its cards name.
+
+## M48 — The playground waits as mongosh
+
+**Goal**: A playground's functions wait for the database without `async`, and so do the callbacks of the methods of an
+array and a cursor's `map`, one element after the other; where nothing can wait, an error names the call.
+**Depends on**: M47.
+**Status**: planned
+
+### Features
+
+2 changed cards, in the order to build them. A changed card was built by an earlier milestone: its **Differs** line
+says what changes, and its acceptance lines marked *(differs)* are this milestone's tests; the other lines must keep
+passing.
+
+1. *(changed)* [`playground.rewrite`](features/playground.md#playgroundrewrite--await-the-calls-of-a-script) — Await
+   the calls of a script. *Derivation.*
+2. *(changed)* [`playground.runtime`](features/playground.md#playgroundruntime--what-a-script-can-use) — What a script
+   can use. *Derivation.*
+
+### Beyond the cards
+
+- **Modules**: `src/shared/playground` (the rewrite), `core/playground/js` (the script of QuickJS).
+- **Decisions**: D87; relies on D78.
+- **Dependencies**: `@babel/parser`, `@babel/generator`, `@babel/types` (D87); `acorn` leaves when nothing imports it:
+  the statements of a run (`src/shared/playground/statements.ts`, `parse.ts`) move to Babel too.
+- **Names of the rewritten script**: `__datardoIterate`, `__datardoSync`, `__datardoFinish`, `__datardoState`,
+  `__datardoError`, as Mongoster's.
+
+### Exit criteria
+
+- [ ] `db.getCollectionNames().forEach((name) => { db[name].find().toArray().forEach((d) => print(d)) })` prints every
+      document of every collection, and `function ids(name) { return db[name].find().toArray().map((d) => d._id) }`
+      gives the `_id`s.
+- [ ] A script of 1,000 lines keeps its line numbers in its errors.
+- [ ] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
+      `npm run test:integration`, `npm run test:ui`; `catalog.py --tests` reports none missing for these cards.
+- [ ] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
+      the keyboard alone (QA15, QA16).
+- [ ] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
+      and this milestone's **Status** is *done*.
+
+### Not in this milestone
+
+- Nothing that its cards name.
+
+## M49 — Cut, copy, paste and drag
+
+**Goal**: Databases, collections, views and GridFS buckets are cut, copied and pasted in the tree, with the keys and
+by dragging, onto a database or a connection, also another connection through the connection island; connections are
+cut, copied, pasted and dragged between the folders of Home; **Rename database…** moves a database's collections to a
+new name; copies are published for redis-oplog.
+**Depends on**: M48.
+**Status**: planned
+
+### Features
+
+11 new cards and 11 changed, in the order to build them. A changed card was built by an earlier milestone: its
+**Differs** line says what changes, and its acceptance lines marked *(differs)* are this milestone's tests; the other
+lines must keep passing.
+
+1. *(changed)* [`oplog.publish`](features/oplog.md#oplogpublish--publish-the-events-of-a-write-to-redis) — Publish the
+   events of a write to Redis. *Operation.*
+2. [`tree.paste-plan`](features/tree.md#treepaste-plan--what-a-paste-does-with-each-collection) — What a paste does
+   with each collection. *Derivation.*
+3. *(changed)* [`connection.duplicate`](features/connection.md#connectionduplicate--duplicate-a-connection) —
+   Duplicate a connection. *Operation.*
+4. [`connection.copy`](features/connection.md#connectioncopy--copy-a-connection) — Copy a connection. *Operation.*
+5. [`connection.cut`](features/connection.md#connectioncut--cut-a-connection) — Cut a connection. *Operation.*
+6. [`connection.paste`](features/connection.md#connectionpaste--paste-a-connection-as-a-second-connection) — Paste a
+   connection as a second connection. *Operation.*
+7. *(changed)* [`connection.menu`](features/connection.md#connectionmenu--the-menu-of-a-connection) — The menu of a
+   connection. *View.*
+8. *(changed)* [`connection.folder-menu`](features/connection.md#connectionfolder-menu--the-menu-of-a-folder) — The
+   menu of a folder. *View.*
+9. *(changed)* [`home.card-menu`](features/home.md#homecard-menu--the-menu-of-a-connection) — The menu of a
+   connection. *View.*
+10. [`home.drag-card`](features/home.md#homedrag-card--drag-a-connection-card-to-another-folder) — Drag a connection
+    card to another folder. *Operation.*
+11. *(changed)* [`home.connections`](features/home.md#homeconnections--the-connection-cards-by-folder) — The
+    connection cards, by folder. *View.*
+12. [`manage.rename-database`](features/manage.md#managerename-database--rename-a-database) — Rename a database.
+    *Operation.*
+13. *(changed)* [`transfer.copy-collection`](features/transfer.md#transfercopy-collection--copy-a-collection-to-another-database-or-connection)
+    — Copy a collection to another database or connection. *Operation.*
+14. [`transfer.paste`](features/transfer.md#transferpaste--paste-a-database-collections-or-views) — Paste a database,
+    collections or views. *Operation.*
+15. [`transfer.move`](features/transfer.md#transfermove--move-a-database-collections-or-views) — Move a database,
+    collections or views. *Operation.*
+16. [`tree.copy`](features/tree.md#treecopy--copy-databases-collections-views-or-buckets) — Copy databases,
+    collections, views or buckets. *Operation.*
+17. [`tree.cut`](features/tree.md#treecut--cut-databases-collections-views-or-buckets) — Cut databases, collections,
+    views or buckets. *Operation.*
+18. *(changed)* [`nav.connection-island`](features/nav.md#navconnection-island--the-connection-island) — The
+    connection island. *View.*
+19. *(changed)* [`tree.keyboard`](features/tree.md#treekeyboard--moving-in-the-tree-with-the-keyboard) — Moving in the
+    tree with the keyboard. *View.*
+20. *(changed)* [`tree.select`](features/tree.md#treeselect--several-nodes-selected) — Several nodes selected. *View.*
+21. [`tree.drag`](features/tree.md#treedrag--drag-nodes-of-the-tree-onto-a-database-or-a-connection) — Drag nodes of
+    the tree onto a database or a connection. *View.*
+22. *(changed)* [`tree.menu-mongodb`](features/tree.md#treemenu-mongodb--the-context-menu-of-a-mongodb-node) — The
+    context menu of a MongoDB node. *View.*
+
+### Beyond the cards
+
+- **Modules**: `core/features/src/tree`, `core/features/src/transfer`, `core/features/src/manage`,
+  `core/features/src/connection`, `src/ui/tree` and `src/ui/pages/home` (the clipboard of nodes and the drags).
+- **Decisions**: D85, D86; relies on D55, D70.
+- **Stored data**: no format changes; a pasted connection is a connection of `connections.json`.
+
+### Exit criteria
+
+- [ ] Pasting `shop.orders` (120 documents, 2 indexes) on the database `shop` makes `orders_copy` with the same
+      documents and indexes; pasted on a linked connection, its documents are published for redis-oplog.
+- [ ] **Rename database…** of `shop` to `store` moves its collections and views without copying their documents, and
+      `shop` is gone.
+- [ ] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
+      `npm run test:integration`, `npm run test:ui`; `catalog.py --tests` reports none missing for these cards.
+- [ ] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
+      the keyboard alone (QA15, QA16).
+- [ ] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
+      and this milestone's **Status** is *done*.
+
+### Not in this milestone
+
+- Nothing that its cards name.
 
 ## Not planned
 

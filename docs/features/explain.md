@@ -97,24 +97,36 @@ Acceptance:
 - **Reads**: one command, with the level `executionStats`, so the server runs the query to count what it examines:
   - in **Find**: `db.orders.find({ status: "paid" }, { total: 1 }).sort({ createdAt: -1
     }).maxTimeMS(60000).explain("executionStats")`, with the filter, the sort and the projection as they are typed in
-    the query bar, run or not, and without the skip and the limit of the page;
+    the query bar, run or not, and without the skip and the limit of the page; with the collation and the hint of the
+    bar when it has them (`query.find-options`): `db.people.find({ name: "mario" }).collation({ locale: "it", strength:
+    1 }).hint("by_city").maxTimeMS(60000).explain("executionStats")`;
   - in **Aggregate**: `db.orders.explain("executionStats").aggregate([…], { allowDiskUse: true, maxTimeMS: 60000 })`,
     with the enabled stages up to the stage shown (`aggregate.build`).
+
+  The `maxTimeMS` is the time limit of the query, `datardo.query.timeLimitSeconds` in milliseconds, since the explain
+  runs the query; with the setting at 0 there is none.
 - **After**: the output goes to `explain.summary` and `explain.suggest-index`, and the section shows them; the output
   itself is kept for `explain.raw`, with its types.
 - **Refuses**:
-  - a filter, a sort or a projection that is not valid: the field is marked and *Invalid query syntax — check the
-    highlighted field.* (`/invalid-query`); a stage that is not valid, as `aggregate.run` refuses it
+  - a filter, a sort, a projection, a collation or a hint that is not valid: the field is marked and *Invalid query
+    syntax — check the highlighted field.*, or the message of `query.find-options` for a collation without a locale
+    or a hint that is not a name (`/invalid-query`); a stage that is not valid, as `aggregate.run` refuses it
     (`/invalid-stage`);
   - a pipeline whose last stage writes: *A pipeline ending with $out can't be explained here: select an earlier
     stage.*, or the same with `$merge` (`/writes`).
 - **Commands**: `explain.run`
-- **Uses**: `explain.summary`, `explain.suggest-index`, `aggregate.build`, `query.parse`, `runner.cancel`.
-- **Ported from**: `src/collectionPanel.ts` (`explain`), `src/webview/main.ts` (`explain`).
+- **Settings**: `datardo.query.timeLimitSeconds`: the time limit of the explain, as of the query.
+- **Uses**: `explain.summary`, `explain.suggest-index`, `aggregate.build`, `query.parse`, `query.find-options`,
+  `runner.cancel`, `settings.read`.
+- **Ported from**: `src/collectionPanel.ts` (`explain`), `src/webview/main.ts` (`explain`). The time limit of the
+  setting and the collation and the hint are Mongoster 0.11.0's: query.timeout and query.find-options
+  (`docs/features/03-collection-tab.md`), `src/collectionPanel.ts › explain` (`timeoutSeconds`, `findOptions`).
+- **Differs**: (M47) The explain is always sent with `maxTimeMS` 60000, whatever the setting, and a find is explained
+  without a collation or a hint.
 
 Rules:
 
-- The explain is given up after 60 seconds.
+- The explain is given up after the time limit of the setting, 60 seconds by default, and never when it is 0.
 - It writes nothing: a pipeline that writes is refused before anything is sent, so it runs the same through a
   read-only connection.
 - The query explained is not added to the recent queries and does not change what the Documents section shows.
@@ -135,7 +147,12 @@ Acceptance:
 - [ ] **Cancel** on the status line ends the command on the server and the section shows *Cancelled* with **Run
       again**.
 - [ ] On a read-only connection the explain of a find and of a pipeline without a stage that writes runs.
-- [ ] An explain that takes longer than 60 seconds shows the server's error about the time limit.
+- [ ] With `datardo.query.timeLimitSeconds` at 5, an explain that takes longer than 5 seconds is sent with `maxTimeMS`
+      5000 and shows the server's error about the time limit; at 0 it is sent without `maxTimeMS`, in **Find** and in
+      **Aggregate**. *(differs)*
+- [ ] With the collation `{ locale: "it", strength: 1 }` and the hint `by_city` in the bar, the explain of the find has
+      both, and its winning plan reads the index `by_city`; with the collation `{ strength: 2 }` nothing is sent and
+      **Collation** is marked. *(differs)*
 
 ### `explain.summary` — The summary of an explain
 

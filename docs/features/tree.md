@@ -3,7 +3,8 @@
 The tree island of the explorer: what the current connection holds. Its three parts (**Pinned**, the engine's tree
 and **Pages of** the connection), the nodes of each engine with what a click does, the counts beside them, how a
 node loads and fails, refresh, the filter, the keyboard, several nodes selected, the colors of databases and
-collections, what is excluded from searches, and the context menu of each kind of node. The features the
+collections, what is excluded from searches, cutting, copying, pasting and dragging nodes, and the context menu of
+each kind of node. The features the
 menus start belong to their own areas, which list this menu as `@tree-menu`; pinning is `nav.pin`; the connection
 island above the tree, and the connections themselves, are the [connection](connection.md) area's.
 
@@ -568,9 +569,12 @@ Everything the tree island does with the mouse, done with keys.
 - **Entry points**: keys, while the tree island has the focus. How the focus moves between the islands is the
   navigation area's.
 - **Uses**: `tree.refresh`, `tree.filter`, `tree.select`, `tree.menu-mongodb`, `tree.menu-redis`, `tree.pinned`,
-  `tree.pages`.
+  `tree.pages`, `tree.copy`, `tree.cut`, `transfer.paste`, `transfer.move`.
 - **Ported from**: *New in Datardo*; the keys are those of the tree pattern of the WAI-ARIA Authoring Practices.
-  `Shift+Up` and `Shift+Down`: Mongoster 0.9.0's desktop app (`src/standalone/shell/tree.ts`).
+  `Shift+Up` and `Shift+Down`: Mongoster 0.9.0's desktop app (`src/standalone/shell/tree.ts`). `Ctrl+X`, `Ctrl+C`
+  and `Ctrl+V`: Mongoster 0.12.0 (tree.copy, tree.cut, transfer.paste; `src/standalone/shell/tree.ts`, the `treeKey`
+  message).
+- **Differs**: (M49) `Ctrl+X`, `Ctrl+C` and `Ctrl+V` do nothing in the tree.
 
 What each key does:
 
@@ -588,6 +592,11 @@ What each key does:
 | `Shift+F10`, the menu key | Opens the context menu of the node. |
 | `F5` | Refreshes (`tree.refresh`). |
 | `Ctrl+F` | Opens the filter (`tree.filter`). |
+| `Ctrl+C` | On a MongoDB connection, copies the selected nodes, or the node with the focus, to the tree clipboard (`tree.copy`). |
+| `Ctrl+X` | On a MongoDB connection that is not read-only, cuts them (`tree.cut`). |
+| `Ctrl+V` | On a MongoDB connection, pastes what the tree clipboard holds on the node with the focus: a copy (`transfer.paste`), or a move after `Ctrl+X` (`transfer.move`). It asks and confirms before anything is written. |
+
+In the filter field, `Ctrl+X`, `Ctrl+C` and `Ctrl+V` act on its text, not on nodes.
 
 Acceptance:
 
@@ -600,14 +609,23 @@ Acceptance:
 - [ ] Typing `or` quickly moves to `orders`; typing `o`, waiting two seconds and typing `r` moves to the next node
       that starts with `r`.
 - [ ] The buttons a node shows on hover are reached through its context menu, where each has an entry.
-- [ ] No key of the tree writes to a deployment: `Delete` does nothing.
+- [ ] No key of the tree writes to a deployment without a confirmation: `Delete` does nothing, and `Ctrl+V` asks
+      and confirms before it pastes. *(differs)*
 - [ ] After a click on `orders`, with `shop` expanded, `Shift+Down` twice selects `orders` and the two collections
       after it; `Escape` then leaves the last one selected alone.
+- [ ] With `orders` and `people` of `shop` selected, `Ctrl+C`, then `Down` to `crm` and `Ctrl+V`, asks **Paste 2
+      collections of shop from Local into Local › crm?** *(differs)*
+- [ ] `Ctrl+X` on `orders`, then `Ctrl+V` on `crm`, asks **Move shop.orders from Local into Local › crm?**
+      *(differs)*
+- [ ] `Ctrl+V` with nothing on the tree clipboard says *Nothing to paste: copy a database or collections in the tree
+      first.*; on a Redis connection `Ctrl+X`, `Ctrl+C` and `Ctrl+V` do nothing. *(differs)*
+- [ ] With the filter field open, `Ctrl+C` copies its selected text and the tree clipboard keeps what it held.
+      *(differs)*
 
 ### `tree.select` — Several nodes selected
 
 Selects several databases, collections, views and GridFS buckets of a MongoDB connection, to exclude them from
-searches, or include them again, together.
+searches, or include them again, to cut or copy them, or to drag them, together.
 
 - **Kind**: View
 - **Engine**: MongoDB
@@ -616,10 +634,16 @@ searches, or include them again, together.
   while the tree island has the focus (`tree.keyboard`).
 - **Offered when**: the connection is a MongoDB connection. A Redis connection has no entry that acts on several
   nodes: there `Ctrl+click` and `Shift+click` do what a click does *(Datardo's choice)*.
-- **After**: the context menu opened on one of the selected nodes acts on all of them (`tree.menu-mongodb`).
-- **Uses**: `tree.exclude-from-searches`, `tree.menu-mongodb`, `tree.keyboard`, `tree.mongodb`.
+- **After**: the context menu opened on one of the selected nodes acts on all of them (`tree.menu-mongodb`);
+  `Ctrl+X` and `Ctrl+C` take all of them (`tree.cut`, `tree.copy`); dragging one of them drags all of them
+  (`tree.drag`).
+- **Uses**: `tree.exclude-from-searches`, `tree.menu-mongodb`, `tree.keyboard`, `tree.mongodb`, `tree.copy`,
+  `tree.cut`, `tree.drag`, `transfer.paste`.
 - **Ported from**: tree.exclude of Mongoster 0.9.0, its desktop app (`src/standalone/shell/tree.ts › select`,
-  `selectedWith`; `src/standalone/vscode/tree.ts › nodeArguments`).
+  `selectedWith`; `src/standalone/vscode/tree.ts › nodeArguments`). Cutting, copying and dragging several nodes:
+  Mongoster 0.12.0 (tree.copy, tree.cut, tree.drag).
+- **Differs**: (M49) several selected nodes can only be excluded from searches or included again: their menu has no
+  **Cut**, **Copy** or **Paste**, `Ctrl+X` and `Ctrl+C` take nothing, and they cannot be dragged.
 
 What can be selected together: the databases, collections, views, time series collections and GridFS buckets of
 **Databases**, in any mix. The headings, the lines that are not nodes (**Loading…**, **Load more**, **Retry**, the
@@ -648,10 +672,12 @@ How the selection changes:
 The context menu:
 
 - Opened on one of several selected nodes (a right click, `Shift+F10`, the menu key or its `…` button), it offers
-  only the entries that act on all of them *(Datardo's choice)*: **Exclude from searches**, when at least one of
-  them is not excluded by an entry of its own, and **Include in searches**, when at least one is; each acts on the
-  selected nodes it changes (`tree.exclude-from-searches`). The other entries act on one node: to use them, click
-  the node alone.
+  only the entries that act on all of them *(Datardo's choice)*: **Cut** (not on a read-only connection) and
+  **Copy**, which take all the selected nodes and refuse those that do not go together (`tree.cut`, `tree.copy`);
+  **Paste**, when the tree clipboard holds something, which pastes on the node the menu was opened on
+  (`transfer.paste`); **Exclude from searches**, when at least one of them is not excluded by an entry of its own,
+  and **Include in searches**, when at least one is; each acts on the selected nodes it changes
+  (`tree.exclude-from-searches`). The other entries act on one node: to use them, click the node alone.
 - Opened on a node that is not selected, it is that node's menu, and the selection does not change
   (`tree.menu-mongodb`).
 
@@ -662,8 +688,14 @@ Acceptance:
 - [ ] With `archive` selected, `Shift+click` on `orders` under `shop` selects `archive`, `crm` and its collections
       shown, `shop` and the collections shown above `orders`, and `orders`.
 - [ ] A click on `orders` with several nodes selected selects `orders` alone and opens its tab.
-- [ ] A right click on one of 3 selected nodes, none of them excluded, opens a menu with **Exclude from searches**
-      alone; choosing it excludes the three.
+- [ ] A right click on one of 3 selected nodes, none of them excluded, with nothing on the tree clipboard, opens a
+      menu with **Cut**, **Copy** and **Exclude from searches**; choosing **Exclude from searches** excludes the
+      three. *(differs)*
+- [ ] **Copy** on one of the selected `orders`, `people` and `users` of `shop` says *3 collections copied: paste on a
+      database or a connection*; with `shop` and `orders` selected it says *Copy only databases or only collections
+      at a time.* *(differs)*
+- [ ] Dragging `people` while `orders` and `people` are selected drags both; dragging `users`, which is not
+      selected, drags `users` alone and leaves the selection as it was. *(differs)*
 - [ ] A right click on a node outside the selection opens that node's whole menu and keeps the selection.
 - [ ] `Ctrl+click` on a pinned item, on a page or on a node of a Redis connection does what a click does.
 - [ ] The tree says it can have several nodes selected (`aria-multiselectable`), and each selected node says it is
@@ -1050,6 +1082,221 @@ Acceptance:
 - [ ] The worked examples give the results shown.
 - [ ] Reading `exclusions: ["shop.logs", 3, "shop.logs", ".x", "archive"]` keeps `["archive", "shop.logs"]`.
 
+## Cut, copy, paste and drag
+
+Databases, collections, views, time series collections and GridFS buckets of a MongoDB connection go to the **tree
+clipboard** with **Copy** or **Cut**, and **Paste** puts them on a database or on the heading **Databases**, which
+stands for the connection: a copy (`transfer.paste`), or after **Cut** a move (`transfer.move`). The tree shows one
+connection at a time: to paste on another connection, copy, make that connection current in the connection switcher
+(`nav.switch-connection`), then paste on a node of its tree; the tree clipboard is kept until Datardo quits, whatever
+connection is current. Dragging nodes onto a database, the heading **Databases** or a connection of the connection
+switcher copies them there (`tree.drag`). Connections are copied and moved between the folders of Home
+(`connection.paste`, `home.drag-card`).
+
+### `tree.copy` — Copy databases, collections, views or buckets
+
+Takes the selected databases, collections, views or GridFS buckets to the tree clipboard, to paste them elsewhere: on
+the same connection or on another.
+
+- **Kind**: Operation
+- **Engine**: MongoDB
+- **Function**: `core/features/src/tree/copy.rs › plan(context, answers)`
+- **Entry points**: **Copy** in the context menu of a database, a collection, a view, a time series collection or a
+  GridFS bucket (`@tree-menu`); `Ctrl+C` while the tree island has the focus (`tree.keyboard`). With several nodes
+  selected (`tree.select`), the menu opened on one of them and the key take all of them. Go to does not list it: it
+  acts on nodes of the tree.
+- **Offered when**: on those nodes of a MongoDB connection, read-only connections included. Not on the heading
+  **Databases**, a pinned item, a page, a line that is not a node, or a node of a Redis connection.
+- **Plan**: two app steps:
+  1. `put the collections orders and people of Local › shop on the tree clipboard, to copy`, which replaces what the
+     tree clipboard held;
+  2. `copy orders, people to the clipboard`: the names, one per line, on the system's clipboard; a database by its
+     name (`shop`), a collection or a view by its name in its database (`orders`), a bucket as its two collections
+     (`photos.files`, `photos.chunks`).
+- **Rules**: what can be copied together, and how a bucket counts, are `tree.paste-plan`'s.
+- **Danger**: None.
+- **Read-only**: Allowed, because it writes nothing to a deployment.
+- **Undo**: Cannot be undone, and needs none: the next **Copy** or **Cut** replaces it.
+- **After**: a notification (`runner.notify`) says *\<n\> database[s] copied: paste on a connection* or *\<n\>
+  collection[s] copied: paste on a database or a connection*; **Paste** is then offered (`tree.menu-mongodb`).
+- **Refuses**, with a warning, keeping what the tree clipboard held before: no node (the focus on the heading
+  **Databases**, a pinned item or a page): *Select a database or a collection to copy it.* (`/no-node`); a database
+  and collections together: *Copy only databases or only collections at a time.* (`/mixed`); collections of several
+  databases: *Copy the collections of one database at a time.* (`/several-databases`).
+- **Commands**: `tree.copy`.
+- **Uses**: `tree.paste-plan`, `tree.select`, `tree.keyboard`, `tree.menu-mongodb`, `transfer.paste`,
+  `runner.notify`.
+- **Ported from**: Mongoster 0.12.0's card tree.copy; `src/paste.ts › TreeClipboard.copy`, `src/shared/paste.ts ›
+  clipboardOf`, `src/standalone/shell/tree.ts` (the `treeSelection` and `treeKey` messages). Connections are not in
+  Datardo's tree: Home copies them (`connection.paste`).
+
+Acceptance:
+
+- [ ] `Ctrl+C` on the selected collections `orders` and `people` of `shop` puts `orders` and `people`, one per line,
+  on the system's clipboard and says *2 collections copied: paste on a database or a connection*.
+- [ ] **Copy** on the database `shop` says *1 database copied: paste on a connection*.
+- [ ] Before the first **Copy** the menus have no **Paste**; after copying a collection, the databases, collections,
+  views, buckets and the heading **Databases** of a MongoDB connection that is not read-only have it, also on
+  another connection made current since.
+- [ ] Copying a database and a collection selected together says *Copy only databases or only collections at a
+  time.*, and a later **Paste** pastes what was copied before.
+- [ ] `orders` of `shop` and `people` of `crm` selected together are refused with *Copy the collections of one
+  database at a time.*
+- [ ] The bucket `photos` selected with its collection `photos.files` puts `photos.files` and `photos.chunks` on the
+  system's clipboard, says *2 collections copied: paste on a database or a connection*, and is pasted as one bucket
+  (`tree.paste-plan`).
+- [ ] **Copy** is offered, and works, on a read-only connection.
+- [ ] A node of a Redis connection has no **Copy**, and `Ctrl+C` on it does nothing.
+- [ ] `Ctrl+C` in the filter field of the tree copies the selected text of the field, not nodes.
+
+### `tree.cut` — Cut databases, collections, views or buckets
+
+Takes the selected nodes to the tree clipboard as `tree.copy` does, to move them with the next **Paste** instead of
+copying them.
+
+- **Kind**: Operation
+- **Engine**: MongoDB
+- **Function**: `core/features/src/tree/cut.rs › plan(context, answers)`
+- **Entry points**: **Cut** in the context menu of a database, a collection, a view, a time series collection or a
+  GridFS bucket (`@tree-menu`); `Ctrl+X` while the tree island has the focus (`tree.keyboard`). With several nodes
+  selected, the menu opened on one of them and the key take all of them. Go to does not list it.
+- **Offered when**: on those nodes of a MongoDB connection that is not read-only.
+- **Plan**: the steps of `tree.copy`, the first saying `to move`: `put the collection orders of Local › shop on the
+  tree clipboard, to move`. Nothing changes in the tree or in a deployment until **Paste**.
+- **Danger**: None.
+- **Read-only**: Refused on a read-only connection: *The connection Production is read-only: nothing can be moved
+  from it.* (`/read-only`).
+- **Undo**: Cannot be undone, and needs none: the next **Copy** or **Cut** replaces it.
+- **After**: a notification says *\<n\> database[s] cut: paste on a connection* or *\<n\> collection[s] cut: paste on
+  a database or a connection*. What was cut is pasted once: after the **Paste** that moved it, the tree clipboard is
+  empty and **Paste** is no longer offered. A **Paste** that was given up or cancelled keeps it.
+- **Refuses**: what `tree.copy` refuses, with the same messages (`/no-node`, `/mixed`, `/several-databases`), keeping
+  what the tree clipboard held; *The connection Production is read-only: nothing can be moved from it.*
+  (`/read-only`).
+- **Commands**: `tree.cut`.
+- **Uses**: `tree.copy`, `tree.paste-plan`, `transfer.move`, `tree.keyboard`, `tree.menu-mongodb`, `runner.notify`.
+- **Ported from**: Mongoster 0.12.0's card tree.cut; `src/paste.ts › TreeClipboard.copy` with `cut`,
+  `src/shared/paste.ts › clipboardOf`.
+
+Acceptance:
+
+- [ ] `Ctrl+X` on `orders` of `shop` says *1 collection cut: paste on a database or a connection*, and `orders` stays
+  in `shop` until it is pasted.
+- [ ] After the **Paste** that moved it, `Ctrl+V` says *Nothing to paste: copy a database or collections in the tree
+  first.*
+- [ ] `Escape` in the confirmation of the **Paste** keeps `orders` on the tree clipboard, and a second `Ctrl+V`
+  asks again.
+- [ ] A read-only connection's menus have no **Cut**; `Ctrl+X` on one of its collections shows *The connection
+  Production is read-only: nothing can be moved from it.* and leaves the tree clipboard as it was.
+
+### `tree.paste-plan` — What a paste does with each collection
+
+The rules of **Copy**, **Cut** and **Paste** that touch nothing: what can be copied together, the name a copy takes,
+where each collection goes and what happens to those that exist in the destination.
+
+- **Kind**: Derivation
+- **Engine**: MongoDB
+- **Function**: `core/features/src/tree/paste_plan.rs › clipboard_of(nodes)`, `› copy_name(name, taken)` and `›
+  paste_plan(clipboard, destination, existing, mode)`
+- **Inputs**: the nodes copied or cut, with their kind; the destination connection and database; the names of the
+  collections and views of the destination database, with their kind; the mode chosen for those that exist.
+- **Output**: what the tree clipboard holds, or why it refuses; for each collection or view, its name in the
+  destination and what is done with it: *create*, *skip*, *append*, *replace matching* or *drop and recreate*, with
+  the reason when one stays.
+- **Rules**:
+  1. The tree clipboard holds nodes of one kind: databases of one connection, or collections and views of one
+     database. A node selected twice counts once. A GridFS bucket `photos` is its two collections, `photos.files` and
+     `photos.chunks`, also when one of them is selected with it. A time series collection is a collection.
+  2. The name of a copy: a database or a collection `orders` → `orders_copy`, then `orders_copy2`, `orders_copy3`:
+     the first one that is free.
+  3. Pasted into another database, a collection keeps its name. Pasted into its own database, it gets a free `_copy`
+     name, so nothing there is ever in the way. The two collections of a copied bucket stay a bucket: `photos` →
+     `photos_copy.files` and `photos_copy.chunks`, a name being taken when either collection of that bucket exists.
+  4. What exists in the destination under a pasted name is treated by the mode chosen once for all: **Skip** leaves
+     it; **Drop and recreate** drops it, a view too; **Append** and **Replace matching** write the documents of a
+     collection into an existing collection. A view has no documents of its own: with those two modes an existing
+     view stays (*the view exists*), a collection stays when a view would take its name (*a collection has this
+     name*), and a view stays when a collection would (*a view has this name*).
+  5. What does not exist is created, whatever the mode.
+- **Uses**: `tree.copy`, `tree.cut`, `transfer.paste`, `transfer.move`.
+- **Ported from**: Mongoster 0.12.0's card tree.paste-plan; `src/shared/paste.ts` (`clipboardOf`, `copyName`,
+  `planPaste`, `pasteAction`).
+
+Examples:
+
+- `orders`, `recent` (a view) and `people` pasted into another database where `orders` is a collection and `recent`
+  a view → with **Skip** only `people` is created; with **Append** `orders` is appended to, `recent` stays (*the
+  view exists*), `people` is created; with **Drop and recreate** all three are made new.
+- The same three pasted into their own database, which also has `orders_copy` → `orders_copy2`, `recent_copy`,
+  `people_copy`, all created, and no mode is asked.
+- `orders` (a collection) pasted with **Append** into a database where `orders` is a view → `orders` stays (*a view
+  has this name*).
+- The bucket `photos` pasted into its own database, which has `photos_copy.chunks` → `photos_copy2.files` and
+  `photos_copy2.chunks`.
+- The database `shop` pasted on its own connection → `shop_copy`; on a connection without `shop` → `shop`.
+- `shop.orders`, the bucket `shop.photos` and its collection `shop.photos.files` selected → `orders`, `photos.files`
+  and `photos.chunks`, the last two a bucket; `shop` and `shop.orders` → refused, one kind at a time; `shop.orders`
+  and `crm.people` → refused, one database at a time.
+
+Acceptance:
+
+- [ ] The examples give the results shown.
+
+### `tree.drag` — Drag nodes of the tree onto a database or a connection
+
+Dragging databases, collections, views or buckets onto a database, the heading **Databases** or a connection of the
+connection switcher copies them there, after the questions and the confirmation of **Paste**.
+
+- **Kind**: View
+- **Engine**: MongoDB
+- **Function**: `src/features/tree/drag.ts › view(state)`
+- **Entry points**: dragging a database, a collection, a view, a time series collection or a GridFS bucket of
+  **Databases** (`@tree`), alone or with the selection it is part of (`tree.select`); dropping it on a database, a
+  collection, a view, a bucket or the heading **Databases** of the tree (`@tree`), or on a MongoDB connection of the
+  connection switcher, which opens when the drag rests on the connection island (`@connection-island`,
+  `@connection-switcher`, `nav.connection-island`).
+- **Offered when**: on a MongoDB connection, read-only ones included: they can be dragged from. The heading
+  **Databases**, the pinned items (which a drag reorders, `nav.pin`), the pages and the nodes of a Redis connection
+  are not dragged as nodes.
+- **Shows**: while dragging, the node under the pointer that takes the drop is highlighted, its database for a
+  collection, a view or a bucket; one that does not take it shows the pointer that refuses. A drop is not taken on a
+  node of a read-only connection, on a node dragged, nor on a Redis connection or a read-only connection of the
+  switcher. `Escape` ends the drag with nothing dropped.
+- **Rules**:
+  - A drop copies, never moves, and does not touch the tree clipboard. It starts `transfer.paste` with what was
+    dragged and the place dropped on: a database or the node of one of its collections gives that database; the
+    heading **Databases** or a connection of the switcher gives the connection, whose database is asked for
+    collections.
+  - Nodes that do not go together, as `tree.copy` says, are not dragged: the drag starts with the pointer that
+    refuses, and a drop says, with a warning, *Drag only databases or only collections at a time.* or *Drag the
+    collections of one database at a time.* (`runner.notify`).
+  - A drop does not change the current connection.
+- **Uses**: `tree.copy`, `tree.paste-plan`, `tree.select`, `transfer.paste`, `nav.connection-island`,
+  `nav.switch-connection`, `runner.notify`.
+- **Ported from**: Mongoster 0.12.0's card tree.drag; `src/paste.ts › TreeClipboard.drop`,
+  `src/standalone/shell/tree.ts` (the rows' drag events, the `treeDrop` message). Dropping on a connection of the
+  connection switcher is new in Datardo, whose tree shows one connection; connections dragged between folders are
+  Home's (`home.drag-card`).
+
+Acceptance:
+
+- [ ] `orders` of `shop` dragged onto the database `crm` asks **Paste shop.orders from Local into Local › crm?** and
+  copies it on **Paste**; `orders` stays in `shop`.
+- [ ] `orders` dragged onto `people` of `crm` pastes into `crm`, as onto `crm`.
+- [ ] Two selected collections dragged by one of them are both copied.
+- [ ] A node dragged onto itself, or onto another node dragged with it, does nothing.
+- [ ] `orders` of Local rested on the connection island for 600 ms *(Datardo's choice)* opens the connection
+  switcher; dropped on Staging there, it asks **Paste on Staging: database**, then **Paste shop.orders from Local into
+  Staging › \<database\>?**; Local stays current.
+- [ ] A read-only connection's row in the switcher, and its nodes, take no drop; a collection of a read-only
+  connection dragged onto a database of another connection is copied.
+- [ ] `Escape` during a drag drops nothing and closes the connection switcher it opened.
+- [ ] A database and a collection dragged together say *Drag only databases or only collections at a time.* and
+  nothing is pasted.
+- [ ] After a drag, **Paste** pastes what was copied or cut before it.
+- [ ] Each node that takes a drop says so to a screen reader while it is under the pointer, and `Ctrl+C` and `Ctrl+V`
+  do what a drag does without the pointer.
+
 ## The context menus
 
 ### `tree.menu-mongodb` — The context menu of a MongoDB node
@@ -1066,27 +1313,35 @@ GridFS bucket. Each entry starts a feature of another area, which says when it i
   `relation.diagram`, `index.show`, `watch.show`, `advisor.show`, `user.show`, `transfer.import`,
   `transfer.generate`, `transfer.export`, `transfer.copy-collection`, `compare.show`, `structure.show`,
   `backup.create`, `backup.restore`, `gridfs.show`, `tree.refresh`, `tree.set-database-color`,
-  `tree.set-collection-color`, `tree.exclude-from-searches`, `tree.select`.
+  `tree.set-collection-color`, `tree.exclude-from-searches`, `tree.select`, `tree.copy`, `tree.cut`,
+  `transfer.paste`, `transfer.move`, `manage.rename-database`.
 - **Ported from**: `package.json` of Mongoster, `view/item/context`, with the conditions on `viewItem` (`database`,
   `collection`, `view`, `bucket` and their `.readonly` forms) and the groups that give the order. **Open**,
   **Pin**, **Refresh** on every node and the menu of the heading are new in Datardo. **Set color…**, **Exclude from
   searches** and **Include in searches** (the `.excluded` forms, the group `4_organize`): Mongoster 0.9.0 and
-  0.10.0.
+  0.10.0. **Cut**, **Copy**, **Paste** (the group `0_clipboard`) and **Rename database…** (the group `3_manage`):
+  Mongoster 0.12.0.
+- **Differs**: (M49) no node has **Cut**, **Copy** or **Paste**, a database has no **Rename database…**, and the menu
+  of several selected nodes has only **Exclude from searches** and **Include in searches**.
 
 What it shows, with a line between the groups. In brackets, the feature behind an entry.
 
-- The heading **Databases**: **Create database…** (creating a database, of the area that manages databases and
+- The heading **Databases**: **Paste** (`transfer.paste`, `transfer.move`), while the tree clipboard holds
+  something; **Create database…** (creating a database, of the area that manages databases and
   collections), **New playground** (`playground.open`); **Back up…** (`backup.create`), **Restore from backup…**
   (`backup.restore`), **Schedule…** (scheduling a backup, of the scheduled tasks' area); **Refresh**
   (`tree.refresh`), **Collapse all**.
-- A database: **Create collection…** (`manage.create-collection`), **New playground**; **Set color…**
+- A database: **Cut** (`tree.cut`), **Copy** (`tree.copy`), **Paste** (`transfer.paste`, `transfer.move`);
+  **Create collection…** (`manage.create-collection`), **New playground**; **Set color…**
   (`tree.set-database-color`), **Exclude from searches** or **Include in searches** (`tree.exclude-from-searches`);
   **Search documents…**
   (`search.show`), **Relationship diagram** (`relation.diagram`); **Back up…**, **Restore from backup…**,
   **Schedule…**; **Manage users and roles** (`user.show`), **Watch changes** (`watch.show`), **Index advisor**
   (`advisor.show`); **Compare structure with…** (`structure.show`), **Upload files to GridFS…** (uploading to a
-  bucket, of the GridFS area); **Refresh**; **Drop database…** (`manage.drop-database`).
-- A collection: **Open** (`table.show`), **Pin** or **Unpin** (`nav.pin`); **Set color…**
+  bucket, of the GridFS area); **Refresh**; **Rename database…** (`manage.rename-database`), **Drop database…**
+  (`manage.drop-database`).
+- A collection: **Open** (`table.show`), **Pin** or **Unpin** (`nav.pin`); **Cut**, **Copy**, **Paste**; **Set
+  color…**
   (`tree.set-collection-color`), **Exclude from searches** or **Include in searches**; **Insert document**
   (`document.insert`), **New playground**; **Search documents…**, **Relationship diagram**, **Indexes**
   (`index.show`); **Watch changes**, **Index advisor**; **Import documents…** (`transfer.import`), **Generate test
@@ -1094,16 +1349,22 @@ What it shows, with a line between the groups. In brackets, the feature behind a
   (`transfer.copy-collection`), **Compare with…** (`compare.show`), **Back up…**, **Restore from backup…**,
   **Schedule…**; **Rename collection…** (renaming a collection, of the area that manages databases and
   collections), **Edit validation rules…** (`manage.edit-validation`); **Drop…** (`manage.drop-collection`).
-- A view: **Open**, **Pin** or **Unpin**; **Set color…**, **Exclude from searches** or **Include in searches**;
-  **New playground**; **Search documents…**, **Relationship diagram**;
+- A view: **Open**, **Pin** or **Unpin**; **Cut**, **Copy**, **Paste**; **Set color…**, **Exclude from searches**
+  or **Include in searches**; **New playground**; **Search documents…**, **Relationship diagram**;
   **Export collection…**, **Copy collection to…**, **Compare with…**, **Back up…**, **Schedule…**; **Edit view
   definition…** (`manage.edit-view`); **Drop…**.
 - A time series collection: the entries of a collection, without **Rename collection…**, **Edit validation
   rules…** and **Watch changes**, which MongoDB does not allow on one.
-- A GridFS bucket: **Open GridFS bucket** (`gridfs.show`); **Set color…**, **Exclude from searches** or **Include
+- A GridFS bucket: **Open GridFS bucket** (`gridfs.show`); **Cut**, **Copy**, **Paste**; **Set color…**, **Exclude from searches** or **Include
   in searches**; **Upload files to GridFS…**; **Delete GridFS bucket…** (deleting a bucket, of the GridFS area).
-- Several nodes selected, the menu opened on one of them (`tree.select`): **Exclude from searches** and **Include in
-  searches**, each when it changes one of them, acting on all the selected nodes it changes; no other entry.
+- Several nodes selected, the menu opened on one of them (`tree.select`): **Cut** and **Copy**, on all the selected
+  nodes; **Paste**, on the node the menu was opened on; **Exclude from searches** and **Include in searches**, each
+  when it changes one of them, acting on all the selected nodes it changes; no other entry.
+
+**Paste** is shown only while the tree clipboard holds something: with databases on it, on the heading **Databases**
+and on a database; with collections, views or buckets, on the heading, a database, a collection, a view, a time series
+collection and a bucket, which paste into that node's database. After a **Cut**, the same entry moves
+(`transfer.move`).
 
 Acceptance:
 
@@ -1112,7 +1373,8 @@ Acceptance:
 - [ ] On a read-only connection the entries that only write are not shown: **Create database…**, **Create
       collection…**, **Restore from backup…**, **Upload files to GridFS…**, **Drop database…**, **Insert document**,
       **Import documents…**, **Generate test documents…**, **Rename collection…**, **Drop…**, **Delete GridFS
-      bucket…**. **Edit validation rules…** and **Edit view definition…** stay, and open what cannot be saved.
+      bucket…**, **Cut**, **Paste** and **Rename database…**. **Copy** stays. **Edit validation rules…** and **Edit
+      view definition…** stay, and open what cannot be saved. *(differs)*
 - [ ] A view never shows **Insert document**, **Import documents…**, **Generate test documents…**, **Restore from
       backup…**, **Indexes**, **Watch changes** or **Index advisor**: Datardo writes nothing through a view.
 - [ ] **Pin** reads **Unpin** on a node that is pinned.
@@ -1124,9 +1386,16 @@ Acceptance:
       read-only connection.
 - [ ] A node with an exclusion of its own has **Include in searches** in place of **Exclude from searches**; a
       collection of an excluded database has **Exclude from searches**; both stay on a read-only connection.
-- [ ] With `orders`, `users` and `logs` selected, the menu opened on `users` has only **Exclude from searches**, and
-      choosing it excludes the three; opened on `crm`, which is not selected, it is the whole menu of `crm` and acts
-      on `crm` alone.
+- [ ] With `orders`, `users` and `logs` selected and nothing on the tree clipboard, the menu opened on `users` has
+      only **Cut**, **Copy** and **Exclude from searches**, and choosing **Exclude from searches** excludes the
+      three; opened on `crm`, which is not selected, it is the whole menu of `crm` and acts on `crm` alone.
+      *(differs)*
+- [ ] A database's menu starts with **Cut**, **Copy** and, once something is copied, **Paste**, and has **Rename
+      database…** just before **Drop database…**; a collection's has **Cut**, **Copy** and **Paste** right after
+      **Open** and **Pin**. *(differs)*
+- [ ] With the database `shop` copied, a collection's menu has no **Paste**; the heading **Databases** and the
+      database `crm` have it. With `shop.orders` copied, every node of **Databases** of a connection that is not
+      read-only has it, on whatever connection is current. *(differs)*
 
 ### `tree.menu-redis` — The context menu of a Redis node
 

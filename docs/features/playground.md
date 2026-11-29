@@ -441,103 +441,150 @@ Acceptance:
 
 ### `playground.rewrite` — Await the calls of a script
 
-A script is written like mongosh, without `await`: `db.users.findOne({ … }).name` works. Before it runs, the script is
-rewritten so that every call is awaited where it is, and the value of its last expression is returned.
+A script is written like mongosh, without `await`: `db.users.findOne({ … }).name` works, in the script and in its
+functions, also those given to `forEach` or `map`. Before it runs, the script is rewritten so that every call is
+awaited where it is, and the value of its last expression is returned.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
 - **Function**: `src/shared/playground/rewrite.ts › rewrittenScript(source)`, run in the playground's process
-- **Uses**: nothing; used by `playground.run`, `playground.statements`.
-- **Ported from**: `src/playground/rewrite.ts › rewritePlayground`; the README's item **Playground** (*As in mongosh,
-  `await` isn't needed*).
+- **Uses**: `playground.runtime` (the functions the rewritten script calls); used by `playground.run`,
+  `playground.statements`.
+- **Ported from**: `src/playground/rewrite.ts › rewritePlayground`, `iterate`, `checkSync` and `finish` of Mongoster
+  0.11.0 (its decision D23 and its proposal 0005, *The playground's rewriter on Babel*); the README's item
+  **Playground** (*As in mongosh, `await` isn't needed*). Decision D87.
+- **Differs**: (M48) the script is parsed with `acorn` and text is inserted at the offsets of its nodes. A function
+  that is not `async` is left as it is, so that a call in it gives a promise: `function ids(name) { return
+  db[name].find().toArray().map((d) => d._id) }` fails with *….map is not a function*, and a callback of `forEach`
+  or `map` of an array gets promises. Nothing names the call made in a getter, a constructor or the function given to
+  `sort`.
 
 Rules:
 
-- The source is parsed as a script of the latest ECMAScript, with `await` and `return` allowed at the top level and a
-  `#!` line allowed at the start. A source that does not parse gives a syntax error with the parser's message, its
-  line and its column (from 1).
-- The result is the source of an async function that runs the script: `(async () => { let V; <code>\n; return V;
-  })()`, where `V` stands for the name `__datardoResult`. Text is only inserted, never on a new line, so an error
-  thrown while running reports the script's own line.
-- *Awaiting* an expression wraps it: `(await R((<expression>)))`, where `R` stands for the function
-  `__datardoResolve`. At the start of a statement the outer brackets are left out, `await R((<expression>))`, because
-  a line that starts with `(` would continue the line before it when that one has no semicolon.
-- `R(value)` gives back a cursor of the runtime as it is, and awaits anything else. So `db.c.find().sort(…).limit(5)`
-  stays one lazy cursor until a method that reads it.
-- Every call, and every tagged template, is awaited where it is.
-- An expression statement is awaited as a whole. The last statement of the script, when it is an expression
-  statement, also gives the result: `V = await R((<expression>))`.
+- The source is parsed with `@babel/parser` as a script of the latest ECMAScript, with `await` and `return` allowed
+  at the top level and a `#!` line allowed at the start. A source that does not parse gives a syntax error with the
+  parser's message without its position, its line and its column (from 1).
+- The tree is changed and written back with `@babel/generator`, every statement on its line (`retainLines`) and
+  without the comments, since a line comment would take in what is written after it on its line. So an error thrown
+  while running reports the script's own line, in the script as in its functions, with no source map.
+- The result is the source of an async arrow function, called at once, that declares `V`, runs the script and
+  returns `V`, where `V` stands for the name `__datardoResult`. The other names the rewritten script uses start with
+  `__datardo` too: `R` for `__datardoResolve`, `I` for `__datardoIterate`, `S` for `__datardoSync`, `F` for
+  `__datardoFinish`, which the runtime gives (`playground.runtime`).
+- In the script, in its blocks (`if`, `for`, `for…of`, `for…in`, `while`, `do`, `try`, `catch`, `finally`, `switch`,
+  labels) and in the functions written `async`, every call, and every tagged template, is awaited where it is: `await
+  R(<call>)`. `R(value)` gives back a cursor of the runtime as it is, and awaits anything else. So
+  `db.c.find().sort(…).limit(5)` stays one lazy cursor until a method that reads it.
+- An expression statement of the script is awaited as a whole. The last statement of the script, when it is an
+  expression statement, also gives the result: `V = await R(<expression>)`.
 - The initializer of a `const`, `let` or `var`, and the value of a `return`, is awaited as a whole, unless it is a
   call (awaited as every call is) or cannot be a promise: a literal, a template literal, an object, an array, a
-  unary, binary or update expression, a function or a class. The calls inside those are still awaited.
-- Code is rewritten in the script, in its blocks (`if`, `for`, `for…of`, `for…in`, `while`, `do`, `try`, `catch`,
-  `finally`, `switch`, labels) and in the bodies of functions that are `async`. A function that is not `async` is
-  left as it is, because `await` is not allowed there: a callback of `map` or `forEach` of an array gets promises.
-  Parameters are never touched.
+  unary, binary or update expression, a function or a class. The calls inside those are still awaited. Parameters
+  are never touched: `await` is not allowed there.
+- A function of the script that is not `async` (a declaration, a function expression, an arrow function, a method of
+  an object or of a class) and makes a call waits for the database by itself, as in mongosh: its body runs in an
+  async function called at once, where a call is awaited only when it gave a promise (a value whose `then` is a
+  function). A body that meets no promise has finished when that call returns, and the function gives its value, or
+  throws its error, at once, as written; otherwise it gives the promise of its value, or of its error, which its
+  caller awaits in the same way. Its parameters, `this`, `arguments`, `new`, its default parameters and its name stay
+  what they were. In such a function only the calls are looked at: `i++` and `const d = docs[i]` cost what they did.
+- A function that makes no call (the functions and classes inside it do not count) is left as it was written: `(a, b)
+  => a - b` stays that text, and costs what it did.
+- The object of a call of `forEach`, `map`, `filter`, `find`, `findIndex`, `findLast`, `findLastIndex`, `some`,
+  `every`, `flatMap`, `reduce` or `reduceRight` goes through `I(<object>, "<method>")`, which waits for the function
+  given to it, one element after the other (`playground.runtime`), whether the function is written in place or given
+  by name (`names.map(count)`). Left alone: a call whose first argument cannot be a function (an object, an array, a
+  literal or a template: `db.orders.find({ … })`), one whose function is written `async`, which keeps running for all
+  the elements at once (`Promise.all(list.map(async …))`), a call on `super`, and a call in an optional chain.
 - The first argument of `….withTransaction(…)`, when it is a function or an arrow function written in place, becomes
   `async` and is rewritten like the script, so that every write in it is awaited before the commit.
+- Where nothing can wait, a call whose result is used at once goes through `S(<call>, "<text>", "<place>")`, which
+  gives back anything that is not a promise, and otherwise throws *<text> gives its result later, and <place> cannot
+  wait for it: move the call to a function or a method, which can.* The places, as `<place>` names them: *a getter*,
+  *a setter*, *a constructor*, *a generator*, *the value of a class field*, *a static block*, and a function written
+  in place given to `sort`, `toSorted`, `replace` or `replaceAll`, which use its value at once: *the function given to
+  sort()* (*to toSorted()*, *to replace()*, *to replaceAll()*). A result is used at once when a property of it is read
+  (but `then`, `catch` and `finally`, with which the script handles the promise itself), when it is called, or when
+  it is an operand of an arithmetic or comparison operator (`count(a) - count(b)`). A call returned or assigned as it
+  is, and a call in an optional chain, go through as they are. `<text>` is the text of the call in the script, its
+  spaces made one, and cut at 60 characters with `…` in place of the 60th.
 - In an optional chain, a call that comes after a `?.` and is followed by more links is not awaited alone, which
   would lose the chain's short circuit; the whole chain is awaited.
 
-Worked examples (`R` for `__datardoResolve`, `V` for `__datardoResult`; each is a whole script, so its last
-expression statement gives the result):
+The shape of a function that waits by itself (`state` stands for `__datardoState`, `error` for `__datardoError`), on
+the lines of the source:
 
 ```text
-db.users.countDocuments()
-→ V = await R((db.users.countDocuments()))
-
-const u = db.users.findOne({ name: "Ada" }); u.name
-→ const u = (await R((db.users.findOne({ name: "Ada" })))); V = await R((u.name))
-
-const n = db.stock.findOne({}).n
-→ const n = (await R(((await R((db.stock.findOne({})))).n)))
-
-db.users.find().toArray().length
-→ V = await R(((await R(((await R((db.users.find()))).toArray()))).length))
-
-print(db.users.countDocuments())
-→ V = await R((print((await R((db.users.countDocuments()))))))
-
-if (db.users.findOne({ name: "Ada" })) { print("found") }
-→ if ((await R((db.users.findOne({ name: "Ada" }))))) { await R((print("found"))) }
-
-const o = { name: "Ada", n: db.users.countDocuments() }
-→ const o = { name: "Ada", n: (await R((db.users.countDocuments()))) }
-
-`${db.users.countDocuments()} users`
-→ V = await R((`${(await R((db.users.countDocuments())))} users`))
-
-[1, 2].map((n) => db.items.findOne({ n }))
-→ V = await R(([1, 2].map((n) => db.items.findOne({ n }))))
-
-session.withTransaction(() => { orders.insertOne({ _id: 1 }); })
-→ V = await R((session.withTransaction(async () => { await R((orders.insertOne({ _id: 1 }))); })))
-
-db.users.findOne({ name: "Ada" })?.address.city
-→ V = await R(((await R((db.users.findOne({ name: "Ada" }))))?.address.city))
-
-u?.best().name
-→ V = await R((u?.best().name))
-
-async function total(id) { return db.orders.countDocuments({ userId: id }) }
-→ async function total(id) { return (await R((db.orders.countDocuments({ userId: id })))) }
-
 function total(id) { return db.orders.countDocuments({ userId: id }) }
-→ function total(id) { return db.orders.countDocuments({ userId: id }) }
+→ function total(id) { const state = {}; return F(state, (async () => { try { return state.v = (state.x =
+  db.orders.countDocuments({ userId: id })) != null && typeof state.x.then === "function" ? await state.x : state.x
+  } catch (error) { state.e = error; state.t = true } finally { state.d = true } })()) }
 ```
+
+Worked examples (each is a whole script on the database `shop`, whose collection `items` has `{ _id: 1, n: 1, name:
+"pen" }` and `{ _id: 2, n: 2, name: "ink" }`, and whose collection `stock` has `{ _id: 9, n: 9 }`):
+
+- `db.items.countDocuments()` → `2`.
+- `const u = db.items.findOne({ n: 1 }); u.name` → `"pen"`.
+- `db.items.find().toArray().length` → `2`, with one `find` sent.
+- `print(db.items.countDocuments())` → prints `2`.
+- `` `${db.items.countDocuments()} items` `` → `"2 items"`.
+- `db.items.findOne({ n: 5 })?.name.length` → `undefined`.
+- `db.getCollectionNames().forEach((name) => { db[name].find().toArray().forEach((d) => print(d)) })` → prints `{
+  _id: 1, n: 1, name: "pen" }`, `{ _id: 2, n: 2, name: "ink" }` and `{ _id: 9, n: 9 }`, one line each, in that order.
+- `function ids(name) { return db[name].find().toArray().map((d) => d._id) }` on line 1, `ids("items")` on line 2 →
+  `[1, 2]`.
+- `[1, 2].map((n) => db.items.findOne({ n }).name)` → `["pen", "ink"]`.
+- `[1, 5, 2].filter((n) => db.items.findOne({ n }))` → `[1, 2]`; `[5, 2, 1].find((n) => db.items.findOne({ n }))` →
+  `2`; `[1, 2].reduce((sum, n) => sum + db.items.findOne({ n }).n, 10)` → `13`.
+- `const twice = (n) => db.items.findOne({ n }).n * 2` on line 1, `[1, 2].map(twice)` on line 2 → `[2, 4]`.
+- `class Shelf { constructor(name) { this.name = name } first() { return db[this.name].findOne({}).n } }` on line
+  1, `new Shelf("stock").first()` on line 2 → `9`.
+- `function cmp(x, y) { return x.localeCompare(y) }` on line 1, `["b", "c", "a"].sort((x, y) => cmp(x, y))` on line
+  2 → `["a", "b", "c"]`: `cmp` waits by itself, meets no promise, and gives its number at once.
+- `[2, 1].sort((a, b) => db.items.findOne({ n: a }).n - db.items.findOne({ n: b }).n)` → fails with
+  *db.items.findOne({ n: a }) gives its result later, and the function given to sort() cannot wait for it: move the
+  call to a function or a method, which can.*, line 1.
+- `const count = (n) => db.items.findOne({ n }).n` on line 1, `[2, 1].sort((a, b) => count(a) - count(b))` on line 2
+  → fails with *count(a) gives its result later, and the function given to sort() cannot wait for it: move the call
+  to a function or a method, which can.*, line 2.
+- `const o = {` on line 1, `get n() { return db.items.findOne({}).n }` on line 2, `};` on line 3, `o.n` on line 4 →
+  fails with *db.items.findOne({}) gives its result later, and a getter cannot wait for it: move the call to a
+  function or a method, which can.*, line 2.
+- `const o = { get n() { return db.items.findOne({}).then((d) => d.n) } }; o.n` → `1`: the getter gives the promise
+  as it is, and the script awaits it.
+- `async function total() { return db.items.countDocuments() }` on line 1, `total() + 1` on line 2 → `3`.
+- `const cmp = (a, b) => a - b; String(cmp)` → `"(a, b) => a - b"`.
 
 Acceptance:
 
-- [ ] Each worked example above gives exactly its text, inside `(async () => { let V; ` and `\n; return V; })()`.
-- [ ] The rewritten text has as many lines as the source plus one, and each line of the source is on its own line
-  number: an error thrown on line 7 of the script is reported on line 7.
-- [ ] Two lines without semicolons, `const a = db.users.countDocuments()` and `db.orders.countDocuments()`, stay two
-  statements: the second is rewritten to start with `V = await`, not with a bracket.
-- [ ] `[1, 2].map((n) => db.items.findOne({ n }))` gives an array of promises, not of documents; with
-  `.map(async (n) => db.items.findOne({ n }))` the calls in the callback are awaited inside it.
+- [ ] Each worked example above gives its result. *(differs)*
+- [ ] The two scripts of Mongoster 0.11.0's notes run on `shop`: `db.getCollectionNames().forEach((name) => {
+  db[name].find().toArray().forEach((d) => print(d)) })` prints the three documents, and `function ids(name) { return
+  db[name].find().toArray().map((d) => d._id) }` then `ids("items")` gives `[1, 2]`; neither fails with *… is not a
+  function*. *(differs)*
+- [ ] `[1, 2, 3].forEach((n) => db.log.insertOne({ _id: n }))` sends the three `insert` commands one after the
+  other, each once the one before has answered, and `db.log` then holds `_id` 1, 2 and 3. *(differs)*
+- [ ] `Promise.all([1, 2].map(async (n) => db.items.findOne({ n })))` gives the two documents, and both `find`
+  commands are sent before either answers.
+- [ ] A function that makes no call, such as the comparator `(a, b) => a - b` of `[2, 1, 3].sort(…)`, gives `[1, 2,
+  3]`, and `String` of it gives its text as written.
+- [ ] Each statement keeps its line: a script of 1,000 lines whose lines 1 to 996 are `var x1 =
+  db.items.countDocuments()` to `var x996 = db.items.countDocuments()`, then `function f() {`, `throw new
+  Error("after " + db.items.countDocuments())` and `}`, and `f()` fails with *after 2*, on line 998. *(differs)*
+- [ ] A getter, a setter, a constructor, a generator, the value of a class field and a static block that use the
+  result of `db.items.findOne({})` at once each fail with the error above, naming *a getter*, *a setter*, *a
+  constructor*, *a generator*, *the value of a class field* and *a static block*, on the line of the call. *(differs)*
+- [ ] A call whose text is longer than 60 characters is quoted in that error by its first 59 characters and `…`.
+  *(differs)*
+- [ ] `try { f() } catch (e) { print(e.name) }`, with `function f() { db.items.findOne({}); return missing }` on
+  the line before, prints `ReferenceError`: an error of a function that waited is caught as one thrown at once.
 - [ ] `db.users.find({` gives the syntax error *Unexpected token* at line 1; nothing is run.
 - [ ] A script whose last statement is a declaration, an `if` or a loop gives no result: `V` stays undefined.
-- [ ] A script that already writes `await db.users.findOne({})` runs the same as one that does not.
+- [ ] A script that already writes `await db.users.findOne({})`, or a function that writes `async`, runs the same as
+  one that does not.
+- [ ] Two lines without semicolons, `const a = db.users.countDocuments()` and `db.orders.countDocuments()`, stay two
+  statements, and the result is the count of `orders`.
 
 ### `playground.runtime` — What a script can use
 
@@ -545,10 +592,17 @@ The names a script has: `db`, collections with the methods of mongosh, cursors, 
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `core/features/src/playground/runtime.rs › runtime(run)`
-- **Uses**: `playground.sessions`, `playground.writes`; used by `playground.run`, `playground.autocomplete`.
-- **Ported from**: `src/playground/shell.ts` (`Shell`, `ShellCursor`, `ShellMongo`, `helpers`); the README's item
+- **Function**: `src/main/playground/script.ts › runScript(start, post)`, the runtime the process of a run loads into
+  QuickJS (decision D78); `core/features/src/playground/runtime.rs › runtime(run)` describes its names for the core.
+- **Uses**: `playground.rewrite`, `playground.sessions`, `playground.writes`; used by `playground.run`,
+  `playground.autocomplete`.
+- **Ported from**: `src/playground/shell.ts` (`Shell`, `ShellCursor`, `ShellMongo`, `helpers`); `ShellCursor.map`
+  and `src/playground/rewrite.ts › iterate`, `checkSync` and `finish` of Mongoster 0.11.0; the README's item
   **Playground** (*Available*).
+- **Differs**: (M48) the methods of an array call their function as the language does: a function of the script that
+  calls the database gives `map`, `filter` and the others a promise, which they neither wait for nor give one after
+  the other. A cursor's `map` already waits for a promise its function gives, but such a function, which
+  `playground.rewrite` leaves as it is, gives `undefined` for `db.users.findOne(…).name`.
 
 Rules:
 
@@ -583,6 +637,22 @@ Rules:
   prints one line: strings as they are, anything else in mongosh syntax on one line, on several lines for `printjson`
   and `dir`; a cursor prints as `[cursor]`, the connection as `[Mongo]`.
 - `sleep(ms)` waits.
+- `forEach`, `map`, `filter`, `find`, `findIndex`, `findLast`, `findLastIndex`, `some`, `every`, `flatMap`, `reduce`
+  and `reduceRight` of an array, of a typed array too, and `forEach` of a `Map` or a `Set`, which the rewritten
+  script calls through `__datardoIterate` (`playground.rewrite`), work as the language's while their function gives
+  values. From the first promise it gives, the function is called for one element after the other, each once the one
+  before is done, and the method gives a promise of its result, which the script awaits. A function that meets no
+  promise gives what the language's method gives, at once, never a promise: an array of the script (`instanceof
+  Array` holds), a typed array of the same kind, a `map` that keeps the holes of the array, a `forEach` that skips
+  them. `some` stops at the first true value, `every` at the first false one, `find` and `findIndex` at the first
+  match, `findLast` and `findLastIndex` from the end; `reduce` and `reduceRight` without a start value take the first
+  element there is, and on an empty array fail with *Reduce of empty array with no initial value*. A first argument
+  that is not a function gets the language's own error. Anything else, a cursor among them, is called as it is.
+- `map` of a cursor waits for its function: when the function gives a promise (a function of the script that calls
+  the database does), the document becomes the value of that promise, one document after the other, before
+  `toArray`, `forEach`, `next` or `for await` gives it. Several `map`s apply in the order they were written.
+- The rewritten script also reaches `__datardoResolve`, `__datardoIterate`, `__datardoSync` and `__datardoFinish`
+  (`playground.rewrite`); a script is not meant to call them.
 - A value read from the deployment keeps its BSON type through the script and back: an `Int32` read and written again
   is an `Int32`.
 
@@ -595,6 +665,16 @@ Worked examples:
 - `print("total", NumberLong(5), { a: 1 })` prints `total NumberLong(5) { a: 1 }`.
 - `db.orders.find().count()` with 1,204 documents → `1204`, counted on the server, with no document read.
 - `db.orders.aggregate([{ $match: {} }]).hint({ status: 1 })` → *cursor.hint() is not available on this cursor*.
+- With `shop.orders` holding `{ _id: 1, userId: 7 }` and `{ _id: 2, userId: 8 }`, and `shop.users` holding `{ _id: 7,
+  name: "Ada" }` and `{ _id: 8, name: "Bob" }`: `db.orders.find().sort({ _id: 1 }).map((o) => db.users.findOne({ _id:
+  o.userId }).name).toArray()` → `["Ada", "Bob"]`; `[7, 8].map((id) => db.users.findOne({ _id: id }).name)` → `["Ada",
+  "Bob"]`; `[9, 8].some((id) => db.users.findOne({ _id: id }))` → `true`, after two `find`s; `[7, 9].every((id) =>
+  db.users.findOne({ _id: id }))` → `false`.
+- `const seen = []; new Map([["a", 7], ["b", 8]]).forEach((id, key) => seen.push(key + db.users.findOne({ _id: id
+  }).name)); seen` → `["aAda", "bBob"]`.
+- `[1, , 3].map((x) => x * 2)` → an array of length 3 with a hole at index 1; `new Uint8Array([1, 2, 3]).map((x) => x
+  * 2)` → a `Uint8Array` of `2`, `4`, `6`; `[].reduce((a, b) => a + b)` → *Reduce of empty array with no initial
+  value*.
 
 Acceptance:
 
@@ -607,6 +687,12 @@ Acceptance:
   `db.dropDatabase()`, once confirmed (`playground.writes`), answers `{ ok: 1, dropped: "shop" }`.
 - [ ] `sleep(2000)` holds the script for two seconds and the window stays usable.
 - [ ] `setTimeout`, `require`, `process` and `fetch` are not defined.
+- [ ] The worked examples of `shop.orders` and `shop.users` give `["Ada", "Bob"]` twice, `true`, `false` and
+  `["aAda", "bBob"]`. *(differs)*
+- [ ] `[7, 8].forEach((id) => db.users.updateOne({ _id: id }, { $set: { seen: true } }))` sends the second `update`
+  only once the first has answered, and the script's next line sees both users with `seen: true`. *(differs)*
+- [ ] `[1, 2].map((x) => x + 1)` gives `[2, 3]` and `[1, 2].map((x) => x + 1) instanceof Array` is `true`: an array
+  method whose function meets no promise gives its value, not a promise.
 
 ### `playground.sessions` — Sessions and transactions in a script
 
@@ -887,8 +973,11 @@ is a write to documents.
   not use); used by `playground.run`, `playground.runtime`, `playground.sessions`, `playground.stop`.
 - **Ported from**: `src/playground/shell.ts` (`Shell.guard`, `refuse`, `READ_COMMANDS`, `WRITE_STAGES`,
   `checkPipeline`, `command`), `src/playground/oplogWrites.ts`; the README's item **Playground** and its list of what
-  cannot be undone. The confirmation of drops is *New in Datardo* (decision D40): Mongoster confirms nothing a
+  cannot be undone. The refusals of `profile` and of `validate` with `repair` are Mongoster 0.11.0's
+  (`Shell.command`). The confirmation of drops is *New in Datardo* (decision D40): Mongoster confirms nothing a
   playground does.
+- **Differs**: (M44) on a read-only connection `profile` runs with any level, which sets the profiler and creates
+  `system.profile`, and `validate` runs with `repair`, as the other commands of the list do.
 
 Rules:
 
@@ -908,6 +997,11 @@ Rules:
   `currentOp`, `top`, `getLog`, `replSetGetStatus`, `getCmdLineOpts`, `validate`, `dataSize`, `listCommands`,
   `whatsmyuri`, `features`, `getMore`, `profile`. Any other fails with *The command <name> is not allowed: the
   connection is read-only.*
+- Two of them read only as they are mostly used, and write otherwise, and are refused on a read-only connection when
+  they would write: `profile` with a level other than `-1`, which sets the profiler's level and creates
+  `system.profile` (`-1` reads the level), fails with *Changing the profiler (the command profile with a level other
+  than -1) is not allowed: the connection is read-only.*; `validate` with `repair` set to a true value, which may
+  rewrite the collection, fails with *The command validate with repair is not allowed: the connection is read-only.*
 - The error is an error of the script: it has the line of the call, the script stops there unless it catches it, and
   what it did before stays done.
 - A write through a view is refused by the server, with the server's message.
@@ -980,6 +1074,11 @@ Worked examples (a read-only connection):
 - `try { db.orders.insertOne({}) } catch (e) { print(e.message) }` → prints *insertOne() is not allowed: the
   connection is read-only.* and the script goes on.
 - `db.orders.drop()` → *drop() is not allowed: the connection is read-only.*, with no confirmation.
+- `db.runCommand({ profile: -1 }).was` → the profiler's level, `0`. `db.runCommand({ profile: 2 })` and
+  `db.runCommand({ profile: 0, slowms: 5 })` → *Changing the profiler (the command profile with a level other than
+  -1) is not allowed: the connection is read-only.*
+- `db.runCommand({ validate: "orders" }).valid` → `true`. `db.runCommand({ validate: "orders", repair: true })` →
+  *The command validate with repair is not allowed: the connection is read-only.*
 
 Worked examples (the connection Local, which allows writes; the database `shop` has the collections `orders`, with
 1,234 documents and 2 indexes, and `users`, and no collection `old`):
@@ -1017,6 +1116,9 @@ Acceptance:
 - [ ] When `listCollections` is refused to the user, `db.old.drop()` is asked about like a collection that exists,
   with *This cannot be undone.* alone.
 - [ ] On a read-only connection every method of the two lists above is refused, with its own name in the message.
+- [ ] On a read-only connection the worked examples of `profile` and `validate` give their results and nothing
+  reaches the server for the refused ones: `shop` then has no collection `system.profile`, and its profiler's level
+  is still `0`. *(differs)*
 - [ ] On a connection that is not read-only, `db.orders.deleteMany({ status: "old" })` deletes without a confirmation,
   the Undo history page has no new operation, and no notification with **Undo** appears.
 - [ ] On a connection that publishes for redis-oplog with `shop.orders` in its scope, `db.orders.updateOne({ _id: 7 },

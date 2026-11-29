@@ -163,6 +163,79 @@ Acceptance:
   the old name has none.
 - [ ] A collection renamed outside Datardo keeps its color, its exclusion and its formatting rules under the old name.
 
+### `manage.rename-database` — Rename a database
+
+Gives a database another name. MongoDB has no such command: its collections and views are moved to a new database on
+the server, without copying their documents, and the old one is dropped.
+
+- **Kind**: Operation
+- **Engine**: MongoDB
+- **Function**: `core/features/src/manage/rename_database.rs › plan(context, answers)`
+- **Entry points**: **Rename database…** in the context menu of a database (`@tree-menu`), just before **Drop
+  database…**. Go to: **Rename database…**, for the database of the active tab, or after picking one.
+- **Offered when**: a database of a connection that is not read-only, other than `admin`, `local` and `config`
+  *(Datardo's choice: Mongoster offers it there and refuses)*.
+- **Asks**: **Rename the database shop**: *New name*, filled with the current name, checked while typing by
+  `manage.name-rules` and against the databases of the connection: *Enter another name* for the same name, *This
+  database already exists* for another one's. The button is **Rename**.
+- **Reads**: `listDatabases`; the collections and views of the database, as `manage.create-collection`, without the
+  `system.` ones; `db.<collection>.estimatedDocumentCount()` of each collection, for the confirmation.
+- **Plan**, what `transfer.move` plans on the same connection:
+  1. for each collection, `db.adminCommand({ renameCollection: "shop.orders", to: "store.orders" })`, which takes
+     its documents, indexes and options along; a collection the server refuses to rename (a time series collection)
+     is copied, then dropped, as `transfer.move` says;
+  2. each view created in `store` with its definition, then dropped from `shop`;
+  3. `db.getSiblingDB("shop").dropDatabase()`, when nothing but `system.` collections is left in it;
+  4. `move what Datardo keeps for shop to store` (an app step): for each collection and view, what `transfer.move`
+     moves; the database's own color and exclusion from searches (`tree.color-of`, `tree.excluded`), and the
+     formatting rules of its section **Database shop** (`table.format-scopes`). It runs for what was moved, also when
+     a later step fails.
+- **Danger**: Confirm: **Rename the database shop of Local to store?**, with the names moved, the counts of
+  `transfer.paste` (*\<n\> collection[s] with \<d\> document[s], the indexes and the collection options.*, *\<n\>
+  view[s], created with \<its definition | their definitions\>.*), *MongoDB can't rename a database: its collections
+  are moved to the new database store, then shop is dropped.* and *Open tabs of what is moved are closed. A move
+  can't be undone from the undo history.*; button **Rename**. Destructive only for what fails halfway: the database
+  is then in two parts, and the result names what stayed.
+- **Read-only**: Refused on a read-only connection: *The connection Production is read-only: the database shop can't
+  be renamed.* (`/read-only`), before asking anything.
+- **Undo**: Cannot be undone from the undo history, and the confirmation says so; renaming it back undoes it.
+- **Publishes**: Not published: no document is written, as `manage.rename-collection`. A collection the server
+  refuses to rename is copied, and its copy is published as `transfer.move` publishes.
+- **After**: the open tabs of the database's collections, views and GridFS buckets are closed (`tab.close`); the
+  references found for the database are forgotten (`relation.detect`); the tree is read again. *Renamed the
+  database shop to store: moved \<n\> collection[s] (\<d\> document[s])[ and \<k\> view[s]] in \<s\> s.*, with
+  *\<name\> stays in Local › shop: \<why\>* for what was not moved (then it is a warning).
+- **Refuses**: `admin`, `local` and `config`: *The database admin is the server's own: it can't be renamed.*
+  (`/server-database`); a database without collections: *The database shop has no collections: there is nothing to
+  rename.* (`/empty`); a connection that cannot be reached: *Could not connect to Local: \<error\>*
+  (`/not-connected`); *The connection Production is read-only: the database shop can't be renamed.* (`/read-only`).
+- **Commands**: `manage.rename-database`
+- **Uses**: `transfer.move`, `transfer.paste`, `tree.paste-plan`, `manage.name-rules`, `manage.rename-collection`,
+  `connection.read-only`, `runner.confirm`, `runner.progress`, `tab.close`, `tree.refresh`, `relation.detect`,
+  `tree.color-of`, `tree.excluded`, `table.format-scopes`.
+- **Ported from**: Mongoster 0.12.0's card manage.rename-database; `src/paste.ts › TreeClipboard.renameDatabase`
+  (`dropMoved`), `src/copy.ts` (`pasteSources`, `pasteCollections`), `src/manage.ts › databaseNameError`. The color,
+  the exclusion and the formatting rules of the database that follow the new name are what Mongoster's card asks and
+  its code does not do (its **Differs**).
+
+Acceptance:
+
+- [ ] `shop` renamed to `store`: `store` has every collection of `shop` with its documents, indexes and options, and
+  every view; `shop` is no longer listed.
+- [ ] The documents are not copied: the Log shows one `renameCollection` for each collection, from `shop.<name>` to
+  `store.<name>`, and no `insertMany`.
+- [ ] `crm`, which exists on the connection, is refused in the question with *This database already exists*; `shop`
+  itself with *Enter another name*.
+- [ ] The open tabs of `shop`'s collections are closed; opened again from `store`, they have their columns and saved
+  queries *for me*.
+- [ ] The teal `shop`, excluded from searches, renamed to `store`: the connection has `"store": "teal"` in
+  `databaseColors`, `store` in `exclusions`, and no `shop` in either.
+- [ ] **Rename database…** is not offered on `admin`, and the command started on it is refused with *The database
+  admin is the server's own: it can't be renamed.*
+- [ ] On a read-only connection **Rename database…** is not shown, and the command is refused with *The connection
+  Production is read-only: the database shop can't be renamed.*
+- [ ] A rename of `shop` on a connection that publishes for redis-oplog sends no event.
+
 ### `manage.drop-collection` — Drop a collection or a view
 
 Drops a collection, with its documents and indexes, after the user types its name; or drops a view after a

@@ -187,7 +187,7 @@ Acceptance:
 | `datardo.window.checkForUpdates` | on | on, off | Whether Datardo asks GitHub, at start and once a day, if a newer version exists. Nothing is downloaded. | `window.check-update` | **New** |
 | `datardo.tab.restore` | on | on, off | Whether the tabs open at quit come back at the next start. | `tab.restore` | **New** |
 | `datardo.runner.systemNotifications` | on | on, off | Whether long work that ends while the window is not in front shows a notification of the system. | `runner.notify` | **New** |
-| `datardo.query.timeLimitSeconds` | 60 | 1 to 3,600 | How long the server may work on one query before it is stopped. | `query.run` | **New**: fixed at 60 |
+| `datardo.query.timeLimitSeconds` | 60 | 0 to 86,400; `0` is no limit (1 to 3,600 until M47) | How many seconds the server may work on a find, on the page of a pipeline and on an explain before it stops them; a pipeline that writes gets ten times as long. The count beside the results, the Schema and Chart sections keep their own limits. | `query.run`, `query.count`, `explain.run`, `aggregate.run`, `aggregate.write-output` | `mongoster.query.timeout` (0.11.0; fixed at 60 before) |
 | `datardo.query.position` | `top` | `top`, `right` | Where a collection tab puts its query: above the table, or in the query pane at its right. One place for every collection tab. | `query.position` | `mongoster.queryBar.position` (0.9.0) |
 | `datardo.relation.detect` | on | on, off | Whether references between collections are found when a database is opened. | `relation.detect` | `mongoster.references.detect` |
 | `datardo.undo.enabled` | on | on, off | Whether writes to documents and keys are kept in the undo history. | `undo.record` | `mongoster.history.enabled` |
@@ -274,7 +274,6 @@ holds the exact rule; this table is for reviewing them at once. Every other numb
 | `tree.redis` | 200 namespaces under one node |
 | `tree.keyboard` | what was typed is remembered for 1 second |
 | `tree.node-states` | *Loading…* after 200 ms |
-| `query.run` | the time limit can be set from 1 to 3,600 seconds |
 | `query.position` | a splitter 8 px wide between the table and the query pane |
 | `undo.record`, `undo.revert` | 1,000 keys or commands in a pipeline |
 | `undo.kept` | two expiry times within 1,000 ms count as the same |

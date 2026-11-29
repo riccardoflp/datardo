@@ -19,12 +19,17 @@ The fields of the sample in a table, one row per field, with nested fields under
 - **Reads**: `schema.sample`, each time the section is shown, on **Analyze**, and when **Sample** changes.
 - **Commands**: `schema.show`
 - **Uses**: `schema.sample`, `schema.analyze`, `schema.histogram`, `schema.share`, `schema.filter-from-value`,
-  `query.bar`, `manage.edit-validation`, `transfer.generate`.
+  `query.bar`, `manage.edit-validation`, `transfer.generate`, `runner.cancel`.
 - **Ported from**: `src/webview/schemaView.ts` (`SchemaView`), `src/collectionPanel.ts` (the Schema tab of `html`),
-  `src/webview/main.ts` (`runSchema`, `setMode`).
+  `src/webview/main.ts` (`runSchema`, `setMode`). **Cancel** in place of **Analyze** is Mongoster 0.11.0's:
+  query.cancel (`docs/features/03-collection-tab.md`), `src/queryBarHtml.ts` (`#cancel`), `src/webview/main.ts ›
+  setLoading`, `cancelRun`; CHANGELOG 0.11.0, **Cancelling a query**.
+- **Differs**: (M47) The button of the query bar reads **Analyze** while a sample is read: **Cancel** is on the status
+  line only.
 
-The section uses the filter of the query bar; the sort, the projection and the pipeline are not used. While it is
-shown, the button of the query bar reads **Analyze**.
+The section uses the filter of the query bar; the sort, the projection, the collation, the hint and the pipeline are
+not used. While it is shown, the button of the query bar reads **Analyze**, and **Cancel** in its place while a sample
+is read.
 
 What it shows, top to bottom:
 
@@ -63,8 +68,9 @@ The columns:
 
 States:
 
-- While a sample is read: *Analyzing…* in place of the line, the table of the previous analysis dimmed; the status
-  line offers **Cancel** (`runner.cancel`).
+- While a sample is read: *Analyzing…* in place of the line, the table of the previous analysis dimmed; from 400 ms
+  after it started the button of the query bar reads **Cancel** (`query.bar`), and the status line offers **Cancel**
+  too (`runner.cancel`). Either stops the reading, on the server too; the table of the previous analysis stays.
 - No document matches: *All 0 documents* and *No documents match the filter.*
 - The filter is not valid: the filter is marked and *Invalid query syntax — check the highlighted field.* is shown;
   the previous table stays.
@@ -91,6 +97,11 @@ Acceptance:
 - [ ] A field of 100 integers from 18 to 77 shows a histogram of 13 bars with `18` and `77` under it.
 - [ ] On a view, **Validation rules…** is not shown and the analysis works; **Generate…** is disabled until an
       analysis with at least one document is shown.
+- [ ] While a sample of 10,000 is read for longer than 400 ms, the button of the query bar reads **Cancel**; pressing
+      it ends the reading, the table of the previous analysis stays, and the button reads **Analyze** again.
+      *(differs)*
+- [ ] With the collation `{ locale: "en", strength: 2 }` in the bar, the sample is read with the filter alone, without
+      a collation. *(differs)*
 
 ### `schema.sample` — The documents that are analyzed
 

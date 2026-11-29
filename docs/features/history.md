@@ -313,11 +313,19 @@ much of each version is known.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `core/features/src/history/versions.rs › document_history(writes, current)`
+- **Function**: `src/features/history/versions.ts › documentHistory(writes, current)`, which the window runs as it
+  draws the page (`history.show`), with `src/features/history/rebuild/forwards.ts` and `backwards.ts`; and
+  `core/features/src/history/versions.rs › document_history(writes, current)`, which the core runs to find Datardo's
+  own writes among those read (`history.own-writes`).
 - **Uses**: `history.document-writes`, `history.update-changes`, `history.diff`. Used by `history.show` and
   `document.restore-version`.
 - **Ported from**: `src/shared/docHistory.ts` (`buildHistory`, `applyUpdate`, `revertUpdate`, `markUnknown`,
-  `agrees`, `unknownPaths`).
+  `agrees`, `unknownPaths`); the fields named `__proto__` and `constructor` kept inside the document from Mongoster
+  0.11.0 (`src/shared/docHistory.ts`, `src/shared/query.ts › getField`, `setField`).
+- **Differs**: (M44) the window's rebuild in TypeScript reads and sets a field through the object's own properties
+  and what it inherits alike (`node[key] ??= {}`, `node[key] = value` of `setPath` in `forwards.ts`, and the same in
+  `backwards.ts`): an update by someone else through a field named `__proto__` or `constructor` changes what every
+  object of the window inherits, instead of the version. The core's rebuild in Rust is not affected.
 
 Inputs: the writes, in any order; the document as it is now, as canonical Extended JSON so that every BSON type
 survives, or nothing when it does not exist. Output: the versions, oldest first, one per write, each with its state,
@@ -353,6 +361,9 @@ Rules:
 5. A version with no unknown value is *exact*; with some it is *partial*, and lists their field paths (`status`,
    `items.1`, or `(document)`).
 6. Restoring is offered only on an exact version (`document.restore-version`).
+7. A field is a field whatever its name: `__proto__`, `constructor`, `prototype` and `toString` are read, set,
+   unset and compared as the fields of the document they are, at any depth of a path (`__proto__.polluted`,
+   `constructor.prototype.polluted`), and never reach anything outside the version.
 
 Worked examples (the `_id` is 1; `?` is an unknown value):
 
@@ -412,6 +423,15 @@ Acceptance:
   changes `<field>`, which the document doesn't have* and is not exact.
 - [ ] Writes given in any order give the same versions.
 - [ ] No writes and a current document give no version, and a state before that is the current document.
+- [ ] On `{ _id: 1 }`, `{ $set: { "__proto__.polluted": "x", "constructor.prototype.polluted": "y" } }` gives a
+  version with the fields `__proto__: { polluted: "x" }` and `constructor: { prototype: { polluted: "y" } }`, and
+  afterwards a new object of the window has no `polluted` *(differs)*.
+- [ ] On `{ _id: 1, __proto__: { p: 1 }, toString: 2 }`, the diff `{ s__proto__: { u: { p: 2 } }, d: { toString:
+  false }, i: { constructor: 3 } }` gives `{ _id: 1, __proto__: { p: 2 }, constructor: 3 }`, and going back through it
+  gives `__proto__` with its field `p` unknown; the same diff on `{ _id: 1 }` carries *The diff changes `__proto__`,
+  which the document doesn't have* *(differs)*.
+- [ ] A history of an insert of `{ _id: 1 }`, an update that sets `__proto__.polluted` and one that unsets it has
+  three versions, and leaves every other object of the window as it was *(differs)*.
 
 ### `history.diff` — The difference between two versions
 

@@ -12,7 +12,7 @@ and start the features of this one.
 
 ### `connection.add` — Add a connection
 
-Starts a new connection: asks which engine it is for, and opens the connection form for that engine.
+Starts a new connection: opens the connection form, where its engine is chosen first.
 
 - **Kind**: Operation
 - **Engine**: Any
@@ -22,33 +22,35 @@ Starts a new connection: asks which engine it is for, and opens the connection f
   (`@connection-switcher`); **Add connection** in the tree island while no connection is saved (`@tree`); **Add
   Redis connection…** in the redis-oplog section of a MongoDB connection's form (`@form`); Go to (**Add
   connection**, **Add MongoDB connection**, **Add Redis connection**).
-- **Asks**: the engine, in a list to pick from titled **Add connection**, with the question **Which engine?**:
-  **MongoDB** (*4.2 or later: standalone, replica set, sharded cluster, Atlas*) and **Redis** (*6.2 or later:
-  standalone or one replica*). Not asked when the entry point already says the engine: the two commands with a
-  variant, the Home page filtered by one engine, **Add Redis connection…**.
+- **Asks**: nothing. The engine is the first choice of the form (`connection.form`): MongoDB, or the engine the entry
+  point says (the two commands with a variant, the Home page filtered by one engine, **Add Redis connection…**).
 - **Plan**: no step. Nothing is saved until `connection.save`.
 - **Danger**: None.
 - **Read-only**: Allowed, because it writes nothing to a deployment.
 - **Undo**: Nothing to undo: closing the form saves nothing.
-- **After**: opens the connection form (`connection.form`) for a new connection of that engine, with the folder it
-  was started on.
+- **After**: opens the connection form (`connection.form`) for a new connection, with that engine chosen and the
+  folder it was started on. While the form of a new connection is open, adding another shows that tab; an entry point
+  that says the engine chooses it there, unless something was typed in the form.
 - **Commands**: `connection.add`, `connection.add:mongodb`, `connection.add:redis`.
 - **Uses**: `connection.form`, `runner.ask`, `tab.open`.
 - **Ported from**: connection.add (`src/extension.ts`, `src/connections.ts`). Mongoster's two questions, the
   connection string and the name, are the first fields of the form.
+- **Differs**: (M46) The engine is asked first, in a list to pick from titled **Add connection** with the question
+  **Which engine?** (not when the entry point says it), and each engine has a form of its own for a new connection.
 
 Acceptance:
 
-- [ ] **Add connection** on the Home page with no filter by engine asks **Which engine?** with **MongoDB** first;
-      choosing **Redis** opens the tab **New connection** with the host `localhost` and the port `6379`.
+- [ ] **Add connection** on the Home page with no filter by engine asks nothing: it opens the tab **New connection**
+      with **MongoDB** chosen; choosing **Redis** there shows the host `localhost` and the port `6379`. *(differs)*
 - [ ] With the Home page filtered to Redis, **Add connection** opens the Redis form without asking.
 - [ ] `connection.add:mongodb` opens the MongoDB form with the connection string `mongodb://localhost:27017` without
       asking.
-- [ ] Dismissing the question opens nothing and saves nothing.
+- [ ] Closing the tab **New connection** saves nothing.
 - [ ] Started from the menu of the folder **Work**, the form opens with **Folder** set to `Work`; from anywhere
       else, with no folder.
-- [ ] While a form for a new connection of that engine is open, adding another of the same engine shows that tab
-      instead of opening a second one.
+- [ ] While the form of a new connection is open, adding another shows that tab instead of opening a second one;
+      `connection.add:redis` then chooses **Redis** in it while nothing is typed, and leaves the engine as it is once
+      something is. *(differs)*
 
 ### `connection.edit` — Edit a connection
 
@@ -107,11 +109,21 @@ MongoDB, its redis-oplog link, then tested and saved.
   `media/connectionEditor.css`, `src/shared/messages.ts`). The fields of Redis, **Password** of the connection
   string, **Folder**, **Color**, **Read-only**, **Queries folder** and **Save and connect** are new in Datardo. The
   eleven presets and **Custom color…** of **Color** follow connection.set-color of Mongoster 0.9.0.
+- **Differs**: (M46) The form is one column with no index of its sections; the engine of a new connection was chosen
+  before the form opened (`connection.add`) and is shown beside the heading; the buttons are at the end of the form
+  and scroll with it.
 
-What it shows, in this order:
+The form is in sections, with an index of them at its left
+([D90](../decisions.md#d90--the-sketches-chosen-for-m45-and-m46)): **Engine and address** (items 1 to 4 below),
+**TLS / SSL**, **SSH tunnel** and, for MongoDB, **redis-oplog**. The index marks the section in sight, a click on an
+entry scrolls to its section, and a section whose checkbox is on has a dot in the index. The sections scroll between
+the heading and the footer, which stay in sight. What it shows, in this order:
 
-1. The heading: **New connection**, or **Connection <name>**, with the engine beside it. The engine cannot be
-   changed.
+1. The heading: **New connection**, or **Connection <name>** with the engine beside it. For a new connection, the
+   engine follows, as two cards to choose from, the chosen one marked: **MongoDB** (*4.2 or later: standalone,
+   replica set, sharded cluster, Atlas*) and **Redis** (*6.2 or later: standalone or one replica*). Choosing the other
+   engine gives the address the defaults of that engine and keeps the rest of what is typed; **redis-oplog** is
+   MongoDB's only. The engine of a saved connection cannot be changed.
 2. **Name**, with the placeholder **Shown on Home and in the connection island (default: the host)**.
 3. The address.
    - MongoDB: **Connection string**, with the placeholder `mongodb://user@host:27017/?authSource=admin`, and
@@ -146,19 +158,27 @@ What it shows, in this order:
    saved Redis connections by folder, and **Add Redis connection…** (`connection.link-redis`). Then **Channel
    prefix**, **Namespaces** and **Databases and collections**, which say what is published: their rules are those
    of `oplog.publish`.
-8. The result of the last test, or the refusal of the form, then the buttons **Test connection**, **Cancel**,
-   **Save** and **Save and connect**.
+8. The footer: **Test connection** with, beside it, the result of the last test (*Not tested yet* before the first)
+   or the refusal of the form; at the right, **Cancel**, **Save** and **Save and connect**.
 
 Acceptance:
 
-- [ ] A new MongoDB connection opens the tab **New connection** with the heading **New connection**, the engine
-      MongoDB beside it, the connection string `mongodb://localhost:27017`, the SSH port `22`, **Password**
-      authentication and no Redis connection chosen; the focus is on the connection string.
+- [ ] A new MongoDB connection opens the tab **New connection** with the heading **New connection**, the card
+      **MongoDB** chosen under it, the connection string `mongodb://localhost:27017`, the SSH port `22`, **Password**
+      authentication and no Redis connection chosen; the focus is on the connection string. *(differs)*
 - [ ] A new Redis connection opens with **Fields** chosen, the host `localhost`, the port `6379`, an empty user name,
       the database `0` and TLS off; the focus is on **Host**.
 - [ ] A saved connection opens the tab **Connection: <name>** with the heading **Connection <name>**, its saved
       values, and the focus on **Name**.
-- [ ] One form per connection, and one for a new connection of each engine: opening it again shows the open tab.
+- [ ] One form per connection, and one for a new connection: opening it again shows the open tab. *(differs)*
+- [ ] In the form of a new connection, choosing **Redis** after typing the name `Cache` shows the fields of Redis
+      with the host `localhost` and the port `6379`, keeps `Cache` and takes the section **redis-oplog** away from the
+      form and from its index. *(differs)*
+- [ ] The index of a MongoDB form lists **Engine and address**, **TLS / SSL**, **SSH tunnel** and **redis-oplog**; a
+      click on **SSH tunnel** scrolls to its section and marks it; turning on **TLS / SSL** puts a dot beside it.
+      *(differs)*
+- [ ] In a window 600 px high, the footer with **Test connection**, **Cancel**, **Save** and **Save and connect**
+      stays in sight while the sections scroll; before any test it reads *Not tested yet*. *(differs)*
 - [ ] The sections **TLS / SSL**, **SSH tunnel** and **redis-oplog** each have a checkbox; their fields are disabled
       while it is off. The SSH fields shown follow the authentication: **Password**, **Private key** (file and
       **Passphrase**) or **SSH agent**.
@@ -201,7 +221,11 @@ Turns the fields of the connection form into the settings of a connection, or in
   `/database`, `/no-user`, `/file-missing`, `/ssh-host`, `/ssh-port`, `/ssh-username`, `/ssh-key`, `/srv-through-ssh`,
   `/no-linked-connection`.
 - **Ported from**: connection.form and connection.save (`src/connectionEditor.ts › ConnectionEditor.parse`,
-  `parseRedis`).
+  `parseRedis`). The default name that is the hosts or the engine comes from connection.save of Mongoster 0.11.0
+  (`src/shared/connectionsFile.ts › hostOf`).
+- **Differs**: (M44) an empty **Name** becomes the text up to the first `@`, `/`, `?` or `#` after the scheme when the
+  password of a MongoDB connection string holds a `/` (`mongodb://u:pa/ss@h:27017` is named `u:pa`), and whatever
+  stands where the hosts are when they are not a list of hosts; it is never `MongoDB`.
 
 Rules:
 
@@ -210,8 +234,10 @@ Rules:
   secret (keep the saved one, replace it, drop it), the TLS settings, the SSH tunnel, the folder, the color,
   read-only, the queries folder, the linked connection; or a refusal with its text, its reason and the field to
   mark.
-- Every text is trimmed. An empty **Name** becomes the host part of the connection string, without the credentials:
-  for MongoDB every host with its port as written (`a:1,b:2`), for Redis the host and the port (`cache:6379`).
+- Every text is trimmed. An empty **Name** becomes the hosts of the connection string, as `connection.string-secrets`
+  reads them, so that nothing of the user and the password is ever in it, whatever the password holds: for MongoDB
+  every host with its port as written (`a:1,b:2`), for Redis the host and the port (`cache:6379`). When the
+  connection string has no hosts to show, the name is `MongoDB` or `Redis`, the engine of the connection.
 - MongoDB: the connection string must start with `mongodb://` or `mongodb+srv://`.
 - Redis: with **Fields**, the connection string is written from them; with **Connection string**, it is read
   (`connection.redis-string`). TLS is on when the checkbox is on, and the saved connection string then starts with
@@ -258,6 +284,11 @@ Examples:
 
 - MongoDB, new, name empty, `mongodb://u:p@a:1,b:2/db` → name `a:1,b:2`, connection string `mongodb://u@a:1,b:2/db`,
   password replaced with `p`.
+- MongoDB, new, name empty, `mongodb://u:pa/ss@h:27017` → name `h:27017`, connection string `mongodb://u@h:27017`,
+  password replaced with `pa/ss` *(differs)*.
+- MongoDB, new, name empty, `mongodb://u:p@h:port` → name `MongoDB` *(differs)*.
+- Redis, **Connection string**, name empty, `redis://:p@ss@cache:6379` → name `cache:6379`, connection string
+  `redis://cache`, password replaced with the password `p@ss`.
 - MongoDB, saved as `mongodb://ada@db1:27017/app` with a password; the form comes back unchanged, **Password** empty
   → the password is kept.
 - The same, with the connection string changed to `mongodb://ada@db2:27017/app` and **Password** empty → no
@@ -343,18 +374,35 @@ it is used.
   `› with_secrets(connection_string, secrets)`
 - **Ported from**: connection.write-file (`src/shared/connectionsFile.ts › userInfo`, `withPassword`, `urlPassword`,
   `setUriParams`). Taking the secrets of the options out is new in Datardo: Mongoster left them in the connection
-  string.
+  string. The credentials up to the last `@` and the hosts that are a list of hosts or none come from
+  connection.write-file and connection.read-list of Mongoster 0.11.0 (`src/shared/connectionsFile.ts › userInfo`,
+  `hostOf`).
+- **Differs**: (M44) the credentials end at the first `@`, `/`, `?` or `#` after the scheme's `//`: a password with a
+  `/` in it is read as the hosts (`mongodb://u:pa/ss@h:27017` gives the hosts `u:pa` and no password), and one with an
+  `@` in it leaves its end in the hosts (`redis://:p@ss@cache:6379` gives the password `p` and the hosts
+  `ss@cache:6379`), so that an export **Without passwords** keeps `ss` in clear; hosts that are not a list of hosts
+  are kept as they are written.
 
 Rules:
 
-- The secrets of a connection string are: the password, between the first `:` after the scheme's `//` and the `@`
-  that ends the credentials; and, for MongoDB, the values of the options `tlsCertificateKeyFilePassword` and
-  `proxyPassword` and the token of the pair `AWS_SESSION_TOKEN:<token>` inside the option `authMechanismProperties`.
-  Option names are compared ignoring case.
+- The credentials of a connection string are what comes between the scheme's `//` and the last `@` before the
+  options (`?`) and the fragment (`#`), whatever they hold: a password may have a `/` or an `@` that was not
+  percent-encoded, which no parser accepts but which the user can type and a file can hold. With no `@` there, there
+  are none. The user is the credentials up to their first `:`, the password what follows that `:`.
+- The hosts are what follows the credentials' `@` (or the `//` when there are none) up to the first `/`, `?` or `#`.
+  They are a list of hosts when each host, between the commas, is a name, an IPv4 address, an IPv6 address in
+  brackets or a socket's percent-encoded path, with or without `:` and a port of digits; otherwise the connection
+  string has no hosts to show, and nothing of what was written there is shown as its hosts
+  (`connection.read-form`, `connection.save`).
+- The secrets of a connection string are: the password; and, for MongoDB, the values of the options
+  `tlsCertificateKeyFilePassword` and `proxyPassword` and the token of the pair `AWS_SESSION_TOKEN:<token>` inside the
+  option `authMechanismProperties`. Option names are compared ignoring case.
 - The password is kept as it is written, percent-encoded. A password that comes from a field of the form is
   percent-encoded before it is put in.
-- Taking out, mode *shown* (the connection form, the Overview page, the Log, the text of an error): the password and
-  its `:` go; each secret option stays with an empty value, and the pair stays as `AWS_SESSION_TOKEN:`.
+- Taking out, mode *shown* (the connection form, the Overview page, the Log): the password and its `:` go; each
+  secret option stays with an empty value, and the pair stays as `AWS_SESSION_TOKEN:`. The text of an error is not
+  taken out this way: a connection string quoted in it loses its user too, everything up to its last `@`
+  (`runner.error`, `connection.secrets`).
 - Taking out, mode *removed* (a file exported without passwords, or with encrypted ones): the password and its `:`
   go; each secret option goes; the pair goes, and `authMechanismProperties` with it when nothing else is left in it.
 - The other options keep their place and their spelling. A connection string with no credentials and no secret
@@ -378,6 +426,12 @@ Examples:
 - `mongodb://CN=me@h/?authMechanism=MONGODB-X509` → unchanged, no secret.
 - The password `p@ss`, typed in the form, put into `mongodb://ada@db1/app` → `mongodb://ada:p%40ss@db1/app`; into
   `redis://cache/1` → `redis://:p%40ss@cache/1`.
+- `mongodb://u:pa/ss@h:27017` → `mongodb://u@h:27017`, password `pa/ss`, hosts `h:27017` *(differs)*.
+- `redis://:p@ss@cache:6379`, removed → `redis://cache:6379`, password `p@ss`, hosts `cache:6379` *(differs)*.
+- `mongodb://ada:p@ss@db1:27017,db2:27017/app?replicaSet=rs0` → `mongodb://ada@db1:27017,db2:27017/app?replicaSet=rs0`,
+  password `p@ss`, hosts `db1:27017,db2:27017` *(differs)*.
+- `mongodb://u:pa/ss@` and `mongodb://u:p@h:port` → no hosts to show *(differs)*.
+- `mongodb://%2Ftmp%2Fmongodb-27017.sock/app` → hosts `%2Ftmp%2Fmongodb-27017.sock`, unchanged.
 
 ### `connection.test` — Test the connection
 
@@ -449,13 +503,25 @@ link.
   `connection.allow-changes`, `connection.link-redis`, `connection.unlink-redis`, `nav.switch-connection`,
   `runner.notify`, `oplog.publish`.
 - **Ported from**: connection.save (`src/connectionEditor.ts`, `src/connections.ts › ConnectionManager.add`,
-  `setOptions`, `setRedisOplog`, `update`, `src/extension.ts › saveConnection`, `updateConnection`).
+  `setOptions`, `setRedisOplog`, `update`, `src/extension.ts › saveConnection`, `updateConnection`). The name and the
+  hosts without any part of a password come from connection.save of Mongoster 0.11.0
+  (`src/shared/connectionsFile.ts › hostOf`).
+- **Differs**: (M44) the hosts kept beside a MongoDB connection for showing it (`home.address`) are the text up to
+  the first `@`, `/`, `?` or `#` after the scheme, so that a password with a `/` in it is kept there in clear
+  (`mongodb://u:pa/ss@h:27017` keeps `u:pa`); an empty name is saved as `connection.read-form` gives it today.
 
 Acceptance:
 
 - [ ] **Save** does not try the connection. **Save and connect** saves first: when it then cannot connect, the
       connection stays saved and a notification says **Could not connect to <name>: <reason>**.
-- [ ] An empty name saves the host part of the connection string as the name.
+- [ ] An empty name saves the hosts of the connection string as the name, or `MongoDB` or `Redis` when it has no
+      hosts to show (`connection.read-form`): `mongodb://u:pa/ss@h:27017` is saved as `h:27017`,
+      `redis://:p@ss@cache:6379` as `cache:6379` *(differs)*.
+- [ ] The hosts kept beside the connection for Home (`home.address`) are those of `connection.string-secrets`, and
+      none when it has no hosts to show: saving `mongodb://u:pa/ss@h:27017` keeps `h:27017`, and no character of
+      `pa/ss` is in Datardo's saved connections *(differs)*.
+- [ ] A connection saved before with a password holding a `/` or an `@` keeps the hosts it was saved with until it
+      is saved again, which writes them anew; the saved connections change no format.
 - [ ] A new connection gets an id that no other connection has, and keeps it when it is renamed. It is saved with
       its engine and in the folder the form names.
 - [ ] TLS on without any file is saved as TLS with no file, which connects with TLS and the system's authorities.
@@ -496,7 +562,8 @@ Acceptance:
 
 ### `connection.duplicate` — Duplicate a connection
 
-Saves a copy of a connection, with everything it has, under a new name.
+Saves a copy of a connection, with everything it has, under a new name, in its own folder: in one step what **Copy**
+then **Paste** on the connection itself do (`connection.paste`), without touching the clipboard.
 
 - **Kind**: Operation
 - **Engine**: Any
@@ -504,21 +571,29 @@ Saves a copy of a connection, with everything it has, under a new name.
 - **Entry points**: **Duplicate** in the menu of a connection (`@home`, `@connection-switcher`,
   `@connection-island`); Go to (**Duplicate connection**), for the current connection.
 - **Reads**: the names of the saved connections, to choose the name of the copy.
-- **Plan**: `save the connection <name> (2)`, an app step that copies the settings and, inside the secret storage,
-  the secrets.
+- **Plan**: `save the connection <name> copy`, an app step that copies the settings, the formatting rules of the
+  connection and of its databases and, inside the secret storage, the secrets, as `connection.paste` does.
 - **Danger**: None.
 - **Read-only**: Allowed, because it writes nothing to a deployment.
 - **Undo**: Cannot be undone from the undo history; `connection.remove` removes the copy.
 - **After**: the copy appears beside the original on the Home page and in the connection switcher, not connected. A
-  notification says **Connection <name> (2) added**, with **Edit connection…** (`connection.edit`).
+  notification says **Connection <name> copy added**, with **Edit connection…** (`connection.edit`).
 - **Commands**: `connection.duplicate`.
-- **Uses**: `connection.secrets`, `connection.edit`, `connection.menu`, `runner.notify`, `tree.color-of`,
-  `tree.excluded`.
-- **Ported from**: *New in Datardo*.
+- **Uses**: `connection.paste`, `connection.secrets`, `connection.edit`, `connection.menu`, `runner.notify`,
+  `tree.color-of`, `tree.excluded`, `table.formatting-file`.
+- **Ported from**: *New in Datardo*. The name of the copy and the formatting rules it takes are those of
+  connection.paste of Mongoster 0.12.0 (`src/shared/paste.ts › copyName`, `src/formattingStore.ts ›
+  copyConnectionFormatting`), which has no **Duplicate** of its own: **Copy** and **Paste** take its place there.
+- **Differs**: (M49) the copy is named `<name> (2)`, then `<name> (3)`, and the notification says **Connection <name>
+  (2) added**; the formatting rules of the connection and of its databases are not copied.
 
 Acceptance:
 
-- [ ] Duplicating Local saves `Local (2)`; when that name is taken, `Local (3)`, and so on.
+- [ ] Duplicating Local saves `Local copy`; when that name is taken, `Local copy 2`, then `Local copy 3`, and so on,
+      the names `connection.paste` gives *(differs)*.
+- [ ] The copy has the formatting rules of the connection and of its databases (`table.formatting-file`), not those
+      of its collections *(differs)*.
+- [ ] Duplicating leaves the clipboard as it was: a connection copied before is still the one **Paste** pastes.
 - [ ] The copy has the engine, the connection string with its password, the TLS settings, the SSH tunnel with its
       password or passphrase, the folder, the color, read-only, the queries folder and, for MongoDB, the same
       linked connection.
@@ -528,6 +603,155 @@ Acceptance:
 - [ ] The copy has a new id, an empty undo history, no pins and no open tabs.
 - [ ] The secrets are copied in the main process: the window process never receives them.
 - [ ] Changing or removing the copy changes nothing of the original.
+
+### `connection.copy` — Copy a connection
+
+Takes a connection to the clipboard, to paste it on a folder or on a connection as a second connection with the same
+settings (`connection.paste`).
+
+- **Kind**: Operation
+- **Engine**: Any
+- **Function**: `core/features/src/connection/copy.rs › plan(context, answers)`
+- **Entry points**: **Copy** in the menu of a connection (`@home`, `@connection-switcher`, `@connection-island`);
+  `Ctrl+C` with the focus on a card of Home (`home.connections`). Go to does not list it: it acts on a card or a
+  line.
+- **Offered when**: on every saved connection, read-only ones included.
+- **Plan**: two app steps:
+  1. `put the connection Production on the clipboard of connections, to copy`, which replaces the connection it
+     held; the tree clipboard (`tree.copy`) is apart and keeps what it holds *(Datardo's choice: Mongoster has one
+     clipboard, since its tree holds the connections)*;
+  2. `copy Production to the clipboard`: the name of the connection on the system's clipboard.
+- **Danger**: None.
+- **Read-only**: Allowed, because it writes nothing to a deployment.
+- **Undo**: Cannot be undone, and needs none: the next **Copy** or **Cut** replaces it.
+- **After**: a notification says **<n> connection(s) copied: paste on a folder or a connection**; **Paste** is then
+  offered in the menu of every connection and of every folder (`connection.menu`, `connection.folder-menu`).
+- **Commands**: `connection.copy`.
+- **Uses**: `connection.paste`, `connection.menu`, `home.connections`, `tree.copy`, `runner.notify`.
+- **Ported from**: tree.copy of Mongoster 0.12.0, for connections (`src/paste.ts › TreeClipboard.copy`,
+  `src/shared/paste.ts › clipboardOf`). Its tree held the connections; Datardo's are on Home.
+
+Acceptance:
+
+- [ ] `Ctrl+C` on the card of Production puts `Production` on the system's clipboard and says **1 connection copied:
+      paste on a folder or a connection**.
+- [ ] Before the first **Copy** or **Cut** of a connection, the menus of the connections and of the folders have no
+      **Paste**; after it, they have it on Home, in the connection switcher and on the connection island.
+- [ ] Copying a collection in the tree after Production takes the place of Production: Home offers no **Paste**,
+      and the tree's **Paste** pastes the collection.
+- [ ] **Copy** is offered, and works, on a read-only connection; nothing of its secrets is put on the system's
+      clipboard.
+
+### `connection.cut` — Cut a connection
+
+Takes a connection to the clipboard as `connection.copy` does, to move it to the folder of the next **Paste** instead
+of copying it.
+
+- **Kind**: Operation
+- **Engine**: Any
+- **Function**: `core/features/src/connection/cut.rs › plan(context, answers)`
+- **Entry points**: **Cut** in the menu of a connection (`@home`, `@connection-switcher`, `@connection-island`);
+  `Ctrl+X` with the focus on a card of Home (`home.connections`). Go to does not list it.
+- **Offered when**: on every saved connection, read-only ones included: cutting moves a connection between folders
+  and writes nothing to a deployment.
+- **Plan**: the steps of `connection.copy`, the first saying `to move`: `put the connection Production on the
+  clipboard, to move`. Nothing changes on Home until **Paste**.
+- **Danger**: None.
+- **Read-only**: Allowed, because it writes nothing to a deployment; a read-only connection can be cut to change its
+  folder.
+- **Undo**: Cannot be undone, and needs none: the next **Copy** or **Cut** replaces it.
+- **After**: a notification says **<n> connection(s) cut: paste on a folder or a connection**. What was cut is pasted
+  once: after the **Paste** that moved it, the clipboard is empty and **Paste** is no longer offered.
+- **Commands**: `connection.cut`.
+- **Uses**: `connection.copy`, `connection.paste`, `connection.move-to-folder`, `home.connections`, `runner.notify`.
+- **Ported from**: tree.cut of Mongoster 0.12.0, for connections (`src/paste.ts › TreeClipboard.copy` with `cut`,
+  `moveConnections`).
+
+Acceptance:
+
+- [ ] `Ctrl+X` on the card of Production, in the folder `Work`, says **1 connection cut: paste on a folder or a
+      connection**, puts `Production` on the system's clipboard, and the card stays in `Work` until it is pasted.
+- [ ] After the **Paste** that moved it, the menus have no **Paste**, and `Ctrl+V` on a card says **Nothing to paste:
+      copy a connection first.**
+- [ ] A read-only connection's menu has **Cut**.
+
+### `connection.paste` — Paste a connection as a second connection
+
+Makes a second connection with the settings of a copied one, for a deployment that differs by little: another host,
+another user, the same TLS settings and SSH tunnel. After **Cut**, moves the cut connection to the folder pasted on
+instead.
+
+- **Kind**: Operation
+- **Engine**: Any
+- **Function**: `core/features/src/connection/paste.rs › plan(context, answers)`
+- **Entry points**: **Paste** in the menu of a connection (`@home`, `@connection-switcher`, `@connection-island`)
+  and in the menu of a folder (`@home`, `@connection-switcher`); `Ctrl+V` with the focus on a card or on a folder's
+  heading of Home, or elsewhere in its **Connections** (`home.connections`). Go to does not list it.
+- **Offered when**: the clipboard holds a connection, copied or cut (`connection.copy`, `connection.cut`). With
+  databases or collections on it, Home and the menus of connections and folders offer no **Paste**: those are pasted
+  in the tree (`transfer.paste`).
+- **Asks**: nothing.
+- **Reads**: the copied connection as it is saved, which secrets it has, and the names of the saved connections, to
+  choose the name of the copy.
+- **Plan**: after **Copy**, `save the connection Production copy`, an app step that copies, under a new id, the
+  settings, the formatting rules of the connection and of its databases and, inside the secret storage, the
+  secrets, into the folder pasted on. After **Cut**, the step of `connection.move-to-folder`: `move Production to
+  the folder Live`, or `move Production out of its folder`; none when it is in that folder already.
+- **Danger**: None.
+- **Read-only**: Allowed, because it writes nothing to a deployment; the copy of a read-only connection is
+  read-only, and a read-only connection that was cut is moved.
+- **Undo**: Cannot be undone from the undo history; `connection.remove` removes the copy, and a moved connection is
+  moved back.
+- **After**: the copy appears on Home and in the connection switcher, not connected, and a notification says
+  **Pasted the connection Production copy**. After **Cut**, the card is in its new folder, a notification says
+  **1 connection moved to Live** or **1 connection moved out of its folder**, and the clipboard is emptied; when the
+  connection was in that folder already, nothing is said and the clipboard keeps it.
+- **Refuses**: the copied connection removed since: **The copied connection has been removed.** (`/removed`);
+  nothing on the clipboard of connections, for `Ctrl+V` on Home: **Nothing to paste: copy a connection first.**
+  (`/nothing-copied`) *(Datardo's choice: Mongoster names databases and collections too, which Home does not
+  paste)*.
+- **Commands**: `connection.paste`.
+- **Uses**: `connection.copy`, `connection.cut`, `connection.move-to-folder`, `connection.secrets`,
+  `connection.duplicate`, `connection.menu`, `connection.folder-menu`, `home.connections`, `home.drag-card`,
+  `tree.color-of`, `tree.excluded`, `table.formatting-file`, `runner.notify`.
+- **Ported from**: connection.paste of Mongoster 0.12.0 (`src/paste.ts › TreeClipboard.paste`, `pasteConnections`,
+  `moveConnections`; `src/connections.ts › ConnectionManager.duplicate`; `src/shared/paste.ts › copyName`;
+  `src/formattingStore.ts › copyConnectionFormatting`).
+
+Rules:
+
+- The name of the copy is `<name> copy`, then `<name> copy 2`, `<name> copy 3`: the first that no saved connection
+  has.
+- The folder: the folder pasted on; on a connection, that connection's folder, or none when it is in no folder; with
+  `Ctrl+V` on no card and no heading, the copied connection's own folder.
+- The copy has the engine, the connection string with its password, the TLS settings with the key password, the SSH
+  tunnel with its password or passphrase, the color, the colors of its databases and collections
+  (`tree.color-of`), what of it is excluded from searches (`tree.excluded`), read-only, whether the undo history is
+  kept, the queries folder, for MongoDB the same linked connection, and the formatting rules of the connection and
+  of its databases (`table.formatting-file`).
+- Not copied: the formatting rules of its collections, its recent and saved queries, its pins, its undo history, its
+  open tabs, its recent places and its scheduled tasks.
+
+Acceptance:
+
+- [ ] `Production` in the folder `Work`, copied and pasted on the folder `Local`, gives `Production copy` in `Local`
+      with the same connection string and password, TLS settings and SSH tunnel; pasted again, `Production copy 2`.
+- [ ] Pasted on the card of Staging, in the folder `Dev`, it goes to `Dev`; pasted on a card in no folder, to no
+      folder; with `Ctrl+V` in **Connections** but on no card and no heading, to `Work`.
+- [ ] The copy has its own id: editing or removing it leaves `Production` and its secrets as they were.
+- [ ] Not copied: the formatting rules of its collections, its recent and saved queries, its pins, its undo history
+      and its scheduled tasks.
+- [ ] Pasting connects to nothing: the copy's card shows **Connect**.
+- [ ] A copy of a read-only connection is read-only.
+- [ ] After **Cut** of Production, **Paste** on the folder `Live` moves it there and says **1 connection moved to
+      Live**; it keeps its id, its secrets, its pins and its open tabs; a second `Ctrl+V` says **Nothing to paste:
+      copy a connection first.**
+- [ ] After **Cut** of Production, in `Work`, **Paste** on a card in no folder says **1 connection moved out of its
+      folder**; **Paste** on the card of another connection of `Work` moves nothing, says nothing and keeps the
+      clipboard.
+- [ ] Production copied, then removed: **Paste** says **The copied connection has been removed.** and saves nothing.
+- [ ] The secrets are copied in the core: the window never receives them, and the Log records
+      `[connection.paste]` with the names, not the secrets.
 
 ## Connecting
 
@@ -909,30 +1133,36 @@ The entries offered on a saved connection, the same wherever the connection is s
   line in the connection switcher (`@connection-switcher`); the `…` button of the connection island, for the current
   connection (`@connection-island`).
 - **Uses**: `connection.connect`, `connection.disconnect`, `connection.reconnect`, `connection.overview`,
-  `connection.edit`, `connection.duplicate`, `connection.copy-string`, `connection.move-to-folder`,
-  `connection.set-color`, `connection.read-only`, `connection.allow-changes`, `connection.link-redis`,
-  `connection.unlink-redis`, `tree.exclude-from-searches`, `backup.create`, `backup.restore`, `task.edit`,
-  `connection.remove`.
+  `connection.cut`, `connection.copy`, `connection.paste`, `connection.edit`, `connection.duplicate`,
+  `connection.copy-string`, `connection.move-to-folder`, `connection.set-color`, `connection.read-only`,
+  `connection.allow-changes`, `connection.link-redis`, `connection.unlink-redis`, `tree.exclude-from-searches`,
+  `backup.create`, `backup.restore`, `task.edit`, `connection.remove`.
 - **Ported from**: the context menu of a connection in Mongoster (`package.json`, `view/item/context` with `viewItem
   =~ /^connection/`). Its entries that open a page are in **Pages of** the connection, in the tree island; those
   that create, back up and restore are in the tree island's own menu. **Exclude from searches** and **Include in
   searches** come from tree.exclude of Mongoster 0.9.0 (`package.json`, `mongoster.exclude`, `mongoster.include`),
-  which offers them on the connection's node of its tree.
+  which offers them on the connection's node of its tree. **Cut**, **Copy** and **Paste** come from the group
+  `0_clipboard` of the context menu of a connection in Mongoster 0.12.0 (`mongoster.cutNode`, `mongoster.copyNode`,
+  `mongoster.pasteNode`).
+- **Differs**: (M49) the menu has no **Cut**, **Copy** or **Paste**: it starts with the group of **Connect**, then
+  **Edit connection…**.
 
 What it shows, in this order, with a line between the groups:
 
 1. **Connect** when the connection is not connected, **Disconnect** when it is connected, connecting or
    reconnecting; **Reconnect** as well when it is reconnecting or failed. **Open overview**.
-2. **Edit connection…**, **Duplicate**, **Copy connection string**.
-3. **Move to folder…**, **Set color…**, **Exclude from searches** or, on a connection excluded from searches,
+2. **Cut**, **Copy** and, while the clipboard holds a connection, **Paste** (`connection.cut`, `connection.copy`,
+   `connection.paste`).
+3. **Edit connection…**, **Duplicate**, **Copy connection string**.
+4. **Move to folder…**, **Set color…**, **Exclude from searches** or, on a connection excluded from searches,
    **Include in searches**, which belong to the tree area (`tree.exclude-from-searches@connection-island`,
    `@home`, `@connection-switcher`), **Make read-only** or, on a read-only connection, **Allow changes**; **Stop
    keeping undo history** or **Keep undo history**, which belong to the undo area; for a MongoDB connection, **Link
    a Redis connection…** and, when one is linked, **Unlink <name of the Redis connection>**.
-4. For a MongoDB connection, **Back up…** and, unless it is read-only, **Restore from backup…**, which belong to the
+5. For a MongoDB connection, **Back up…** and, unless it is read-only, **Restore from backup…**, which belong to the
    backup area; on the connection island, **Schedule…** too, read-only or not, which belongs to the scheduled tasks
    area (`task.edit@connection-island`, the one place its card names in this menu: Q116).
-5. **Remove connection**.
+6. **Remove connection**.
 
 Acceptance:
 
@@ -948,6 +1178,11 @@ Acceptance:
       `Enter` chooses, `Escape` closes.
 - [ ] A MongoDB connection and a Redis connection both show **Exclude from searches** after **Set color…**; once
       excluded, the menu shows **Include in searches** in its place, also on a read-only connection.
+- [ ] Every connection, read-only ones included, shows **Cut** and **Copy** after **Open overview**, then
+      **Paste** only while a connection is on the clipboard: none before the first **Copy**, none for databases or
+      collections copied in the tree, none after the **Paste** that moved a cut connection *(differs)*.
+- [ ] **Copy** on Production puts `Production` on the system's clipboard; **Paste** on the connection island, with
+      Production copied, makes `Production copy` in the folder of the current connection *(differs)*.
 
 ### `connection.folder-menu` — The menu of a folder
 
@@ -958,13 +1193,16 @@ The entries offered on a folder of connections.
 - **Function**: `src/features/connection/folder-menu.ts › view(state)`
 - **Entry points**: the `…` button and the context menu of a folder's heading on the Home page (`@home`) and in the
   connection switcher (`@connection-switcher`).
-- **Uses**: `connection.add`, `connection.rename-folder`, `connection.remove-folder`, `connection.import`,
-  `connection.export`.
+- **Uses**: `connection.add`, `connection.paste`, `connection.rename-folder`, `connection.remove-folder`,
+  `connection.import`, `connection.export`.
 - **Ported from**: the context menu of a folder in Mongoster (`package.json`, `view/item/context` with `viewItem ==
-  folder`).
+  folder`). **Paste** comes from the context menu of a folder in Mongoster 0.12.0 (`mongoster.pasteNode`, group
+  `0_clipboard`).
+- **Differs**: (M49) the menu has no **Paste**.
 
-What it shows, in this order: **Add connection**; **Rename folder…**, **Remove folder (keep connections)**; **Import
-connections…**, **Export connections…**.
+What it shows, in this order: **Paste**, while the clipboard holds a connection (`connection.paste`); **Add
+connection**; **Rename folder…**, **Remove folder (keep connections)**; **Import connections…**, **Export
+connections…**.
 
 Acceptance:
 
@@ -972,6 +1210,9 @@ Acceptance:
 - [ ] **Import connections…** from a folder puts what is imported in that folder without asking where.
 - [ ] **Export connections…** from a folder starts with only the connections of that folder checked.
 - [ ] Connections with no folder are listed first, under no heading and with no such menu.
+- [ ] With Production copied, the menu of the folder `Live` starts with **Paste**, which makes `Production copy` in
+      `Live`; after Production was cut, the same **Paste** moves Production to `Live`. With nothing copied, or with
+      collections copied in the tree, the menu starts with **Add connection** *(differs)*.
 
 ### `connection.set-color` — Set the color of a connection
 
@@ -1013,11 +1254,11 @@ Acceptance:
 - [ ] The list shows the eleven presets in the order **Red**, **Orange**, **Yellow**, **Green**, **Blue**,
       **Purple**, **Pink**, **Teal**, **Indigo**, **Brown**, **Gray**, then **None** and **Custom color…**; on a
       connection colored `#1e90ff`, **Custom color…** is described `#1e90ff · current`.
-- [ ] Applying `#1e90ff` in **Choose a color** colors Local with exactly `#1e90ff` on the connection island, the dot
-      and the line of its group of tabs, its card and its line in the connection switcher, in the dark and in the
+- [ ] Applying `#1e90ff` in **Choose a color** colors Local with exactly `#1e90ff` on the connection island, its
+      group of tabs (`tab.groups`), its card and its line in the connection switcher, in the dark and in the
       light theme.
-- [ ] Every open tab of the connection, whatever its kind, takes the color at once, a playground tab included: the
-      dot and the line of its group are the connection's color (`tab.groups`).
+- [ ] Every open tab of the connection, whatever its kind, takes the color at once, a playground tab included: its
+      group is in the connection's color (`tab.groups`).
 - [ ] The icon of a tab takes a color only from its database's or its collection's own color (`tree.color-of`): the
       tab of `shop.orders`, whose database is teal, stays teal when Local's color changes, and the tab of
       `crm.users`, with no color of its own, keeps its icon as it is.
@@ -1320,7 +1561,8 @@ Turns on the safeguard that makes Datardo refuse every write through the connect
   `document.inline-edit`, `document.insert`, `document.delete`, `document.update-many`, `document.delete-many`,
   `document.restore-version`, `manage.create-collection`, `manage.drop-collection`, `manage.drop-database`,
   `manage.edit-view`, `manage.edit-validation`, `index.create`, `transfer.import`, `transfer.generate`,
-  `transfer.copy-collection`, `backup.restore`, `structure.apply`, `undo.revert`, the save of a document tab, the
+  `transfer.copy-collection`, `transfer.paste`, `transfer.move`, `manage.rename-database`, `backup.restore`,
+  `structure.apply`, `undo.revert`, the save of a document tab, the
   column actions, editing and dropping an index, the copies of a comparison, the uploads and deletions of GridFS,
   the writes of a playground and a pipeline with `$out` or `$merge`; for Redis, those of `key.delete`, every other
   write to a key or to its value, and the commands that write typed in a console (`console.run`).
@@ -1465,8 +1707,8 @@ and cannot go.
 - **Function**: `core/features/src/connection/secrets.rs › plan(context, answers)`
 - **Entry points**: every card of this area that saves, reads or removes a connection.
 - **Plan**: `save the secrets of <name>` or `delete the secrets of <name>`: app steps on the secret storage, a file
-  of Datardo's data folder whose values are encrypted with a key held by the system's keychain (Electron's
-  `safeStorage`).
+  of Datardo's data folder whose values are encrypted with a key held by the system's keychain (the Keychain on
+  macOS, the Credential Manager on Windows, the secret service on Linux).
 - **Danger**: None.
 - **Read-only**: Allowed, because it writes nothing to a deployment.
 - **Undo**: Cannot be undone: a replaced or deleted secret is not kept anywhere.
@@ -1476,7 +1718,12 @@ and cannot go.
 - **Ported from**: connection.secrets (`src/connections.ts › ConnectionManager`, `src/transport.ts`,
   `src/standalone/vscode/storage.ts`). The colors of databases and collections and the exclusions from searches
   are kept on the connection as Mongoster 0.9.0 keeps them (`src/shared/collectionColors.ts`,
-  `src/shared/exclusions.ts`).
+  `src/shared/exclusions.ts`). Errors that quote a connection string without anything up to its last `@` come from
+  Mongoster 0.11.0 (`src/shared/plainText.ts › noCredentials`).
+- **Differs**: (M44) an error that quotes a connection string loses only its password, written `***`: the user stays
+  (`mongodb://ada:***@db1`); a password with an `@` in it leaves its end in the text (`mongodb://ada:***@ss@db1`);
+  and the mask of the engines' errors leaves a password with a `/` in it whole. So in what is shown, in the Log and
+  in what the MCP server answers.
 
 What is kept where:
 
@@ -1496,21 +1743,25 @@ Acceptance:
 - [ ] Deleted: the key password, the SSH password and the passphrase when the form is saved with TLS and SSH off;
       everything when the connection is removed. The connection string is replaced, never left behind, when it is
       changed.
-- [ ] Each value is encrypted with `safeStorage.encryptString` before it is written; the file is written through a
+- [ ] Each value is encrypted with the key the keychain holds before it is written; the file is written through a
       temporary file that then takes its place. A value that cannot be decrypted reads as missing, and connecting
       then says **Connection string not found. Remove and re-add this connection.**
-- [ ] No secret is ever written in clear text. When the system offers no encryption
-      (`safeStorage.isEncryptionAvailable()` is false, or its backend on Linux is `basic_text`), secrets are kept in
-      memory until Datardo quits and are not written; the Home page and the connection form say **Passwords are not
+- [ ] No secret is ever written in clear text. When the system has no keychain, or its keychain does not answer (a
+      Linux session without a keyring), secrets are kept in memory until Datardo quits and nothing is written: no key
+      of Datardo's own takes the keychain's place; the Home page and the connection form say **Passwords are not
       saved on this computer: no keychain is available.**; at the next start, connecting says **The secrets of
       <name> were not saved: open its form and enter them again.** (`/no-secrets`, from `connection.connect`).
 - [ ] No secret goes to the window process: the form gets which secrets are saved, never their values; an empty
       field means *keep the saved one*, for the password of the connection string, the key password, the SSH
       password and the passphrase.
 - [ ] No log gets a secret: the Log and Datardo's own output write no connection string with a password, no
-      password and no passphrase; a command with a password is written with `***` in its place; an error of a
-      driver that quotes the connection string is shown and logged without its secrets
-      (`connection.string-secrets`).
+      password and no passphrase; a command with a password is written with `***` in its place.
+- [ ] An error that quotes a MongoDB connection string or a Redis connection string (the driver's, for one it cannot
+      read) is shown, logged and given to the AI without its user and its password: everything between the scheme's
+      `//` and the last `@` of the connection string goes, whatever it is, and `…` takes its place (R14.1). The
+      error `Invalid connection string mongodb://ada:pa/ss@db1:27017/app` reads `Invalid connection string
+      mongodb://…@db1:27017/app`, and one quoting `redis://:p@ss@cache:6379` reads `redis://…@cache:6379`, as
+      `runner.error` says *(differs)*.
 - [ ] The confirmation of a plan never shows a secret in its steps.
 - [ ] The AI gets no secret: `list_connections` returns the name, the id, the engine, the folder, `readOnly` and
       `connected`.
@@ -1571,7 +1822,13 @@ either engine, from a file or the clipboard.
   of databases and collections and the exclusions come from connection.import of Mongoster 0.9.0
   (`src/shared/connectionsFile.ts › securityNotes`, `urlHost`; `src/connectionsTransfer.ts › summary`, and the
   **Replace** of `importConnections`). The queries folder in the detail is new in Datardo, which keeps one per
-  connection.
+  connection. **signs in with <mechanism>** and **reads <path>** come from connection.import of Mongoster 0.11.0
+  (`src/shared/connectionsFile.ts › securityNotes`, `MECHANISMS_SAID`, `isNetworkPath`), and so do the names and
+  hosts without any part of a password (`hostOf`).
+- **Differs**: (M44) the detail does not say how a connection signs in nor that a key file is on another machine: no
+  **signs in with <mechanism>** and no **reads <path>**. A connection imported without a name from a connection
+  string whose password holds a `/` is named, and keeps as its hosts, the text before that `/`
+  (`mongodb://u:pa/ss@h:27017` gives `u:pa`).
 
 Acceptance:
 
@@ -1584,9 +1841,21 @@ Acceptance:
 - [ ] What the connection does beyond its host, since the file may come from someone else, in this order and each
       only when it applies: **TLS**; **invalid certificates allowed** and **invalid host names allowed**, from the
       TLS settings or from the options `tlsInsecure`, `tlsAllowInvalidCertificates` and `tlsAllowInvalidHostnames`
-      left in the connection string; **proxy <host>[:<port>]**, from `proxyHost` and `proxyPort`; **SSH
+      left in the connection string; **proxy <host>[:<port>]**, from `proxyHost` and `proxyPort`; **signs in with
+      <mechanism>** for `PLAIN`, `MONGODB-AWS`, `MONGODB-OIDC` and `GSSAPI` (the password as it is, or the machine's
+      own credentials, go to the file's host), from the `authMechanism` of a MongoDB connection string in any case;
+      **reads <path>** for a TLS or SSH key file on another machine (`\\server\share\…`); **SSH
       <user>@<host>[:<port>]**, the port only when it is not 22; **redis-oplog → <host>:<port>**, the Redis server
       the writes would be published to; **no undo history**; **queries folder <path>**.
+- [ ] A key file is on another machine when its path, percent-decoded, starts with two backslashes or two slashes
+      and then a server's name: the CA certificate and the client certificate of the TLS settings, `tlsCAFile` and
+      `tlsCertificateKeyFile` left in the connection string, and the private key of the SSH tunnel, each path said
+      once. A Datardo entry `Shared` whose TLS settings have the CA certificate `\\files\pki\ca.pem`, whose
+      `uri` is `mongodb://ada@db1/app?authMechanism=plain` and whose SSH tunnel to `jump` as `me` by key reads
+      `//files/keys/id_ed25519` has the detail `MongoDB · db1 · TLS · signs in with PLAIN · reads
+      \\files\pki\ca.pem · reads //files/keys/id_ed25519 · SSH me@jump · no password` *(differs)*.
+- [ ] The paths `C:\certs\ca.pem` and `/etc/ssl/ca.pem` add no **reads** note, and `authMechanism=SCRAM-SHA-256`
+      and `MONGODB-X509` no **signs in with** note.
 - [ ] An entry `Prod` of a Datardo file with `"uri":
       "mongodb://ada@db1/app?proxyHost=socks.example.com&proxyPort=1080&tlsInsecure=true"`, `"ssh": { "host": "jump",
       "port": 2200, "username": "me", "auth": "password" }`, `"noHistory": true`, `"queriesFolder": "/home/eve/.ssh"`
@@ -1664,7 +1933,11 @@ without their passwords.
   `src/shared/connectionsFile.ts › serializeConnections`, `Encrypter`). Datardo's own format takes the place of
   Mongoster's. The colors of databases and collections, the custom colors and the exclusions from searches, with
   their notes, come from connection.export of Mongoster 0.9.0 (`src/connectionsTransfer.ts › portable`,
-  `src/shared/connectionsFile.ts › serializeConnections`).
+  `src/shared/connectionsFile.ts › serializeConnections`). A Redis password with an `@` in it taken out whole comes
+  from connection.export of Mongoster 0.11.0.
+- **Differs**: (M44) **Without passwords** and **With passwords, encrypted with a passphrase** leave in the file, in
+  clear text, the end of a Redis password with an `@` in it, and the whole of a MongoDB password with a `/` in it
+  (`connection.write-file`).
 
 Acceptance:
 
@@ -1673,6 +1946,10 @@ Acceptance:
 - [ ] A file exported **Without passwords** contains no password, passphrase or token of any connection, including
       those written as options of a connection string (`proxyPassword`, `tlsCertificateKeyFilePassword`,
       `AWS_SESSION_TOKEN`); one exported with a passphrase contains none in clear text.
+- [ ] Whatever a password holds, none of it is in clear text in a file exported **Without passwords** or with a
+      passphrase: Cache, Redis, `redis://:p@ss@cache:6379`, is written `redis://cache:6379`, and a MongoDB
+      connection `mongodb://ada:pa/ss@db1:27017/app` as `mongodb://ada@db1:27017/app`; neither `p@ss`, `ss@` nor
+      `pa/ss` is in the file *(differs)*.
 - [ ] Connections whose connection string is missing from the secret storage are left out of the file and of the
       count.
 - [ ] In Datardo's format, the linked Redis connection of a chosen MongoDB connection is written too, also when it
@@ -1900,7 +2177,12 @@ Gives the text of an exported file, in Datardo's format, in Compass's, or as a l
   `withPassword`, `urlPassword`, `setUriParams`, `Encrypter`). Datardo's format takes the place of Mongoster's;
   taking every secret out of the connection string is new. The custom colors, `databaseColors`,
   `collectionColors`, `excluded`, `exclusions` and their notes come from connection.write-file of Mongoster 0.9.0
-  (`serializeConnections`).
+  (`serializeConnections`). A password with an `@` in it taken out whole comes from connection.write-file of
+  Mongoster 0.11.0 (`userInfo`).
+- **Differs**: (M44) `remove` and `encrypt` take out of a connection string only what comes before its first `@`, `/`,
+  `?` or `#`: a Redis password with an `@` in it leaves its end in the file in clear text (`redis://:p@ss@cache:6379`
+  is written `redis://ss@cache:6379`), and a MongoDB connection string whose password has a `/` in it is written as
+  it is, password included.
 
 Rules:
 
@@ -1960,6 +2242,11 @@ Examples:
     **folders, colors, read-only and redis-oplog were left out**.
   - List, `include` → `Cache = redis://:r3dis@cache`.
 - `mongodb://ada:pw@h/?proxyHost=p&proxyPassword=pp`, Datardo, `remove` → `"uri": "mongodb://ada@h/?proxyHost=p"`.
+- `Cache`, Redis, `redis://:p@ss@cache:6379`: Datardo, `remove` → `"uri": "redis://cache:6379"`; `encrypt` → the same
+  `uri`, and the password `p@ss` only inside the encrypted `secrets`; list, `remove` → `Cache = redis://cache:6379`
+  *(differs)*.
+- `mongodb://ada:pa/ss@db1:27017/app`, every format, `remove` → `mongodb://ada@db1:27017/app`, with no character of
+  `pa/ss` in the file *(differs)*.
 - `Shop`, MongoDB, `mongodb://db1/shop`, colored `#1e90ff`, the database `shop` teal, the collection `shop.orders`
   with **None**, `shop.logs` excluded from searches, and the connection excluded too:
   - Datardo → `"color": "#1e90ff"`, `"databaseColors": { "shop": "teal" }`, `"collectionColors": { "shop.orders":

@@ -422,14 +422,19 @@ remembers of the columns for each collection.
   **Columns…**. Its rows and buttons are in the panel (`@list`).
 - **Offered when**: the Documents section is shown, in **Find** and in **Aggregate**, on any connection.
 - **Commands**: `table.columns`
-- **Uses**: `table.arrange-columns`, `table.layout`, `table.detect-columns`, `table.expand`, `table.collapse`.
+- **Uses**: `table.arrange-columns`, `table.layout`, `table.detect-columns`, `table.expand`, `table.collapse`,
+  `query.project-visible`.
 - **Ported from**: `src/webview/columnsUi.ts › ColumnsPanel`, `src/collectionPanel.ts` (`layoutKey`, `columnsKey`, the
-  `saveLayout` and `saveColumns` messages); README, **Arrange the columns**.
+  `saveLayout` and `saveColumns` messages); README, **Arrange the columns**. **Project visible**: Mongoster 0.11.0
+  (query.project-visible, `src/collectionHtml.ts` (`#columnsProject`)).
+- **Differs**: (M47) The panel has no **Project visible**.
 
 What it shows: a panel under the button, with
 
 1. a box to narrow the list, placeholder *Search columns*, and the buttons **Show all** (tooltip *Show the hidden
-   columns*) and **Reset** (tooltip *Natural order, no hidden or pinned columns, automatic widths*);
+   columns*), **Reset** (tooltip *Natural order, no hidden or pinned columns, automatic widths*) and, in **Find**,
+   **Project visible** (tooltip *Write the visible columns into Project, so that the query reads only those fields;
+   Find runs it*), which starts `query.project-visible`;
 2. one row per column of the page, in the order of the table, the children of an expanded column indented under it: a
    checkbox that shows or hides the column, its name, and for a top-level column a pin button (tooltip *Pin to the
    left (stays visible while scrolling sideways)*, or *Unpin*). A row is dragged to move its column;
@@ -452,6 +457,9 @@ Acceptance:
       dragged.
 - [ ] **Show all** ticks every row; **Reset** also puts the columns in their natural order, unpins them and forgets
       the widths. Neither changes which columns are expanded.
+- [ ] In **Find**, **Project visible** with `email` and `tags` hidden writes into **Project** every other column of the
+      page and marks it **not applied**; the panel stays open. In **Aggregate** the panel has no **Project visible**.
+      *(differs)*
 - [ ] A column hidden in `shop.people` is hidden when the collection is opened again after a restart, and in
       **Aggregate** when the output has a field of that name.
 - [ ] A hidden column that is not in the page shown is not listed, and is still hidden when a page has it.
@@ -1243,12 +1251,16 @@ What can be done with a column and with its field in the documents.
 - **Entry points**: a right click on a column header; `Shift+F10` or the menu key on a header that has the focus. Its
   entries are `@column-menu`.
 - **Offered when**: the table shows columns.
-- **Uses**: `query.add-sort`, `query.add-condition`, `query.add-projection`, `table.copy-path`, `table.expand`,
-  `table.collapse`, `table.arrange-columns`, `table.columns`, `table.add-format-rule`, `table.color-by-field`.
+- **Uses**: `query.add-sort`, `query.add-condition`, `query.add-projection`, `query.project-visible`,
+  `table.copy-path`, `table.expand`, `table.collapse`, `table.arrange-columns`, `table.columns`,
+  `table.add-format-rule`, `table.color-by-field`.
 - **Ported from**: `src/webview/main.ts › showColumnMenu`. **Sort**, **Add to filter**, **Project**, **Copy field
   path** and the expand entries in this menu are *New in Datardo*: in Mongoster they are only reached by dragging the
   header. **Format cells…** and **Color by this field**: Mongoster 0.9.0 and 0.10.0 (query.format-rules,
-  `src/webview/main.ts › showColumnMenu`).
+  `src/webview/main.ts › showColumnMenu`). **Project visible columns**, after **Columns…**: Mongoster 0.11.0
+  (query.project-visible, `src/webview/columnsUi.ts › ColumnMenu.open`).
+- **Differs**: (M47) The menu has no **Project visible columns**, and **Project** › **include**, **exclude** and **✕
+  remove** run the query at once.
 
 In order:
 
@@ -1256,13 +1268,15 @@ In order:
    (`query.add-sort`).
 2. **Add to filter**, a submenu: **exists**, **missing**, **is null** (`query.add-condition`).
 3. **Project**, a submenu: **include**, **exclude**, and **✕ remove** when the field is in the projection
-   (`query.add-projection`).
+   (`query.add-projection`), which write **Project** and wait for **Find**, as a drop there does.
 4. **Copy field path** (`table.copy-path`).
 5. A separator, then **Color by this field** (`table.color-by-field`) and **Format cells…** (`table.add-format-rule`).
 6. A separator, then **Expand `<key>`** and **Expand all levels of `<key>`**, or **Collapse `<key>`** (`table.expand`,
    `table.collapse`).
 7. **Hide `<key>`**, **Pin `<top>` to the left** or **Unpin `<top>`**, **Reset width** (`table.arrange-columns`);
-   **Columns…** (`table.columns`); **Reset all columns** (`table.arrange-columns`).
+   **Columns…** (`table.columns`); in **Find**, on a column, **Project visible columns** (`query.project-visible`),
+   with the tooltip *Write the visible columns into Project, so that the query reads only those fields; Find runs
+   it*; **Reset all columns** (`table.arrange-columns`).
 8. A separator, then the entries of the field area: **Rename field…**, **Remove field…**, **Convert type…**.
 
 Acceptance:
@@ -1275,8 +1289,12 @@ Acceptance:
 - [ ] **Rename field…**, **Remove field…** and **Convert type…** are in the menu only in **Find**, on a collection
       that can be changed, on a column other than `_id` and its sub-fields: not on a view, not on a read-only
       connection, not in **Aggregate**.
-- [ ] In **Aggregate** the menu has no **Sort** and no **Project**: a click on the header sorts there, and **Add to
-      filter** adds its condition to the pipeline, both the aggregate area's.
+- [ ] In **Aggregate** the menu has no **Sort**, no **Project** and no **Project visible columns**: a click on the
+      header sorts there, and **Add to filter** adds its condition to the pipeline, both the aggregate area's.
+- [ ] In **Find**, the menu of `name` has **Project visible columns** after **Columns…**, with its tooltip; choosing it
+      writes the visible columns into **Project**, marked **not applied**, and runs nothing. *(differs)*
+- [ ] **Project** › **include** on `total` writes `{ total: 1 }` in **Project**, marks it **not applied** and runs
+      nothing; **Sort** › **▼ descending** runs the query. *(differs)*
 - [ ] The menu of the row number column has **Columns…** and **Reset all columns** only.
 - [ ] The menu opens and is used with the keyboard as that of a row.
 - [ ] **Format cells…** is in the menu of every column but the row number, in **Find** and in **Aggregate**, on a view

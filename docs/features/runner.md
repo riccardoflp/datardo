@@ -200,25 +200,52 @@ Stops something that is running: a query, a scan, an export, a plan between two 
 
 - **Kind**: Operation
 - **Engine**: Any
-- **Function**: `src/runner/cancel.ts › cancel(workId)`
-- **Entry points**: **Cancel** on an item of the list of work (`@list`); **Cancel** beside a running query in its page
-  (`query.bar`); Go to, **Cancel work in progress**, which cancels the item started last.
-- **Offered when**: there is work in progress.
-- **Plan**: no step. The work's `AbortSignal` is raised; a MongoDB operation in progress is also stopped on the
-  server with `killOp` of its own operation when the server allows it.
+- **Function**: `core/runner/src/runtime.rs › cancel(id)`, and `› cancel_latest()` for Go to.
+- **Entry points**: **Cancel** on an item of the list of work (`@list`); **Cancel**, which takes the place of **Find**,
+  of the pipeline's **Run**, of **Analyze** and of **Draw** in a collection tab while what they started runs
+  (`query.bar`, `aggregate.show`, `schema.show`, `chart.show`); Go to, **Cancel work in progress**, which cancels the
+  item started last.
+- **Offered when**: there is work in progress. In a collection tab, **Cancel** shows 400 ms after the query started,
+  so that the buttons of a query that answers at once do not flicker.
+- **Reads**: for a query of a collection tab, `$currentOp` with `allUsers: false` and `idleCursors: false`, for its own
+  operations that carry the query's comment.
+- **Plan**: no step. The work's token is cancelled, and the wait for it stops at once. Every operation a query of a
+  collection tab sends to MongoDB (the find or the pipeline, its count, the explain, the analysis of a schema, the
+  pipeline of a chart) carries a comment of its own, `datardo:<uuid>`; cancelling it also sends `killOp` for each of
+  the user's own operations with that comment still on the server, matched by `command.comment` or
+  `cursor.originatingCommand.comment`. Listing and killing one's own operations needs no role. An operation that
+  already ended, or is not the user's, is passed over.
 - **Danger**: None.
 - **Read-only**: Allowed, because it writes nothing to a deployment.
 - **Undo**: Cannot be undone: there is nothing to put back. What a cancelled plan had already written stays, and is
   in the undo history when it was recorded.
 - **After**: the item says *Cancelled* and leaves the list; a cancelled plan notifies with how far it went: *Stopped
-  after 4,000 of 52,310 documents.*
+  after 4,000 of 52,310 documents.* A cancelled query of a collection tab leaves the table, the schema or the chart
+  as it was and says **Query cancelled.**, **Analysis cancelled.** or **Chart cancelled.**; it is not added to the
+  recent queries.
 - **Commands**: `runner.cancel`
-- **Uses**: `runner.progress`, `runner.notify`.
+- **Uses**: `runner.progress`, `runner.notify`, `query.run`, `aggregate.run`, `schema.analyze`, `chart.draw`.
 - **Ported from**: *New in Datardo*; Mongoster's `Cancel` of its progress notifications does the same per feature.
+  Stopping the query on the server, from Mongoster 0.11.0's card query.cancel (`src/queryRunner.ts › QueryRun.cancel`,
+  `killOperations`; `src/collectionPanel.ts › begin`, `cancel`).
+- **Differs**: (M47) cancelling stops only the wait: no comment is put on a query's operations and no `killOp` is
+  sent, so a find or a pipeline goes on on the server until it ends or reaches its time limit; **Cancel** is offered
+  in place of **Find** alone, and **Run**, **Analyze** and **Draw** are cancelled only from the status line.
 
 Acceptance:
 
-- [ ] Cancelling a read stops waiting for it at once, and its page shows *Cancelled* with **Run again**.
+- [ ] Cancelling a read stops waiting for it at once, and its page shows *Cancelled* with **Run again**; a query of a
+      collection tab keeps what the table showed instead, and says **Query cancelled.** *(differs)*.
+- [ ] A `find` that would run 30 seconds, cancelled 1 second after it started, is gone from `$currentOp` within 2
+      seconds, no operation with its comment is left on the server, and the next query on the same connection works
+      *(differs)*.
+- [ ] A pipeline that writes (`$out`, `$merge`) can be cancelled too, and leaves its target as it was: MongoDB writes
+      the output aside and puts it in place only at the end *(differs)*.
+- [ ] **Cancel** takes the place of **Find**, **Run**, **Analyze** and **Draw** while what they started runs, and
+      cancels only the last run started of its kind (table, schema, chart); cancelling a run that already ended kills
+      nothing *(differs)*.
+- [ ] On a server that refuses `$currentOp` or `killOp`, cancelling still stops the wait at once and says
+      **Query cancelled.** *(differs)*.
 - [ ] Cancelling a plan that works in batches stops it after the batch in progress, never in the middle of one.
 - [ ] What a cancelled plan wrote is in the undo history when the plan was recorded, and undoing it puts back exactly
       what was written.
@@ -259,17 +286,27 @@ words, with the original under it.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `core/features/src/runner/error.rs › error_message(facts, context)`
-- **Uses**: `runner.notify`, `runner.log`.
-- **Ported from**: Mongoster's `src/tree.ts › errorMessage`.
+- **Function**: `core/features/src/runner/error.rs › error_message(facts, context)`, with `without_secrets(text)`
+- **Settings**: `datardo.query.timeLimitSeconds`, named by the message of a query it stopped.
+- **Uses**: `runner.notify`, `runner.log`. Used by `mcp.protocol`, for the errors of the tools.
+- **Ported from**: Mongoster's `src/tree.ts › errorMessage`; the errors without the user and the password of a
+  connection string from Mongoster 0.11.0 (`src/shared/plainText.ts › noCredentials`); the message of a query stopped
+  by its time limit from Mongoster 0.11.0's card query.timeout (`src/queryRunner.ts › QueryRun.describe`).
+- **Differs**: (M44) a connection string in an error's text loses only its password, and only up to the first `@`
+  after it: the user stays (`mongodb://ada:***@db1`), a connection string with a user and no password keeps it, and a
+  password with an `@` in it leaves its end in the text (`redis://:***@ss@cache:6379`). (M47) a query stopped by its
+  time limit says *The server took longer than <n> seconds.*, which does not name the setting.
 
 Rules of the result:
 
 - The result has a message for the user, the original text and code of the server or the system as **Details**, and
   a kind: *not connected*, *timed out*, *not allowed*, *not found*, *conflict*, *invalid*, *disk*, *other*.
 - MongoDB: an authentication failure (code 18) and an authorization failure (code 13) are *not allowed*: *The user of
-  <connection> is not allowed to do this.*; `MaxTimeMSExpired` (code 50) is *timed out*: *The server took longer than
-  <n> seconds.*; a duplicate key (code 11000) is *conflict*: *A document with the same <index> already exists.*; a
+  <connection> is not allowed to do this.*; `MaxTimeMSExpired` (code 50) is *timed out*: for a query whose time limit
+  is the one of `datardo.query.timeLimitSeconds` (a find, the pipeline of a collection tab, an explain, ten times as
+  long for a pipeline that writes), *Stopped after <n> seconds, the time limit of the setting datardo.query.timeLimitSeconds.
+  Raise it, or narrow the query.*, with <n> the seconds of the setting; for anything else, *The server took longer
+  than <n> seconds.*; a duplicate key (code 11000) is *conflict*: *A document with the same <index> already exists.*; a
   network error or a server selection timeout is *not connected*.
 - Redis: a reply starting with `NOAUTH` or `WRONGPASS` or `NOPERM` is *not allowed*; `WRONGTYPE` is *invalid*: *The
   key holds another type of value.*; `READONLY` is *not allowed*: *This server is a replica and does not accept
@@ -277,12 +314,27 @@ Rules of the result:
 - The system: `ENOSPC` is *disk*: *The disk is full.*; `EACCES` and `EPERM` are *not allowed*: *Datardo may not write
   to <path>.*
 - Anything else keeps the original text as the message, without its stack trace.
-- No message holds a secret: a connection string in an error's text has its password replaced by `***`.
+- No message holds a credential: in the message and in **Details**, every connection string (a scheme, then `://`)
+  loses its user and its password: everything between `//` and the last `@` before the next space, quote, `<` or `>`
+  goes, whatever it is, and `…` takes its place. A password may hold a `/`, an `@` or a `:`, and a connection string
+  the driver cannot read is quoted whole in its error: no parser would find where its credentials end. A connection
+  string without an `@` is left as it is.
 
 Acceptance:
 
 - [ ] Each case above gives its kind and its message.
-- [ ] An error whose text holds `mongodb://app:s3cret@host` is shown with `mongodb://app:***@host`.
+- [ ] An error whose text holds `mongodb://app:s3cret@host` is shown with `mongodb://…@host` *(differs)*.
+- [ ] `Invalid connection string "mongodb://ada:s3cret@/db"` reads `Invalid connection string "mongodb://…@/db"`;
+      `Protocol and host list are required in "mongodb+srv://ada:pa/ss@host/?a=1"` reads `Protocol and host list are
+      required in "mongodb+srv://…@host/?a=1"`; `can't reach redis://:p@ss@cache:6379 nor rediss://u:p@h` reads
+      `can't reach redis://…@cache:6379 nor rediss://…@h` *(differs)*.
+- [ ] `connect ECONNREFUSED 127.0.0.1:27017`, `mongodb://db1:27017,db2:27017/app?replicaSet=rs0` and `mail
+      ada@example.com about mongodb://h/` are left as they are.
+- [ ] With `datardo.query.timeLimitSeconds` at 2, a find that takes 300 ms for each of 64 documents is stopped, and
+      its message is *Stopped after 2 seconds, the time limit of the setting datardo.query.timeLimitSeconds. Raise
+      it, or narrow the query.* *(differs)*.
+- [ ] A `MaxTimeMSExpired` of a read whose time limit of 45 seconds is its feature's own, not the setting's, says *The
+      server took longer than 45 seconds.*, without naming the setting.
 - [ ] An error inside a page (a query that fails) is shown in the page, under the control that caused it, with
       **Details** and **Run again**; an error of a plan is shown as a notification of the kind *error*.
 - [ ] An error of the kind *not connected* offers **Reconnect**, which starts `connection.connect`.

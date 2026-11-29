@@ -1,13 +1,13 @@
 # The query bar
 
-The query bar of the Documents section of a collection tab: the filter, the sort, the projection, skip and limit,
-typed in mongosh syntax and run with `find`; where the query sits, above the table or in the query pane at its right;
-running and cancelling, the time limit and the errors of the server; the query builder; the syntax colors and the
-autocomplete of the editors; dragging a field or a value into the bar; the query a tab remembers; counting the
-matching documents. This area also holds the two functions every other area uses to read and write MongoDB values as
-text: `query.parse` and `query.format`. The table under the bar is the [table](table.md) area; the pipeline editor
-that takes the bar's place in Aggregate is the aggregate area's `aggregate.show`; recent and saved queries are the
-saved-query area's.
+The query bar of the Documents section of a collection tab: the filter, the sort, the projection, skip and limit, the
+collation and the hint, typed in mongosh syntax and run with `find`; where the query sits, above the table or in the
+query pane at its right; running and cancelling, the time limit and the errors of the server; the query builder; the
+syntax colors and the autocomplete of the editors; dragging a field or a value into the bar, and the visible columns
+into the projection; the query a tab remembers; counting the matching documents. This area also holds the two
+functions every other area uses to read and write MongoDB values as text: `query.parse` and `query.format`. The table
+under the bar is the [table](table.md) area; the pipeline editor that takes the bar's place in Aggregate is the
+aggregate area's `aggregate.show`; recent and saved queries are the saved-query area's.
 
 Every card here reads and never writes to a deployment, so all of it works through a read-only connection and on a
 view.
@@ -28,94 +28,136 @@ deleting what it matches.
   whatever the connection allows.
 - **Commands**: `query.bar`
 - **Uses**: `query.mode`, `query.run`, `query.reset`, `query.builder`, `query.highlight`, `query.autocomplete`,
-  `query.drag`, `query.restore`, `query.position`, `aggregate.show`, `saved-query.show`, `explain.show`,
-  `codegen.show`, `document.update-many`, `document.delete-many`, `runner.cancel`.
+  `query.drag`, `query.restore`, `query.position`, `query.find-options`, `aggregate.show`, `saved-query.show`,
+  `explain.show`, `codegen.show`, `document.update-many`, `document.delete-many`, `runner.cancel`.
 - **Ported from**: `src/collectionPanel.ts › CollectionPanel.html` (the rows marked `find-only`),
   `src/webview/main.ts` (`run`, `autosize`, the keys of the inputs); README, **Filter / Sort / Project**. The order of
   the rows, the icons and the buttons that keep only their icon on a narrow tab are Mongoster 0.9.0's (CHANGELOG,
   **Query above or beside the results**): `src/queryBarHtml.ts › queryBarHtml`, `src/shared/icons.ts › iconSvg`,
   `media/webview.css` (`.q-filter`, `.q-tools`, `.q-write`, `.collection-actions` under 900 px). **Skip** and
-  **Limit** as fields of their own are *New in Datardo*: Mongoster only has the page size and the page.
+  **Limit** as fields of their own are *New in Datardo*: Mongoster only has the page size and the page. **Options**
+  with its row of **Collation** and **Hint**, the mark *not applied* on **Project**, and **Cancel** in place of
+  **Analyze** and **Draw** with its tooltip are Mongoster 0.11.0's (CHANGELOG 0.11.0): query.find-options,
+  query.drop-options and query.cancel (`docs/features/03-collection-tab.md`), `src/queryBarHtml.ts` (`#optionsToggle`,
+  `#moreOptions`, `#cancel`), `src/webview/main.ts › showOptions`, `markOptions`, `setLoading`, `media/webview.css`
+  (`.cancel-run`, `.option-wrap.pending`).
+- **Differs**: (M46) The mode switch is a menu, **Find ▾**; the fields have no name above them; the tools have a row of
+  their own between the filter and the fields, and **Queries** keeps only its icon under 900 px; **Update many…** and
+  **Delete many…** are buttons apart at the right end of the row of tools. (M47) The bar has no **Options** and no row
+  of **Collation** and **Hint**; **Project** is never marked *not applied*; **Cancel** has no tooltip; in the Schema
+  and Chart sections the run button reads **Analyze** or **Draw** while they run, and **Cancel** is on the status line
+  only.
 
-Every button of the bar has a Codicon before its name ([D23](../decisions.md#d23--codicons-for-every-icon)); the
-toggle of the query's place has its icon alone. What it shows above the table, in rows; a row whose controls do not
-fit wraps:
+Every button of the bar has a Codicon before its name ([D23](../decisions.md#d23--codicons-for-every-icon)) and
+keeps its name; the toggle of the query's place has its icon alone. Every field has its name above it, in the
+secondary text color ([D90](../decisions.md#d90--the-sketches-chosen-for-m45-and-m46)). What it shows above the table,
+in two rows; a row whose controls do not fit wraps:
 
-1. **The top row.**
-   - The mode switch, **Find ▾**: a menu with **Find** (tooltip *Filter, sort and project documents*) and
-     **Aggregate** (tooltip *Build an aggregation pipeline*). It starts `query.mode`. It has no icon.
+1. **The row of the filter.**
+   - The mode switch, a segmented control of **Find** (tooltip *Filter, sort and project documents*) and
+     **Aggregate** (tooltip *Build an aggregation pipeline*), the mode in use pressed. It starts `query.mode`. It has
+     no icon.
    - **Filter**: an editor of several lines, which takes the width left. Placeholder: `{ field: "value" }  —  or drag
      a cell / column here`. Empty means every document.
    - The run button, **Find** (icon `play`, tooltip *Run query (Ctrl+Enter)*), which starts `query.run`, and
      **Reset** (icon `discard`, tooltip *Clear filter, sort and projection*), which starts `query.reset`.
    - At the right end, the toggle of the query's place (icon `layout-sidebar-right`), which starts `query.position`.
-2. **The row of tools.** **Builder** (icon `list-filter`, tooltip *Build the filter from fields, operators and
-   values*), which shows or hides `query.builder`; **Queries** (icon `history`, tooltip *Recent and saved queries*),
-   which opens the list of the recent and saved queries of the collection (`saved-query.show`); **Explain** (icon
-   `telescope`, tooltip *Show how MongoDB runs this query: index used, documents examined*), which shows the Explain
-   section (`explain.show`); **Code** (icon `code`, tooltip *The query as code for mongosh, Node.js, Python, Java, C#
-   or Go*), which shows the Code section (`codegen.show`). Apart, at the right end of the row: **Update many…** (icon
-   `edit`, tooltip *Update every document matching the filter*, `document.update-many`) and **Delete many…** (icon
-   `trash`, tooltip *Delete every document matching the filter*, `document.delete-many`), not shown on a view or
-   through a read-only connection.
-3. **The builder**, when it is open (`query.builder`).
-4. **The row of options.**
+2. **The row of options and tools.** First the fields, each with its name above it:
    - **Sort**: an editor of one line. Placeholder: `{ field: -1 }  —  or drag a column or a cell here`. Empty means
      the order the server returns.
    - **Project**: an editor of one line. Placeholder: `{ field: 1 }  —  or drag a column or a cell here`. Empty means
-     every field.
+     every field. While its text is not the one the documents shown were read with (after a drop, **Project visible
+     columns** or typing), its outline is dashed and it is marked **not applied** at its right end, with the tooltip
+     *Not applied yet: Find (or Enter here) runs the query with this projection* (`query.drag`).
    - **Skip**: a whole number, 0 or more. Placeholder: `0`. Empty means 0.
    - **Limit**: a whole number, 1 or more. Placeholder: *no limit*. Empty means every matching document, a page at a
      time.
+
+   Then the tools: **Options** (icon `settings`, tooltip *Collation and hint of the query*), which shows or hides
+   the row of **Collation** and **Hint** (`query.find-options`), and is pressed while that row is shown; **Builder**
+   (icon `list-filter`, tooltip *Build the filter from fields, operators and values*), which shows or hides
+   `query.builder`; **Queries** (icon `history`, tooltip *Recent and saved queries*), which opens the list of the
+   recent and saved queries of the collection (`saved-query.show`); **Explain** (icon `telescope`, tooltip *Show how
+   MongoDB runs this query: index used, documents examined*), which shows the Explain section (`explain.show`);
+   **Code** (icon `code`, tooltip *The query as code for mongosh, Node.js, Python, Java, C# or Go*), which shows the
+   Code section (`codegen.show`). At the right end, a `⋯` button (tooltip *More actions*), whose menu holds **Update
+   many…** (icon `edit`, *Update every document matching the filter*, `document.update-many`) and **Delete many…**
+   (icon `trash`, *Delete every document matching the filter*, `document.delete-many`); the button is not shown on a
+   view or through a read-only connection.
+3. **The builder**, when it is open (`query.builder`), under the two rows.
+4. **The row of Collation and Hint**, under the second row, while **Options** has opened it or one of the two has
+   a text (`query.find-options`):
+   - **Collation**: an editor of one line. Placeholder: `{ locale: "en", strength: 2 }  —  how strings compare and
+     sort`; tooltip *The collation of the query: the language's rules for comparing strings (strength 1 or 2 ignores
+     case; 1 ignores accents too)*. Empty means the collection's own.
+   - **Hint**: a field of one line, which suggests the names of the indexes of the collection. Placeholder: `index
+     name, or { field: 1 }`; tooltip *The index MongoDB must use for the query: its name or its keys*. Empty means the
+     index the server chooses.
 5. **The error line.**
 
 In **Aggregate** the top row holds the mode switch, **Queries** and the toggle; the pipeline editor (`aggregate.show`)
 takes the place of the rest, with its own **Explain** and **Code**. In the Schema and Chart sections, which use the
-bar too, the run button reads **Analyze** or **Draw** (`schema.show`, `chart.show`), and **Explain**, **Code**,
-**Update many…** and **Delete many…** are not shown. When the query is at the right of the table, the same controls
-are in the query pane, one under the other, in the order `query.position` gives.
+bar too, the run button reads **Analyze** or **Draw** (`schema.show`, `chart.show`), and **Cancel** in their place
+while what they started runs; **Explain**, **Code**, **Options**, the row of **Collation** and **Hint**, **Update
+many…** and **Delete many…** are not shown. When the query is at the right of the table, the same controls are in the
+query pane, one under the other, in the order `query.position` gives.
 
-While the main island is narrower than 900 px (Mongoster's width for its tab), **Queries** shows its icon alone; its
-name is still its tooltip and the name a screen reader says.
+On a narrow main island no button loses its name: the second row wraps, the tools going under the fields.
 
 Acceptance:
 
 - [ ] A collection tab opened for the first time shows **Find**, the five fields empty with the placeholders above,
-      the builder closed, and no error line.
-- [ ] The query bar of `shop.orders` above the table has, on its first row, **Find ▾**, **Filter**, **Find**,
-      **Reset** and the toggle at the right end; on its second, **Builder**, **Queries**, **Explain**, **Code**, then
-      **Update many…** and **Delete many…** apart at the right; on its third, **Sort**, **Project**, **Skip** and
-      **Limit**.
+      the builder and the row of **Collation** and **Hint** closed, and no error line.
+- [ ] The query bar of `shop.orders` above the table has two rows: on the first, the segmented control **Find** |
+      **Aggregate** with **Find** pressed, **Filter**, **Find**, **Reset** and the toggle at the right end; on the
+      second, **Sort**, **Project**, **Skip** and **Limit**, then **Options**, **Builder**, **Queries**, **Explain**,
+      **Code** and `⋯` at the right end, whose menu holds **Update many…** and **Delete many…**. **Filter**, **Sort**,
+      **Project**, **Skip** and **Limit** each have their name above them. *(differs)*
+- [ ] On a view, and through a read-only connection, the row has no `⋯`. *(differs)*
 - [ ] **Find** has the icon `play`, **Reset** `discard`, **Builder** `list-filter`, **Queries** `history`,
-      **Explain** `telescope`, **Code** `code`, **Update many…** `edit`, **Delete many…** `trash`; the mode switch has
-      none, and the toggle has its icon `layout-sidebar-right` and no text.
+      **Explain** `telescope`, **Code** `code`, **Options** `settings`, **Update many…** `edit`, **Delete many…**
+      `trash`; the mode switch has none, and the toggle has its icon `layout-sidebar-right` and no text. *(differs)*
+- [ ] **Options** shows, under **Sort**, **Project**, **Skip** and **Limit**, a row with **Collation** and **Hint**,
+      empty, and reads as pressed; pressing it again hides the row. With **Hint** holding `status_1`, pressing it
+      leaves the row shown. *(differs)*
+- [ ] With the documents read with the projection `{ total: 1 }`, typing `{ total: 1, status: 1 }` in **Project**
+      marks it **not applied** with a dashed outline; `  { total: 1 } ` is not marked, and neither is **Project** in a
+      tab whose last query ran with that text. *(differs)*
 - [ ] **Explain** shows the Explain section of the tab for the query in the bar, and **Code** its Code section; the
       toolbar of the Documents section no longer has them, nor **Update many…** and **Delete many…**.
-- [ ] In a main island 899 px wide **Queries** shows its icon and no text, with the tooltip *Recent and saved
-      queries* and the name *Queries* for a screen reader; at 900 px it shows its name again.
+- [ ] In a main island 700 px wide every tool shows its name: the second row wraps, the tools going under the
+      fields. *(differs)*
 - [ ] **Filter**, **Sort** and **Project** are Datardo's editor: they color what is typed (`query.highlight`) and
       suggest fields, operators and values (`query.autocomplete`). **Skip** and **Limit** take digits only.
+- [ ] **Collation** is Datardo's editor too and colors what is typed; **Hint**, on `shop.orders` with the indexes
+      `_id_` and `status_1`, suggests those two names, and nothing on a view. *(differs)*
 - [ ] **Filter** grows with its text up to 240 px high, then scrolls; **Sort** and **Project** stay one line and
       scroll sideways.
-- [ ] `Ctrl+Enter` in any of the five fields runs the query. `Enter` runs it in **Sort**, **Project**, **Skip** and
-      **Limit**, and adds a line in **Filter**. While the list of suggestions is open, `Enter` and `Tab` insert the
-      suggestion instead.
+- [ ] `Ctrl+Enter` in any of the five fields, and in **Collation** and **Hint**, runs the query. `Enter` runs it in
+      **Sort**, **Project**, **Skip**, **Limit**, **Collation** and **Hint**, and adds a line in **Filter**. While the
+      list of suggestions is open, `Enter` and `Tab` insert the suggestion instead. *(differs)*
 - [ ] While a query runs, the run button reads **Cancel** and starts `runner.cancel`; when the query ends, by itself
       or cancelled, it reads **Find** again. Only its name changes: it keeps its place, and its icon becomes
-      `debug-stop` while it reads **Cancel** *(Datardo's choice)*.
+      `debug-stop` while it reads **Cancel**, as Mongoster 0.11.0's does.
+- [ ] **Cancel** has the tooltip *Stop the running query, also on the server*. *(differs)*
+- [ ] In the Schema section, while a sample is read for longer than 400 ms, the run button reads **Cancel** in place
+      of **Analyze**, and in the Chart section in place of **Draw**; each reads **Analyze** or **Draw** again when the
+      reading ends. *(differs)*
 - [ ] A field whose text cannot be read is outlined as invalid when the query is run, and the outline goes as soon as
       its text is edited.
 - [ ] The error line shows one message at a time, the last one, and is empty after a query that succeeds. A message of
       the server has **Details** and **Run again**, as the runner shows every error inside a page.
-- [ ] In **Aggregate** the fields, **Builder**, **Reset**, the bar's **Explain** and **Code**, **Update many…** and
-      **Delete many…** give way to the pipeline editor (`aggregate.show`); back in **Find** the fields hold the texts
-      they had.
+- [ ] In **Aggregate** the fields, **Builder**, **Reset**, the bar's **Explain** and **Code**, **Options** and the row
+      of **Collation** and **Hint**, **Update many…** and **Delete many…** give way to the pipeline editor
+      (`aggregate.show`); back in **Find** the fields hold the texts they had. *(differs)*
+- [ ] In the Schema and Chart sections the bar has neither **Options** nor the row of **Collation** and **Hint**, even
+      when **Collation** has a text. *(differs)*
 - [ ] On a read-only connection and on a view the bar has neither **Update many…** nor **Delete many…**; the rest is
       the same, and nothing else in it writes.
 - [ ] `Ctrl+F` puts the cursor in **Filter** with its text selected. `Tab` goes through the controls in the order
       above, and each has a name a screen reader says: *Query mode*, *Filter*, *Run query*, *Reset*, the toggle's
-      tooltip, *Builder*, *Queries*, *Explain*, *Code*, *Update many…*, *Delete many…*, *Sort*, *Project*, *Skip*,
-      *Limit*.
+      tooltip, *Builder*, *Queries*, *Explain*, *Code*, *Options*, *Update many…*, *Delete many…*, *Sort*, *Project*,
+      *Skip*, *Limit*, and, when their row is shown, *Collation* and *Hint*. *(differs)*
 
 ### `query.position` — Put the query above or beside the results
 
@@ -247,12 +289,13 @@ switch changes which one the bar shows and the table follows.
 - **Function**: `src/features/query/mode.ts › switchedMode(state, mode)`
 - **Entry points**: the mode switch of the query bar (`@query-bar`); Go to, **Switch to Find** and **Switch to
   Aggregate**.
-- **Offered when**: the active tab is a collection tab; the mode it is already in is ticked in the menu and does
-  nothing.
+- **Offered when**: the active tab is a collection tab; the mode it is already in is pressed in the segmented control
+  and does nothing.
 - **Commands**: `query.mode:find`, `query.mode:aggregate`
 - **Uses**: `query.run`, `aggregate.run`, `aggregate.show`, `query.restore`.
 - **Ported from**: `src/webview/main.ts › setMode`. Mongoster's switch also has **Schema**, **Chart** and **Indexes**,
   which in Datardo are sections of the section bar.
+- **Differs**: (M46) The switch is a menu, **Find ▾**, with the mode in use ticked.
 
 Rules of the result:
 
@@ -270,27 +313,31 @@ Acceptance:
 - [ ] Switching mode on page 3 shows page 1 of the other mode.
 - [ ] Switching mode clears the error line and ends the selection of rows.
 - [ ] Choosing the mode the tab is already in sends nothing to the server.
+- [ ] The switch is the segmented control **Find** | **Aggregate** with the mode in use pressed; `Left` and `Right`
+      move the focus between its two buttons, and `Enter` or `Space` chooses one. *(differs)*
 - [ ] In **Aggregate** the table offers no writing of documents; they are offered again in **Find**.
 - [ ] A tab closed in **Aggregate** is in **Aggregate** when it is restored at the next start.
 
 ### `query.run` — Run the query
 
-Sends the filter, the sort and the projection of the bar to the server with `find` and shows one page of the result in
-the table.
+Sends the filter, the sort, the projection, the collation and the hint of the bar to the server with `find` and shows
+one page of the result in the table.
 
 - **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: MongoDB
 - **Function**: `core/features/src/query/run.rs › request(context, args)`, `› parse(replies, args)` and
   `› next(context, result, args)`
 - **Entry points**: the run button of the query bar (`@query-bar`); `Ctrl+Enter` in a field of the bar, `Enter` in
-  **Sort**, **Project**, **Skip**, **Limit** and in a row of the builder; Go to, **Run query**. It also runs by itself
-  when a collection tab opens (`tab.open`, `tab.restore`), when the page or the page size changes, after
-  `query.reset`, a drop into the bar, a click on a column header, and when another feature loads a query into the tab:
+  **Sort**, **Project**, **Skip**, **Limit**, **Collation**, **Hint** and in a row of the builder; Go to, **Run
+  query**. It also runs by itself when a collection tab opens (`tab.open`, `tab.restore`), when the page or the page
+  size changes, after `query.reset`, a drop on **Filter** or **Sort** (not on **Project**: `query.drag`), a click on a
+  column header, and when another feature loads a query into the tab:
   a recent or saved query, `relation.follow`, `nav.open-on-another-connection`, the tool `open_query` of the MCP
   server (`mcp.tab-tools`).
 - **Offered when**: the tab is in **Find**.
-- **Reads**: the texts of the bar, each through `query.parse`; the page and the page size of the table, through
-  `table.page-window`. The connection is connected first when it is not (`connection.connect`).
+- **Reads**: the texts of the bar, each through `query.parse`, and those of **Collation** and **Hint** through
+  `query.find-options`; the page and the page size of the table, through `table.page-window`. The connection is
+  connected first when it is not (`connection.connect`).
 - **After**: the table shows the documents, each value with its BSON type (`table.show`); `query.count` fills in the
   total, in the core right after the page, and when the page asked for is past the end of the result (documents
   deleted meanwhile) the last page that has documents is read and shown; the query is added to the recent queries of the collection (`saved-query.recent`) and kept as the tab's query
@@ -299,22 +346,39 @@ the table.
 - **Refuses**: a field whose text is not valid mongosh syntax or is not an object, *Invalid query syntax — check the
   highlighted field.* (`/syntax`); a **Skip** that is not a whole number, 0 or more, *Skip must be a whole number, 0
   or more.* (`/skip`); a **Limit** that is not a whole number, 1 or more, *Limit must be a whole number, 1 or more, or
-  empty.* (`/limit`). These are shown on the error line, not as notifications, and the fields at fault are outlined.
+  empty.* (`/limit`); a collation without a `locale`, *Collation needs a locale, e.g. { locale: "en", strength: 2 }*
+  (`/collation`); a hint in quotes that is not a name, *Hint must be the name of an index or its keys, e.g. { status:
+  1 }* (`/hint`). A **Collation** or a **Hint** whose text is not valid mongosh is refused as the other fields are
+  (`/syntax`). These are shown on the error line, not as notifications, and the fields at fault are outlined; a field
+  at fault in the row of **Collation** and **Hint** opens that row.
 - **Commands**: `query.run`
 - **Settings**: `datardo.query.timeLimitSeconds`: how long the server may work on one query before it stops it; 60 by
-  default, which is Mongoster's fixed limit; from 1 to 3,600 *(Datardo's choice)*.
-- **Uses**: `query.parse`, `query.count`, `table.page-window`, `table.show`, `runner.progress`, `runner.cancel`,
-  `saved-query.recent`, `settings.read`.
+  default, from 0 to 86,400 (a day), and `0` is no limit: the query is then sent without `maxTimeMS`, and **Cancel**
+  is what stops it.
+- **Uses**: `query.parse`, `query.find-options`, `query.count`, `table.page-window`, `table.show`, `runner.progress`,
+  `runner.cancel`, `runner.error`, `saved-query.recent`, `settings.read`.
 - **Ported from**: `src/collectionPanel.ts › CollectionPanel.runQuery`, `src/queries.ts › toBson`,
-  `src/webview/main.ts › run`, `isValidObject`. The setting is *New in Datardo*: Mongoster's limit is fixed at 60
-  seconds. The documents reach the window with every BSON type kept, as canonical Extended JSON, which differs from
-  Mongoster: it sends them relaxed (`relaxEjson`).
+  `src/webview/main.ts › run`, `isValidObject`. The time limit as a setting with `0` for none, and its message, are
+  Mongoster 0.11.0's: query.timeout (`docs/features/03-collection-tab.md`), `mongoster.query.timeout`,
+  `src/queryRunner.ts › timeoutSeconds`, `QueryRun.options`, `QueryRun.describe`, `findPage`; before 0.11.0 its limit
+  was fixed at 60 seconds. The collation and the hint are Mongoster 0.11.0's query.find-options (`src/queries.ts ›
+  findOptions`). The documents reach the window with every BSON type kept, as canonical Extended JSON, which differs
+  from Mongoster: it sends them relaxed (`relaxEjson`).
+- **Differs**: (M47) The find is sent without a collation or a hint; `datardo.query.timeLimitSeconds` goes from 1 to
+  3,600, so a find always has a `maxTimeMS`; a query stopped at the limit says *The server took longer than 60
+  seconds.*, without the name of the setting.
 
 What is sent, as the Log records it; a part whose field is empty is left out, and `skip` and `limit` are the page's,
 as `table.page-window` gives them:
 
 ```
 db.orders.find({ status: "paid" }, { total: 1, status: 1 }).sort({ createdAt: -1 }).skip(50).limit(50).maxTimeMS(60000)
+```
+
+With a collation and a hint, they come after the sort, and with the setting at `0` there is no `maxTimeMS`:
+
+```
+db.people.find({ name: "mario" }).collation({ locale: "it", strength: 1 }).hint("by_city").skip(0).limit(50)
 ```
 
 Acceptance:
@@ -324,8 +388,8 @@ Acceptance:
 - [ ] The filter `{ status: "paid" }`, the sort `{ createdAt: -1 }` and the projection `{ total: 1 }` on page 2 with
       page size 50 send
       `db.orders.find({ status: "paid" }, { total: 1 }).sort({ createdAt: -1 }).skip(50).limit(50).maxTimeMS(60000)`.
-- [ ] Running from the run button, a key, a drop, a header or **Reset** shows the first page; changing the page keeps
-      the query and moves the page.
+- [ ] Running from the run button, a key, a drop on **Filter** or **Sort**, a header or **Reset** shows the first
+      page; changing the page keeps the query and moves the page.
 - [ ] The filter `{ status: }` sends nothing, outlines **Filter** and shows *Invalid query syntax — check the
       highlighted field.*; so does the sort `[1]`, which is valid mongosh syntax but not an object, outlining
       **Sort**.
@@ -337,10 +401,20 @@ Acceptance:
       every digit, and a date before 1970 or after the year 9999 is a date.
 - [ ] An error of the server is shown on the error line in the server's words, for example *unknown operator: $foo*,
       and the table keeps the documents it showed before.
-- [ ] A query the server stops at the time limit shows *The server took longer than 60 seconds.*, with the number of
-      the setting; with `datardo.query.timeLimitSeconds` at 5 the query is sent with `maxTimeMS(5000)`.
+- [ ] A query the server stops at the time limit shows *Stopped after 60 seconds, the time limit of the setting
+      datardo.query.timeLimitSeconds. Raise it, or narrow the query.*, with the number of the setting. *(differs)*
+- [ ] With `datardo.query.timeLimitSeconds` at 5 the query is sent with `maxTimeMS(5000)`; at 0 it is sent without
+      `maxTimeMS`, and a find of 90 seconds runs to its end. *(differs)*
+- [ ] With the collation `{ locale: "en", strength: 2 }`, the filter `{ name: "mario" }` on a collection holding
+      `mario`, `Mario`, `MARIO` and `luigi` shows 3 documents; without it, 1. *(differs)*
+- [ ] With the hint `by_city`, the find is sent with `.hint("by_city")` and the server uses that index; with the hint
+      `no_such_index` the server's error is on the error line and the table keeps the documents it showed. *(differs)*
+- [ ] The collation `{ strength: 2 }` sends nothing, outlines **Collation**, opens its row when it was closed, and
+      shows *Collation needs a locale, e.g. { locale: "en", strength: 2 }* (`query.run/collation`). *(differs)*
 - [ ] A query that runs longer than 400 ms shows as work in progress on the status line, with **Cancel** there and in
       the bar; cancelling it shows *Cancelled* with **Run again** and leaves the table as it was.
+- [ ] A find of 30 seconds cancelled after 1 is gone from `$currentOp` within 2 seconds (`runner.cancel`), the next
+      query on the same connection runs, and a cancelled query is not added to the recent queries. *(differs)*
 - [ ] Running a query while another of the same tab is still running cancels the first: the table never shows the
       result of a query older than the last one run.
 - [ ] A query that succeeds is the first of the recent queries of the collection; one that is refused or fails is not
@@ -357,13 +431,18 @@ Says how many documents the query matches, so that the paging and the status lin
 - **Entry points**: it runs by itself beside every `query.run`, with the same filter. A click on the count of the
   status line (`@status-line`) or on the total of the paging (`@paging`), while the total is an estimate or `?`,
   counts exactly. The tool `count_documents` of the MCP server counts the same way (`mcp.read-data`).
-- **Reads**: the filter as `query.run` read it, and whether the target is a collection, a view or a time series
-  collection.
+- **Reads**: the filter, the collation and the hint as `query.run` read them, and whether the target is a collection,
+  a view or a time series collection.
 - **After**: `table.paging` and the status line show the total; with a **Skip** or a **Limit**, the total they show is
   the one `table.page-window` works out from this count.
-- **Uses**: `query.run`, `query.parse`, `table.page-window`, `table.paging`, `nav.status-line`, `runner.progress`,
-  `runner.cancel`.
-- **Ported from**: `src/collectionPanel.ts › countDocuments`, `src/webview/main.ts › renderStatus`.
+- **Settings**: `datardo.query.timeLimitSeconds`, for the count asked for with a click.
+- **Uses**: `query.run`, `query.parse`, `query.find-options`, `table.page-window`, `table.paging`, `nav.status-line`,
+  `runner.progress`, `runner.cancel`.
+- **Ported from**: `src/collectionPanel.ts › countDocuments`, `src/webview/main.ts › renderStatus`. The collation and
+  the hint of the count are Mongoster 0.11.0's: query.find-options (`docs/features/03-collection-tab.md`),
+  `src/queryRunner.ts › countFind`.
+- **Differs**: (M47) `countDocuments` is sent without the collation and the hint of the query; the count asked for
+  with a click always has a `maxTimeMS`, since the setting cannot be 0.
 
 What is sent:
 
@@ -371,10 +450,14 @@ What is sent:
   collection keeps of itself, which costs nothing. It is an **estimate**: it can be wrong after an unclean shutdown,
   and on a sharded cluster while chunks move;
 - with any filter, and with an empty filter on a view or on a time series collection, which keep no count:
-  `db.orders.countDocuments({ status: "paid" }, { maxTimeMS: 10000 })`, which is exact;
-- when the user asks for the exact count with a click: `countDocuments` with the filter last run, also when it is
-  empty, and the time limit of `query.run` in place of the 10 seconds. It shows as work in progress and can be
-  cancelled (`runner.cancel`). The count by a click is *New in Datardo*.
+  `db.orders.countDocuments({ status: "paid" }, { maxTimeMS: 10000 })`, which is exact. The collation and the hint of
+  the query, when it has them, go with it: `db.people.countDocuments({ name: "mario" }, { collation: { locale: "en",
+  strength: 2 }, hint: "by_city", maxTimeMS: 10000 })`. An empty filter on a collection is still estimated, without
+  them: they change neither which documents an empty filter matches nor how many;
+- when the user asks for the exact count with a click: `countDocuments` with the filter, the collation and the hint
+  last run, also when the filter is empty, and the time limit of `query.run` in place of the 10 seconds, none when
+  `datardo.query.timeLimitSeconds` is 0. It shows as work in progress and can be cancelled (`runner.cancel`). The count
+  by a click is *New in Datardo*.
 
 Acceptance:
 
@@ -383,6 +466,13 @@ Acceptance:
 - [ ] With the filter `{ status: "paid" }`, `db.orders.countDocuments({ status: "paid" }, { maxTimeMS: 10000 })` is
       sent.
 - [ ] With an empty filter on a view, `countDocuments({})` is sent.
+- [ ] Among `mario`, `Mario`, `MARIO` and `luigi`, `{ name: "mario" }` counts 1; with the collation `{ locale: "en",
+      strength: 2 }` it counts 3, and `countDocuments` is sent with `collation: { locale: "en", strength: 2 }`.
+      *(differs)*
+- [ ] With the hint `by_city` and the filter `{ city: "Rome" }`, `countDocuments` is sent with `hint: "by_city"`; with
+      an empty filter and the same hint, `estimatedDocumentCount` is sent, without it. *(differs)*
+- [ ] With `datardo.query.timeLimitSeconds` at 0, a click on an estimated total sends `db.orders.countDocuments({})`
+      without `maxTimeMS`; the count beside a page keeps its 10 seconds. *(differs)*
 - [ ] An estimated total has the tooltip *Estimated: the count the collection keeps of itself. Click to count
       exactly.*; an exact one has no tooltip and is not a button.
 - [ ] A click on an estimated total of 1,204 sends `db.orders.countDocuments({}, { maxTimeMS: 60000 })` and, when it
@@ -397,6 +487,91 @@ Acceptance:
       or a refresh, runs again.
 - [ ] A count of 1,204 is written `1,204`.
 
+### `query.find-options` — The collation and the hint of a find
+
+Two more fields of **Find**, in a row that **Options** opens: the collation the query compares and sorts strings with,
+and the index it must use.
+
+- **Kind**: Derivation
+- **Engine**: MongoDB
+- **Function**: `core/features/src/query/find_options.rs › find_options(collation, hint)`
+- **Entry points**: **Options** in the row of tools of the query bar, after **Code** (`@query-bar`), which shows the
+  row of **Collation** and **Hint** (`query.bar`); the two fields of that row.
+- **Offered when**: the tab is in **Find**, in the Documents section, on a collection or a view, whatever the
+  connection allows. **Aggregate**, the Schema section and the Chart section have no **Options**.
+- **Uses**: `query.parse`, `query.run`, `query.count`, `query.reset`, `query.restore`, `explain.run`,
+  `codegen.source`, `transfer.export`, `saved-query.recent`, `saved-query.file-format`, `saved-query.parse-file`,
+  `index.list` (the names offered in **Hint**), `mcp.read-data`.
+- **Ported from**: Mongoster 0.11.0: query.find-options (`docs/features/03-collection-tab.md`), `src/queries.ts ›
+  toCollation`, `toHint`, `findOptions`; `src/webview/main.ts › findExtras`, `validFind`, `showOptions`;
+  `src/queryBarHtml.ts` (`#optionsToggle`, `#moreOptions`); CHANGELOG 0.11.0, **Collation and hint**.
+
+Inputs: the texts of **Collation** and **Hint**. Output: the collation, a document, and the hint, the name of an index
+or its keys, each left out when its text is empty; or the field at fault and its message.
+
+Rules:
+
+- **Collation**: an empty text is no collation. Any other text is read by `query.parse` and must be an object, or it
+  is refused as a filter is (*Invalid query syntax — check the highlighted field.*); an object without a `locale` that
+  is a string is refused with *Collation needs a locale, e.g. { locale: "en", strength: 2 }*. Its other fields are the
+  server's to check.
+- **Hint**: an empty text is no hint. A text starting with `{` is the keys of an index, read by `query.parse`, and must
+  be an object. A text starting with a quote, `"`, `'` or a backtick, is a string of mongosh, which must be a name that
+  is not empty, or *Hint must be the name of an index or its keys, e.g. { status: 1 }*. Any other text, without the
+  spaces around it, is the name of an index as it is: `status_1`.
+- An index that the collection does not have is the server's to refuse: its error is shown on the error line as the
+  server words it, and the table keeps what it showed.
+- Where they go: with the find (`query.run`), its count (`query.count`; not the estimate of an empty filter, which
+  they do not change), the explain of a find (`explain.run`), the code (`codegen.source`) and the export of the query
+  (`transfer.export`); they are kept with the query in the tab (`query.restore`), in the recent queries
+  (`saved-query.recent`) and in the saved queries (`saved-query.file-format`). An empty one is left out everywhere,
+  so that what was kept before them reads the same.
+- Where they do not go: the Schema and Chart sections, **Update many…** and **Delete many…** use the filter alone,
+  without the collation: with a collation that ignores case they can match fewer documents than the table shows.
+  **Update many…** and **Delete many…** show their own count before they write.
+- The row is shown while **Options** has opened it or one of the two has a text: **Options** cannot hide a row that
+  holds a collation or a hint. A field at fault when the query runs opens the row, so that its outline is seen.
+- The names of the indexes of the collection are offered in **Hint**, read the first time the row is shown in the tab
+  (`db.orders.getIndexes()`, as `index.list` reads them); a view has none of its own, and nothing is offered.
+- With `datardo.mcp.readData` off, an AI assistant is given the collation as its shape and the name of a hinted index
+  as `?` (`mcp.read-data`).
+
+Worked examples (collation, hint → result):
+
+- empty, empty → neither.
+- `{ locale: "it", strength: 1 }`, empty → the collation `{ locale: "it", strength: 1 }`.
+- empty, `status_1` → the hint `"status_1"`.
+- empty, `"by status"` → the hint `"by status"`.
+- empty, `{ status: 1 }` → the hint `{ status: 1 }`.
+- `{ strength: 2 }`, empty → *Collation needs a locale, e.g. { locale: "en", strength: 2 }*, on **Collation**.
+- empty, `""` → *Hint must be the name of an index or its keys, e.g. { status: 1 }*, on **Hint**.
+- `{ locale: `, empty → *Invalid query syntax — check the highlighted field.*, on **Collation**.
+- empty, `{ status: ` → *Invalid query syntax — check the highlighted field.*, on **Hint**.
+
+Acceptance:
+
+- [ ] Each example above gives exactly its result.
+- [ ] Among the names `mario`, `Mario`, `MARIO` and `luigi` of `shop.people`, `{ name: "mario" }` finds 1 document and
+      counts 1; with the collation `{ locale: "en", strength: 2 }` it finds 3 and counts 3.
+- [ ] With the collation `{ locale: "it", strength: 1 }` the find is sent as `db.people.find({ name: "mario"
+      }).collation({ locale: "it", strength: 1 }).skip(0).limit(50).maxTimeMS(60000)`.
+- [ ] The hints `by_city`, `"by_city"` and `{ city: 1 }` give the same documents; `no_such_index` is refused by
+      MongoDB, and its error is on the error line.
+- [ ] `{ strength: 2 }` as the collation sends nothing to the server and outlines **Collation**.
+- [ ] **Explain** with the collation and the hint `by_city` explains a find with both, and its winning plan uses
+      `by_city`.
+- [ ] A find of `{ name: "mario" }` with the collation `{ locale: "it", strength: 1 }` and the hint `status_1`, once
+      run, is the first recent query; saved in the folder, its file has `"collation"` and `"hint"` after `"filter"`;
+      run from that file, it fills **Collation** and **Hint**, shows their row and gives the same documents.
+- [ ] The same query generated as Python passes the collation and the hint to `find`.
+- [ ] **Delete many…** with that filter and collation in the bar counts and deletes by the filter alone.
+- [ ] **Reset** empties both fields.
+- [ ] On `shop.orders` with the indexes `_id_` and `status_1`, **Hint** suggests `_id_` and `status_1`; on a view it
+      suggests nothing.
+- [ ] In **Aggregate** and in the Schema and Chart sections neither **Options** nor the row is shown, and the
+      collation of the bar is not sent.
+- [ ] Through a read-only connection the collation and the hint are sent the same.
+
 ### `query.reset` — Reset the query
 
 Empties the bar and shows the collection again from its first document.
@@ -408,15 +583,18 @@ Empties the bar and shows the collection again from its first document.
   (`@empty-state`); Go to, **Reset query**.
 - **Offered when**: the tab is in **Find**. In **Aggregate** the pipeline editor has its own **Clear**.
 - **Commands**: `query.reset`
-- **Uses**: `query.run`, `query.builder`.
+- **Uses**: `query.run`, `query.builder`, `query.find-options`.
 - **Ported from**: `src/webview/main.ts` (the `reset` button). Clearing **Skip** and **Limit** too is *New in
-  Datardo*, with the fields.
+  Datardo*, with the fields. Clearing **Collation** and **Hint** is Mongoster 0.11.0's: query.find-options
+  (`docs/features/03-collection-tab.md`), `src/webview/main.ts` (the `reset` button).
+- **Differs**: (M47) The bar has no **Collation** and no **Hint** to empty.
 
 Rules of the result:
 
-- The result is the state with **Filter**, **Sort**, **Project**, **Skip** and **Limit** empty, the first page, an
-  empty error line and an empty selection. The mode, the page size, the columns and whether the builder is open are
-  not touched.
+- The result is the state with **Filter**, **Sort**, **Project**, **Collation**, **Hint**, **Skip** and **Limit**
+  empty, the first page, an empty error line and an empty selection. The mode, the page size, the columns and whether
+  the builder is open are not touched; the row of **Collation** and **Hint** stays shown when **Options** had opened
+  it, and goes when it was shown only because one of them had a text.
 - `query.run` starts at once with the empty query.
 - The builder, when open, shows one empty row.
 
@@ -425,6 +603,8 @@ Acceptance:
 - [ ] With the filter `{ status: "paid" }`, the sort `{ total: -1 }` and page 3, **Reset** empties both fields and
       shows the first 50 documents of the collection.
 - [ ] **Reset** removes the outline of a field that was invalid and empties the error line.
+- [ ] With the collation `{ locale: "it", strength: 1 }` and the hint `status_1`, **Reset** empties both, and the
+      query it runs is sent without `collation` and `hint`. *(differs)*
 - [ ] **Reset** keeps the page size, the hidden and pinned columns and the expanded columns.
 - [ ] The query that was in the bar is still in the recent queries.
 - [ ] **Reset** with everything already empty runs the empty query again: it is also a way to read the collection
@@ -439,17 +619,23 @@ A collection tab comes back as it was left: its mode, its query, its page.
 - **Function**: `core/features/src/query/restore.rs › restored_query(kept)`
 - **Entry points**: none: it is used when a collection tab is opened again (`tab.open`) or restored at the start
   (`tab.restore`).
-- **Uses**: `tab.restore`, `tab.open`, `query.run`, `table.columns`.
-- **Ported from**: `src/webview/main.ts` (`QueryState`, `vscode.setState`, the boot at the end of the file).
+- **Uses**: `tab.restore`, `tab.open`, `query.run`, `query.find-options`, `table.columns`.
+- **Ported from**: `src/webview/main.ts` (`QueryState`, `vscode.setState`, the boot at the end of the file). The
+  collation, the hint and whether their row is open are Mongoster 0.11.0's: query.find-options
+  (`docs/features/03-collection-tab.md`), `src/webview/main.ts` (`QueryState.collation`, `hint`, `options`).
+- **Differs**: (M47) Neither a collation nor a hint is kept, nor whether their row is open.
 
 Rules of the result:
 
-- What is kept for a tab: the mode; the texts of **Filter**, **Sort** and **Project**; **Skip** and **Limit**; the
-  page and the page size; whether the builder is open. The pipeline of the tab is kept with them by the aggregate
+- What is kept for a tab: the mode; the texts of **Filter**, **Sort**, **Project**, **Collation** and **Hint**;
+  **Skip** and **Limit**; the page and the page size; whether the builder is open and whether **Options** opened the
+  row of **Collation** and **Hint**. The pipeline of the tab is kept with them by the aggregate
   area. What is kept is the query as it was last **run**, not a text typed and never run.
 - It is kept when the query is sent, when the mode is switched and when the builder is opened or closed.
 - The input is what was kept, which may be missing or partly missing. A missing or unusable part takes its default:
-  mode `find`; empty texts; no skip and no limit; page 1; page size 50; builder closed. A page size that is not one of
+  mode `find`; empty texts; no skip and no limit; page 1; page size 50; builder closed; the row of **Collation** and
+  **Hint** closed. What a tab kept before the collation and the hint existed has neither, and reads as with both
+  empty. A page size that is not one of
   10, 20, 50, 100, 200 and 500 becomes 50.
 - A restored tab runs its query at once.
 - The columns' layout and the expanded columns are not part of this: they are remembered for the collection, not for
@@ -463,6 +649,10 @@ Acceptance:
       start with those texts, on page 3, with page size 100, and runs.
 - [ ] `{ status: ` typed in **Filter** and never run is not there when the tab is restored: the filter last run is.
 - [ ] A tab with nothing kept opens in **Find** with empty fields, page 1 and page size 50.
+- [ ] A tab closed after running `{ name: "mario" }` with the collation `{ locale: "it", strength: 1 }` and the hint
+      `by_city` opens at the next start with the three texts, the row of **Collation** and **Hint** shown, and runs
+      with both. *(differs)*
+- [ ] A tab kept with no `collation` and no `hint` opens with both empty and their row closed.
 - [ ] Kept data with a page size of 37 opens with page size 50.
 - [ ] The builder is open in a restored tab when it was open, and shows the rows of the restored filter.
 - [ ] A restored page that is past the end of the result, because documents were deleted meanwhile, shows the last
@@ -1096,7 +1286,8 @@ Acceptance:
 ### `query.drag` — Drag a field or a value into the bar
 
 A cell or a column header dragged from the table shows, over the bar, the conditions it can become and what its field
-can do in the sort and the projection; dropping it on one adds that and runs the query.
+can do in the sort and the projection; dropping it on one adds that. A drop on **Filter** or **Sort** runs the query;
+one on **Project** waits for **Find**.
 
 - **Kind**: View
 - **Engine**: MongoDB
@@ -1107,13 +1298,18 @@ can do in the sort and the projection; dropping it on one adds that and runs the
   `… more elements` cell and the row number cannot be dragged. In **Aggregate** the drop goes to the pipeline
   (`aggregate.show`), and nothing is offered over a sort or a projection, which Aggregate does not have.
 - **Uses**: `query.add-condition`, `query.add-sort`, `query.add-projection`, `query.run`, `query.builder`,
-  `query.position`, `table.arrange-columns`.
+  `query.position`, `query.bar`, `table.arrange-columns`.
 - **Ported from**: `src/webview/main.ts` (`zonesFor`, `showDropzones`, `showOptionZones`, `dropzone`, `addCondition`,
   `setOption`); README, **Drag & drop into the filter, sort and projection**. A cell dropped on **Sort** and
   **Project**, and the zones of **Filter** two by two in the query pane, are Mongoster 0.9.0's: query.drop-options
   (`docs/features/03-collection-tab.md`, `src/shared/dropZones.ts › sortZones`, `projectionZones`),
   `src/webview/main.ts › showDropzones`, `media/webview.css` (`body.query-side #dropzones`); CHANGELOG 0.9.0, *A cell
-  dragged from the table can now be dropped on Sort and Project too*.
+  dragged from the table can now be dropped on Sort and Project too*. A drop on **Project** that waits for **Find**,
+  and the mark *not applied*, are Mongoster 0.11.0's: query.drop-options (`docs/features/03-collection-tab.md`),
+  `src/shared/dropZones.ts › optionApplied`, `src/webview/queryDrop.ts › QueryDrop.setOption`, `src/webview/main.ts ›
+  markOptions`, `media/webview.css` (`.option-wrap.pending`).
+- **Differs**: (M47) A drop on **Project**, **✕ remove** too, runs the query at once, and **Project** is never marked
+  *not applied*.
 
 The zones. Each shows its label and the field, written `items[].sku` for a field of the elements of an expanded array:
 
@@ -1136,6 +1332,18 @@ The zones. Each shows its label and the field, written `items[].sku` for a field
 
 A cell gives **Sort** and **Project** its field, as its header does: its value plays no part there. A cell of the
 elements of an expanded array gives the dotted path of its field (`items.sku`), shown on the zone as `items[].sku`.
+
+What a drop runs:
+
+- A drop on **Filter** or on **Sort**, **✕ remove** of **Sort** too, writes its text and runs the query from the first
+  page.
+- A drop on **Project**, **include**, **exclude** or **✕ remove**, only writes the projection: after a first
+  **include** the table would show that field alone, and the next one could no longer be dragged from it. The query
+  runs on **Find**, or on `Enter` in **Project**.
+- While the text of **Project**, without the spaces around it, is not the one the documents shown were read with
+  (after a drop, **Project visible columns** or typing), **Project** is marked **not applied** (`query.bar`); the mark
+  goes when a query run with that text shows its documents. In **Aggregate**, which has no **Project**, nothing is
+  marked.
 
 Above the table the zones of each field are side by side over it. In the query pane, the zones over **Filter** go two
 by two, on as many lines as they need, over the filter, which is at least 60 px high there, so that no label is cut;
@@ -1164,8 +1372,15 @@ Acceptance:
       **Sort** and **include** and **exclude** over **Project**, each with `total`; with the sort `{ status: 1 }`,
       dropping it on **▼ descending** writes `{ status: 1, total: -1 }` in **Sort** and runs the query from the first
       page.
+- [ ] Dropping the header `total` on **include** writes `{ total: 1 }` in **Project**, marks it **not applied**, sends
+      nothing and leaves the table as it was; dropping `status` on **include** then writes `{ total: 1, status: 1 }`.
+      **Find**, or `Enter` in **Project**, runs the query with that projection and the mark goes. *(differs)*
 - [ ] Dragging a cell of `total` with the projection `{ total: 1 }` shows **✕ remove** over **Project**; dropping it
-      there empties **Project**.
+      there empties **Project**, sends nothing, and marks **Project** **not applied** while the documents shown were
+      read with `{ total: 1 }`. *(differs)*
+- [ ] **✕ remove** over **Sort** runs the query, as **▲ ascending** and **▼ descending** do.
+- [ ] With the documents read with `{ total: 1 }`, the text `{ total: 1, name: 1 }` in **Project** is not applied, and
+      neither is an empty one; `  { total: 1 } ` is applied. *(differs)*
 - [ ] Dragging the `qty` of the second element of `items`, in an expanded array, shows `items[].qty` over **Sort**
       with the tooltip *items.qty: -1 (after the fields already in the sort)* on **▼ descending**; dropping it there
       writes `{ "items.qty": -1 }`.
@@ -1272,14 +1487,20 @@ it.
 - **Function**: `src/features/query/add-projection.ts › projectionWithField(text, field, value)`
 - **Entry points**: the zones over **Project** while a column header or a cell is dragged (`@query-bar`); **Project**
   in the menu of a column header (`@column-menu`).
-- **Uses**: `query.parse`, `query.format`, `query.run`.
+- **Uses**: `query.parse`, `query.format`, `query.drag` (the mark *not applied*).
 - **Ported from**: `src/shared/query.ts › mergeProjection`. A cell as well as a header: Mongoster 0.9.0,
-  `src/shared/dropZones.ts › projectionZones`.
+  `src/shared/dropZones.ts › projectionZones`. A result that waits for **Find**: Mongoster 0.11.0, query.drop-options
+  (`docs/features/03-collection-tab.md`), `src/shared/dropZones.ts › projectionZones` (`runs: false`).
+- **Differs**: (M47) The result written in **Project**, from a drop or from **Project** of a column header's menu,
+  runs the query at once.
 
 Rules of the result:
 
 - The inputs: the text of **Project**, a field path, and `1` (include), `0` (exclude) or *remove*. The result is the
   new text on one line, or an error as for `query.add-condition`.
+- The result is written in **Project** and the query is not run: **Project** is marked **not applied** until **Find**,
+  or `Enter` in it, runs the query (`query.drag`). This holds for a drop and for **Project** of a column header's menu
+  alike.
 - Including or excluding a field other than `_id` first drops the entries that cannot stay with it: those of the other
   kind, except `_id`, which may be excluded from an inclusion; and those on a path above or below the field, which
   MongoDB refuses as a path collision.
@@ -1300,3 +1521,56 @@ Acceptance:
 - [ ] Each example above gives exactly the text shown.
 - [ ] An entry written `false` counts as an exclusion: `{ name: false }` + `age`, `1` gives `{ age: 1 }`.
 - [ ] No result is a projection MongoDB refuses for mixing inclusions and exclusions or for a path collision.
+- [ ] **Project** › **include** in the menu of the header `email`, with **Project** empty, writes `{ email: 1 }`, marks
+      **Project** **not applied** and sends nothing to the server. *(differs)*
+
+### `query.project-visible` — Put the visible columns into Project
+
+**Project visible columns** writes into **Project** the columns the table shows, so that the query reads only those
+fields.
+
+- **Kind**: Derivation
+- **Engine**: MongoDB
+- **Function**: `src/features/query/project-visible.ts › visibleProjection(columns, layout)`
+- **Entry points**: **Project visible columns** in the menu of a column header (`@column-menu`); **Project visible** in
+  the **Columns** panel (`@list`). Both have the tooltip *Write the visible columns into Project, so that the query
+  reads only those fields; Find runs it*.
+- **Offered when**: the Documents section shows columns, in **Find**. **Aggregate** has no **Project**, and neither
+  entry is there.
+- **Uses**: `query.format`, `query.drag` (the mark *not applied*), `query.run`, `table.layout`,
+  `table.detect-columns`, `table.column-menu`, `table.columns`.
+- **Ported from**: Mongoster 0.11.0: query.project-visible (`docs/features/03-collection-tab.md`),
+  `src/shared/columns.ts › visibleProjection`, `PROJECT_VISIBLE_TITLE`; `src/webview/main.ts › projectVisible`;
+  `src/webview/columnsUi.ts › ColumnMenu.open`, `ColumnsPanel`; `src/collectionHtml.ts` (`#columnsProject`); CHANGELOG
+  0.11.0, **Project Visible Columns**.
+
+Inputs: the columns of the page shown (`table.detect-columns`) and the layout of the collection (`table.layout`).
+Output: the projection, in the order of the table.
+
+Rules:
+
+- Each visible column is included (`1`): a column that is not expanded, by its field; an expanded one, by the dotted
+  paths of its visible columns (`address.city`, `items.sku`).
+- A hidden column is left out. When the `_id` column is hidden the projection ends with `_id: 0`, since an inclusion
+  keeps `_id` otherwise.
+- The columns are those of the page shown: a field that no document of the page has is not a column, and is left out.
+- **Project** gets the text, in the layout of `query.format` on one line, flashes once, and is marked **not applied**;
+  the query is not run. **Find**, or `Enter` in **Project**, runs it.
+- With no visible column nothing is written, and the error line of the bar says *No column is visible: there is
+  nothing to put into Project.*
+
+Acceptance:
+
+- [ ] Columns `_id`, `name`, `address`, `items`, `tags`, none hidden or expanded: `{ _id: 1, name: 1, address: 1,
+      items: 1, tags: 1 }`.
+- [ ] The same with `_id`, `tags` and `items` hidden: `{ name: 1, address: 1, _id: 0 }`.
+- [ ] `address` and `items` expanded, `address.zip`, `address.geo`, `tags` and `name` hidden: `{ _id: 1,
+      "address.city": 1, "items.sku": 1, "items.qty": 1, "items.price": 1 }`.
+- [ ] Every column hidden: **Project** keeps its text and the error line says *No column is visible: there is nothing
+      to put into Project.*
+- [ ] After **Project visible columns** on `shop.people`, with `_id`, `tags` and `items` hidden, **Project** is marked
+      **not applied** and nothing is sent;
+      **Find** then sends `db.people.find({}, { name: 1, address: 1, _id: 0 })` with the page's `skip`, `limit` and
+      `maxTimeMS`, and the mark goes.
+- [ ] **Project visible** in the **Columns** panel writes the same text as the menu entry.
+- [ ] In **Aggregate** neither the menu of a header nor the **Columns** panel has the entry.

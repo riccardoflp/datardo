@@ -19,14 +19,18 @@ The open tabs, in groups, one group for each connection.
 - **Engine**: Any
 - **Function**: `src/features/tab/strip.ts › view(state)`
 - **Entry points**: the first row of the main island (`@tab-strip`).
-- **Shows**: the groups in their order (`tab.groups`), and in each its tabs in theirs. A tab is:
+- **Shows**: the groups in their order (`tab.groups`), and in each its tabs in theirs. The app's group comes first,
+  apart from the others, with a thin line after it: its pages (Home, Settings, Undo history, Scheduled tasks, Log) are
+  each the icon of its page alone, with its title as its tooltip and as what a screen reader says, and a connection
+  form is a tab with its icon and its title. A tab of a connection is:
   - the icon of its kind (a collection, a view, keys, one key, a document, a playground, a console, the icon of its
     page), drawn in the color of the tab (`tab.groups`), or in its usual color when the tab has none;
   - its title (`tab.title`);
   - a close button, shown on the active tab and on the tab under the pointer. A tab with unsaved changes shows a dot
     in its place, which becomes the close button under the pointer.
 - **States**:
-  - The active tab is drawn as part of the page under it; the others are flat.
+  - The active tab is raised on the ground of its group, in the stronger text color and framed; the others are flat.
+    The active page of the app is its icon pressed.
   - The tabs of a connection that is not connected keep their look; the dot of their group says it
     (`tab.connection-gone`).
   - A click makes a tab active (`tab.activate`); a click with the middle button closes it (`tab.close`); a right
@@ -43,14 +47,18 @@ The open tabs, in groups, one group for each connection.
 - **Ported from**: *New in Datardo*. The icon of a tab in the color of its collection or database comes from the
   colors of collections and databases of Mongoster 0.9.0 and 0.10.0 (proposal 0001;
   `src/connectionColors.ts › paintTab`, `tabIcon`; `src/shared/collectionColors.ts › scopeColor`).
+- **Differs**: (M46) The app's tabs have their title beside their icon, like the others, with no line after their
+  group; the active tab is drawn as part of the page under it.
 
 Acceptance:
 
 - [ ] With the tabs Home, `orders` and `users` of Local, and the keys tab of Cache local, the strip shows three
   groups in this order: the app's, Local's, Cache local's.
 - [ ] With Local red and the collection `shop.orders` teal, the icon of the tab `orders` is teal, and the icons of the
-  tab `users` (no color of its own, nor of its database) and of Home are in their usual color; the line under
-  Local's group is red.
+  tab `users` (no color of its own, nor of its database) and of Home are in their usual color; Local's group is
+  framed in red on a ground tinted red. *(differs)*
+- [ ] Home and Settings are their icons alone at the start of the strip, before a thin line, with the tooltips
+  **Home** and **Settings**; a screen reader says `Home, page tab, selected`. *(differs)*
 - [ ] A click on `users` makes it active; a click with the middle button on `orders` closes `orders` and leaves
   `users` active.
 - [ ] A document tab edited and not saved shows a dot where its close button is; moving the pointer over it shows the
@@ -127,14 +135,17 @@ The tabs of one connection stay together, under its name and color.
   - A group is there while it has a tab. A connection whose last tab closed and that opens a tab again later gets a
     new group, at the end.
   - A new tab goes at the end of its group; a tab never leaves its group.
-  - The label of a group is the dot of the connection in its color and state (filled when connected, a ring when
-    not, in the error color when failed) and its name, cut to 24 characters *(Datardo's choice)* with `…`. A line in
-    the connection's color runs under the group's tabs. The group of the current connection has its label in the
-    stronger text color.
-  - A group that is collapsed (`tab.collapse-group`) shows its label, the number of its tabs, and no tab; but the
-    active tab is never hidden: collapsing its group leaves that one tab shown after the label.
-  - The group always takes the connection's own color, for its dot and its line, whatever the colors of the
-    databases and collections of its tabs.
+  - A group of a connection is a capsule: its label, then its tabs, on a ground tinted with the connection's color
+    and framed by a line of that color ([D90](../decisions.md#d90--the-sketches-chosen-for-m45-and-m46)); a
+    connection with no color has the neutral ground and the frame of the borders. Its label is a chip: the dot of the
+    connection in its color and state (filled when connected, a ring when not, in the error color when failed), its
+    name in the connection's color, cut to 24 characters *(Datardo's choice)* with `…`, **read-only** when it is a
+    read-only connection, and the sign that collapses the group (`▾`, or `›` when collapsed). The group of the current
+    connection has its name in the stronger weight.
+  - A group that is collapsed (`tab.collapse-group`) is its chip alone, with the number of its tabs (`2 tabs`) before
+    its sign; but the active tab is never hidden: collapsing its group leaves that one tab shown after the label.
+  - The group always takes the connection's own color, for its dot, its name, its ground and its frame, whatever the
+    colors of the databases and collections of its tabs.
   - Each tab may take a color of its own, which `tab.strip` draws on its icon, by what it shows. It is the color
     `tree.color-of` gives for what the tab was opened on, when that color comes from the collection or the
     database; a color that comes from the connection alone is shown by the group, and the tab takes none:
@@ -155,10 +166,11 @@ The tabs of one connection stay together, under its name and color.
     group (Home, Settings), Local (`orders`, `users`), Cache local (**Keys**)
   - then every tab of Local closed, and `products` of Local opened → the app's group, Cache local, Local
     (`products`)
-  - Local collapsed while **Keys** of Cache local is active → `Local 2`, with no tab; Cache local as before
+  - Local collapsed while **Keys** of Cache local is active → the chip of Local with `2 tabs`, and no tab; Cache local
+    as before
   - Local red, the database `shop` teal, the collection `shop.orders` with **None**, the collection `shop.users`
     with no color of its own: the tab `orders` has none, `users` is teal, the Relationship diagram of `shop` teal,
-    `crm.users` and Monitor none, and the dot and the line of Local's group red
+    `crm.users` and Monitor none, and the dot, the ground and the frame of Local's group red
   - Cache local with no color, its database `db3` pink (kept as `"3"`): the keys tab of `db3` and the key tab of
     `session:42` in `db3` are pink, the keys tab of `db0` and the console have none
 - **Uses**: `tab.collapse-group`, `nav.current-connection`, `tree.color-of`, `tree.set-database-color`,
@@ -168,16 +180,23 @@ The tabs of one connection stay together, under its name and color.
   scopeColor`, `colorOf`; the collection, GridFS, document history, search, watch, advisor, diagram, compare and
   structure tabs). Mongoster's Search documents can be one tab per collection or database; Datardo's is one page
   tab per connection, so it keeps the connection's color.
+- **Differs**: (M46) A group is its label (the dot and the name) and its tabs, with a line in the connection's color
+  under them: no ground, no frame, no **read-only** in the label; a collapsed group shows its name followed by the
+  number of its tabs (`Local 2`).
 
 Acceptance:
 
 - [ ] A tab opened on Local while Cache local's group is the last one goes at the end of Local's group, not at the
   end of the strip.
 - [ ] Making a tab of Cache local active does not move its group before Local's.
-- [ ] Setting the color of Local to red turns the dot and the line of its group red without a restart.
+- [ ] Setting the color of Local to red turns the dot, the name, the ground and the frame of its group red without a
+  restart. *(differs)*
+- [ ] The group of the read-only connection Production shows **read-only** in its chip, after its name. *(differs)*
+- [ ] Local collapsed shows its chip with `2 tabs` and `›`, and no tab; a click on the chip shows its tabs again.
+  *(differs)*
 - [ ] Each worked example above gives exactly those colors.
 - [ ] Giving `shop.orders` the color pink while its collection tab and the document tab `orders · 7` are open turns
-  both pink at once, and leaves the dot and the line of Local's group in Local's color.
+  both pink at once, and leaves the dot and the frame of Local's group in Local's color.
 - [ ] The app's group shows no name; with no tab of the app open, the strip starts with the first connection's
   group.
 - [ ] Disconnecting Local turns the dot of its group into a ring, and its tabs stay.

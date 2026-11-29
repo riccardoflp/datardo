@@ -772,11 +772,166 @@ MILESTONES = [
                "the user sees change, if anything; this milestone's **Status** is *done*."],
          notin=["Views in Rust: D76 keeps them in the window.",
                 "WebAssembly in the window: not needed once the window computes only what it draws."]),
+    dict(n=44, title="The fixes of Mongoster 0.11's security analysis",
+         goal="What Mongoster 0.11.0 fixed after its security analysis is fixed in Datardo too, much of it in code "
+              "Datardo ported: no user or password of a connection string reaches an error, a default name, the "
+              "Home card or an export without passwords, whatever the password holds; the MCP server refuses the "
+              "oplog and JavaScript run on the server, bounds `open_search`, gives up a `watch_changes` that does not "
+              "open, and with `datardo.mcp.readData` off shows no `$` value; the import list says how a connection "
+              "signs in and when its key files are on another machine; generated code takes no `NumberLong` that is "
+              "not a whole number; a read-only playground refuses `profile` and `validate` with `repair`; the "
+              "history the window rebuilds keeps a field named `__proto__`.",
+         depends=[43], cards=[],
+         changes=[("connection", ["string-secrets", "read-form", "save", "secrets", "write-file", "export",
+                                  "import"]),
+                  ("home", ["address"]), ("runner", ["error"]),
+                  ("mcp", ["protocol", "read-data", "arguments", "refuse-write-stages", "debugging-tools",
+                           "tab-tools"]),
+                  ("codegen", ["types"]), ("playground", ["writes"]),
+                  ("history", ["versions"])],
+         beyond=["**Modules**: `core/features/src/connection` (`uri_parts` and what reads it), `core/engines/src/transport` "
+                 "(the masks), `core/features/src/runner`, `core/features/src/mcp`, `core/features/src/codegen`, "
+                 "`core/features/src/playground/runtime`, `src/features/history/rebuild` (the window's rebuild of "
+                 "versions).",
+                 "**Decisions**: D85; relies on D16, D26, D73.",
+                 "**Threats**: T5, T9 and T18 as Mongoster 0.11.0 rewrote them.",
+                 "**Stored data**: no format changes; the `hosts` of a connection saved with a password holding a "
+                 "`/` or an `@` is written again at its next save.",
+                 "**A test, no change**: a CSV file whose header names `__proto__` and `constructor` imports with "
+                 "those fields (`transfer.csv-read`)."],
+         exit=["`mongodb://u:pa/ss@h:27017` and `redis://:p@ss@cache:6379` give the default names `h:27017` and "
+               "`cache:6379`, an export **Without passwords** holds neither `pa/ss` nor `p@ss`, and an error quoting "
+               "either string shows neither the user nor the password.",
+               "The MCP server refuses `local.oplog.rs` named or joined, and `$where`, `$function` and `$accumulator` "
+               "in a filter, a projection or a pipeline, without a command reaching the server; `open_search` with "
+               "`(a+)+` is refused."],
+         notin=["The options of a query (Cancel everywhere, the time limit, collation and hint): M47.",
+                "The playground waiting inside callbacks: M48."]),
+    dict(n=45, title="Controls of Datardo's own",
+         goal="Every control of the window (buttons, icon buttons, checkboxes, radios, switches, selects, fields, "
+              "segmented controls, menu buttons, tooltips, badges) is a component of `src/ui/components`, drawn from "
+              "the tokens as the outlined kit of D90 draws it, with the same look in WebKit and Chromium; no page "
+              "draws a native checkbox, radio or select, nor styles a control of its own.",
+         depends=[44], cards=[], standard=False,
+         nocards="No card: what each feature does stays as its card says; what changes is how its controls are "
+                 "drawn (D88), as the outlined kit of D90.",
+         beyond=["**The kit** (D90, the board *Kit A* of the canvas of the UI sketches, page **Rethink, November "
+                 "2026**): controls 28 px high with a radius of 6 px; **Button** in three weights (primary filled in "
+                 "the accent, secondary outlined, plain) and `danger` outlined in the error color, each hovered, "
+                 "pressed, focused (a ring of 2 px in the accent, 2 px out) and disabled; **IconButton** of 28 × 28 "
+                 "px with its name as its tooltip and its label; **Checkbox** of 16 px, radius 4 px, a border of 1.5 "
+                 "px at 3:1 against its ground, filled in the accent with a tick when on and a dash when mixed; "
+                 "**RadioGroup** of round radios of 16 px with a dot; **Switch** of 30 × 18 px; **Field** with its "
+                 "label always above it, its hint or message under it, invalid in the error color and read-only "
+                 "dashed; **Select** drawn by Datardo, its menu with the chosen entry ticked, typing to find an entry; "
+                 "**Segmented** on a dark well, the chosen one raised; **MenuButton**; **Badge** round, in the "
+                 "neutral, accent, warning and error colors and outlined; **Tooltip** light on the dark theme, with "
+                 "its key in mono.",
+                 "**Modules**: `src/ui/components` (the kit, one CSS module per control), every page of `src/ui` "
+                 "that drew a control of its own, `src/ui/theme` (the tokens the kit needs).",
+                 "**Code rules**: a rule that no file of `src/ui` outside `src/ui/components` renders `<select>`, "
+                 "`<input type=\"checkbox\">` or `<input type=\"radio\">`, or sets `appearance`, checked by `npm run "
+                 "check`.",
+                 "**Decisions**: D88, D90; relies on D3, D65, D66."],
+         exit=["`npm run check` finds no native checkbox, radio or select outside `src/ui/components`.",
+               "A page of the kit (every control in every state, both themes) looks the same in WebKit and "
+               "Chromium: a screenshot test of `test/ui/components/kit.spec.ts` in each project, and the page beside "
+               "the board *Kit A* approved by the author.",
+               "Every page passes axe-core in both themes and can be used from the keyboard alone (QA15, QA16); "
+               "`test/ui/polish/steady.spec.ts` and `fits.spec.ts` pass.",
+               "`CHANGELOG.md` says what the user sees change; this milestone's **Status** is *done*."],
+         notin=["The layout of the tab strip, the query bar, the forms and Home: M46."]),
+    dict(n=46, title="The window rethought",
+         goal="The window follows the sketches the author chose (D90): each group of tabs is a capsule in its "
+              "connection's color, with the pages of the app as icons apart; the query bar is two rows of labeled "
+              "fields and named tools; the connection form has an index of its sections, its engine chosen inside "
+              "it and a footer in sight; the connection island is one row and **Jump back in** a row of chips.",
+         depends=[45], cards=[],
+         changes=[("tab", ["strip", "groups"]), ("query", ["bar", "mode"]),
+                  ("connection", ["add", "form"]), ("nav", ["connection-island"]), ("home", ["jump-back-in"])],
+         beyond=["**The sketches** (D90, page **Rethink, November 2026** of the canvas of the UI sketches): the "
+                 "boards *Tabs A*, *Query A*, *Form A* and *Home A*; what a card says wins over a detail of a "
+                 "board (the words of the glossary, the tools and fields the cards keep).",
+                 "**What was seen on 2026-11-29** (D89) and is not on a card: the path of a connection form reads "
+                 "**Connection-form** where `nav.path` gives the tab's title; the placeholders of **Sort**, "
+                 "**Project**, **Skip** and **Limit** are cut. Both are fixed here.",
+                 "**Modules**: `src/ui/shell/tab-strip` (the strip and its groups), `src/ui/query` (the bar and its "
+                 "mode), `src/ui/pages/connection` (the form), `src/ui/shell/explorer.tsx` (the island), "
+                 "`src/ui/pages/home` (**Jump back in**); `core/features/src/connection/add.rs` (no question).",
+                 "**Decisions**: D89, D90; relies on D65, D71, D88."],
+         exit=["The strip, a collection tab of `shop.orders`, the form of a new connection and Home with the "
+               "connection island, at 1440 × 900 in both themes in WebKit, each beside its board of D90, approved by "
+               "the author."],
+         notin=["The dialogs: they take the kit in M45 and keep their behavior (`nav.dialog`).",
+                "The options of the query bar (**Options**, **Collation**, **Hint**, *not applied*): M47."]),
+    dict(n=47, title="The options of a query",
+         goal="Every query can be cancelled, on the server too, and has the time limit of a setting where `0` means "
+              "none; **Find** takes a collation and a hint, kept with the query in its history, its saved file, its "
+              "code and its export; **Project visible columns** projects what the table shows; a field dropped on "
+              "Project waits for **Find** instead of running the query.",
+         depends=[46], cards=[("query", ["find-options", "project-visible"])],
+         changes=[("runner", ["cancel", "error"]),
+                  ("query", ["bar", "run", "count", "reset", "restore", "drag", "add-projection"]),
+                  ("explain", ["run"]), ("aggregate", ["show", "run", "write-output"]), ("chart", ["show", "draw"]),
+                  ("schema", ["show"]), ("codegen", ["source"]), ("transfer", ["export"]),
+                  ("saved-query", ["save", "run", "file-format", "parse-file", "recent"]), ("mcp", ["read-data", "tab-tools"]),
+                  ("table", ["column-menu", "columns"])],
+         beyond=["**Modules**: `core/features/src/query`, `core/features/src/runner` (the `killOp` of a cancelled "
+                 "query), `core/features/src/explain`, `core/features/src/aggregate`, `core/features/src/saved_query`, "
+                 "`src/ui/query` (the options row and the *not applied* mark).",
+                 "**Decisions**: D85; relies on D56, D84.",
+                 "**Stored data**: the optional `collation` and `hint` of a saved query's file and of the recent "
+                 "queries, recorded in `test/fixtures/stored/`.",
+                 "**Settings**: `datardo.query.timeLimitSeconds` takes `0` for no limit."],
+         exit=["A `find` of 30 seconds cancelled after 1 is gone from `$currentOp` within 2 seconds, and the table "
+               "keeps what it showed.",
+               "A query with collation `{ locale: \"it\", strength: 1 }` and hint `status_1` saved, run from the saved "
+               "file and generated as Python gives the same documents and names both."],
+         notin=[]),
+    dict(n=48, title="The playground waits as mongosh",
+         goal="A playground's functions wait for the database without `async`, and so do the callbacks of the "
+              "methods of an array and a cursor's `map`, one element after the other; where nothing can wait, an "
+              "error names the call.",
+         depends=[47], cards=[], changes=[("playground", ["rewrite", "runtime"])],
+         beyond=["**Modules**: `src/shared/playground` (the rewrite), `core/playground/js` (the script of QuickJS).",
+                 "**Decisions**: D87; relies on D78.",
+                 "**Dependencies**: `@babel/parser`, `@babel/generator`, `@babel/types` (D87); `acorn` leaves when "
+                 "nothing imports it: the statements of a run (`src/shared/playground/statements.ts`, `parse.ts`) "
+                 "move to Babel too.",
+                 "**Names of the rewritten script**: `__datardoIterate`, `__datardoSync`, `__datardoFinish`, "
+                 "`__datardoState`, `__datardoError`, as Mongoster's."],
+         exit=["`db.getCollectionNames().forEach((name) => { db[name].find().toArray().forEach((d) => print(d)) })` "
+               "prints every document of every collection, and `function ids(name) { return "
+               "db[name].find().toArray().map((d) => d._id) }` gives the `_id`s.",
+               "A script of 1,000 lines keeps its line numbers in its errors."],
+         notin=[]),
+    dict(n=49, title="Cut, copy, paste and drag",
+         goal="Databases, collections, views and GridFS buckets are cut, copied and pasted in the tree, with the "
+              "keys and by dragging, onto a database or a connection, also another connection through the "
+              "connection island; connections are cut, copied, pasted and dragged between the folders of Home; "
+              "**Rename database…** moves a database's collections to a new name; copies are published for "
+              "redis-oplog.",
+         depends=[48], cards=[("tree", ["copy", "cut", "paste-plan", "drag"]), ("transfer", ["paste", "move"]),
+                              ("manage", ["rename-database"]), ("connection", ["copy", "cut", "paste"]), ("home", ["drag-card"])],
+         changes=[("tree", ["select", "keyboard", "menu-mongodb"]), ("transfer", ["copy-collection"]),
+                  ("oplog", ["publish"]), ("connection", ["menu", "folder-menu", "duplicate"]),
+                  ("home", ["connections", "card-menu"]), ("nav", ["connection-island"])],
+         beyond=["**Modules**: `core/features/src/tree`, `core/features/src/transfer`, `core/features/src/manage`, "
+                 "`core/features/src/connection`, `src/ui/tree` and `src/ui/pages/home` (the clipboard of nodes and "
+                 "the drags).",
+                 "**Decisions**: D85, D86; relies on D55, D70.",
+                 "**Stored data**: no format changes; a pasted connection is a connection of `connections.json`."],
+         exit=["Pasting `shop.orders` (120 documents, 2 indexes) on the database `shop` makes `orders_copy` with the "
+               "same documents and indexes; pasted on a linked connection, its documents are published for "
+               "redis-oplog.",
+               "**Rename database…** of `shop` to `store` moves its collections and views without copying their "
+               "documents, and `shop` is gone."],
+         notin=[]),
 ]
 
 HEAD = """# Roadmap
 
-M0 to M43 are done. A new milestone is planned here first. A milestone is taken by reading its section, then every
+M0 to M43 are done; M44 to M49 are planned. A new milestone is planned here first. A milestone is taken by reading its section, then every
 card it lists, in order; nothing outside it is built without asking. The [index of the catalog](features/README.md)
 shows each card's milestone and status.
 
@@ -787,8 +942,13 @@ what Mongoster does, by how often it is used; **M36** makes the window steady an
 ([D68](decisions.md#d68--what-of-mongoster-090-and-0100-comes-to-datardo)): the fixes of its security audit first,
 then the colors of collections and databases, exclusions from searches, the query beside the results and conditional
 formatting. **M43** leaves one copy of the logic, in Rust, once the core is ported to it
-([D77](decisions.md#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)). Each milestone ends
-with something that runs.
+([D77](decisions.md#d77--the-rust-application-is-built-beside-the-electron-one-then-replaces-it)). **M44 to M49**
+bring what Mongoster 0.11.0 and 0.12.0 added ([D85](decisions.md#d85--what-of-mongoster-0110-to-0120-comes-to-datardo)):
+the fixes of its security analysis first; then the window is rethought from new sketches, its controls first
+([D88](decisions.md#d88--controls-of-datardos-own-drawn-from-the-tokens),
+[D89](decisions.md#d89--the-window-is-rethought-from-new-sketches-before-it-is-rebuilt), the sketches chosen in
+[D90](decisions.md#d90--the-sketches-chosen-for-m45-and-m46)); then the options of a query,
+the playground waiting as mongosh, and cut, copy, paste and drag. Each milestone ends with something that runs.
 
 In each list of **Features** the cards are in the order to build them: what a card uses inside the milestone comes
 before it. An item marked *(changed)* is a card an earlier milestone built, whose **Differs** line says what this one

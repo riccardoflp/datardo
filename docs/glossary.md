@@ -104,6 +104,8 @@ code use these words; `catalog.py` reports the words of the **Avoid** column any
 | stage | One step of a pipeline: `$match`, `$group`. | a step of a plan | — | `PipelineStage` |
 | mongosh syntax | How Datardo writes and reads MongoDB values: `ObjectId("…")`, `ISODate("…")`, `/re/i`. | JSON | shell syntax | `src/shared/mongosh` |
 | Extended JSON | MongoDB's JSON with types: *canonical* keeps every type, *relaxed* is easier to read. What crosses from the main process to the window is canonical Extended JSON, so that no type is lost on the way. | JSON | — | `src/shared/ejson` |
+| collation | How a find compares and sorts strings (`{ locale: "it", strength: 1 }`), typed under **Options** of the query bar and kept with the query. | the order of a sort | — | `FindOptions.collation` |
+| hint | The index a find must use, by its name or its keys, typed under **Options** of the query bar and kept with the query. | the field hints of the editor (`query.field-hints`), which suggest names | index hint | `FindOptions.hint` |
 | saved query | A query or pipeline kept under a name: *for me* in Datardo's data, or *in the folder* as a file of the connection's queries folder. | the recent queries | favorite | `SavedQuery` |
 | selection | The rows chosen with Ctrl or Shift and a click, kept by `_id` (or by key name in a keys tab); in the tree, the nodes chosen the same way. | the text selected in an editor | — | `Selection` |
 | column action | **Rename field…**, **Remove field…**, **Convert type…** on a column header. | the column's layout | — | `src/features/field` |
@@ -213,6 +215,10 @@ code use these words; `catalog.py` reports the words of the **Avoid** column any
 
 | Term | Means | Not to be confused with | Avoid | In code |
 | --- | --- | --- | --- | --- |
+| tree clipboard | What **Copy** or **Cut** in the tree holds until **Paste**: databases of one connection, or collections, views and buckets of one database; kept until Datardo quits. | the system's clipboard, which receives only the names | — | `TreeClipboard` |
+| clipboard of connections | What **Copy** or **Cut** of a connection on Home holds until **Paste**; apart from the tree clipboard. | the tree clipboard | — | `ConnectionClipboard` |
+| paste | To copy what a clipboard holds to where **Paste** is chosen, or to move it there after **Cut**. | inserting a document from the clipboard | — | `transfer.paste` |
+| move | A paste after **Cut**: on the same connection collections are renamed into place, without copying their documents; to another connection they are copied, then dropped. | renaming a collection | — | `transfer.move` |
 | write | Anything Datardo sends that changes a deployment: for MongoDB insert, update, replace, delete and the commands that create, change or drop; for Redis any command that writes. | an export to a file | mutation | — |
 | feature | One thing the user can do or see, with one card and one function. | a command, which is one way to start it | — | `src/features` |
 | runner | The part of Datardo that takes what a feature returns and carries it out: asks, reads, refuses, confirms, runs the steps, records the undo, logs. | an engine | executor | `Runner` |
