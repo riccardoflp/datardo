@@ -1,6 +1,6 @@
 // The project's own checks, which no tool does: R1.1 the dependencies of D22, R2.1 a module for each built card and a
-// card for each module, and the identifier in each Rust module of a card, R8.2 TODOs that name an open question. Each
-// returns the problems it found, as lines of text; scripts/check.mjs runs them, and test/unit/workshop/checks.test.ts
+// card for each module, and the identifier in each Rust module of a card, R8.2 TODOs that name an open question, R10.11
+// the controls of the window drawn by the kit only. Each returns the problems it found, as lines of text; scripts/check.mjs runs them, and test/unit/workshop/checks.test.ts
 // tries them on folders made for the test.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -148,6 +148,39 @@ export function checkTodos(root) {
   return problems;
 }
 
+/** What draws a control of the browser's own, in a component (`.tsx`) and in a style (`.css`). */
+const ownControls = [
+  { extension: '.tsx', pattern: /<select\b/u, what: 'renders a <select>' },
+  { extension: '.tsx', pattern: /\btype=(?:"|'|\{'|\{")checkbox\b/u, what: 'renders an <input type="checkbox">' },
+  { extension: '.tsx', pattern: /\btype=(?:"|'|\{'|\{")radio\b/u, what: 'renders an <input type="radio">' },
+  { extension: '.css', pattern: /(?:^|[\s;{])(?:-webkit-|-moz-)?appearance\s*:/u, what: 'sets appearance' },
+];
+
+/**
+ * R10.11: a file of src/ui outside src/ui/components that renders a select, a checkbox or a radio of the browser's
+ * own, or sets `appearance`: the kit draws every control (D88).
+ */
+export function checkOwnControls(root) {
+  const problems = [];
+  const window = join(root, 'src', 'ui');
+  const kit = join(window, 'components');
+  for (const file of files(window, ['.tsx', '.css'])) {
+    if (file.startsWith(kit + sep)) {
+      continue;
+    }
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((line, number) => {
+        for (const control of ownControls) {
+          if (file.endsWith(control.extension) && control.pattern.test(line)) {
+            problems.push(`R10.11: ${relative(root, file)}:${number + 1} ${control.what}; draw it with the kit.`);
+          }
+        }
+      });
+  }
+  return problems;
+}
+
 /** Every problem of the project's own checks, for the repository in `root`. */
 export function ownProblems(root) {
   return [
@@ -155,5 +188,6 @@ export function ownProblems(root) {
     ...checkFeatureModules(root),
     ...checkRustFeatureModules(root),
     ...checkTodos(root),
+    ...checkOwnControls(root),
   ];
 }

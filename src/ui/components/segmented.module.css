@@ -1,0 +1,48 @@
+/* The segmented control of the kit (D90): the choices on a dark well, the chosen one raised. */
+.well {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-0);
+  height: var(--control-height);
+  padding: var(--space-0);
+  border: var(--border-width) solid var(--color-well-border);
+  border-radius: var(--radius-well);
+  background: var(--color-field);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 100%;
+  padding: 0 var(--control-padding);
+  border: none;
+  border-radius: var(--radius-item);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.choice[aria-pressed='true'] {
+  background: var(--color-badge);
+  color: var(--color-text);
+}
+
+.choice:disabled {
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+.choice:focus-visible {
+  outline-offset: 0;
+}
+
+.choice:hover:not(:disabled) {
+  color: var(--color-text);
+}

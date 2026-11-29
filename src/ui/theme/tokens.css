@@ -36,6 +36,30 @@
   --focus-width: 2px;
   --duration-short: 120ms;
 
+  /* The kit of controls (src/ui/components, D88, D90): 28 px high, a radius of 6 px, a border of 1.5 px on a checkbox,
+   * a radio and a switch, a medium weight on the text of a button. */
+  --font-size-label: 12px;
+  --font-weight-medium: 500;
+  --control-height: 28px;
+  --control-height-small: 22px;
+  --control-padding: 12px;
+  --radius-control: 6px;
+  --radius-well: 7px;
+  --radius-item: 5px;
+  --check-size: 16px;
+  --check-mark-size: 11px;
+  --radio-dot-size: 8px;
+  --check-border-width: 1.5px;
+  --switch-width: 30px;
+  --switch-height: 18px;
+  --switch-knob-size: 12px;
+  --segment-height: 24px;
+  --badge-height: 20px;
+  --swatch-size: 10px;
+  --menu-min-width: 160px;
+  --menu-max-height: 320px;
+  --opacity-disabled: 0.45;
+
   /* How long a read runs before it says it is working (R10.8; loadingSignDelayMs in src/features/nav/inspector.ts). */
   --delay-busy: 200ms;
   --top-bar-height: 40px;
@@ -73,6 +97,19 @@
   --color-accent-text: #06231d;
   --color-accent-hover: #74ddc6;
   --color-focus: #7fe3cc;
+  --color-accent-pressed: #3fbfa4;
+  --color-pressed: #2b3240;
+  --color-field: #0f1217;
+  --color-placeholder: #858e9e;
+  --color-well-border: #3a4150;
+  --color-menu-border: #333a47;
+  --color-badge: #262c37;
+  --color-warning-soft: #3a2a12;
+  --color-danger-soft: #3a1a1c;
+  --color-tooltip: #e7e9ee;
+  --color-tooltip-text: #14171d;
+  --color-tooltip-key: #4a5160;
+  --color-shadow: #000;
   --color-success: #5bd38c;
   --color-warning: #f2c35b;
   --color-danger: #ff7a7a;
@@ -147,6 +184,19 @@
     --color-accent-text: #fff;
     --color-accent-hover: #065a4b;
     --color-focus: #08705e;
+    --color-accent-pressed: #054a3e;
+    --color-pressed: #dfe3ea;
+    --color-field: #fff;
+    --color-placeholder: #636b78;
+    --color-well-border: #c4cad3;
+    --color-menu-border: #cdd3dc;
+    --color-badge: #e3e7ed;
+    --color-warning-soft: #fbefd3;
+    --color-danger-soft: #fbe3e3;
+    --color-tooltip: #1b1f27;
+    --color-tooltip-text: #f4f6f9;
+    --color-tooltip-key: #b0b6c2;
+    --color-shadow: #4a5160;
     --color-success: #17703e;
     --color-warning: #7f5300;
     --color-danger: #bb2828;

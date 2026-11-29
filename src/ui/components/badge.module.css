@@ -1,0 +1,40 @@
+/* The badge of the kit (D90): round, 20 px high, neutral, accent, warning, error or outlined. */
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--badge-height);
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.neutral {
+  background: var(--color-badge);
+  color: var(--color-text);
+}
+
+.accent {
+  background: var(--color-selected);
+  color: var(--color-accent);
+}
+
+.warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.outline {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}

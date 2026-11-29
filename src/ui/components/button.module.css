@@ -1,0 +1,93 @@
+/* The button of the kit (D90): 28 px high, a radius of 6 px; primary, secondary, plain and danger. */
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 var(--control-padding);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.small {
+  height: var(--control-height-small);
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-label);
+}
+
+.icon {
+  flex: none;
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+.primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.primary:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
+.primary:active:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--color-accent-pressed);
+  background: var(--color-accent-pressed);
+}
+
+.secondary {
+  border-color: var(--color-control-border);
+}
+
+.secondary:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--color-text-muted);
+  background: var(--color-hover);
+}
+
+.plain:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--color-hover);
+}
+
+.secondary:active:not(:disabled, [aria-disabled='true']),
+.plain:active:not(:disabled, [aria-disabled='true']) {
+  background: var(--color-pressed);
+}
+
+.secondary[aria-pressed='true'],
+.plain[aria-pressed='true'],
+.secondary[aria-expanded='true'],
+.plain[aria-expanded='true'] {
+  background: var(--color-selected);
+}
+
+.danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.danger:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--color-danger-soft);
+}
+
+.danger:active:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-danger-text);
+}

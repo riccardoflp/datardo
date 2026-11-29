@@ -1,0 +1,10 @@
+/* The dot of a color in the kit (D90): 10 px, filled with its color, ringed when it has none. */
+.dot {
+  display: inline-block;
+  flex: none;
+  width: var(--swatch-size);
+  height: var(--swatch-size);
+  border: var(--border-width) solid var(--connection-color, var(--color-control-border));
+  border-radius: var(--radius-round);
+  background: var(--connection-color, transparent);
+}
