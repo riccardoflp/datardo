@@ -153,7 +153,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`connection.test`](connection.md#connectiontest--test-the-connection) | Test the connection | Read | M6 | Built |
 | [`connection.save`](connection.md#connectionsave--save-the-connection-form) | Save the connection form | Operation | M6, M44 (changed) | Differs |
 | [`connection.copy-string`](connection.md#connectioncopy-string--copy-the-connection-string) | Copy the connection string | Read | M7 | Built |
-| [`connection.duplicate`](connection.md#connectionduplicate--duplicate-a-connection) | Duplicate a connection | Operation | M7, M38 (changed), M39 (changed), M49 (changed) | Differs |
+| [`connection.duplicate`](connection.md#connectionduplicate--duplicate-a-connection) | Duplicate a connection | Operation | M7, M38 (changed), M39 (changed), M49 (changed) | Documented |
 | [`connection.copy`](connection.md#connectioncopy--copy-a-connection) | Copy a connection | Operation | M49 | Specified |
 | [`connection.cut`](connection.md#connectioncut--cut-a-connection) | Cut a connection | Operation | M49 | Specified |
 | [`connection.paste`](connection.md#connectionpaste--paste-a-connection-as-a-second-connection) | Paste a connection as a second connection | Operation | M49 | Specified |
@@ -477,7 +477,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
-| [`oplog.publish`](oplog.md#oplogpublish--publish-the-events-of-a-write-to-redis) | Publish the events of a write to Redis | Operation | M11, M49 (changed) | Differs |
+| [`oplog.publish`](oplog.md#oplogpublish--publish-the-events-of-a-write-to-redis) | Publish the events of a write to Redis | Operation | M11, M49 (changed) | Documented |
 | [`oplog.scope`](oplog.md#oplogscope--which-databases-and-collections-publish) | Which databases and collections publish | Derivation | M11 | Built |
 | [`oplog.message`](oplog.md#oplogmessage--the-event-of-a-document-and-its-channels) | The event of a document and its channels | Derivation | M11 | Built |
 | [`oplog.updated-fields`](oplog.md#oplogupdated-fields--the-fields-an-update-changes) | The fields an update changes | Derivation | M11 | Built |
@@ -781,7 +781,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`transfer.import`](transfer.md#transferimport--import-documents-from-a-file) | Import documents from a file | Operation | M25 | Built |
 | [`transfer.import-files`](transfer.md#transferimport-files--what-an-import-file-holds) | What an import file holds | Derivation | M25 | Built |
 | [`transfer.csv-read`](transfer.md#transfercsv-read--csv-rows-as-documents) | CSV rows as documents | Derivation | M25 | Built |
-| [`transfer.copy-collection`](transfer.md#transfercopy-collection--copy-a-collection-to-another-database-or-connection) | Copy a collection to another database or connection | Operation | M25, M49 (changed) | Differs |
+| [`transfer.copy-collection`](transfer.md#transfercopy-collection--copy-a-collection-to-another-database-or-connection) | Copy a collection to another database or connection | Operation | M25, M49 (changed) | Documented |
 | [`transfer.paste`](transfer.md#transferpaste--paste-a-database-collections-or-views) | Paste a database, collections or views | Operation | M49 | Specified |
 | [`transfer.move`](transfer.md#transfermove--move-a-database-collections-or-views) | Move a database, collections or views | Operation | M49 | Specified |
 | [`transfer.generate`](transfer.md#transfergenerate--generate-test-documents) | Generate test documents | Operation | M25 | Built |

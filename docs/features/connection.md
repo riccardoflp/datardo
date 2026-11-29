@@ -584,15 +584,13 @@ then **Paste** on the connection itself do (`connection.paste`), without touchin
 - **Ported from**: *New in Datardo*. The name of the copy and the formatting rules it takes are those of
   connection.paste of Mongoster 0.12.0 (`src/shared/paste.ts › copyName`, `src/formattingStore.ts ›
   copyConnectionFormatting`), which has no **Duplicate** of its own: **Copy** and **Paste** take its place there.
-- **Differs**: (M49) the copy is named `<name> (2)`, then `<name> (3)`, and the notification says **Connection <name>
-  (2) added**; the formatting rules of the connection and of its databases are not copied.
 
 Acceptance:
 
 - [ ] Duplicating Local saves `Local copy`; when that name is taken, `Local copy 2`, then `Local copy 3`, and so on,
-      the names `connection.paste` gives *(differs)*.
+      the names `connection.paste` gives.
 - [ ] The copy has the formatting rules of the connection and of its databases (`table.formatting-file`), not those
-      of its collections *(differs)*.
+      of its collections.
 - [ ] Duplicating leaves the clipboard as it was: a connection copied before is still the one **Paste** pastes.
 - [ ] The copy has the engine, the connection string with its password, the TLS settings, the SSH tunnel with its
       password or passphrase, the folder, the color, read-only, the queries folder and, for MongoDB, the same
@@ -637,8 +635,8 @@ Acceptance:
       paste on a folder or a connection**.
 - [ ] Before the first **Copy** or **Cut** of a connection, the menus of the connections and of the folders have no
       **Paste**; after it, they have it on Home, in the connection switcher and on the connection island.
-- [ ] Copying a collection in the tree after Production takes the place of Production: Home offers no **Paste**,
-      and the tree's **Paste** pastes the collection.
+- [ ] Copying a collection in the tree after Production leaves Production on the clipboard of connections: Home
+      still offers **Paste**, which pastes Production, and the tree's **Paste** pastes the collection.
 - [ ] **Copy** is offered, and works, on a read-only connection; nothing of its secrets is put on the system's
       clipboard.
 
@@ -655,7 +653,7 @@ of copying it.
 - **Offered when**: on every saved connection, read-only ones included: cutting moves a connection between folders
   and writes nothing to a deployment.
 - **Plan**: the steps of `connection.copy`, the first saying `to move`: `put the connection Production on the
-  clipboard, to move`. Nothing changes on Home until **Paste**.
+  clipboard of connections, to move`. Nothing changes on Home until **Paste**.
 - **Danger**: None.
 - **Read-only**: Allowed, because it writes nothing to a deployment; a read-only connection can be cut to change its
   folder.

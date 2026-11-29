@@ -9,6 +9,7 @@ use crate::connections::{
     write_connections, write_given_secrets,
 };
 use crate::files::StorageCrypto;
+use crate::formatting::copy_connection_formatting;
 use crate::known_hosts::remember_host_key;
 use crate::services::Services;
 use crate::shell::{Choosing, FileDialog, Filter};
@@ -51,7 +52,8 @@ fn copy_string(services: &Services, args: &Json) -> Result<Json, Thrown> {
     Ok(json!({ "copied": true, "name": connection.name }))
 }
 
-/// `connection.duplicate` `{ connection, copy, name }`: a copy with its secrets, under the new id and name.
+/// `connection.duplicate` `{ connection, copy, name, folder? }`: a copy with its secrets and the formatting rules of
+/// the connection and of its databases, under the new id and name, in the folder given.
 fn duplicate(services: &Services, args: &Json) -> Result<Json, Thrown> {
     let original = need_connection(services, &id_field(args, "connection")?)?;
     let copy = id_field(args, "copy")?;
@@ -62,7 +64,14 @@ fn duplicate(services: &Services, args: &Json) -> Result<Json, Thrown> {
         write_given_secrets(services, &copy, full.expose().to_owned(), &option_secrets(services, &original.id))?;
     }
     let name = text(args, "name").map_or_else(|| original.name.clone(), str::to_owned);
-    write_connection(services, SavedConnection { id: copy, name, ..original })?;
+    // `folder` given, `null` for none, is the folder pasted on (`connection.paste`); missing, the original's.
+    let folder = match fields(args).get("folder") {
+        Some(folder) => folder.as_str().map(str::trim).filter(|folder| !folder.is_empty()).map(str::to_owned),
+        None => original.folder.clone(),
+    };
+    let from = original.id.clone();
+    write_connection(services, SavedConnection { id: copy.clone(), name, folder, ..original })?;
+    copy_connection_formatting(services, from.as_str(), copy.as_str());
     Ok(Json::Null)
 }
 

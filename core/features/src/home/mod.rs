@@ -4,6 +4,7 @@
 
 pub mod address;
 pub mod commands;
+pub mod drag_card;
 pub mod filter;
 pub mod forget_recent;
 pub mod show;
@@ -14,7 +15,11 @@ use datardo_shared::feature::RunnableFeature;
 /// The features of this area the runner can start.
 #[must_use]
 pub fn features() -> Vec<RunnableFeature> {
-    vec![RunnableFeature::Operation(show::OPEN), RunnableFeature::Operation(forget_recent::FEATURE)]
+    vec![
+        RunnableFeature::Operation(show::OPEN),
+        RunnableFeature::Operation(forget_recent::FEATURE),
+        RunnableFeature::Operation(drag_card::FEATURE),
+    ]
 }
 
 /// What the tests of Home start from (`test/unit/home/home.test.ts`): the connections of the cards (Production in the
@@ -131,6 +136,6 @@ mod tests {
     #[test]
     fn lists_the_operations_of_the_area_as_the_runner_starts_them() {
         let ids: Vec<&str> = features().iter().map(RunnableFeature::id).collect();
-        assert_eq!(ids, ["home.show", "home.forget-recent"]);
+        assert_eq!(ids, ["home.show", "home.forget-recent", "home.drag-card"]);
     }
 }

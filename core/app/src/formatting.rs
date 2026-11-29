@@ -11,6 +11,7 @@
 
 use crate::actions::fields;
 use crate::services::Services;
+use datardo_features::table::format_copy::{with_collection_moved, with_connection_copied, with_database_moved};
 use datardo_features::table::format_scopes::{
     ScopePlace, with_collection_rules, with_place_rules, with_renamed_collection, with_scopes_off, without_collection,
     without_connection, without_database,
@@ -153,4 +154,19 @@ pub fn forget_dropped_formatting(services: &Services, connection: &str, database
 /// The rules of a collection renamed from Datardo follow its new name (`manage.rename-collection`).
 pub fn move_formatting(services: &Services, place: &TableCollection, to: &str) {
     change_rules(services, |kept| with_renamed_collection(kept, place, to));
+}
+
+/// The rules of a connection and of its databases, given to its copy (`connection.duplicate`, `connection.paste`).
+pub fn copy_connection_formatting(services: &Services, from: &str, to: &str) {
+    change_rules(services, |kept| with_connection_copied(kept, from, to));
+}
+
+/// The rules of a collection moved to another database or connection follow it (`transfer.move`).
+pub fn move_collection_formatting(services: &Services, from: &TableCollection, to: &TableCollection) {
+    change_rules(services, |kept| with_collection_moved(kept, from, to));
+}
+
+/// The rules of a database moved or renamed follow it (`transfer.move`, `manage.rename-database`).
+pub fn move_database_formatting(services: &Services, from: (&str, &str), to: (&str, &str)) {
+    change_rules(services, |kept| with_database_moved(kept, from, to.0, to.1));
 }

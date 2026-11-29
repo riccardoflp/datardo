@@ -8,6 +8,7 @@
 
 pub mod aggregate;
 pub mod chart;
+pub mod clipboard;
 pub mod compare;
 pub mod connection;
 pub mod connection_organize;
@@ -89,6 +90,7 @@ const AREAS: &[AreaActions] = &[
     user::actions,
     tree::actions,
     mcp::actions,
+    clipboard::actions,
 ];
 
 /// An action from an asynchronous function of its arguments, its cancel and its progress.

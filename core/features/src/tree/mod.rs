@@ -5,12 +5,15 @@
 
 pub mod color_of;
 pub mod commands;
+pub mod copy;
 pub mod count;
+pub mod cut;
 pub mod exclude_from_searches;
 pub mod excluded;
 pub mod list_collections;
 pub mod list_databases;
 pub mod parts;
+pub mod paste_plan;
 pub mod redis_databases;
 pub mod refresh;
 pub mod scan_namespaces;
@@ -34,6 +37,8 @@ pub fn features() -> Vec<RunnableFeature> {
         RunnableFeature::Operation(set_collection_color::FEATURE),
         RunnableFeature::Operation(set_database_color::FEATURE),
         RunnableFeature::Operation(exclude_from_searches::FEATURE),
+        RunnableFeature::Operation(copy::FEATURE),
+        RunnableFeature::Operation(cut::FEATURE),
     ]
 }
 

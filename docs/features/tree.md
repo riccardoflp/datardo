@@ -1119,7 +1119,7 @@ the same connection or on another.
 - **Undo**: Cannot be undone, and needs none: the next **Copy** or **Cut** replaces it.
 - **After**: a notification (`runner.notify`) says *\<n\> database[s] copied: paste on a connection* or *\<n\>
   collection[s] copied: paste on a database or a connection*; **Paste** is then offered (`tree.menu-mongodb`).
-- **Refuses**, with a warning, keeping what the tree clipboard held before: no node (the focus on the heading
+- **Refuses**: with a warning, keeping what the tree clipboard held before, no node (the focus on the heading
   **Databases**, a pinned item or a page): *Select a database or a collection to copy it.* (`/no-node`); a database
   and collections together: *Copy only databases or only collections at a time.* (`/mixed`); collections of several
   databases: *Copy the collections of one database at a time.* (`/several-databases`).

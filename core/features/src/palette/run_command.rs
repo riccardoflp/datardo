@@ -221,6 +221,9 @@ fn is_transfer_offered(state: &AppState, id: &str) -> Option<bool> {
         }
         // They act on the current connection.
         "backup.create" | "backup.restore" => Some(state.nav.current.is_some()),
+        // Cut, Copy and Paste act on the nodes of the tree and the cards of Home: Go to does not list them.
+        "tree.copy" | "tree.cut" | "transfer.paste" | "transfer.move" | "connection.copy" | "connection.cut"
+        | "connection.paste" => Some(false),
         _ => None,
     }
 }
