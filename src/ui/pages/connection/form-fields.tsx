@@ -1,23 +1,20 @@
 /**
  * The controls of the connection form (`connection.form`): a text field, a checkbox and a list, each drawn from its
- * `FieldView`, with its label, its placeholder, its hint, its mark and **Browse…** beside a file.
+ * `FieldView` with the kit (D88): its label above it, its placeholder, its hint under it, its mark and **Browse…**
+ * beside a file.
  */
 import { useId } from 'react';
 import type { ChoiceView, FieldName, FieldView } from '../../../features/connection/form';
+import { Button } from '../../components/button';
+import { Checkbox } from '../../components/checkbox';
+import { Field, TextInput } from '../../components/field';
+import { Select } from '../../components/select';
 import styles from './connection-pages.module.css';
 
 /** What every control is given: its name, and how it is shown (absent: not shown). */
 interface ControlProps {
   readonly name: FieldName;
   readonly field: FieldView | undefined;
-}
-
-function Hint({ id, field }: { readonly id: string; readonly field: FieldView }): React.JSX.Element | null {
-  return field.hint === undefined ? null : (
-    <p id={id} className={styles['hint']}>
-      {field.hint}
-    </p>
-  );
 }
 
 /** A text field, or a password field; `Enter` saves. */
@@ -33,20 +30,14 @@ export function TextField(
     readonly list?: string;
   },
 ): React.JSX.Element | null {
-  const id = useId();
   const field = props.field;
   if (field === undefined) {
     return null;
   }
   return (
-    <div className={styles['field']}>
-      <label htmlFor={id} className={styles['label']}>
-        {field.label}
-      </label>
+    <Field label={field.label} hint={field.hint}>
       <div className={styles['row']}>
-        <input
-          id={id}
-          className={styles['input']}
+        <TextInput
           type={props.secret === true ? 'password' : 'text'}
           autoComplete="off"
           spellCheck={false}
@@ -56,8 +47,7 @@ export function TextField(
           disabled={field.disabled}
           data-field={props.name}
           data-feature={field.element}
-          aria-invalid={field.marked ? true : undefined}
-          aria-describedby={field.hint === undefined ? undefined : `${id}-hint`}
+          invalid={field.marked}
           onChange={(event) => {
             props.onChange(event.target.value);
           }}
@@ -70,13 +60,12 @@ export function TextField(
           }}
         />
         {field.browse === undefined || props.onBrowse === undefined ? null : (
-          <button type="button" className={styles['button']} disabled={field.disabled} onClick={props.onBrowse}>
+          <Button disabled={field.disabled} onClick={props.onBrowse}>
             {field.browse.label}
-          </button>
+          </Button>
         )}
       </div>
-      <Hint id={`${id}-hint`} field={field} />
-    </div>
+    </Field>
   );
 }
 
@@ -91,21 +80,20 @@ export function CheckField(
   }
   return (
     <div className={styles['field']}>
-      <label className={styles['check']}>
-        <input
-          type="checkbox"
-          checked={props.checked}
-          disabled={field.disabled}
-          data-field={props.name}
-          data-feature={field.element}
-          aria-describedby={field.hint === undefined ? undefined : `${id}-hint`}
-          onChange={(event) => {
-            props.onChange(event.target.checked);
-          }}
-        />
-        <span>{field.label}</span>
-      </label>
-      <Hint id={`${id}-hint`} field={field} />
+      <Checkbox
+        label={field.label}
+        checked={props.checked}
+        disabled={field.disabled}
+        data-field={props.name}
+        data-feature={field.element}
+        aria-describedby={field.hint === undefined ? undefined : `${id}-hint`}
+        onChange={props.onChange}
+      />
+      {field.hint === undefined ? null : (
+        <p id={`${id}-hint`} className={styles['hint']}>
+          {field.hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -118,35 +106,25 @@ export function ChoiceField(
     readonly onChange: (value: string) => void;
   },
 ): React.JSX.Element | null {
-  const id = useId();
   const field = props.field;
   if (field === undefined) {
     return null;
   }
+  const options = [
+    ...(field.placeholder === undefined ? [] : [{ value: '', label: field.placeholder }]),
+    ...props.choices.map((choice) => ({ value: choice.value, label: choice.label })),
+  ];
   return (
-    <div className={styles['field']}>
-      <label htmlFor={id} className={styles['label']}>
-        {field.label}
-      </label>
-      <select
-        id={id}
-        className={styles['input']}
+    <Field label={field.label}>
+      <Select
         value={props.value}
+        options={options}
         disabled={field.disabled}
         data-field={props.name}
         data-feature={field.element}
-        aria-invalid={field.marked ? true : undefined}
-        onChange={(event) => {
-          props.onChange(event.target.value);
-        }}
-      >
-        {field.placeholder === undefined ? null : <option value="">{field.placeholder}</option>}
-        {props.choices.map((choice) => (
-          <option key={choice.value} value={choice.value}>
-            {choice.label}
-          </option>
-        ))}
-      </select>
-    </div>
+        invalid={field.marked}
+        onChange={props.onChange}
+      />
+    </Field>
   );
 }

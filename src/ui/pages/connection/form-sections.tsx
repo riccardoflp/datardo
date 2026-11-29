@@ -5,6 +5,9 @@
 import { useId } from 'react';
 import type { FormView } from '../../../features/connection/form';
 import type { ConnectionForm, FormField, SshAuthentication } from '../../../shared/connection';
+import { Button } from '../../components/button';
+import { Checkbox } from '../../components/checkbox';
+import { RadioGroup } from '../../components/radio-group';
 import { startFeature } from '../../shell/intent';
 import { customColorText } from '../../../features/connection/parts/color-text';
 import { ColorField } from './color-field';
@@ -24,6 +27,7 @@ export interface PartProps {
 
 /** **Name**, then the address: the connection string and its password, or the fields of Redis. */
 export function AddressPart({ view, form, set, enter, leaveString, redisMode }: PartProps): React.JSX.Element {
+  const modes = useId();
   const fields = view.fields;
   const text = (name: 'host' | 'port' | 'username' | 'database', field?: FormField) => (
     <TextField
@@ -48,22 +52,19 @@ export function AddressPart({ view, form, set, enter, leaveString, redisMode }: 
         onEnter={enter}
       />
       {view.redisModes === undefined ? null : (
-        <fieldset className={styles['choices']}>
-          <legend className={styles['label']}>{view.redisModes.label}</legend>
-          {view.redisModes.choices.map((choice) => (
-            <label key={choice.value} className={styles['check']}>
-              <input
-                type="radio"
-                name="redis-mode"
-                checked={form.redisMode === choice.value}
-                onChange={() => {
-                  redisMode(choice.value === 'fields' ? 'fields' : 'connection-string');
-                }}
-              />
-              <span>{choice.label}</span>
-            </label>
-          ))}
-        </fieldset>
+        <div className={styles['field']}>
+          <span id={modes} className={styles['label']}>
+            {view.redisModes.label}
+          </span>
+          <RadioGroup
+            labelledBy={modes}
+            value={form.redisMode}
+            choices={view.redisModes.choices.map((choice) => ({ value: choice.value, label: choice.label }))}
+            onChange={(choice) => {
+              redisMode(choice === 'fields' ? 'fields' : 'connection-string');
+            }}
+          />
+        </div>
       )}
       <TextField
         name="connection-string"
@@ -163,19 +164,14 @@ export function Section(props: {
   return (
     <fieldset className={styles['section']}>
       <legend className={styles['legend']}>
-        <label className={styles['check']}>
-          <input
-            type="checkbox"
-            checked={props.on}
-            data-field={props.name}
-            data-feature={props.element}
-            aria-describedby={hint}
-            onChange={(event) => {
-              props.turn(event.target.checked);
-            }}
-          />
-          <span>{props.title.label}</span>
-        </label>
+        <Checkbox
+          label={props.title.label}
+          checked={props.on}
+          data-field={props.name}
+          data-feature={props.element}
+          aria-describedby={hint}
+          onChange={props.turn}
+        />
       </legend>
       <p id={hint} className={styles['hint']}>
         {props.title.hint}
@@ -213,16 +209,14 @@ export function OplogPart({ view, form, set }: PartProps): React.JSX.Element | n
           }}
         />
         {view.addRedis === undefined ? null : (
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
             data-feature={view.addRedis.element}
             onClick={() => {
               startFeature('connection.add', { place: 'form', args: 'redis' });
             }}
           >
             {view.addRedis.label}
-          </button>
+          </Button>
         )}
       </div>
     </Section>

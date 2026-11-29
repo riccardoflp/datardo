@@ -8,6 +8,8 @@ import { view } from '../../features/runner/confirm';
 import { runnerText } from '../../features/runner/text';
 import type { Confirmation } from '../../shared/state/runner';
 import { autoFocusAttribute, Dialog, DialogButton } from '../shell/dialog';
+import { Button } from '../components/button';
+import { Field, TextInput } from '../components/field';
 import styles from './runner.module.css';
 
 /** What the dialog is given: the confirmation, and where the decision goes. */
@@ -79,23 +81,20 @@ export function ConfirmationDialog({ confirmation, onDecide }: ConfirmationDialo
         ))}
       </ol>
       {shown.more === undefined ? null : (
-        <button
-          type="button"
-          className={styles['more']}
+        <Button
+          weight="plain"
+          size="small"
           onClick={() => {
             setShowAll(true);
           }}
         >
           {shown.more}
-        </button>
+        </Button>
       )}
       <p className={styles['undo']}>{shown.undoLine}</p>
       {shown.nameField === undefined ? null : (
-        <div className={styles['field']}>
-          <label htmlFor="confirm-name">{shown.nameField.label}</label>
-          <input
-            id="confirm-name"
-            className={styles['input']}
+        <Field label={shown.nameField.label}>
+          <TextInput
             value={typed}
             autoComplete="off"
             spellCheck={false}
@@ -110,7 +109,7 @@ export function ConfirmationDialog({ confirmation, onDecide }: ConfirmationDialo
             }}
             {...{ [autoFocusAttribute]: '' }}
           />
-        </div>
+        </Field>
       )}
     </Dialog>
   );

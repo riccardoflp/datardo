@@ -23,6 +23,7 @@ import { TreeHeaderBar } from './tree-header';
 import { TreeMenu } from './tree-menu';
 import { RowContent, rowOf, type IslandRow } from './tree-rows';
 import { changeIsland, rememberScroll, scrollOf, useTree, type WindowTree } from './tree-store';
+import { Button } from '../components/button';
 import styles from './tree-island.module.css';
 
 /** The features that are built: an entry of a menu is shown only when the feature it starts is (roadmap, M8). */
@@ -91,9 +92,9 @@ function Empty(props: { readonly input: NavInput; readonly openSwitcher: () => v
     <div className={styles['empty']}>
       <p>{empty.line}</p>
       {empty.kind === 'none-current' ? (
-        <button type="button" className={styles['small-button']} onClick={props.openSwitcher}>
+        <Button size="small" onClick={props.openSwitcher}>
           {empty.choose.label}
-        </button>
+        </Button>
       ) : null}
     </div>
   );

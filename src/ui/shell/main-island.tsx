@@ -14,6 +14,8 @@ import { CollectionPage } from '../pages/collection/collection-page';
 import { KeysPathSegment } from '../pages/keys/keys-path';
 import { PlaygroundPage } from '../pages/playground/playground-page';
 import { DocumentPage } from '../pages/document/document-page';
+import { Button } from '../components/button';
+import { IconButton } from '../components/icon-button';
 import { startFeature } from './intent';
 import { TabStrip } from './tab-strip';
 import styles from './bars.module.css';
@@ -25,26 +27,39 @@ function BarButton({
   readonly button: ScopeButton;
   readonly iconOnly: boolean;
 }): React.JSX.Element {
+  const press = (): void => {
+    if (button.disabled !== true) {
+      startFeature(button.feature, {
+        place: 'scope-bar',
+        ...(button.args === undefined ? {} : { args: button.args }),
+      });
+    }
+  };
+  const disabled = button.disabled === true ? true : undefined;
+  if (iconOnly) {
+    return (
+      <IconButton
+        icon={button.icon}
+        label={button.label}
+        tooltip={button.tooltip ?? button.label}
+        data-feature={button.element}
+        aria-disabled={disabled}
+        onClick={press}
+      />
+    );
+  }
   return (
-    <button
-      type="button"
-      className={styles['bar-button']}
+    <Button
+      weight="plain"
+      icon={button.icon}
       data-feature={button.element}
       aria-label={button.label}
-      aria-disabled={button.disabled === true ? true : undefined}
+      aria-disabled={disabled}
       title={button.tooltip ?? button.label}
-      onClick={() => {
-        if (button.disabled !== true) {
-          startFeature(button.feature, {
-            place: 'scope-bar',
-            ...(button.args === undefined ? {} : { args: button.args }),
-          });
-        }
-      }}
+      onClick={press}
     >
-      <span className={`codicon codicon-${button.icon}`} aria-hidden="true" />
-      {iconOnly ? null : <span>{button.label}</span>}
-    </button>
+      {button.label}
+    </Button>
   );
 }
 

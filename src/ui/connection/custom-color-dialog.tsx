@@ -10,6 +10,7 @@ import { isPresetColor, type ConnectionColor, type PresetColor } from '../../sha
 import { colorAttributes } from '../components/color';
 import { autoFocusAttribute, Dialog, DialogButton } from '../shell/dialog';
 import styles from './custom-color-dialog.module.css';
+import { Field, TextInput } from '../components/field';
 
 const element = 'connection.custom-color@dialog';
 
@@ -128,18 +129,12 @@ export function CustomColorDialog({ name, start, onApply, onCancel }: CustomColo
               setState(withPicked(state, event.target.value));
             }}
           />
-          <div className={styles['field']}>
-            <label htmlFor="custom-color-field">{shown.field.label}</label>
-            <input
-              id="custom-color-field"
-              className={styles['input']}
-              type="text"
+          <Field className={styles['field'] ?? ''} label={shown.field.label} message={shown.field.problem}>
+            <TextInput
               spellCheck={false}
               data-feature={element}
               value={shown.field.value}
               placeholder={shown.field.placeholder}
-              aria-invalid={shown.field.problem !== undefined}
-              aria-describedby={shown.field.problem === undefined ? undefined : 'custom-color-problem'}
               onChange={(event) => {
                 setState({ ...state, text: event.target.value });
               }}
@@ -151,12 +146,7 @@ export function CustomColorDialog({ name, start, onApply, onCancel }: CustomColo
               }}
               {...{ [autoFocusAttribute]: '' }}
             />
-            {shown.field.problem === undefined ? null : (
-              <p id="custom-color-problem" className={styles['problem']} role="alert">
-                {shown.field.problem}
-              </p>
-            )}
-          </div>
+          </Field>
         </div>
         <Swatches
           shown={shown.swatches}

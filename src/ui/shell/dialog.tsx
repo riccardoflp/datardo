@@ -6,6 +6,7 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { useState, type ReactNode } from 'react';
 import { dialogBehavior, type DialogKind } from '../../features/nav/dialog';
+import { Button } from '../components/button';
 import styles from './dialog.module.css';
 
 /** What a dialog is given. */
@@ -128,15 +129,15 @@ export interface DialogButtonProps {
 export function DialogButton(props: DialogButtonProps): React.JSX.Element {
   const look = props.look ?? 'plain';
   return (
-    <button
+    <Button
       type={props.type ?? 'button'}
-      className={`${styles['button'] ?? ''} ${styles[look] ?? ''}`}
+      weight={look === 'plain' ? 'secondary' : look}
       onClick={props.onClick}
       disabled={props.disabled}
       data-feature={props.feature}
       {...(props.autoFocus === true ? { [autoFocusAttribute]: '' } : {})}
     >
       {props.children}
-    </button>
+    </Button>
   );
 }

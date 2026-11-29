@@ -12,6 +12,7 @@ import type { NavInput } from '../../features/nav/types';
 import type { ConnectionId } from '../../shared/ids';
 import { ConnectionMenuButton } from '../connection/connection-menu';
 import { TreeIsland } from '../tree/tree-island';
+import { Button } from '../components/button';
 import { startFeature } from './intent';
 import styles from './explorer.module.css';
 import { colorAttributes } from '../components/color';
@@ -62,21 +63,18 @@ function Current(props: {
       </button>
       <div className={styles['island-buttons']}>
         {island.buttons.map((button) => (
-          <button
+          <Button
             key={button.label}
-            type="button"
-            className={styles['small-button']}
+            size="small"
             data-feature={button.element}
             onClick={() => {
               startFeature(button.feature, { place: 'connection-island', ...(target === undefined ? {} : { target }) });
             }}
           >
             {button.label}
-          </button>
+          </Button>
         ))}
-        {current === undefined ? null : (
-          <ConnectionMenuButton connection={current.id} place="connection-island" className={styles['small-button']} />
-        )}
+        {current === undefined ? null : <ConnectionMenuButton connection={current.id} place="connection-island" />}
       </div>
       {island.linked.map((row) => (
         <div key={row.kind === 'connection' ? row.connection : 'more'} className={styles['linked-row']}>
@@ -105,16 +103,15 @@ function Current(props: {
             )}
           </button>
           {row.kind === 'connection' && current?.engine === 'mongodb' && target !== undefined ? (
-            <button
-              type="button"
-              className={styles['small-button']}
+            <Button
+              size="small"
               data-feature="pubsub.follow-oplog@connection-island"
               onClick={() => {
                 startFeature('pubsub.follow-oplog', { place: 'connection-island', target });
               }}
             >
               {followEvents}
-            </button>
+            </Button>
           ) : null}
         </div>
       ))}
@@ -137,9 +134,7 @@ function ConnectionIsland(props: { readonly input: NavInput; readonly openSwitch
       {island.kind === 'no-connection-saved' ? (
         <>
           <p className={styles['heading']}>{island.heading}</p>
-          <button
-            type="button"
-            className={styles['small-button']}
+          <Button
             data-feature="connection.add@tree"
             data-focus-first
             onClick={() => {
@@ -147,7 +142,7 @@ function ConnectionIsland(props: { readonly input: NavInput; readonly openSwitch
             }}
           >
             {island.add.label}
-          </button>
+          </Button>
         </>
       ) : island.kind === 'none-current' ? (
         <button

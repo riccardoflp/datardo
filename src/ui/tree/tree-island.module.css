@@ -22,29 +22,6 @@
   justify-content: flex-end;
 }
 
-.header-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-0) var(--space-1);
-  border: var(--border-width) solid transparent;
-  border-radius: var(--radius-small);
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.header-button:hover {
-  background: var(--color-hover);
-  color: var(--color-text);
-}
-
-.header-button[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  color: var(--color-text);
-}
-
 .filter {
   display: flex;
   flex-direction: column;
@@ -60,12 +37,6 @@
 .field {
   flex: 1;
   min-width: 0;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font: inherit;
 }
 
 .hint {
@@ -159,47 +130,6 @@
 
 .empty p {
   margin: 0;
-}
-
-.small-button {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-raised);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.menu {
-  z-index: var(--z-dialog);
-  min-width: calc(var(--dialog-width) / 2);
-
-  /* A long menu (a collection's) scrolls rather than going past the window. */
-  max-height: var(--radix-dropdown-menu-content-available-height);
-  overflow-y: auto;
-  padding: var(--space-1);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-medium);
-  background: var(--color-raised);
-  color: var(--color-text);
-}
-
-.item {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-small);
-  outline: none;
-  cursor: default;
-}
-
-.item[data-highlighted] {
-  background: var(--color-selected);
-}
-
-.separator {
-  height: var(--border-width);
-  margin: var(--space-1) 0;
-  background: var(--color-border);
 }
 
 /* The color of a node's icon (tree.color-of): its collection's or its database's own; the name keeps its color. */

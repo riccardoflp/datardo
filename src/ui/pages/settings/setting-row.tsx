@@ -10,6 +10,10 @@ import type { SettingRow as Row } from '../../../features/settings/page';
 import { settingsText } from '../../../features/settings/text';
 import type { SettingValue } from '../../../features/settings/types';
 import { settingAsText, settingProblem } from '../../../features/settings/validate';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
+import { Select } from '../../components/select';
+import { Switch } from '../../components/switch';
 import { startFeature } from '../../shell/intent';
 import styles from './settings-page.module.css';
 
@@ -44,9 +48,8 @@ function TextField({
   };
   return (
     <div className={styles['field']}>
-      <input
-        className={styles['input']}
-        type="text"
+      <TextInput
+        className={styles['box']}
         inputMode={row.control === 'number' ? 'numeric' : 'text'}
         value={text}
         disabled={disabled}
@@ -89,41 +92,34 @@ function Control({
   switch (row.control) {
     case 'switch':
       return (
-        <button
-          type="button"
-          role="switch"
-          className={styles['switch']}
-          aria-checked={row.value === true}
+        <Switch
+          checked={row.value === true}
           aria-labelledby={labels.title}
           aria-describedby={labels.description}
           data-setting={row.name}
           disabled={disabled}
-          onClick={() => {
-            change(row.name, row.value !== true);
+          onChange={(checked) => {
+            change(row.name, checked);
           }}
-        >
-          <span className={styles['knob']} aria-hidden="true" />
-        </button>
+        />
       );
     case 'menu':
       return (
-        <select
-          className={styles['input']}
+        <Select
+          className={styles['box']}
           value={String(row.value)}
+          options={(row.choices ?? []).map((choice, index) => ({
+            value: choice,
+            label: row.choiceTitles?.[index] ?? choice,
+          }))}
           disabled={disabled}
           data-setting={row.name}
           aria-labelledby={labels.title}
           aria-describedby={labels.description}
-          onChange={(event) => {
-            change(row.name, event.target.value);
+          onChange={(value) => {
+            change(row.name, value);
           }}
-        >
-          {(row.choices ?? []).map((choice, index) => (
-            <option key={choice} value={choice}>
-              {row.choiceTitles?.[index] ?? choice}
-            </option>
-          ))}
-        </select>
+        />
       );
     case 'number':
     case 'text':
@@ -153,9 +149,7 @@ export function SettingRow({ row, disabled }: { readonly row: Row; readonly disa
       <div className={styles['controls']}>
         <Control row={row} labels={{ title, description }} disabled={disabled} />
         {row.changed ? (
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
             data-feature="settings.reset@form"
             disabled={disabled}
             aria-label={`${settingsText.reset} ${row.title}`}
@@ -164,7 +158,7 @@ export function SettingRow({ row, disabled }: { readonly row: Row; readonly disa
             }}
           >
             {settingsText.reset}
-          </button>
+          </Button>
         ) : null}
       </div>
       <span className={styles['name']}>{row.name}</span>

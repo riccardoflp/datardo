@@ -107,20 +107,6 @@
   padding-left: var(--space-3);
 }
 
-.more {
-  align-self: flex-start;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-accent);
-  font: inherit;
-  cursor: pointer;
-}
-
-.more:hover {
-  text-decoration: underline;
-}
-
 .undo {
   margin: 0;
   color: var(--color-text-muted);

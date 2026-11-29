@@ -55,12 +55,6 @@
 .filter {
   width: calc(var(--dialog-width) * 0.6);
   min-width: 0;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font: inherit;
 }
 
 .engines {
@@ -93,54 +87,6 @@
   flex: 1;
 }
 
-.primary,
-.button,
-.textButton,
-.iconButton {
-  font: inherit;
-  cursor: pointer;
-}
-
-.primary {
-  padding: var(--space-1) var(--space-3);
-  border: none;
-  border-radius: var(--radius-small);
-  background: var(--color-accent);
-  color: var(--color-accent-text);
-}
-
-.button {
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-raised);
-  color: var(--color-text);
-}
-
-.primary:disabled,
-.button:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.textButton {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-accent);
-}
-
-.iconButton {
-  display: inline-flex;
-  padding: var(--space-1);
-  border: none;
-  border-radius: var(--radius-small);
-  background: transparent;
-  color: var(--color-text-muted);
-}
-
-.iconButton:hover,
-.button:hover:not(:disabled),
 .engine:hover {
   background: var(--color-hover);
 }

@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 import { view, type NotificationView } from '../../features/runner/notify';
 import { runnerText } from '../../features/runner/text';
 import { useAppState } from '../state/store';
+import { Button } from '../components/button';
+import { IconButton } from '../components/icon-button';
 import styles from './notifications.module.css';
 
 function close(id: string): void {
@@ -64,10 +66,9 @@ function NotificationItem({ item }: { readonly item: NotificationView }): React.
       {details && item.details !== undefined ? <DetailsText text={item.details} /> : null}
       <div className={styles['actions']}>
         {item.actions.map((action) => (
-          <button
+          <Button
             key={action.label}
-            type="button"
-            className={styles['action']}
+            size="small"
             data-feature={action.element}
             onClick={() => {
               void window.datardo.start({
@@ -80,12 +81,11 @@ function NotificationItem({ item }: { readonly item: NotificationView }): React.
             }}
           >
             {action.label}
-          </button>
+          </Button>
         ))}
         {item.details === undefined ? null : (
-          <button
-            type="button"
-            className={styles['action']}
+          <Button
+            size="small"
             data-feature="runner.refuse@notification"
             aria-expanded={details}
             onClick={() => {
@@ -93,29 +93,26 @@ function NotificationItem({ item }: { readonly item: NotificationView }): React.
             }}
           >
             {runnerText.details}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className={styles['action']}
+        <Button
+          size="small"
           data-feature="runner.log@notification"
           onClick={() => {
             showInLog(item.logLine);
           }}
         >
           {runnerText.showInLog}
-        </button>
-        <button
-          type="button"
-          className={styles['close']}
+        </Button>
+        <IconButton
+          icon="close"
+          label={runnerText.close}
+          size="small"
           data-feature="runner.notify@notification"
-          aria-label={runnerText.close}
           onClick={() => {
             close(item.id);
           }}
-        >
-          <span className="codicon codicon-close" aria-hidden="true" />
-        </button>
+        />
       </div>
     </div>
   );
@@ -126,15 +123,14 @@ function DetailsText({ text }: { readonly text: string }): React.JSX.Element {
   return (
     <div className={styles['details']}>
       <code className={styles['code']}>{text}</code>
-      <button
-        type="button"
-        className={styles['action']}
+      <Button
+        size="small"
         onClick={() => {
           void navigator.clipboard.writeText(text);
         }}
       >
         {runnerText.copy}
-      </button>
+      </Button>
     </div>
   );
 }

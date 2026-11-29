@@ -7,9 +7,10 @@ import * as ContextMenu from '@radix-ui/react-context-menu';
 import type { JumpBackIn as JumpBackInView, JumpItem } from '../../../features/home/jump-back-in';
 import { openArgs } from '../../../features/palette/open-result';
 import { startFeature } from '../../shell/intent';
-import menuStyles from '../../connection/connection-menu.module.css';
 import styles from './home-page.module.css';
 import { colorAttributes } from '../../components/color';
+import { Button } from '../../components/button';
+import { menuClass } from '../../components/menu-button';
 
 function forget(args: { readonly key: string } | { readonly all: true }): void {
   startFeature('home.forget-recent', { place: 'home', args });
@@ -43,9 +44,9 @@ function Item(props: { readonly item: JumpItem; readonly part: JumpBackInView })
         </li>
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
-        <ContextMenu.Content className={menuStyles['menu']} aria-label={item.menuLabel}>
+        <ContextMenu.Content className={menuClass('menu')} aria-label={item.menuLabel}>
           <ContextMenu.Item
-            className={menuStyles['item']}
+            className={menuClass('item')}
             data-feature={part.remove.element}
             onSelect={() => {
               forget({ key: item.key });
@@ -67,16 +68,16 @@ export function JumpBackIn({ part }: { readonly part: JumpBackInView }): React.J
         <h2 id="home-jump-back-in" className={styles['heading']}>
           {part.heading}
         </h2>
-        <button
-          type="button"
-          className={styles['textButton']}
+        <Button
+          weight="plain"
+          size="small"
           data-feature={part.clear.element}
           onClick={() => {
             forget({ all: true });
           }}
         >
           {part.clear.label}
-        </button>
+        </Button>
       </div>
       <ul className={styles['jumps']}>
         {part.items.map((item) => (
