@@ -10,7 +10,7 @@ import { ChevronMark } from './marks';
 import { selectKey, typeaheadMs } from './select-keys';
 import { entryId, SelectList } from './select-list';
 import styles from './select.module.css';
-import { useOpenList } from './use-open-list';
+import { useOpenList, type OpenList } from './use-open-list';
 
 /** One entry of a select. */
 export interface SelectOption<Value extends string = string> {
@@ -37,6 +37,8 @@ export interface SelectProps<Value extends string> extends Omit<
   readonly placeholder?: string;
   readonly invalid?: boolean;
   readonly face?: FieldFace;
+  /** The kit's 28 px, or 22 px in a dense row. */
+  readonly size?: 'normal' | 'small';
   readonly ref?: Ref<HTMLButtonElement>;
 }
 
@@ -56,14 +58,64 @@ function useNames(props: { readonly id?: string | undefined; readonly 'aria-labe
   return { id, listId, labelledBy: labelled, describedBy: field?.describedBy, invalid: field?.invalid ?? false };
 }
 
+/** What the keys of a select act on. */
+interface KeysOf {
+  readonly options: readonly SelectOption[];
+  readonly chosen: number;
+  readonly active: number;
+  readonly setActive: (index: number) => void;
+  readonly list: OpenList;
+  readonly choose: (index: number) => void;
+  readonly disabled: boolean;
+}
+
+/** What a key pressed on a select does (`select-keys.ts`), with what was typed in the last half second. */
+function useKeys(of: KeysOf): (event: React.KeyboardEvent<HTMLButtonElement>) => void {
+  const typed = useRef({ text: '', at: 0 });
+  return (event) => {
+    if (event.ctrlKey || event.metaKey || of.disabled) {
+      return;
+    }
+    const now = Date.now();
+    const kept = now - typed.current.at > typeaheadMs ? '' : typed.current.text;
+    const entries = of.options.map((option) => ({ label: option.label, disabled: option.disabled === true }));
+    const input = { key: event.key, altKey: event.altKey, open: of.list.open, active: of.active, chosen: of.chosen };
+    const result = selectKey({ ...input, entries, typed: kept });
+    typed.current = { text: result.typed, at: now };
+    if (result.handled) {
+      event.preventDefault();
+    }
+    const step = result.step;
+    if (step.kind === 'open' || step.kind === 'move') {
+      of.setActive(step.active);
+      of.list.show();
+    } else if (step.kind === 'choose') {
+      of.choose(step.index);
+    } else if (step.kind === 'close') {
+      of.list.close();
+    }
+  };
+}
+
 /** A select of the kit. */
 export function Select<Value extends string>(props: SelectProps<Value>): React.JSX.Element {
-  const { value, options, onChange, placeholder, invalid, face = 'text', className, ref, disabled, ...rest } = props;
+  const {
+    value,
+    options,
+    onChange,
+    placeholder,
+    invalid,
+    face = 'text',
+    size,
+    className,
+    ref,
+    disabled,
+    ...rest
+  } = props;
   const names = useNames(props);
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const chosen = options.findIndex((option) => option.value === value);
   const [active, setActive] = useState(-1);
-  const typed = useRef({ text: '', at: 0 });
   const list = useOpenList(trigger);
   const choose = (index: number): void => {
     const option = options[index];
@@ -72,36 +124,7 @@ export function Select<Value extends string>(props: SelectProps<Value>): React.J
       onChange(option.value);
     }
   };
-  const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>): void => {
-    if (event.ctrlKey || event.metaKey || disabled === true) {
-      return;
-    }
-    const now = Date.now();
-    const kept = now - typed.current.at > typeaheadMs ? '' : typed.current.text;
-    const entries = options.map((option) => ({ label: option.label, disabled: option.disabled === true }));
-    const result = selectKey({
-      key: event.key,
-      altKey: event.altKey,
-      open: list.open,
-      active,
-      chosen,
-      entries,
-      typed: kept,
-    });
-    typed.current = { text: result.typed, at: now };
-    if (result.handled) {
-      event.preventDefault();
-    }
-    const step = result.step;
-    if (step.kind === 'open' || step.kind === 'move') {
-      setActive(step.active);
-      list.show();
-    } else if (step.kind === 'choose') {
-      choose(step.index);
-    } else if (step.kind === 'close') {
-      list.close();
-    }
-  };
+  const onKeyDown = useKeys({ options, chosen, active, setActive, list, choose, disabled: disabled === true });
   const shown = options[chosen];
   return (
     <>
@@ -119,7 +142,12 @@ export function Select<Value extends string>(props: SelectProps<Value>): React.J
         type="button"
         role="combobox"
         disabled={disabled}
-        className={[styles['select'], face === 'code' ? styles['code'] : undefined, className]
+        className={[
+          styles['select'],
+          face === 'code' ? styles['code'] : undefined,
+          size === 'small' ? styles['small'] : undefined,
+          className,
+        ]
           .filter(Boolean)
           .join(' ')}
         aria-haspopup="listbox"

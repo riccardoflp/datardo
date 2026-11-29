@@ -40,6 +40,10 @@
   height: var(--control-height);
 }
 
+.small {
+  height: var(--control-height-small);
+}
+
 .area {
   padding: var(--space-1) var(--space-2);
   resize: vertical;

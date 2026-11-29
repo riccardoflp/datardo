@@ -92,10 +92,14 @@ function fieldAttributes(
   };
 }
 
+/** How high a box is: the kit's 28 px, or 22 px in a dense row (a line of a list, a rule of the formatting). */
+export type FieldSize = 'normal' | 'small';
+
 /** What a box of one line is given: what an `<input>` takes, and whether it is invalid. */
-export interface TextInputProps extends InputHTMLAttributes<HTMLInputElement> {
+export interface TextInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
   readonly invalid?: boolean;
   readonly face?: FieldFace;
+  readonly size?: FieldSize;
   readonly ref?: Ref<HTMLInputElement>;
 }
 
@@ -103,6 +107,7 @@ export interface TextInputProps extends InputHTMLAttributes<HTMLInputElement> {
 export function TextInput({
   invalid,
   face = 'text',
+  size = 'normal',
   className,
   type = 'text',
   ...rest
@@ -114,7 +119,14 @@ export function TextInput({
       {...rest}
       {...fieldAttributes(ids, own)}
       type={type}
-      className={[styles['input'], face === 'code' ? styles['code'] : undefined, className].filter(Boolean).join(' ')}
+      className={[
+        styles['input'],
+        face === 'code' ? styles['code'] : undefined,
+        size === 'small' ? styles['small'] : undefined,
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
     />
   );
 }

@@ -32,6 +32,10 @@
   opacity: var(--opacity-disabled);
 }
 
+.small {
+  height: var(--control-height-small);
+}
+
 .value {
   display: inline-flex;
   flex: 1;
