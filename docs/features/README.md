@@ -377,7 +377,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`manage.create-database`](manage.md#managecreate-database--create-a-database) | Create a database | Operation | M21 | Built |
 | [`manage.create-collection`](manage.md#managecreate-collection--create-a-collection) | Create a collection | Operation | M21 | Built |
 | [`manage.rename-collection`](manage.md#managerename-collection--rename-a-collection) | Rename a collection | Operation | M21, M38 (changed), M39 (changed), M41 (changed) | Built |
-| [`manage.rename-database`](manage.md#managerename-database--rename-a-database) | Rename a database | Operation | M49 | Specified |
+| [`manage.rename-database`](manage.md#managerename-database--rename-a-database) | Rename a database | Operation | M49 | Differs |
 | [`manage.drop-collection`](manage.md#managedrop-collection--drop-a-collection-or-a-view) | Drop a collection or a view | Operation | M21, M38 (changed), M39 (changed), M41 (changed) | Built |
 | [`manage.drop-database`](manage.md#managedrop-database--drop-a-database) | Drop a database | Operation | M21, M38 (changed), M39 (changed), M41 (changed), M42 (changed) | Built |
 | [`manage.name-rules`](manage.md#managename-rules--valid-names-of-databases-and-collections) | Valid names of databases and collections | Derivation | M21 | Built |
@@ -782,8 +782,8 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`transfer.import-files`](transfer.md#transferimport-files--what-an-import-file-holds) | What an import file holds | Derivation | M25 | Built |
 | [`transfer.csv-read`](transfer.md#transfercsv-read--csv-rows-as-documents) | CSV rows as documents | Derivation | M25 | Built |
 | [`transfer.copy-collection`](transfer.md#transfercopy-collection--copy-a-collection-to-another-database-or-connection) | Copy a collection to another database or connection | Operation | M25, M49 (changed) | Documented |
-| [`transfer.paste`](transfer.md#transferpaste--paste-a-database-collections-or-views) | Paste a database, collections or views | Operation | M49 | Specified |
-| [`transfer.move`](transfer.md#transfermove--move-a-database-collections-or-views) | Move a database, collections or views | Operation | M49 | Specified |
+| [`transfer.paste`](transfer.md#transferpaste--paste-a-database-collections-or-views) | Paste a database, collections or views | Operation | M49 | Differs |
+| [`transfer.move`](transfer.md#transfermove--move-a-database-collections-or-views) | Move a database, collections or views | Operation | M49 | Differs |
 | [`transfer.generate`](transfer.md#transfergenerate--generate-test-documents) | Generate test documents | Operation | M25 | Built |
 | [`transfer.generate-values`](transfer.md#transfergenerate-values--fake-documents-from-a-schema-analysis) | Fake documents from a schema analysis | Derivation | M25 | Built |
 

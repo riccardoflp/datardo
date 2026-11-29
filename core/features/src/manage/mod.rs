@@ -15,6 +15,7 @@ pub mod name_rules;
 pub mod read_options;
 pub mod reads;
 pub mod rename_collection;
+pub mod rename_database;
 pub mod text;
 pub mod types;
 pub mod validation;
@@ -28,6 +29,7 @@ pub fn features() -> Vec<RunnableFeature> {
         RunnableFeature::Operation(create_database::FEATURE),
         RunnableFeature::Operation(create_collection::FEATURE),
         RunnableFeature::Operation(rename_collection::FEATURE),
+        RunnableFeature::Operation(rename_database::FEATURE),
         RunnableFeature::Operation(drop_collection::FEATURE),
         RunnableFeature::Operation(drop_database::FEATURE),
         RunnableFeature::Read(read_options::FEATURE),

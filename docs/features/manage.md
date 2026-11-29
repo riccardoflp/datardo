@@ -217,6 +217,9 @@ the server, without copying their documents, and the old one is dropped.
   (`dropMoved`), `src/copy.ts` (`pasteSources`, `pasteCollections`), `src/manage.ts › databaseNameError`. The color,
   the exclusion and the formatting rules of the database that follow the new name are what Mongoster's card asks and
   its code does not do (its **Differs**).
+- **Differs**: (M49) only the formatting rules of the database and of its collections follow the new name: its color,
+  its exclusion from searches and what Datardo keeps for each collection stay under the old name, and the references
+  found for it are not forgotten; Go to with no tab of a database starts nothing.
 
 Acceptance:
 
