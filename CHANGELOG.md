@@ -365,6 +365,39 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 
 ### Security
 
+- Code generated for Python, Java, C# or Go writes a NumberLong that is not a whole number as a string for the language
+  to parse (`Int64("…")`, `Long.parseLong("…")`, `long.Parse("…")`), and as `int64(0)` in Go: a saved query from someone
+  else could otherwise put its own code in the code you copy.
+- A playground on a read-only connection can no longer change the profiler with `db.runCommand({ profile: … })`, its
+  level or its settings (`slowms`, `sampleRate`, `filter`), nor repair with `validate`; `db.runCommand({ profile: -1 })`
+  still reads the level.
+- A document's history keeps a field named `__proto__` or `constructor` inside the document: an update written through
+  such a name could otherwise change every object of the window.
+- The MCP server refuses the oplog (`local.oplog.rs`, `local.oplog.$main`), named as a collection or joined by
+  `$lookup`, `$graphLookup` or `$unionWith`: it holds the writes to the system collections, users and their credentials
+  among them.
+- The MCP server refuses a filter, a projection or a pipeline that runs JavaScript on the server (`$where`, `$function`,
+  `$accumulator`), at any depth, before anything is sent.
+- The search an AI opens with `open_search` reads every document only of one collection: a database or a connection is
+  searched 10,000 documents per collection unless another number is given; a regular expression over 200 characters, or
+  one that repeats a group which itself repeats or has alternatives, as `(a+)+`, is refused.
+- `watch_changes` gives up when the server does not open the change stream within its wait and 30 seconds more, and says
+  so; with `since`, it also says why and to give a later time.
+- With `datardo.mcp.readData` off, the MCP server no longer shows a value that starts with `$` (a password hash, a
+  price), a command the server cut short, or a number of a sort or a projection other than 1, 0 or -1, in
+  `slow_queries`, `current_operations`, `index_advice` and `list_saved_queries`; the shapes of Monitor's Slow queries
+  follow the same rules.
+- An error that quotes a MongoDB or Redis connection string, the driver's error for one it cannot read included, is
+  shown, logged, given to an AI and written in the redis-oplog warning without its user and password
+  (`mongodb://…@db1:27017/app`), whatever the password holds.
+- The default name of a connection, and the address its Home card shows, no longer take part of a password written with
+  a `/` or an `@`: they are the hosts (`mongodb://u:pa/ss@h:27017` gives `h:27017`), or `MongoDB` when there are no
+  readable hosts; a connection saved earlier gets its address written anew at its next save.
+- Exporting connections **Without passwords** or with a passphrase takes out a password with an `@` or a `/` whole:
+  `redis://:p@ss@cache:6379` is written `redis://cache:6379`.
+- **Import connections…** says in the list when a connection signs in by sending its password as it is or the machine's
+  own credentials (`signs in with PLAIN`, `MONGODB-AWS`, `MONGODB-OIDC`, `GSSAPI`), and when a TLS or SSH key file is on
+  another machine (`reads \\server\share\…`).
 - The MCP server refuses a batch of more than 20 messages, a `skip` above 1,000,000, any `system.*` collection a tool
   is given, and pipelines that write or are not a plain read (`$currentOp`, `$changeStream`…) at any depth, with joins
   of `system.*` collections, before anything is sent; `write_history` never shows writes to `system.*` collections.

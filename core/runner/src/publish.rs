@@ -330,11 +330,11 @@ mod tests {
             assert_eq!(
                 warnings,
                 vec![
-                    "The change was saved, but couldn't be published to Redis for redis-oplog (Local): NOAUTH for redis://cache:6379"
+                    "The change was saved, but couldn't be published to Redis for redis-oplog (Local): NOAUTH for redis://…@cache:6379"
                 ]
             );
             let last = datardo_shared::json::to_json(&state.oplog);
-            assert_eq!(last["lastErrors"]["local"]["message"], "NOAUTH for redis://cache:6379");
+            assert_eq!(last["lastErrors"]["local"]["message"], "NOAUTH for redis://…@cache:6379");
             assert_eq!(tested.orders()[0]["status"], "paid");
         }
 

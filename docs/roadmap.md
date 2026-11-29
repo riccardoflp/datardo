@@ -3207,7 +3207,7 @@ value; the import list says how a connection signs in and when its key files are
 takes no `NumberLong` that is not a whole number; a read-only playground refuses `profile` and `validate` with
 `repair`; the history the window rebuilds keeps a field named `__proto__`.
 **Depends on**: M43.
-**Status**: planned
+**Status**: done
 
 ### Features
 
@@ -3268,17 +3268,17 @@ passing.
 
 ### Exit criteria
 
-- [ ] `mongodb://u:pa/ss@h:27017` and `redis://:p@ss@cache:6379` give the default names `h:27017` and `cache:6379`, an
+- [x] `mongodb://u:pa/ss@h:27017` and `redis://:p@ss@cache:6379` give the default names `h:27017` and `cache:6379`, an
       export **Without passwords** holds neither `pa/ss` nor `p@ss`, and an error quoting either string shows neither
       the user nor the password.
-- [ ] The MCP server refuses `local.oplog.rs` named or joined, and `$where`, `$function` and `$accumulator` in a
+- [x] The MCP server refuses `local.oplog.rs` named or joined, and `$where`, `$function` and `$accumulator` in a
       filter, a projection or a pipeline, without a command reaching the server; `open_search` with `(a+)+` is
       refused.
-- [ ] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
+- [x] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
       `npm run test:integration`, `npm run test:ui`; `catalog.py --tests` reports none missing for these cards.
-- [ ] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
+- [x] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
       the keyboard alone (QA15, QA16).
-- [ ] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
+- [x] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
       and this milestone's **Status** is *done*.
 
 ### Not in this milestone

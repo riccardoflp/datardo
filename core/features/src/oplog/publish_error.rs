@@ -5,9 +5,9 @@
 
 use super::text;
 use super::types::{OplogState, OplogStateEvent, PublishFailure};
+use datardo_shared::credentials::without_credentials;
 use datardo_shared::feature::Level;
 use datardo_shared::ids::ConnectionId;
-use datardo_shared::credentials::without_credentials;
 use datardo_shared::state::AppEvent;
 use serde::{Deserialize, Serialize};
 
