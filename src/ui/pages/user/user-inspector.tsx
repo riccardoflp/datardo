@@ -16,6 +16,8 @@ import {
 import { text } from '../../../features/user/text';
 import { userKey, type UserControl } from '../../../features/user/types';
 import { featureId } from '../../../shared/ids';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
 import { useAppState } from '../../state/store';
 import { ControlButton } from './user-parts';
 import { inspectStateOf, selectedUser } from './user-state';
@@ -72,8 +74,8 @@ function GrantPart(props: { readonly tabId: string; readonly user: string; reado
   };
   return (
     <div className={own['grant']}>
-      <input
-        className={styles['input']}
+      <TextInput
+        className={own['role']}
         aria-label={shown.label}
         placeholder={shown.placeholder}
         list={list}
@@ -95,8 +97,8 @@ function GrantPart(props: { readonly tabId: string; readonly user: string; reado
         ))}
       </datalist>
       <span>{shown.in}</span>
-      <input
-        className={`${styles['input']} ${own['database']}`}
+      <TextInput
+        className={own['database']}
         aria-label={text.window.grantDatabase}
         value={shown.database}
         onChange={(event) => {
@@ -109,9 +111,7 @@ function GrantPart(props: { readonly tabId: string; readonly user: string; reado
           }
         }}
       />
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         data-feature="user.grant-role@inspector"
         aria-disabled={shown.control === undefined}
         onClick={() => {
@@ -119,7 +119,7 @@ function GrantPart(props: { readonly tabId: string; readonly user: string; reado
         }}
       >
         {shown.label}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -4,6 +4,10 @@
  * it deletes; and the options **Run a missed run when Datardo starts**, **Notify after successful runs too** and
  * **Enabled**.
  */
+import { useId } from 'react';
+import { Checkbox } from '../../components/checkbox';
+import { TextInput } from '../../components/field';
+import { Select } from '../../components/select';
 import type { FormView, TaskForm } from '../../../features/task/edit';
 import { formText, scheduleText } from '../../../features/task/text';
 import type { Schedule } from '../../../shared/state/tasks';
@@ -23,19 +27,17 @@ function Days({ form }: { readonly form: TaskForm }): React.JSX.Element {
   return (
     <span className={styles['inline']}>
       {scheduleText.weekdayNames.map((name, day) => (
-        <label key={name} className={styles['check']}>
-          <input
-            type="checkbox"
-            checked={form.days.includes(day)}
-            onChange={(event) => {
-              const days = event.target.checked
-                ? [...form.days, day].sort((first, second) => first - second)
-                : form.days.filter((each) => each !== day);
-              changeForm({ days });
-            }}
-          />
-          {name}
-        </label>
+        <Checkbox
+          key={name}
+          label={name}
+          checked={form.days.includes(day)}
+          onChange={(checked) => {
+            const days = checked
+              ? [...form.days, day].sort((first, second) => first - second)
+              : form.days.filter((each) => each !== day);
+            changeForm({ days });
+          }}
+        />
       ))}
     </span>
   );
@@ -48,16 +50,9 @@ function Option(props: {
   readonly change: (on: boolean) => void;
 }): React.JSX.Element {
   return (
-    <label className={styles['check']} title={props.tooltip}>
-      <input
-        type="checkbox"
-        checked={props.on}
-        onChange={(event) => {
-          props.change(event.target.checked);
-        }}
-      />
-      {props.label}
-    </label>
+    <span title={props.tooltip}>
+      <Checkbox label={props.label} checked={props.on} onChange={props.change} />
+    </span>
   );
 }
 
@@ -65,6 +60,8 @@ function Option(props: {
 export function WhenFields({ open, view }: { readonly open: OpenForm; readonly view: FormView }): React.JSX.Element {
   const form = open.form;
   const problems = view.problems;
+  const everyId = useId();
+  const timeId = useId();
   return (
     <>
       <Field
@@ -73,37 +70,29 @@ export function WhenFields({ open, view }: { readonly open: OpenForm; readonly v
         problem={problems.every ?? problems.time ?? problems.days}
       >
         <span className={styles['inline']}>
-          <select
-            className={styles['input']}
+          <Select
+            className={styles['grow']}
             aria-label={formText.labels.when}
             value={form.when}
-            onChange={(event) => {
-              changeForm({ when: event.target.value as Schedule['kind'] });
+            options={whens}
+            onChange={(when) => {
+              changeForm({ when });
             }}
-          >
-            {whens.map((each) => (
-              <option key={each.value} value={each.value}>
-                {each.label}
-              </option>
-            ))}
-          </select>
+          />
           {form.when === 'hours' ? (
-            <select
-              className={styles['input']}
+            <Select
+              id={everyId}
+              className={styles['grow']}
               aria-label={formText.labels.every}
-              value={form.every}
-              onChange={(event) => {
-                changeForm({ every: Number(event.target.value) });
+              value={String(form.every)}
+              options={hours.map((every) => ({ value: String(every), label: String(every) }))}
+              onChange={(every) => {
+                changeForm({ every: Number(every) });
               }}
-            >
-              {hours.map((every) => (
-                <option key={every} value={every}>
-                  {every}
-                </option>
-              ))}
-            </select>
+            />
           ) : null}
-          <input
+          <TextInput
+            id={timeId}
             className={styles['time']}
             aria-label={formText.labels.time}
             value={form.time}
@@ -118,7 +107,7 @@ export function WhenFields({ open, view }: { readonly open: OpenForm; readonly v
       <span className={styles['hint']}>{view.localTime}</span>
       <Field label={formText.labels.keep} field="keep" problem={problems.keep} hint={view.keepHint}>
         <span className={styles['inline']}>
-          <input
+          <TextInput
             className={styles['number']}
             inputMode="numeric"
             value={form.keep}
@@ -130,7 +119,7 @@ export function WhenFields({ open, view }: { readonly open: OpenForm; readonly v
         </span>
       </Field>
       <fieldset className={styles['kinds']}>
-        <legend className={styles['label']}>{formText.labels.options}</legend>
+        <legend className={styles['legend']}>{formText.labels.options}</legend>
         <Option
           label={formText.runMissed}
           tooltip={formText.runMissedTooltip}

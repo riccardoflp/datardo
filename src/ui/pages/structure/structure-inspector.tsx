@@ -8,6 +8,7 @@ import { view } from '../../../features/structure/show';
 import { text } from '../../../features/structure/text';
 import type { AppState } from '../../../shared/state';
 import { activeTabOf } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
 import { startOperation } from './structure-runs';
 import { structureTabOf, useStructureTab } from './structure-store';
 import styles from './structure-page.module.css';
@@ -19,20 +20,16 @@ function Buttons({ tab, detail, id }: { readonly tab: string; readonly detail: D
   return (
     <div className={styles['buttons']}>
       {copyScript === undefined ? null : (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature={copyScript.element}
           title={copyScript.hint}
           onClick={() => void startOperation(tab, 'structure.copy-script', 'inspector', { difference: id })}
         >
           {copyScript.label}
-        </button>
+        </Button>
       )}
       {apply === undefined ? null : (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature={apply.element}
           title={apply.hint}
           aria-disabled={apply.enabled ? undefined : true}
@@ -41,7 +38,7 @@ function Buttons({ tab, detail, id }: { readonly tab: string; readonly detail: D
           }}
         >
           {apply.label}
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -6,11 +6,12 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import type { SectionControl, Tone } from '../../../features/monitor/parts/tiles';
 import type { Json } from '../../../shared/engine-request';
 import type { Place } from '../../../shared/ids';
+import { Button } from '../../components/button';
+import { menuClass } from '../../components/menu-button';
 import { startFeature } from '../../shell/intent';
 import { killOperation, runSlowOperation } from './monitor-reads';
 import { runSectionOperation } from './monitor-section-operations';
 import { monitorTabOf } from './monitor-store';
-import styles from '../server/server-page.module.css';
 
 /** The place of an element written whole (`monitor.kill-operation@row-menu`), or `fallback` for a control with none. */
 export function placeOf(element: string, fallback: Place): Place {
@@ -76,9 +77,7 @@ export function ControlButton(props: {
   const { control } = props;
   const disabled = control.disabledBecause !== undefined;
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       data-feature={control.element}
       aria-disabled={disabled ? true : undefined}
       title={control.disabledBecause}
@@ -87,22 +86,20 @@ export function ControlButton(props: {
       }}
     >
       {control.label}
-    </button>
+    </Button>
   );
 }
 
 /** A button that copies a text. */
 export function CopyButton(props: { readonly label: string; readonly text: string }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       onClick={() => {
         void navigator.clipboard.writeText(props.text);
       }}
     >
       {props.label}
-    </button>
+    </Button>
   );
 }
 
@@ -143,11 +140,11 @@ export function RowMenu(props: {
         <span aria-hidden="true" style={{ position: 'fixed', left: menu.x, top: menu.y, width: 0, height: 0 }} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles['menu']} aria-label={menu.label} align="start">
+        <DropdownMenu.Content className={menuClass('menu')} aria-label={menu.label} align="start">
           {menu.controls.map((control) => (
             <DropdownMenu.Item
               key={control.label}
-              className={styles['item']}
+              className={menuClass('item')}
               disabled={control.disabledBecause !== undefined}
               title={control.disabledBecause}
               data-feature={control.element}

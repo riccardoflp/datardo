@@ -14,6 +14,7 @@ import { Int32 } from 'mongodb';
 import type { StartedApp } from '../app';
 import { bothThemes, startWithMongo, testMongo } from '../query/collection-app';
 import { closeAll, goTo } from '../table/parts-app';
+import { chooseOption } from '../controls';
 
 const mongo = testMongo();
 const running: StartedApp[] = [];
@@ -132,7 +133,7 @@ test.describe('monitor.slow-queries', () => {
     const window = await openMonitor();
     await window.getByRole('tab', { name: 'Slow queries' }).click();
     const panel = panelOf(window, 'Slow queries');
-    await expect(panel.getByRole('combobox', { name: 'Database' })).toHaveValue(/.+/u);
+    await expect(panel.getByRole('combobox', { name: 'Database' })).toHaveAttribute('data-value', /.+/u);
     const row = panel.getByRole('row').filter({ hasText: '{ status: ? }' });
     await expect(row).toHaveCount(1);
     await expect(row).toContainText('An index could help');
@@ -158,7 +159,7 @@ test.describe('monitor.slow-queries', () => {
     await window.getByRole('tab', { name: 'Slow queries' }).click();
     const panel = panelOf(window, 'Slow queries');
     await expect(panel).toContainText('Profiler off');
-    await panel.getByRole('combobox', { name: 'Profiler level' }).selectOption({ index: 1 });
+    await chooseOption(panel.getByRole('combobox', { name: 'Profiler level' }), { index: 1 });
     await panel.getByRole('spinbutton', { name: 'Threshold in ms' }).fill('250');
     await panel.locator('[data-feature="monitor.set-profiler@toolbar"]').click();
     await expect(panel).toContainText('Recording operations slower than 250 ms');

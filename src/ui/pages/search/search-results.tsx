@@ -11,6 +11,7 @@ import { text } from '../../../features/search/text';
 import type { MenuEntry } from '../../../features/table/types';
 import type { Json } from '../../../shared/engine-request';
 import type { Place } from '../../../shared/ids';
+import { Button } from '../../components/button';
 import { startFeature } from '../../shell/intent';
 import { MenuList } from '../../table/menu-list';
 import { clearSelection, openItem, selectItem, toggleGroup } from './search-changes';
@@ -149,9 +150,8 @@ function Group(props: {
           ))}
         </button>
         {group.open === undefined ? null : (
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
+            size="small"
             title={group.open.tooltip}
             data-feature={group.open.element}
             onClick={() => {
@@ -161,7 +161,7 @@ function Group(props: {
             }}
           >
             {group.open.label}
-          </button>
+          </Button>
         )}
       </div>
       {group.folded ? null : (

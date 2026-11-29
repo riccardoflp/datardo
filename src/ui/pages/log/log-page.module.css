@@ -15,37 +15,8 @@
   border-bottom: var(--border-width) solid var(--color-border);
 }
 
-.input {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.button {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-island);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.button[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-selected);
-}
-
-.button:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.button:hover:enabled {
-  background: var(--color-hover);
+.filter {
+  width: 240px;
 }
 
 .empty {

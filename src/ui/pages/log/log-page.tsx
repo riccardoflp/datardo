@@ -6,6 +6,9 @@
 import { useMemo, useState } from 'react';
 import { linesText, logPlace, view, type LogFilter, type LogKindFilter } from '../../../features/runner/log';
 import { runnerText } from '../../../features/runner/text';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
+import { Select } from '../../components/select';
 import { useAppState } from '../../state/store';
 import { LogLines, type LogSelection } from './log-lines';
 import styles from './log-page.module.css';
@@ -25,21 +28,14 @@ function Menu(props: {
   readonly onChange: (value: string | undefined) => void;
 }): React.JSX.Element {
   return (
-    <select
-      className={styles['input']}
+    <Select
       aria-label={props.label}
       value={props.value ?? ''}
-      onChange={(event) => {
-        props.onChange(event.target.value === '' ? undefined : event.target.value);
+      options={[{ value: '', label: props.all }, ...props.choices]}
+      onChange={(value) => {
+        props.onChange(value === '' ? undefined : value);
       }}
-    >
-      <option value="">{props.all}</option>
-      {props.choices.map((choice) => (
-        <option key={choice.value} value={choice.value}>
-          {choice.label}
-        </option>
-      ))}
-    </select>
+    />
   );
 }
 
@@ -88,8 +84,8 @@ function Filters(props: {
           change('kind', value);
         }}
       />
-      <input
-        className={styles['input']}
+      <TextInput
+        className={styles['filter']}
         type="search"
         placeholder={runnerText.logFilter}
         aria-label={runnerText.logFilter}
@@ -139,29 +135,23 @@ export function LogPage(): React.JSX.Element {
     <div className={styles['page']}>
       <div className={styles['toolbar']} role="toolbar" aria-label={runnerText.log} data-feature="runner.log@toolbar">
         <Filters filter={filter} onFilter={setFilter} sources={log.sources} connections={log.connections} />
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           aria-pressed={follow}
           onClick={() => {
             setFollow(!follow);
           }}
         >
           {runnerText.follow}
-        </button>
-        <button
-          type="button"
-          className={styles['button']}
+        </Button>
+        <Button
           disabled={chosen.length === 0}
           onClick={() => {
             void navigator.clipboard.writeText(linesText(chosen));
           }}
         >
           {runnerText.copy}
-        </button>
-        <button
-          type="button"
-          className={styles['button']}
+        </Button>
+        <Button
           disabled={log.empty}
           onClick={() => {
             setSelection({ selected: new Set() });
@@ -169,17 +159,15 @@ export function LogPage(): React.JSX.Element {
           }}
         >
           {runnerText.clear}
-        </button>
-        <button
-          type="button"
-          className={styles['button']}
+        </Button>
+        <Button
           disabled={log.lines.length === 0}
           onClick={() => {
             void window.datardo.exportLog(linesText(log.lines));
           }}
         >
           {runnerText.export}
-        </button>
+        </Button>
       </div>
       {log.lines.length === 0 ? (
         <p className={styles['empty']}>{log.empty ? runnerText.emptyLog : runnerText.noLineMatches}</p>

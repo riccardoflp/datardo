@@ -5,14 +5,17 @@
  * for who signs in, when the connection is edited. **Database** asks `user.show` for the database, which keeps it with
  * the tab as its section; the page follows the section of its tab.
  */
-import { useEffect, useId } from 'react';
+import { useEffect } from 'react';
 import { databaseOfSection, usersPage, view, type UsersPageView } from '../../../features/user/show';
 import { text } from '../../../features/user/text';
 import { featureId } from '../../../shared/ids';
 import type { AppState } from '../../../shared/state';
 import { connectionState, savedConnection } from '../../../shared/state/connections';
 import { activeTabOf, type TabShows } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
 import { useAppState } from '../../state/store';
+import { ChoiceField } from '../server/server-parts';
 import { readPage } from './user-reads';
 import { RolesSection, UsersSection } from './user-sections';
 import { pageStateOf } from './user-state';
@@ -128,34 +131,24 @@ function SectionBar(props: { readonly tabId: string; readonly bar: UsersPageView
 function PageToolbar(props: { readonly tabId: string; readonly shows: PageShows; readonly shown: UsersPageView }) {
   const { tabId, shows } = props;
   const toolbar = props.shown.toolbar;
-  const databaseId = useId();
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={text.window.toolbar}>
-      <span className={styles['field']}>
-        <label htmlFor={databaseId}>{toolbar.database.label}</label>
-        <select
-          id={databaseId}
-          className={styles['input']}
-          value={toolbar.database.value}
-          onChange={(event) => {
-            void window.datardo.start({
-              feature: featureId('user.show'),
-              target: { kind: 'connection', connection: shows.connection },
-              place: 'toolbar',
-              args: { connection: shows.connection, database: event.target.value },
-            });
-          }}
-        >
-          {toolbar.database.choices.map((choice) => (
-            <option key={choice.value} value={choice.value}>
-              {choice.label}
-            </option>
-          ))}
-        </select>
-      </span>
-      <input
+      <ChoiceField
+        label={toolbar.database.label}
+        value={toolbar.database.value}
+        options={toolbar.database.choices}
+        onChange={(database) => {
+          void window.datardo.start({
+            feature: featureId('user.show'),
+            target: { kind: 'connection', connection: shows.connection },
+            place: 'toolbar',
+            args: { connection: shows.connection, database },
+          });
+        }}
+      />
+      <TextInput
         type="search"
-        className={styles['input']}
+        className={styles['search']}
         aria-label={toolbar.filter.placeholder}
         placeholder={toolbar.filter.placeholder}
         value={toolbar.filter.value}
@@ -164,16 +157,14 @@ function PageToolbar(props: { readonly tabId: string; readonly shows: PageShows;
           changeUsersTab(tabId, (state) => ({ ...state, filter }));
         }}
       />
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         title={toolbar.refresh.tooltip}
         onClick={() => {
           void readPage(tabId, 'refresh');
         }}
       >
         {toolbar.refresh.label}
-      </button>
+      </Button>
     </div>
   );
 }

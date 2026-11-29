@@ -12,7 +12,8 @@ import { act } from './server-actions';
 import { select } from './server-changes';
 import { ServerGrid } from './server-grid';
 import { cancelLargestKeys, chooseDatabase } from './server-largest';
-import { ControlButton, ErrorLine, ServerMenu, Tiles, type OpenMenu } from './server-parts';
+import { Button } from '../../components/button';
+import { ChoiceField, ControlButton, ErrorLine, ServerMenu, Tiles, type OpenMenu } from './server-parts';
 import { memoryState } from './server-state';
 import type { ServerTab } from './server-store';
 import styles from './server-page.module.css';
@@ -21,33 +22,23 @@ function LargestToolbar(props: { readonly tabId: string; readonly part: LargestK
   const { tabId, part } = props;
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={part.title}>
-      <label className={styles['field']}>
-        <span>{part.database.label}</span>
-        <select
-          className={styles['input']}
-          value={part.database.value === undefined ? '' : String(part.database.value)}
-          onChange={(event) => {
-            chooseDatabase(tabId, Number(event.target.value));
-          }}
-        >
-          {part.database.choices.map((choice) => (
-            <option key={choice.database} value={String(choice.database)}>
-              {choice.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <ChoiceField
+        label={part.database.label}
+        value={part.database.value === undefined ? '' : String(part.database.value)}
+        options={part.database.choices.map((choice) => ({ value: String(choice.database), label: choice.label }))}
+        onChange={(value) => {
+          chooseDatabase(tabId, Number(value));
+        }}
+      />
       <ControlButton tab={tabId} control={part.find} place="toolbar" />
       {props.running ? (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           onClick={() => {
             cancelLargestKeys(tabId);
           }}
         >
           {text.window.cancel}
-        </button>
+        </Button>
       ) : null}
     </div>
   );

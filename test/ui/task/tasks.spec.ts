@@ -68,7 +68,7 @@ test.describe('task.edit', () => {
     const window = await started();
     const form = await schedule(window);
     await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Back up Local');
-    await expect(form.getByLabel('Connection')).toHaveValue(/.+/u);
+    await expect(form.getByLabel('Connection')).toHaveAttribute('data-value', /.+/u);
     await expect(form.getByText('Daily at 02:00. Next:', { exact: false })).toBeVisible();
     await bothThemes(window);
     await form.getByLabel('Name', { exact: true }).fill('');

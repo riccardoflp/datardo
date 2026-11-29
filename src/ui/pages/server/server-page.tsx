@@ -11,6 +11,7 @@ import type { ConnectionView } from '../../../shared/connection';
 import type { AppState } from '../../../shared/state';
 import { connectionState } from '../../../shared/state/connections';
 import { activeTabOf, type TabShows } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
 import { useAppState } from '../../state/store';
 import { useClock } from '../keys/key-inspector';
 import { changeChoices, chooseSection, holdChoices, keepHeldChoices, select } from './server-changes';
@@ -20,6 +21,7 @@ import { followAsk } from './server-largest';
 import { MemorySection } from './server-memory';
 import { OverviewSection, ReplicationSection } from './server-overview';
 import { forgetOwnAsks, readSection } from './server-reads';
+import { ChoiceField } from './server-parts';
 import { SlowLogSection } from './server-slow-log';
 import { connectionOf, sectionOf } from './server-state';
 import {
@@ -126,32 +128,22 @@ function PageToolbar(props: {
   const toolbar = props.shown.toolbar;
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={text.window.toolbar}>
-      <label className={styles['field']}>
-        <span>{toolbar.auto.label}</span>
-        <select
-          className={styles['input']}
-          value={String(toolbar.auto.value)}
-          onChange={(event) => {
-            const auto = Number(event.target.value) as AutoInterval;
-            changeChoices(tabId, (choices) => ({ ...choices, auto }));
-          }}
-        >
-          {toolbar.auto.choices.map((choice) => (
-            <option key={choice.value} value={String(choice.value)}>
-              {choice.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button
-        type="button"
-        className={styles['button']}
+      <ChoiceField
+        label={toolbar.auto.label}
+        value={String(toolbar.auto.value)}
+        options={toolbar.auto.choices.map((choice) => ({ value: String(choice.value), label: choice.label }))}
+        onChange={(value) => {
+          const auto = Number(value) as AutoInterval;
+          changeChoices(tabId, (choices) => ({ ...choices, auto }));
+        }}
+      />
+      <Button
         onClick={() => {
           void readSection(tabId, section, 'refresh');
         }}
       >
         {toolbar.refresh}
-      </button>
+      </Button>
       {toolbar.lastRead === undefined ? null : (
         <time className={styles['count']} title={text.window.lastRead}>
           {toolbar.lastRead}

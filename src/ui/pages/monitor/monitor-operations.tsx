@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { view } from '../../../features/monitor/operations';
 import { text } from '../../../features/monitor/text';
 import { ServerGrid } from '../server/server-grid';
+import { Checkbox } from '../../components/checkbox';
+import { TextInput } from '../../components/field';
 import { ErrorLine, Field } from '../server/server-parts';
 import { changeChoices, changeReadChoices, select } from './monitor-changes';
 import { cellTone, RowMenu, type OpenMenu } from './monitor-parts';
@@ -15,18 +17,7 @@ import type { MonitorTab } from './monitor-store';
 import styles from '../server/server-page.module.css';
 
 function Toggle(props: { readonly label: string; readonly on: boolean; readonly onChange: (on: boolean) => void }) {
-  return (
-    <label className={styles['field']}>
-      <input
-        type="checkbox"
-        checked={props.on}
-        onChange={(event) => {
-          props.onChange(event.target.checked);
-        }}
-      />
-      <span>{props.label}</span>
-    </label>
-  );
+  return <Checkbox label={props.label} checked={props.on} onChange={props.onChange} />;
 }
 
 function Toolbar(props: { readonly tabId: string; readonly shown: ReturnType<typeof view> }) {
@@ -44,8 +35,8 @@ function Toolbar(props: { readonly tabId: string; readonly shown: ReturnType<typ
       />
       <label className={styles['field']}>
         <span>{toolbar.runningAtLeast.label}</span>
-        <input
-          className={`${styles['input'] ?? ''} ${styles['number'] ?? ''}`}
+        <TextInput
+          className={styles['number']}
           type="number"
           min={0}
           step={toolbar.runningAtLeast.step}

@@ -5,8 +5,9 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import type { ItemView } from '../../../features/task/show';
 import { pageText } from '../../../features/task/text';
+import { IconButton } from '../../components/icon-button';
+import { menuClass } from '../../components/menu-button';
 import { startFeature } from '../../shell/intent';
-import styles from './tasks-page.module.css';
 
 /** Where the menu is open from the context menu or the keyboard; none while it opens from its button or is closed. */
 export interface OpenTaskMenu {
@@ -16,11 +17,11 @@ export interface OpenTaskMenu {
 
 function Entries({ item }: { readonly item: ItemView }): React.JSX.Element {
   return (
-    <DropdownMenu.Content className={styles['menu']} aria-label={item.name} align="end">
+    <DropdownMenu.Content className={menuClass('menu')} aria-label={item.name} align="end">
       {item.menu.map((entry) => (
         <DropdownMenu.Item
           key={entry.element}
-          className={styles['menuItem']}
+          className={menuClass('item')}
           data-feature={entry.element}
           title={entry.tooltip}
           onClick={(event) => {
@@ -49,16 +50,13 @@ export function TaskMenu(props: {
     <>
       <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger asChild>
-          <button
-            type="button"
-            className={styles['more']}
-            aria-label={`${pageText.edit}, ${pageText.delete}`}
+          <IconButton
+            icon="ellipsis"
+            label={`${pageText.edit}, ${pageText.delete}`}
             onClick={(event) => {
               event.stopPropagation();
             }}
-          >
-            …
-          </button>
+          />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <Entries item={item} />

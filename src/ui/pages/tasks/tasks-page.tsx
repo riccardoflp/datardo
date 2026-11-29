@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { view, type ShowView } from '../../../features/task/show';
 import { pageText } from '../../../features/task/text';
+import { Button } from '../../components/button';
 import { startFeature } from '../../shell/intent';
 import { useAppState } from '../../state/store';
 import { TaskForm } from './task-form';
@@ -77,16 +78,14 @@ export function TasksPage(): React.JSX.Element {
       <div className={styles['toolbar']} role="toolbar" aria-label={pageText.title}>
         <span className={styles['summary']}>{page.toolbar.summary}</span>
         <span className={styles['spacer']} />
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature={page.toolbar.newTask.element}
           onClick={() => {
             startFeature('task.edit', { place: 'toolbar' });
           }}
         >
           {page.toolbar.newTask.label}
-        </button>
+        </Button>
       </div>
       <Notes page={page} />
       <div className={styles['scroller']}>
@@ -102,16 +101,14 @@ export function TasksPage(): React.JSX.Element {
         ) : (
           <div className={styles['empty']}>
             <p>{page.empty.text}</p>
-            <button
-              type="button"
-              className={styles['button']}
+            <Button
               data-feature={page.empty.newTask.element}
               onClick={() => {
                 startFeature('task.edit', { place: 'empty-state' });
               }}
             >
               {page.empty.newTask.label}
-            </button>
+            </Button>
           </div>
         )}
       </div>

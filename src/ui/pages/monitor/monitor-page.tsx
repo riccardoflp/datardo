@@ -12,7 +12,9 @@ import type { MonitorSection } from '../../../features/monitor/types';
 import type { AppState } from '../../../shared/state';
 import { connectionState } from '../../../shared/state/connections';
 import { activeTabOf, type TabShows } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
 import { useAppState } from '../../state/store';
+import { ChoiceField } from '../server/server-parts';
 import { changeChoices, chooseSection, holdChoices, keepHeldChoices, select } from './monitor-changes';
 import { OperationsSection } from './monitor-operations';
 import { readSection } from './monitor-reads';
@@ -121,32 +123,22 @@ function PageToolbar(props: {
   const toolbar = props.shown.toolbar;
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={text.window.toolbar}>
-      <label className={styles['field']}>
-        <span>{toolbar.auto.label}</span>
-        <select
-          className={styles['input']}
-          value={String(toolbar.auto.value)}
-          onChange={(event) => {
-            const auto = Number(event.target.value) as AutoInterval;
-            changeChoices(tabId, (choices) => ({ ...choices, auto }));
-          }}
-        >
-          {toolbar.auto.choices.map((choice) => (
-            <option key={choice.value} value={String(choice.value)}>
-              {choice.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button
-        type="button"
-        className={styles['button']}
+      <ChoiceField
+        label={toolbar.auto.label}
+        value={String(toolbar.auto.value)}
+        options={toolbar.auto.choices.map((choice) => ({ value: String(choice.value), label: choice.label }))}
+        onChange={(value) => {
+          const auto = Number(value) as AutoInterval;
+          changeChoices(tabId, (choices) => ({ ...choices, auto }));
+        }}
+      />
+      <Button
         onClick={() => {
           void readSection(tabId, section, 'refresh');
         }}
       >
         {toolbar.refresh}
-      </button>
+      </Button>
       {/* Kept in its place while nothing is read, so that the toolbar does not change with each refresh. */}
       <span
         className={`${styles['count'] ?? ''} ${own['reading'] ?? ''}`}

@@ -12,7 +12,10 @@ import type {
 } from '../../../features/monitor/slow-queries';
 import { text } from '../../../features/monitor/text';
 import type { MonitorChoices } from '../../../features/monitor/parts/choices';
-import { Field } from '../server/server-parts';
+import { TextInput } from '../../components/field';
+import { Segmented } from '../../components/segmented';
+import { Select as KitSelect } from '../../components/select';
+import { ChoiceField, Field } from '../server/server-parts';
 import { changeChoices, changeDrafts, changeReadChoices } from './monitor-changes';
 import { ControlButton } from './monitor-parts';
 import type { MonitorTab } from './monitor-store';
@@ -26,25 +29,17 @@ function Select<Value>(props: {
   const { choice } = props;
   const index = choice.choices.findIndex((each) => each.value === choice.value);
   return (
-    <label className={styles['field']}>
-      <span>{props.label ?? choice.label}</span>
-      <select
-        className={styles['input']}
-        value={String(Math.max(index, 0))}
-        onChange={(event) => {
-          const chosen = choice.choices[Number(event.target.value)];
-          if (chosen !== undefined) {
-            props.onChange(chosen.value);
-          }
-        }}
-      >
-        {choice.choices.map((each, at) => (
-          <option key={each.label} value={String(at)}>
-            {each.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <ChoiceField
+      label={props.label ?? choice.label}
+      value={String(Math.max(index, 0))}
+      options={choice.choices.map((each, at) => ({ value: String(at), label: each.label }))}
+      onChange={(value) => {
+        const chosen = choice.choices[Number(value)];
+        if (chosen !== undefined) {
+          props.onChange(chosen.value);
+        }
+      }}
+    />
   );
 }
 
@@ -80,21 +75,14 @@ export function SlowToolbar(props: { readonly tabId: string; readonly toolbar: S
           reading((choices) => ({ ...choices, since }));
         }}
       />
-      <div role="group" aria-label={toolbar.grouping.choices.map((each) => each.label).join(' / ')}>
-        {toolbar.grouping.choices.map((each) => (
-          <button
-            key={each.value}
-            type="button"
-            className={styles['button']}
-            aria-pressed={each.value === toolbar.grouping.value}
-            onClick={() => {
-              changeChoices(tabId, (choices) => ({ ...choices, grouping: each.value }));
-            }}
-          >
-            {each.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label={toolbar.grouping.choices.map((each) => each.label).join(' / ')}
+        value={toolbar.grouping.value}
+        choices={toolbar.grouping.choices.map((each) => ({ value: each.value, label: each.label }))}
+        onChange={(grouping) => {
+          changeChoices(tabId, (choices) => ({ ...choices, grouping }));
+        }}
+      />
       <Field
         label={toolbar.filter.placeholder}
         placeholder={toolbar.filter.placeholder}
@@ -115,8 +103,8 @@ function millisOf(typed: string | undefined, read: number): number {
 
 function Millis(props: { readonly value: string; readonly onChange: (value: string) => void }) {
   return (
-    <input
-      className={`${styles['input'] ?? ''} ${styles['number'] ?? ''}`}
+    <TextInput
+      className={styles['number']}
       type="number"
       min={0}
       aria-label={text.window.threshold}
@@ -135,23 +123,16 @@ function Profiler(props: { readonly tabId: string; readonly tab: MonitorTab; rea
   const args = controls.apply.args as Readonly<Record<string, string | number>>;
   return (
     <span className={styles['field']}>
-      <label className={styles['field']}>
-        <span>{controls.label}</span>
-        <select
-          className={styles['input']}
-          aria-label={text.window.profilerLevel}
-          value={String(level)}
-          onChange={(event) => {
-            changeDrafts(tabId, (drafts) => ({ ...drafts, level: Number(event.target.value) }));
-          }}
-        >
-          {controls.levels.map((each) => (
-            <option key={each.value} value={String(each.value)}>
-              {each.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <span>{controls.label}</span>
+      <KitSelect
+        className={styles['choice']}
+        aria-label={text.window.profilerLevel}
+        value={String(level)}
+        options={controls.levels.map((each) => ({ value: String(each.value), label: each.label }))}
+        onChange={(value) => {
+          changeDrafts(tabId, (drafts) => ({ ...drafts, level: Number(value) }));
+        }}
+      />
       <span>{controls.slowerThan}</span>
       <Millis
         value={tab.drafts.slowMs ?? String(controls.slowMs)}

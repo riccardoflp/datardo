@@ -52,9 +52,10 @@
   gap: var(--space-1);
 }
 
-.grant .input,
-.grant input {
-  min-width: 0;
+.role {
+  flex: 1;
+  width: auto;
+  min-width: 120px;
 }
 
 .database {

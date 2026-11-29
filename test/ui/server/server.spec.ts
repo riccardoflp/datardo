@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createClient } from 'redis';
 import { expectAccessible, firstWindow, launchApp, type TestApp } from '../app';
+import { chooseOption, expectChosen } from '../controls';
 
 const redisUrl = process.env['DATARDO_TEST_REDIS_URL'] ?? 'redis://127.0.0.1:6390';
 /** The database of the shared Redis these tests may use (testing.md). */
@@ -129,7 +130,7 @@ test.describe('server.show', () => {
     await openServer(window);
     await serverNode(window).click();
     await expect(window.locator('[role="tab"]', { hasText: /^Server$/u })).toHaveCount(1);
-    await expect(window.getByRole('combobox', { name: 'Auto' })).toHaveValue('5');
+    await expectChosen(window.getByRole('combobox', { name: 'Auto' }), '5');
     await expect(window.getByRole('button', { name: 'Version' })).toBeVisible();
     await bothThemes(window);
     await sections(window).getByRole('tab', { name: 'Overview' }).focus();
@@ -156,7 +157,7 @@ test.describe('server.show', () => {
     await addRedis(first.window);
     await openServer(first.window);
     await choose(first.window, 'Clients');
-    await first.window.getByRole('combobox', { name: 'Auto' }).selectOption('2');
+    await chooseOption(first.window.getByRole('combobox', { name: 'Auto' }), '2');
     await first.window.getByRole('searchbox', { name: 'Filter by address, name, user or command' }).fill('datardo');
     await first.window.waitForTimeout(1500);
     await quit(first.app);
@@ -165,7 +166,7 @@ test.describe('server.show', () => {
       'aria-selected',
       'true',
     );
-    await expect(second.window.getByRole('combobox', { name: 'Auto' })).toHaveValue('2');
+    await expectChosen(second.window.getByRole('combobox', { name: 'Auto' }), '2');
     await expect(
       second.window.getByRole('searchbox', { name: 'Filter by address, name, user or command' }),
     ).toHaveValue('datardo');
@@ -234,7 +235,7 @@ test.describe('server.largest-keys', () => {
     await addRedis(window);
     await openServer(window);
     await choose(window, 'Memory');
-    await window.getByRole('combobox', { name: 'Database' }).selectOption('8');
+    await chooseOption(window.getByRole('combobox', { name: 'Database' }), '8');
     await window.locator('[data-feature="server.largest-keys@toolbar"]').first().click();
     await expect(window.getByText(/^Examined all [\d,]+ keys of db8/u)).toBeVisible({ timeout: 60_000 });
     const grid = window.getByRole('grid', { name: 'Largest keys' });
@@ -263,7 +264,7 @@ test.describe('server.largest-keys', () => {
       await addRedis(window);
       await openServer(window);
       await choose(window, 'Memory');
-      await window.getByRole('combobox', { name: 'Database' }).selectOption(String(database));
+      await chooseOption(window.getByRole('combobox', { name: 'Database' }), String(database));
       const part = window.getByRole('region', { name: 'Largest keys' });
       const more = part.getByRole('button', { name: 'Examine 100,000 more' });
       await part.locator('[data-feature="server.largest-keys@toolbar"]').first().click();

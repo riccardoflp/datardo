@@ -6,6 +6,7 @@
  */
 import type { ApplyControl, CollectionGroup, DifferenceRow } from '../../../features/structure/model/page';
 import type { StructurePageView } from '../../../features/structure/show';
+import { Button } from '../../components/button';
 import { focusIsland } from '../../shell/focus';
 import { keepStructure, startOperation } from './structure-runs';
 import { selectDifference, toggleGroup } from './structure-store';
@@ -17,9 +18,8 @@ function rowId(tab: string, id: string): string {
 
 function ApplyButton({ tab, apply }: { readonly tab: string; readonly apply: ApplyControl }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
+      size="small"
       data-feature={apply.element}
       title={apply.hint}
       aria-disabled={apply.enabled ? undefined : true}
@@ -30,7 +30,7 @@ function ApplyButton({ tab, apply }: { readonly tab: string; readonly apply: App
       }}
     >
       {apply.label}
-    </button>
+    </Button>
   );
 }
 

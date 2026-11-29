@@ -3,7 +3,12 @@
  * part, the tiles, a filter field, and the menu of a row (`@row-menu`), whose entries a View gives.
  */
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { useId } from 'react';
 import type { Place } from '../../../shared/ids';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
+import { menuClass } from '../../components/menu-button';
+import { Select, type SelectOption } from '../../components/select';
 import type { ServerControl, Tone, ToneLine } from '../../../features/server/types';
 import { act } from './server-actions';
 import styles from './server-page.module.css';
@@ -18,9 +23,7 @@ export function ControlButton(props: {
   const element = control.kind === 'start' ? control.element : undefined;
   const disabled = control.kind === 'start' && !control.enabled;
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       {...(element === undefined ? {} : { 'data-feature': element })}
       aria-disabled={disabled ? true : undefined}
       title={control.kind === 'start' ? control.disabledBecause : undefined}
@@ -29,7 +32,33 @@ export function ControlButton(props: {
       }}
     >
       {control.label}
-    </button>
+    </Button>
+  );
+}
+
+/** A select of a toolbar, its label before it: `Auto`, `Database`, `Profiler level`. */
+export function ChoiceField<Value extends string>(props: {
+  readonly label: string;
+  readonly value: Value | undefined;
+  readonly options: readonly SelectOption<Value>[];
+  readonly onChange: (value: Value) => void;
+  readonly disabled?: boolean;
+  readonly element?: string;
+}): React.JSX.Element {
+  const id = useId();
+  return (
+    <span className={styles['field']}>
+      <label htmlFor={id}>{props.label}</label>
+      <Select
+        id={id}
+        className={styles['choice']}
+        value={props.value}
+        options={props.options}
+        onChange={props.onChange}
+        {...(props.disabled === undefined ? {} : { disabled: props.disabled })}
+        {...(props.element === undefined ? {} : { 'data-feature': props.element })}
+      />
+    </span>
   );
 }
 
@@ -116,8 +145,8 @@ export function Field(props: {
   return (
     <label className={styles['field']}>
       {props.placeholder === undefined ? <span>{props.label}</span> : null}
-      <input
-        className={props.numeric === true ? `${styles['input']} ${styles['number']}` : styles['input']}
+      <TextInput
+        className={props.numeric === true ? styles['number'] : styles['search']}
         type={props.numeric === true ? 'number' : 'search'}
         aria-label={props.label}
         placeholder={props.placeholder}
@@ -165,7 +194,7 @@ export function ServerMenu(props: {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          className={styles['menu']}
+          className={menuClass('menu')}
           aria-label={menu.label}
           align="start"
           {...(menu.element === undefined ? {} : { 'data-feature': menu.element })}
@@ -173,7 +202,7 @@ export function ServerMenu(props: {
           {menu.controls.map((control) => (
             <DropdownMenu.Item
               key={control.label}
-              className={styles['item']}
+              className={menuClass('item')}
               disabled={control.kind === 'start' && !control.enabled}
               title={control.kind === 'start' ? control.disabledBecause : undefined}
               {...(control.kind === 'start' && control.element !== undefined

@@ -8,6 +8,7 @@ import { generatePassword, passwordField } from '../../../features/user/generate
 import { databaseForRole } from '../../../features/user/role-reference';
 import { text } from '../../../features/user/text';
 import type { TextField } from '../../../shared/question';
+import { TextInput } from '../../components/field';
 import { autoFocusAttribute, DialogButton } from '../../shell/dialog';
 import runner from '../../runner/runner.module.css';
 import own from './user.module.css';
@@ -47,9 +48,8 @@ export function LineField(props: {
   return (
     <div className={runner['field']}>
       <label htmlFor={id}>{props.label}</label>
-      <input
+      <TextInput
         id={id}
-        className={runner['input']}
         value={props.value}
         placeholder={props.placeholder}
         readOnly={props.readOnly}
@@ -90,9 +90,9 @@ export function PasswordField(props: {
     <div className={runner['field']}>
       <label htmlFor={id}>{props.field.label}</label>
       <div className={own['row']}>
-        <input
+        <TextInput
           id={id}
-          className={`${runner['input'] ?? ''} ${own['password'] ?? ''}`}
+          className={own['password']}
           type={shown.visible ? 'text' : 'password'}
           autoComplete="new-password"
           spellCheck={false}
@@ -161,8 +161,7 @@ export function RoleRows(props: {
       </datalist>
       {rows.map((each) => (
         <div key={each.id} className={own['row']}>
-          <input
-            className={runner['input']}
+          <TextInput
             aria-label={text.window.role}
             placeholder={text.roleRows.placeholder}
             list={list}
@@ -173,8 +172,8 @@ export function RoleRows(props: {
             }}
           />
           <span>{text.inspector.in}</span>
-          <input
-            className={`${runner['input'] ?? ''} ${own['database'] ?? ''}`}
+          <TextInput
+            className={own['database']}
             aria-label={text.window.roleDatabase}
             value={each.db}
             onChange={(event) => {
