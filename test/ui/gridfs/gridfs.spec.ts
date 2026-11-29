@@ -109,6 +109,23 @@ test.describe('gridfs.inspect', () => {
     await expect(inspector.getByRole('button', { name: 'Edit metadata' })).toBeVisible();
     await expect(inspector.getByRole('button', { name: 'Copy _id' })).toBeVisible();
   });
+
+  test('moving through the files stops the preview of each one left, and a file selected again shows its own', async () => {
+    test.setTimeout(120_000);
+    const window = await startOnBucket();
+    await filesOf(window).focus();
+    for (let row = 0; row < 4; row += 1) {
+      await window.keyboard.press('ArrowDown');
+    }
+    const inspector = window.locator('[data-feature="gridfs.inspect@inspector"]');
+    await expect(inspector).toContainText('Files document');
+    await rowOf(window, 'logo.png').click();
+    await expect(inspector.getByRole('img', { name: 'logo.png' })).toBeVisible();
+    await rowOf(window, 'notes.txt').click();
+    await expect(inspector.locator('pre').first()).toHaveText('Hello, GridFS!\n');
+    await rowOf(window, 'logo.png').click();
+    await expect(inspector.getByRole('img', { name: 'logo.png' })).toBeVisible();
+  });
 });
 
 test.describe('gridfs.open', () => {

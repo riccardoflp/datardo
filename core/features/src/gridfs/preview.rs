@@ -17,7 +17,9 @@ use super::text;
 use super::types::{BucketPart, GridFile, JsonRecord, bucket_request, file_of, text_of};
 use crate::document::write::values::number_of;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest};
-use datardo_shared::feature::{Context, Decided, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
+use datardo_shared::feature::{
+    Context, ContinuingRead, Decided, Failure, ReadFeature, ReadNext, ReadRequest, ReadStart, ReadStep, Reply,
+};
 use datardo_shared::js::{base64_decode, base64_encode, js_number_text};
 use datardo_shared::json::{Json, to_json};
 use serde::Serialize;
@@ -330,8 +332,21 @@ pub fn chunks_round_args(first: &Json, file: &JsonRecord) -> Json {
     Json::Object(args)
 }
 
+/// Feature: gridfs.preview — after the files document, the chunks it needs are read in the core, the same read going
+/// on (D84); nothing is sent to the window until the preview. A preview, from either round, ends the read.
+#[must_use]
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
+    match (result.get("kind").and_then(Json::as_str), result.get("file")) {
+        (Some("chunks"), Some(Json::Object(file))) => {
+            ReadStep { delta: Json::Null, next: ReadNext::Continue(chunks_round_args(args, file)) }
+        }
+        _ => ReadStep { delta: result.clone(), next: ReadNext::End },
+    }
+}
+
 /// The feature, as the runner starts it.
-pub const FEATURE: ReadFeature = ReadFeature { id: "gridfs.preview", request, parse, after: None };
+pub const FEATURE: ContinuingRead =
+    ContinuingRead { read: ReadFeature { id: "gridfs.preview", request, parse, after: None }, next };
 
 #[cfg(test)]
 mod tests {
@@ -424,6 +439,30 @@ mod tests {
                 to_json(&read_of(&[recorded("chunks")], &second)),
                 json!({ "kind": "preview", "preview": { "kind": "text", "text": "Hello, GridFS!\n", "cut": false } })
             );
+        }
+
+        #[test]
+        fn reads_the_chunks_in_the_core_after_the_files_document_and_sends_the_preview_only() {
+            let args = bucket_with_logo();
+            let first = to_json(&read_of(&[recorded("findOne")], &args));
+            let step = next(&context("gridfs.preview"), &first, &args);
+            assert_eq!(step.delta, Json::Null);
+            let ReadNext::Continue(second) = step.next else {
+                panic!("Expected the chunks to be read next");
+            };
+            assert_eq!(second["id"], args["id"]);
+            assert_eq!(second["file"], first["file"]);
+            let preview = to_json(&read_of(&[recorded("chunks")], &second));
+            let last = next(&context("gridfs.preview"), &preview, &second);
+            assert_eq!((last.delta, last.next), (preview, ReadNext::End));
+        }
+
+        #[test]
+        fn ends_at_once_when_the_files_document_gives_the_preview() {
+            let args = bucket_with_logo();
+            let gone = to_json(&read_of(&[Json::Null], &args));
+            let step = next(&context("gridfs.preview"), &gone, &args);
+            assert_eq!((step.delta, step.next), (gone, ReadNext::End));
         }
 
         #[test]
@@ -528,7 +567,7 @@ mod tests {
 
         #[test]
         fn works_on_a_read_only_connection_it_is_a_read() {
-            let feature: ReadFeature = FEATURE;
+            let feature: ReadFeature = FEATURE.read;
             assert_eq!(feature.id, "gridfs.preview");
         }
     }

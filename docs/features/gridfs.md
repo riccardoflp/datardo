@@ -285,9 +285,10 @@ Acceptance:
 
 Reads as much of a file as a preview needs and decides whether it is an image, a text or binary.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: MongoDB
-- **Function**: `core/features/src/gridfs/preview.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/gridfs/preview.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: read by `gridfs.inspect`.
 - **Uses**: `gridfs.content-type`, `gridfs.hex-dump`, `gridfs.size-text`. Used by `gridfs.inspect`.
 - **Ported from**: `src/gridfs.ts` (`preview`, `trimUtf8`, `IMAGE_TYPES`, `isTextType`).
@@ -298,6 +299,9 @@ Sent:
 2. `db.fs.chunks.find({ files_id: ObjectId("65f1c0ffee0000000000a2c1") }).sort({ n: 1 })`, limited to the chunks
    that hold the bytes wanted: all of them for an image, those of the first 262,144 bytes (256 KB) otherwise; for a
    file with chunks of 255 KB, 2 chunks. Nothing is read of a file of 0 bytes.
+
+The second call follows the first in the core, and only the preview is sent to the window. A file selected while the
+preview of another is read stops that read; the other is read again when it is selected again.
 
 Rules of the result:
 

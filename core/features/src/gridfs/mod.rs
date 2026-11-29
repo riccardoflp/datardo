@@ -35,7 +35,7 @@ pub fn features() -> Vec<RunnableFeature> {
         RunnableFeature::Operation(show::FEATURE),
         RunnableFeature::Read(list::FEATURE),
         RunnableFeature::Read(list::FILE_READ),
-        RunnableFeature::Read(preview::FEATURE),
+        RunnableFeature::Continuing(preview::FEATURE),
         RunnableFeature::Operation(upload::FEATURE),
         RunnableFeature::Read(write::upload::EXISTING_READ),
         RunnableFeature::Read(write::upload::REPLACED_READ),

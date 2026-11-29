@@ -1,10 +1,11 @@
 /**
  * The reads of a tab of a bucket, started through the bridge as Read features the runner carries out: a page of the
  * files (`gridfs.list`), whose reply is dropped when a newer read was sent meanwhile, and the preview of the file
- * selected (`gridfs.preview`), in its two rounds. The window keeps what they give.
+ * selected (`gridfs.preview`), whose two rounds go on in the core (D84) under the tab's `preview`: a file selected
+ * meanwhile stops the reading of the one before. The window keeps what they give.
  */
 import { listArgsJson, pageToReadAgain, type FilesPage } from '../../../features/gridfs/list';
-import { chunksRoundArgs, type Preview, type PreviewRead } from '../../../features/gridfs/preview';
+import type { Preview, PreviewRead } from '../../../features/gridfs/preview';
 import { bucketArgs, bucketTarget, type GridFile } from '../../../features/gridfs/types';
 import type { IntentResult } from '../../../shared/bridge';
 import type { Json } from '../../../shared/engine-request';
@@ -87,16 +88,24 @@ export async function readPreview(tab: string, file: GridFile): Promise<void> {
   }
 }
 
+/** The identifier of a tab's preview: it starts with the tab's, so that the core drops it when the tab closes. */
+function previewRead(tab: string): string {
+  return `${tab}:preview`;
+}
+
 async function readPreviewOf(tab: string, state: GridFsTab, file: GridFile): Promise<void> {
-  const args = { ...bucketArgs(state.place), id: file.id };
-  const first = await read(state, 'gridfs.preview', args, 'inspector');
-  let answer: PreviewRead | undefined = first.kind === 'read' ? (first.result as PreviewRead) : undefined;
-  let failed = first;
-  if (answer?.kind === 'chunks') {
-    const second = await read(state, 'gridfs.preview', chunksRoundArgs(args, answer.file), 'inspector');
-    answer = second.kind === 'read' ? (second.result as PreviewRead) : undefined;
-    failed = second;
+  const result = await window.datardo.start({
+    feature: featureId('gridfs.preview'),
+    target: bucketTarget(state.place),
+    place: 'inspector',
+    args: { ...bucketArgs(state.place), id: file.id },
+    read: previewRead(tab),
+  });
+  if (result.kind === 'cancelled') {
+    // Another file was selected meanwhile, or the tab closed: this one is read again when it is selected again.
+    return;
   }
-  const preview = answer?.kind === 'preview' ? answer.preview : failedPreview(failed);
+  const answer = result.kind === 'read' ? (result.result as PreviewRead) : undefined;
+  const preview = answer?.kind === 'preview' ? answer.preview : failedPreview(result);
   changeTab(tab, (now) => ({ ...now, previews: new Map([...now.previews, [file.idText, preview]]) }));
 }

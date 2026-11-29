@@ -136,7 +136,7 @@ function previewOf(files: JsonRecord, bytes: Uint8Array): preview.Preview {
   if (first.kind === 'preview') {
     return first.preview;
   }
-  const second = preview.chunksRoundArgs(args, first.file);
+  const second = { ...args, file: first.file };
   const wanted = (mongoRequests(preview.request(context, second))[0]?.limit ?? 0) * 261_120;
   const result = preview.parse([chunksOf(bytes.subarray(0, wanted))], second);
   if (result.kind !== 'preview') {
@@ -161,10 +161,10 @@ describe('gridfs.preview', () => {
     if (first.kind !== 'chunks') {
       throw new Error('Expected the chunks to be read');
     }
-    const chunks = mongoRequests(preview.request(context, preview.chunksRoundArgs(args, first.file)))[0];
+    const chunks = mongoRequests(preview.request(context, { ...args, file: first.file }))[0];
     expect(chunks).toMatchObject({ collection: 'fs.chunks', method: 'find', limit: 2 });
     expect(chunks?.arguments[0]).toEqual({ files_id: logoId });
-    const done = preview.parse([recorded('chunks')], preview.chunksRoundArgs(args, first.file));
+    const done = preview.parse([recorded('chunks')], { ...args, file: first.file });
     expect(done).toEqual({ kind: 'preview', preview: { kind: 'text', text: 'Hello, GridFS!\n', cut: false } });
   });
 

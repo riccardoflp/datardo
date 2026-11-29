@@ -3126,8 +3126,9 @@ of the cards named below.
   `index.list`, `index.list-search`), and the Indexes section only reads its list again while an index is being built.
   `tree.scan-namespaces` makes its calls in the core until a run ends, under the database's own scan, which **Load
   more** starts again from the cursor kept; `tree.refresh` sends its reads, then the counts of the collections it
-  listed as a second call, and a newer refresh of the same connection or database stops an older one. Left:
-  `gridfs.preview` (its two rounds) and `compare.read` then `compare.read-details`.
+  listed as a second call, and a newer refresh of the same connection or database stops an older one. `gridfs.preview`
+  reads the chunks after the files document in the core, under the tab's `preview`, so that a file selected meanwhile
+  stops the reading of the one before. Left: `compare.read` then `compare.read-details`.
 - **`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, with the message as
   its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by nothing, and some pages say it their
   own way (`server.clients`, `server.slow-log`). The controls use one function, or the card says what each page does;

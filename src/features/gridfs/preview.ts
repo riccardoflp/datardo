@@ -6,7 +6,8 @@
  * document as `args.file`, `db.fs.chunks.find({ files_id: … }).sort({ n: 1 })` limited to the chunks that hold the
  * bytes wanted: all of them for an image, those of the first 262,144 bytes otherwise. Nothing is read of a file of 0
  * bytes, nor of an image of more than 4,194,304 bytes; the first round then gives the preview at once. Started with
- * `{ connection, database, bucket, id, file }`. Ported from Mongoster's `preview`, `trimUtf8`, `IMAGE_TYPES` and
+ * `{ connection, database, bucket, id }`; the second round goes on in the core (`next` of
+ * `core/features/src/gridfs/preview.rs`), with the files document as `file`. Ported from Mongoster's `preview`, `trimUtf8`, `IMAGE_TYPES` and
  * `isTextType`.
  */
 import type { Json } from '../../shared/engine-request';
@@ -240,11 +241,6 @@ export function parse(replies: readonly unknown[], args: Json): PreviewRead {
   const file = fileOf(document);
   const chunks = Array.isArray(reply) ? (reply as readonly unknown[]).filter(isRecord) : [];
   return { kind: 'preview', preview: previewOf(file, joinedChunks(chunks, bytesWanted(file))) };
-}
-
-/** The arguments of the second round, the files document of the first. */
-export function chunksRoundArgs(first: Json, file: JsonRecord): Json {
-  return { ...(isRecord(first) ? first : {}), file };
 }
 
 /** The feature, as the runner starts it. */
