@@ -32,6 +32,8 @@ struct Database<F: FnMut(&Json) -> Answer> {
     answer: F,
     answers: VecDeque<ToRun>,
     calls: Vec<Json>,
+    /// For each call, how many calls sent before it were still waiting for their answer.
+    waiting: Vec<usize>,
     printed: Vec<String>,
     end: Option<FromRun>,
 }
@@ -49,6 +51,7 @@ impl<F: FnMut(&Json) -> Answer> Channel for Database<F> {
                     },
                 };
                 self.calls.push(call);
+                self.waiting.push(self.answers.len());
                 self.answers.push_back(answer);
             }
             FromRun::Print { line } => self.printed.push(line),
@@ -71,6 +74,7 @@ impl<F: FnMut(&Json) -> Answer> Channel for Database<F> {
 /// What a run gave.
 struct Ran {
     calls: Vec<Json>,
+    waiting: Vec<usize>,
     printed: Vec<String>,
     end: Option<FromRun>,
     ending: Ending,
@@ -100,9 +104,16 @@ impl Ran {
 
 fn run_with(source: &str, first_line: u32, limits: &Limits, stop: &Stop, answer: impl FnMut(&Json) -> Answer) -> Ran {
     let start = RunStart { text: source.into(), database: "shop".into(), first_line };
-    let mut database = Database { answer, answers: VecDeque::new(), calls: Vec::new(), printed: Vec::new(), end: None };
+    let mut database = Database {
+        answer,
+        answers: VecDeque::new(),
+        calls: Vec::new(),
+        waiting: Vec::new(),
+        printed: Vec::new(),
+        end: None,
+    };
     let ending = run_script(&start, &mut database, limits, stop);
-    Ran { calls: database.calls, printed: database.printed, end: database.end, ending }
+    Ran { calls: database.calls, waiting: database.waiting, printed: database.printed, end: database.end, ending }
 }
 
 /// Runs a script on `shop`, the calls answered by `answer`.
@@ -267,6 +278,63 @@ mod playground_runtime {
         let error = ran.error();
         assert_eq!(error.line, Some(2));
         assert!(error.message.starts_with("TypeError: "), "{}", error.message);
+    }
+
+    #[test]
+    fn gives_the_worked_examples_of_orders_and_users() {
+        let orders = Shop::orders;
+        let names = values(json!(["Ada", "Bob"]));
+        assert_eq!(
+            result_of(
+                orders,
+                "db.orders.find().sort({ _id: 1 }).map((o) => db.users.findOne({ _id: o.userId }).name).toArray()"
+            ),
+            names
+        );
+        assert_eq!(result_of(orders, "[7, 8].map((id) => db.users.findOne({ _id: id }).name)"), names);
+        let some = run_on(Shop::orders(), "[9, 8].some((id) => db.users.findOne({ _id: id }))");
+        assert_eq!((some.value(), some.calls.len()), (values(json!(true)), 2));
+        assert_eq!(result_of(orders, "[7, 9].every((id) => db.users.findOne({ _id: id }))"), values(json!(false)));
+        assert_eq!(
+            result_of(
+                orders,
+                "const seen = []; new Map([[\"a\", 7], [\"b\", 8]]).forEach((id, key) => seen.push(key + db.users.findOne({ _id: id }).name)); seen"
+            ),
+            values(json!(["aAda", "bBob"]))
+        );
+    }
+
+    #[test]
+    fn sends_the_updates_of_a_for_each_one_after_the_other() {
+        let ran = run_on(
+            Shop::orders(),
+            "[7, 8].forEach((id) => db.users.updateOne({ _id: id }, { $set: { seen: true } }))\ndb.users.find({ seen: true }).toArray().length",
+        );
+        assert_eq!(ran.value(), values(int(2)));
+        assert_eq!(ran.waiting, vec![0, 0, 0], "each update is sent once the one before has answered");
+    }
+
+    #[test]
+    fn gives_the_value_of_an_array_method_whose_function_meets_no_promise() {
+        assert_eq!(
+            result_of(Shop::orders, "[[1, 2].map((x) => x + 1), [1, 2].map((x) => x + 1) instanceof Array]"),
+            values(json!([[int(2), int(3)], true]))
+        );
+        assert_eq!(
+            result_of(Shop::orders, "const a = [1, , 3].map((x) => x * 2); [a.length, 1 in a, a[2]]"),
+            values(json!([int(3), false, int(6)]))
+        );
+        assert_eq!(
+            result_of(
+                Shop::orders,
+                "const u = new Uint8Array([1, 2, 3]).map((x) => x * 2); [u instanceof Uint8Array, Array.from(u)]"
+            ),
+            values(json!([true, [int(2), int(4), int(6)]]))
+        );
+        assert_eq!(
+            run_on(Shop::orders(), "[].reduce((a, b) => a + b)").error().message,
+            "TypeError: Reduce of empty array with no initial value"
+        );
     }
 }
 
@@ -535,5 +603,318 @@ mod playground_run {
         assert_eq!(ran.ending, Ending::Finished);
         let error = ran.error();
         assert!(error.message.contains("stack"), "{}", error.message);
+    }
+}
+
+/// The database `shop` of the worked examples of `playground.rewrite` and `playground.runtime`: it answers the calls of
+/// the scripts as a server would, a filter matching the documents whose fields it names are equal.
+struct Shop {
+    collections: Vec<(String, Vec<Json>)>,
+}
+
+fn int(number: i64) -> Json {
+    json!({ "$numberInt": number.to_string() })
+}
+
+/// Whether a document has every field of a filter, with the same value.
+fn matches(document: &Json, filter: &Json) -> bool {
+    filter.as_object().is_none_or(|fields| fields.iter().all(|(name, value)| document.get(name) == Some(value)))
+}
+
+impl Shop {
+    /// `items` with `{ _id: 1, n: 1, name: "pen" }` and `{ _id: 2, n: 2, name: "ink" }`, and `stock` with `{ _id: 9,
+    /// n: 9 }`: the database of `playground.rewrite`.
+    fn items() -> Shop {
+        let items = vec![
+            json!({ "_id": int(1), "n": int(1), "name": "pen" }),
+            json!({ "_id": int(2), "n": int(2), "name": "ink" }),
+        ];
+        Shop {
+            collections: vec![("items".into(), items), ("stock".into(), vec![json!({ "_id": int(9), "n": int(9) })])],
+        }
+    }
+
+    /// `orders` with `{ _id: 1, userId: 7 }` and `{ _id: 2, userId: 8 }`, and `users` with `{ _id: 7, name: "Ada" }`
+    /// and `{ _id: 8, name: "Bob" }`: the database of `playground.runtime`.
+    fn orders() -> Shop {
+        let orders = vec![json!({ "_id": int(1), "userId": int(7) }), json!({ "_id": int(2), "userId": int(8) })];
+        let users = vec![json!({ "_id": int(7), "name": "Ada" }), json!({ "_id": int(8), "name": "Bob" })];
+        Shop { collections: vec![("orders".into(), orders), ("users".into(), users)] }
+    }
+
+    /// The documents of a collection, made empty when it does not exist.
+    fn documents(&mut self, name: &str) -> &mut Vec<Json> {
+        let index = self.collections.iter().position(|(each, _)| each == name).unwrap_or_else(|| {
+            self.collections.push((name.to_owned(), Vec::new()));
+            self.collections.len() - 1
+        });
+        &mut self.collections[index].1
+    }
+
+    fn answer(&mut self, call: &Json) -> Answer {
+        let collection = call["collection"].as_str().unwrap_or_default();
+        let first = call["arguments"].get(0).cloned().unwrap_or(Value::Null);
+        match (call["on"].as_str().unwrap_or_default(), call["method"].as_str().unwrap_or_default()) {
+            ("database", "getCollectionNames") => {
+                let mut names: Vec<&str> = self.collections.iter().map(|(name, _)| name.as_str()).collect();
+                names.sort_unstable();
+                value(json!(names))
+            }
+            ("collection", "countDocuments") => value(int(self.documents(collection).len() as i64)),
+            ("collection", "findOne") => value(
+                self.documents(collection).iter().find(|each| matches(each, &first)).cloned().unwrap_or(Value::Null),
+            ),
+            ("cursor", "toArray") => {
+                let filter = call["cursor"]["arguments"].get(0).cloned().unwrap_or(Value::Null);
+                value(json!(
+                    self.documents(collection).iter().filter(|each| matches(each, &filter)).collect::<Vec<_>>()
+                ))
+            }
+            ("collection", "insertOne") => {
+                self.documents(collection).push(first.clone());
+                value(json!({ "acknowledged": true, "insertedId": first["_id"] }))
+            }
+            ("collection", "updateOne") => {
+                let set = call["arguments"][1]["$set"].as_object().cloned().unwrap_or_default();
+                let found = self.documents(collection).iter_mut().find(|each| matches(each, &first));
+                let matched = i64::from(found.is_some());
+                if let Some(Value::Object(fields)) = found {
+                    fields.extend(set);
+                }
+                value(json!({ "acknowledged": true, "matchedCount": int(matched), "modifiedCount": int(matched) }))
+            }
+            _ => value(Value::Null),
+        }
+    }
+}
+
+/// Runs a script on a `shop` of the worked examples.
+fn run_on(mut shop: Shop, source: &str) -> Ran {
+    run(source, move |call| shop.answer(call))
+}
+
+/// The value of a run of the worked examples.
+fn result_of(shop: fn() -> Shop, source: &str) -> Json {
+    run_on(shop(), source).value()
+}
+
+fn values(json: Json) -> Json {
+    json!({ "kind": "value", "value": json })
+}
+
+fn text(text: &str) -> Json {
+    json!({ "kind": "text", "text": text })
+}
+
+/// What a script that waits where nothing can says.
+fn cannot_wait(call: &str, place: &str) -> String {
+    format!(
+        "{call} gives its result later, and {place} cannot wait for it: move the call to a function or a method, which can."
+    )
+}
+
+/// The rewriting as the runtime runs it in QuickJS: the worked examples, the functions that wait by themselves, the
+/// methods of an array that wait for their function, and the places where nothing can wait.
+mod playground_rewrite {
+    use super::*;
+
+    #[test]
+    fn gives_the_results_of_the_worked_examples() {
+        let items = Shop::items;
+        assert_eq!(result_of(items, "db.items.countDocuments()"), values(int(2)));
+        assert_eq!(result_of(items, "const u = db.items.findOne({ n: 1 }); u.name"), text("pen"));
+        let ran = run_on(Shop::items(), "db.items.find().toArray().length");
+        assert_eq!((ran.value(), ran.calls.len()), (values(int(2)), 1));
+        assert_eq!(run_on(Shop::items(), "print(db.items.countDocuments())").printed, vec!["2"]);
+        assert_eq!(result_of(items, "`${db.items.countDocuments()} items`"), text("2 items"));
+        assert_eq!(result_of(items, "db.items.findOne({ n: 5 })?.name.length"), json!({ "kind": "none" }));
+        assert_eq!(result_of(items, "[1, 2].map((n) => db.items.findOne({ n }).name)"), values(json!(["pen", "ink"])));
+        assert_eq!(
+            result_of(items, "[1, 5, 2].filter((n) => db.items.findOne({ n }))"),
+            values(json!([int(1), int(2)]))
+        );
+        assert_eq!(result_of(items, "[5, 2, 1].find((n) => db.items.findOne({ n }))"), values(int(2)));
+        assert_eq!(result_of(items, "[1, 2].reduce((sum, n) => sum + db.items.findOne({ n }).n, 10)"), values(int(13)));
+        assert_eq!(
+            result_of(items, "const twice = (n) => db.items.findOne({ n }).n * 2;\n[1, 2].map(twice)"),
+            values(json!([int(2), int(4)]))
+        );
+        let shelf =
+            "class Shelf { constructor(name) { this.name = name } first() { return db[this.name].findOne({}).n } }";
+        assert_eq!(result_of(items, &format!("{shelf}\nnew Shelf(\"stock\").first()")), values(int(9)));
+        assert_eq!(
+            result_of(
+                items,
+                "function cmp(x, y) { return x.localeCompare(y) }\n[\"b\", \"c\", \"a\"].sort((x, y) => cmp(x, y))"
+            ),
+            values(json!(["a", "b", "c"]))
+        );
+        assert_eq!(
+            result_of(items, "const o = { get n() { return db.items.findOne({}).then((d) => d.n) } }; o.n"),
+            values(int(1))
+        );
+        assert_eq!(
+            result_of(items, "async function total() { return db.items.countDocuments() }\ntotal() + 1"),
+            values(int(3))
+        );
+        assert_eq!(result_of(items, "const cmp = (a, b) => a - b; String(cmp)"), text("(a, b) => a - b"));
+    }
+
+    #[test]
+    fn names_the_call_that_cannot_wait_in_the_worked_examples() {
+        let sorted =
+            run_on(Shop::items(), "[2, 1].sort((a, b) => db.items.findOne({ n: a }).n - db.items.findOne({ n: b }).n)");
+        assert_eq!(
+            sorted.error(),
+            RunError {
+                message: cannot_wait("db.items.findOne({ n: a })", "the function given to sort()"),
+                line: Some(1)
+            }
+        );
+        let counted = run_on(
+            Shop::items(),
+            "const count = (n) => db.items.findOne({ n }).n;\n[2, 1].sort((a, b) => count(a) - count(b))",
+        );
+        assert_eq!(
+            counted.error(),
+            RunError { message: cannot_wait("count(a)", "the function given to sort()"), line: Some(2) }
+        );
+        let got = run_on(Shop::items(), "const o = {\nget n() { return db.items.findOne({}).n }\n};\no.n");
+        assert_eq!(got.error(), RunError { message: cannot_wait("db.items.findOne({})", "a getter"), line: Some(2) });
+    }
+
+    #[test]
+    fn runs_the_two_scripts_of_mongosters_notes() {
+        let printed = run_on(
+            Shop::items(),
+            "db.getCollectionNames().forEach((name) => { db[name].find().toArray().forEach((d) => print(d)) })",
+        );
+        assert_eq!(printed.ending, Ending::Finished, "{:?}", printed.end);
+        assert_eq!(
+            printed.printed,
+            vec![r#"{ _id: 1, n: 1, name: "pen" }"#, r#"{ _id: 2, n: 2, name: "ink" }"#, "{ _id: 9, n: 9 }"]
+        );
+        assert_eq!(
+            result_of(
+                Shop::items,
+                "function ids(name) { return db[name].find().toArray().map((d) => d._id) }\nids(\"items\")"
+            ),
+            values(json!([int(1), int(2)]))
+        );
+    }
+
+    #[test]
+    fn sends_the_writes_of_a_for_each_one_after_the_other() {
+        let ran = run_on(
+            Shop::items(),
+            "[1, 2, 3].forEach((n) => db.log.insertOne({ _id: n }))\ndb.log.find().toArray().map((d) => d._id)",
+        );
+        assert_eq!(ran.value(), values(json!([int(1), int(2), int(3)])));
+        let inserts = ran.calls.iter().filter(|call| call["method"] == "insertOne").count();
+        assert_eq!(inserts, 3);
+        assert_eq!(ran.waiting, vec![0, 0, 0, 0], "each insert is sent once the one before has answered");
+    }
+
+    #[test]
+    fn keeps_the_functions_written_async_running_for_all_the_elements_at_once() {
+        let ran = run_on(Shop::items(), "Promise.all([1, 2].map(async (n) => db.items.findOne({ n })))");
+        let documents = [
+            json!({ "_id": int(1), "n": int(1), "name": "pen" }),
+            json!({ "_id": int(2), "n": int(2), "name": "ink" }),
+        ];
+        assert_eq!(ran.value(), json!({ "kind": "documents", "documents": documents, "more": false }));
+        assert_eq!(ran.waiting, vec![0, 1], "both finds are sent before either answers");
+    }
+
+    #[test]
+    fn leaves_a_function_that_makes_no_call_as_it_was_written() {
+        assert_eq!(result_of(Shop::items, "[2, 1, 3].sort((a, b) => a - b)"), values(json!([int(1), int(2), int(3)])));
+        assert_eq!(result_of(Shop::items, "String((a, b) => a - b)"), text("(a, b) => a - b"));
+    }
+
+    #[test]
+    fn keeps_the_line_of_each_statement_in_a_script_of_1000_lines() {
+        let mut lines: Vec<String> = (1..=996).map(|n| format!("var x{n} = db.items.countDocuments()")).collect();
+        lines.extend(
+            ["function f() {", "throw new Error(\"after \" + db.items.countDocuments())", "}", "f()"].map(String::from),
+        );
+        assert_eq!(lines.len(), 1000);
+        let ran = run_on(Shop::items(), &lines.join("\n"));
+        assert_eq!(ran.error(), RunError { message: "after 2".into(), line: Some(998) });
+    }
+
+    #[test]
+    fn names_the_place_that_cannot_wait_on_the_line_of_the_call() {
+        let places = [
+            ("const o = {\nget n() { return db.items.findOne({}).n } };\no.n", "a getter"),
+            ("const o = {\nset n(v) { this.v = db.items.findOne({}).n + v } };\no.n = 1", "a setter"),
+            ("class A {\nconstructor() { this.n = db.items.findOne({}).n } }\nnew A()", "a constructor"),
+            ("function* g() {\nyield db.items.findOne({}).n }\ng().next()", "a generator"),
+            ("class B {\nn = db.items.findOne({}).n }\nnew B()", "the value of a class field"),
+            ("class C {\nstatic { C.n = db.items.findOne({}).n } }", "a static block"),
+        ];
+        for (script, place) in places {
+            assert_eq!(
+                run_on(Shop::items(), script).error(),
+                RunError { message: cannot_wait("db.items.findOne({})", place), line: Some(2) },
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
+    fn quotes_a_call_longer_than_60_characters_by_its_first_59_and_an_ellipsis() {
+        let call = "db.items.findOne({ name: \"a name that is long enough to be cut\" })";
+        assert!(call.chars().count() > 60);
+        let error = run_on(Shop::items(), &format!("const o = {{ get n() {{ return {call}.n }} }}; o.n")).error();
+        let quoted: String = call.chars().take(59).collect();
+        assert_eq!(error.message, cannot_wait(&format!("{quoted}…"), "a getter"));
+    }
+
+    #[test]
+    fn catches_the_error_of_a_function_that_waited_as_one_thrown_at_once() {
+        let ran = run_on(
+            Shop::items(),
+            "function f() { db.items.findOne({}); return missing }\ntry { f() } catch (e) { print(e.name) }",
+        );
+        assert_eq!(ran.printed, vec!["ReferenceError"]);
+    }
+
+    #[test]
+    fn gives_the_syntax_error_unexpected_token_and_runs_nothing() {
+        let ran = run_on(Shop::items(), "db.users.find({");
+        assert!(ran.calls.is_empty());
+        assert_eq!(ran.error(), RunError { message: "SyntaxError: Unexpected token".into(), line: Some(1) });
+    }
+
+    #[test]
+    fn gives_no_result_when_the_last_statement_is_a_declaration_an_if_or_a_loop() {
+        for script in [
+            "const n = db.items.countDocuments()",
+            "if (true) { db.items.countDocuments() }",
+            "for (const n of [1]) { n }",
+        ] {
+            assert_eq!(result_of(Shop::items, script), json!({ "kind": "none" }), "{script}");
+        }
+    }
+
+    #[test]
+    fn runs_a_script_that_writes_await_or_async_the_same() {
+        assert_eq!(
+            result_of(Shop::items, "await db.items.findOne({})"),
+            result_of(Shop::items, "db.items.findOne({})")
+        );
+        assert_eq!(
+            result_of(Shop::items, "async function f() { return db.items.findOne({}).name }\nf()"),
+            result_of(Shop::items, "function f() { return db.items.findOne({}).name }\nf()")
+        );
+    }
+
+    #[test]
+    fn keeps_two_lines_without_semicolons_two_statements() {
+        let ran = run_on(Shop::orders(), "const a = db.users.countDocuments()\ndb.orders.countDocuments()");
+        assert_eq!(ran.calls.len(), 2);
+        assert_eq!(ran.call(1)["collection"], "orders");
+        assert_eq!(ran.value(), values(int(2)));
     }
 }

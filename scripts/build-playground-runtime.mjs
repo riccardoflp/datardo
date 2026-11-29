@@ -1,9 +1,9 @@
 // Writes core/playground/runtime/runtime.js: the runtime of the playground (src/main/playground/script.ts and what it
 // uses) bundled into one ES2020 script for QuickJS (D78, Q150), with node:vm, node:crypto and the timer of `sleep`
 // given by the process of the run (core/playground/js), and the rewriting and the statements of a script
-// (src/shared/playground, with acorn), which the process does since the Rust core parses no JavaScript. The file is
-// committed, so that building the Rust core needs no Node; run this again after changing the runtime:
-// `node scripts/build-playground-runtime.mjs`.
+// (src/shared/playground, with Babel's parser and generator, D87), which the process does since the Rust core parses
+// no JavaScript. The file is committed, so that building the Rust core needs no Node; run this again after changing
+// the runtime: `node scripts/build-playground-runtime.mjs`.
 //
 // `--check` writes nothing and fails when the committed file is not what the sources give.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -20,6 +20,16 @@ const banner = [
   '// src/main/playground, src/shared/playground and core/playground/js. Do not edit: change the sources and run the',
   '// script again.',
 ].join('\n');
+
+/**
+ * What only Node has, as the bundle would use it: a call of `require` (not the `__require` of a module wrapped by the
+ * bundler, nor the text `"require("` that Babel's generator writes), a module `node:…` named in quotes, and `process`.
+ */
+const nodeOnly = [
+  ['require(', /(?<![\w$"'])require\(/u],
+  ['node:', /["'`]node:/u],
+  ['process.', /(?<![\w$.])process\./u],
+];
 
 function fail(message) {
   process.stderr.write(`${message}\n`);
@@ -45,6 +55,8 @@ async function runtimeScript() {
         // A worktree whose node_modules is a link to another checkout's names the same modules: the comments of the
         // bundle say node_modules/…, never the path the link leads to.
         symlinks: false,
+        // Babel's packages are CommonJS, with `main` and no `exports`, which a neutral platform does not read alone.
+        mainFields: ['module', 'main'],
         alias: {
           'node:vm': join(shims, 'vm.ts'),
           'node:crypto': join(shims, 'crypto.ts'),
@@ -53,14 +65,16 @@ async function runtimeScript() {
       transform: {
         target: 'es2020',
         inject: { setTimeout: [join(shims, 'timers.ts'), 'setTimeout'] },
+        // @babel/types reads this variable of Node's to choose the checks of Babel 8; it is Babel 7's here.
+        define: { 'process.env.BABEL_TYPES_8_BREAKING': 'false' },
       },
       write: false,
       output: { format: 'iife', banner, comments: false, minify: false },
     }),
   );
-  for (const node of ['require(', 'node:', 'process.']) {
-    if (code.includes(node)) {
-      fail(`The runtime bundle still uses ${node}: it must run without Node.`);
+  for (const [name, pattern] of nodeOnly) {
+    if (pattern.test(code)) {
+      fail(`The runtime bundle still uses ${name}: it must run without Node.`);
     }
   }
   return code;

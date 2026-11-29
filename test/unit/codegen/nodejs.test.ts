@@ -1,4 +1,4 @@
-import { parse } from 'acorn';
+import { parse } from '@babel/parser';
 import { describe, expect, it } from 'vitest';
 import { nodejsCode } from '../../../src/features/codegen/nodejs';
 import { emptyFind, findExample, findFilter, lines, pipelineExample, program } from './queries';
@@ -81,7 +81,7 @@ describe('codegen.nodejs', () => {
   it('writes lines and programs that parse as an ES module', () => {
     for (const query of [findExample, pipelineExample, emptyFind]) {
       for (const target of [lines, program]) {
-        expect(() => parse(nodejsCode(query, target), { ecmaVersion: 'latest', sourceType: 'module' })).not.toThrow();
+        expect(() => parse(nodejsCode(query, target), { sourceType: 'module' })).not.toThrow();
       }
     }
   });

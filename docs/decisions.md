@@ -842,6 +842,10 @@ permissions); `tauri`'s feature `tray-icon` for the icon in the system's tray (`
 well. All are MIT or Apache-2.0 (`tauri-plugin-notification` and what it brings, `notify-rust`, `zbus`,
 `mac-notification-sys` and `tauri-winrt-notification`, checked with `cargo metadata`).
 
+Added for M48, by [D87](#d87--the-playgrounds-scripts-are-rewritten-with-babel): the packages `@babel/parser`,
+`@babel/generator` and `@babel/types` (7.29.14, MIT, with `jsesc` and the `@jridgewell` packages the generator brings,
+MIT), bundled into the runtime of the playground for QuickJS; `acorn` leaves the list, which nothing imports any more.
+
 ## D80 — On `rust`, the Electron application and its TypeScript core are removed
 
 Once every feature file the core used was ported ([D76](#d76--every-feature-is-a-rust-function-the-window-draws)) and

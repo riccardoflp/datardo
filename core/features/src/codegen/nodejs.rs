@@ -255,7 +255,7 @@ const cursor = client.db(\"shop\").collection(\"orders\").aggregate(pipeline);
             assert!(nodejs_code(&query, &lines()).ends_with(".find(filter, { projection });\n"));
         }
 
-        /// The TypeScript parses the code with acorn; here it is the code the TypeScript gave, which parsed.
+        /// The TypeScript parses the code with Babel's parser; here it is the code the TypeScript gave, which parsed.
         #[test]
         fn writes_lines_and_programs_that_parse_as_an_es_module() {
             assert_fixture("nodejs", nodejs_code);
