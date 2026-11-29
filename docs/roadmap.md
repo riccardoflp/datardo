@@ -2186,7 +2186,7 @@ reading data.
 
 ### Not in this milestone
 
-- Named by cards above and built in M30: `advisor.show`, `monitor.show`.
+- Named by cards above and built in M30: `advisor.show`, `monitor.show`, `monitor.query-shape`.
 - Named by cards above and built in M34: `relation.detect`, `search.show`.
 - Named by cards above and built in M39: `tree.excluded`.
 

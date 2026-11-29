@@ -102,7 +102,30 @@ fn key_text(key: &str) -> String {
     if identifier { key.to_owned() } else { json_quoted(key) }
 }
 
-/// The shape of a value: `?` for every value, the keys, operators and field paths (`"$total"`) kept.
+/// Whether a string has the form of a field path (`"$total"`, `"$items.qty"`) or of a variable (`"$$ROOT"`):
+/// `/^\$\$?[A-Za-z_][\w.]*$/u`, the only strings that are part of a shape. A value may start with `$` too (a password
+/// hash such as `"$2b$10$…"`, a price such as `"$19.99"`), and is then no path.
+#[must_use]
+pub fn is_field_path(text: &str) -> bool {
+    let Some(rest) = text.strip_prefix('$') else {
+        return false;
+    };
+    let rest = rest.strip_prefix('$').unwrap_or(rest);
+    let mut characters = rest.chars();
+    characters.next().is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
+        && characters.all(|each| each.is_ascii_alphanumeric() || each == '_' || each == '.')
+}
+
+/// Whether a number is what a sort or a projection says of a field: 1, -1 or 0.
+#[allow(clippy::float_cmp)]
+fn is_field_direction(number: f64) -> bool {
+    number == 1.0 || number == -1.0 || number == 0.0
+}
+
+/// The shape of a value: `?` for every value, the keys, operators and field paths (`"$total"`) kept. With
+/// `keep_numbers` (a sort, a projection, at any depth), what they say of a field stays too: `1`, `-1`, `0`, `true`
+/// and `false`; any other number is a value (`{ $literal: 4242 }`). A command the server cut short for its size
+/// (`{ $truncated: "…" }`) is the text of the command with its values in it: `{ $truncated: ? }`.
 #[must_use]
 pub fn query_shape(value: &Json, keep_numbers: bool) -> String {
     match value {
@@ -123,7 +146,7 @@ pub fn query_shape(value: &Json, keep_numbers: bool) -> String {
             if wrapper_type(object).is_some() {
                 return if wrapper_type(object) == Some(BsonType::Regex) {
                     "/?/".to_owned()
-                } else if keep_numbers && number_in(Some(value)).is_some() {
+                } else if keep_numbers && number_in(Some(value)).is_some_and(is_field_direction) {
                     shell_text(Some(value))
                 } else {
                     HIDDEN_VALUE.to_owned()
@@ -136,18 +159,19 @@ pub fn query_shape(value: &Json, keep_numbers: bool) -> String {
             let keep = |key: &str| keep_numbers || ["$sort", "$project", "sort", "projection"].contains(&key);
             let shown: Vec<String> = entries
                 .into_iter()
-                .map(|(key, each)| format!("{}: {}", key_text(key), query_shape(each, keep(key))))
+                .map(|(key, each)| {
+                    let shape =
+                        if key == "$truncated" { HIDDEN_VALUE.to_owned() } else { query_shape(each, keep(key)) };
+                    format!("{}: {shape}", key_text(key))
+                })
                 .collect();
             format!("{{ {} }}", shown.join(", "))
         }
-        Json::String(text) => {
-            if text.starts_with('$') {
-                json_quoted(text)
-            } else {
-                HIDDEN_VALUE.to_owned()
-            }
+        Json::String(text) if is_field_path(text) => json_quoted(text),
+        Json::Number(number) if keep_numbers && number.as_f64().is_some_and(is_field_direction) => {
+            string_of(Some(value))
         }
-        Json::Number(_) | Json::Bool(_) if keep_numbers => string_of(Some(value)),
+        Json::Bool(_) if keep_numbers => string_of(Some(value)),
         _ => HIDDEN_VALUE.to_owned(),
     }
 }

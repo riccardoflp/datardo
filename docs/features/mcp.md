@@ -230,7 +230,7 @@ the structure, the statistics, the names of keys and the query shapes, and opens
 - **Function**: `core/features/src/mcp/read_data.rs › offered_tools(tools, read_data)`, with `shapeOf`, `validatorShape`
   and `errorText` in the same module.
 - **Settings**: `datardo.mcp.readData` (default on).
-- **Uses**: `mcp.protocol`; used by every group of tools.
+- **Uses**: `mcp.protocol`, `monitor.query-shape`; used by every group of tools.
 - **Ported from**: Mongoster's card mcp.read-documents (`src/mcpTools.ts › mcpTools`, `src/shared/mcp.ts ›
   McpTool.documents`); what the tools that stay leave out, from Mongoster 0.9.0 (`src/mcp/context.ts ›
   safeErrorText`, `errorCode`, `shape`, `schemaShape`, `validatorShape`; `src/mcp/data.ts`, `src/mcp/topology.ts ›
@@ -238,12 +238,7 @@ the structure, the statistics, the names of keys and the query shapes, and opens
   server cut short from Mongoster 0.11.0 (`src/shared/profile.ts › shapeOf`, `FIELD_PATH`; `src/mcp/performance.ts ›
   commandLine`); the collation and the hint of a saved query from Mongoster 0.11.0 (`src/mcp/workspace.ts ›
   queryLines`).
-- **Differs**: (M44) with the setting off, a string that starts with `$` is kept as if it were a field path, so a
-  password hash (`"$2b$10$…"`) or a price (`"$19.99"`) reaches the AI through `slow_queries`, `current_operations`,
-  `index_advice` and `list_saved_queries`; every number and boolean of a sort or a projection, at any depth, is kept
-  (`{ $literal: 4242 }`); a command the server cut short is a string like any other, kept when it starts with `$`
-  (`core/features/src/mcp/tool/slow_ops.rs › query_shape`). (M47) a saved or recent query has no collation and no
-  hint to give.
+- **Differs**: (M47) a saved or recent query has no collation and no hint to give.
 
 Rules:
 
@@ -262,10 +257,13 @@ Rules:
   password hash such as `"$2b$10$N9qo8uLOickgx2ZMRZoMye"`, a price such as `"$19.99"`). Of a sort or a projection,
   only what it says of a field stays, at any depth: `1`, `-1`, `0`, `true` and `false`; any other number is a value
   (`{ $literal: 4242 }`, the `7` of `{ $cond: ["$x", 7, false] }`). A command the server cut short for its size
-  (`{ $truncated: "…" }`, the text of the command with its values in it) is given as `{ $truncated: ? }`.
+  (`{ $truncated: "…" }`, the text of the command with its values in it) is given as `{ $truncated: ? }`. The
+  shapes `index_advice` gives are those of the Monitor (`monitor.query-shape`), which keeps the same strings and
+  numbers.
   `current_operations` gives the command of each operation as its query shape (`find shop.orders: { status: ?, total:
   { $gt: ? } }`). `list_saved_queries` gives the saved and recent queries with their literal values as `?`; names,
-  descriptions and files stay; a collation is given as its shape (`{ locale: ?, strength: 1 }`), a hint by the keys
+  descriptions and files stay; a sort and a projection keep only what they say of a field, as above; a collation is
+  given as its shape (`{ locale: ?, strength: 1 }`), a hint by the keys
   of an index as its shape (`{ status: 1 }`) and a hint by the name of an index as `?`, since the text is the user's
   and nothing says it holds only a locale or a name. `datardo_writes` gives the title of each operation without the `_id` values and
   filters it carries (`Delete document`, not `Delete document ObjectId("…")`). `redis_slow_log` gives each command
