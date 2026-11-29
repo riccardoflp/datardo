@@ -59,6 +59,28 @@ export function copied<T extends Json>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/*
+ * A field is a field whatever its name (`history.versions`, rule 7): `__proto__`, `constructor` or `toString` are read,
+ * set and looked for among the document's own fields only. Reading `node[name]` gives what every object inherits when
+ * the document has no such field, and writing `node["__proto__"] = …` changes what the object inherits instead of
+ * setting a field.
+ */
+
+/** Whether a document has a field of its own with this name. */
+export function hasField(document: object, name: string): boolean {
+  return Object.hasOwn(document, name);
+}
+
+/** The value of a field of the document's own, or `undefined` when it has none. */
+export function fieldOf<T>(document: { readonly [key: string]: T }, name: string): T | undefined {
+  return Object.hasOwn(document, name) ? document[name] : undefined;
+}
+
+/** Sets a field of the document's own, also one named `__proto__`. */
+export function setField<T>(document: { [key: string]: T }, name: string, value: T): void {
+  Object.defineProperty(document, name, { value, writable: true, enumerable: true, configurable: true });
+}
+
 /** A field path, `a.b`, from the path before it and a field name or a position. */
 export function joinedPath(path: string, key: string | number): string {
   return path === '' ? String(key) : `${path}.${String(key)}`;

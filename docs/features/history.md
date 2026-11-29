@@ -322,10 +322,6 @@ much of each version is known.
 - **Ported from**: `src/shared/docHistory.ts` (`buildHistory`, `applyUpdate`, `revertUpdate`, `markUnknown`,
   `agrees`, `unknownPaths`); the fields named `__proto__` and `constructor` kept inside the document from Mongoster
   0.11.0 (`src/shared/docHistory.ts`, `src/shared/query.ts › getField`, `setField`).
-- **Differs**: (M44) the window's rebuild in TypeScript reads and sets a field through the object's own properties
-  and what it inherits alike (`node[key] ??= {}`, `node[key] = value` of `setPath` in `forwards.ts`, and the same in
-  `backwards.ts`): an update by someone else through a field named `__proto__` or `constructor` changes what every
-  object of the window inherits, instead of the version. The core's rebuild in Rust is not affected.
 
 Inputs: the writes, in any order; the document as it is now, as canonical Extended JSON so that every BSON type
 survives, or nothing when it does not exist. Output: the versions, oldest first, one per write, each with its state,
@@ -425,13 +421,14 @@ Acceptance:
 - [ ] No writes and a current document give no version, and a state before that is the current document.
 - [ ] On `{ _id: 1 }`, `{ $set: { "__proto__.polluted": "x", "constructor.prototype.polluted": "y" } }` gives a
   version with the fields `__proto__: { polluted: "x" }` and `constructor: { prototype: { polluted: "y" } }`, and
-  afterwards a new object of the window has no `polluted` *(differs)*.
+  afterwards a new object of the window has no `polluted`.
 - [ ] On `{ _id: 1, __proto__: { p: 1 }, toString: 2 }`, the diff `{ s__proto__: { u: { p: 2 } }, d: { toString:
   false }, i: { constructor: 3 } }` gives `{ _id: 1, __proto__: { p: 2 }, constructor: 3 }`, and going back through it
-  gives `__proto__` with its field `p` unknown; the same diff on `{ _id: 1 }` carries *The diff changes `__proto__`,
-  which the document doesn't have* *(differs)*.
+  gives `__proto__` with its field `p` unknown; on `{ _id: 1 }` the same diff carries *The diff changes `toString`,
+  which the document doesn't have*, and the diff `{ s__proto__: { u: { p: 2 } } }` carries *The diff changes
+  `__proto__`, which the document doesn't have*.
 - [ ] A history of an insert of `{ _id: 1 }`, an update that sets `__proto__.polluted` and one that unsets it has
-  three versions, and leaves every other object of the window as it was *(differs)*.
+  three versions, and leaves every other object of the window as it was.
 
 ### `history.diff` — The difference between two versions
 

@@ -6,7 +6,17 @@
  */
 import type { Json } from '../../../shared/engine-request';
 import { mismatchText } from '../text';
-import { copied, isRecord, isSubDocument, numberOf, objectOf, type JsonObject } from '../types';
+import {
+  copied,
+  fieldOf,
+  hasField,
+  isRecord,
+  isSubDocument,
+  numberOf,
+  objectOf,
+  setField,
+  type JsonObject,
+} from '../types';
 
 /** An update that does not fit the document as it is known: the message says why. */
 export class Mismatch extends Error {}
@@ -56,8 +66,13 @@ function childToSet(node: Mutable[] | { [key: string]: Mutable }, parts: readonl
     }
     return node[position] ?? null;
   }
-  node[key] ??= {};
-  return node[key];
+  const child = fieldOf(node, key);
+  if (child !== undefined && child !== null) {
+    return child;
+  }
+  const created: Mutable = {};
+  setField(node, key, created);
+  return created;
 }
 
 function setPath(root: { [key: string]: Mutable }, parts: readonly string[], value: Mutable): void {
@@ -73,7 +88,11 @@ function setPath(root: { [key: string]: Mutable }, parts: readonly string[], val
       }
     }
     if (at === parts.length - 1) {
-      (node as Record<string, Mutable>)[Array.isArray(node) ? Number(key) : key] = value;
+      if (Array.isArray(node)) {
+        node[Number(key)] = value;
+      } else {
+        setField(node, key, value);
+      }
       return;
     }
     const child = childToSet(node, parts, at);
@@ -89,7 +108,7 @@ export function childOf(node: Mutable | undefined, key: string): Mutable | undef
   if (Array.isArray(node)) {
     return /^\d+$/u.test(key) ? node[Number(key)] : undefined;
   }
-  return isSubDocument(node) ? (node as Record<string, Mutable>)[key] : undefined;
+  return isSubDocument(node) ? fieldOf(node as Record<string, Mutable>, key) : undefined;
 }
 
 function unsetPath(root: Mutable, parts: readonly string[]): void {
@@ -132,21 +151,25 @@ function applyObjectDiff(document: JsonObject, diff: JsonObject): JsonObject {
   const inserted = objectOf(diff['i']);
   const inside = subDiffsOf(diff);
   for (const field of [...Object.keys(deleted), ...Object.keys(updated), ...inside.keys()]) {
-    if (!(field in document)) {
+    if (!hasField(document, field)) {
       throw new Mismatch(mismatchText.missingField(field));
     }
   }
   const after: Record<string, Json> = {};
   for (const [field, value] of Object.entries(document)) {
-    if (field in deleted || field in inserted) {
+    if (hasField(deleted, field) || hasField(inserted, field)) {
       continue;
     }
     const sub = inside.get(field);
-    after[field] =
-      field in updated ? copied(updated[field] ?? null) : sub === undefined ? value : applySubDiff(value, sub);
+    const changed = hasField(updated, field)
+      ? copied(fieldOf(updated, field) ?? null)
+      : sub === undefined
+        ? value
+        : applySubDiff(value, sub);
+    setField(after, field, changed);
   }
   for (const [field, value] of Object.entries(inserted)) {
-    after[field] = copied(value);
+    setField(after, field, copied(value));
   }
   return after;
 }

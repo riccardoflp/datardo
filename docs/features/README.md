@@ -119,7 +119,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`codegen.show`](codegen.md#codegenshow--the-code-section) | The Code section | View | M24 | Built |
 | [`codegen.source`](codegen.md#codegensource--the-query-that-is-written-as-code) | The query that is written as code | Derivation | M24, M47 (changed) | Differs |
 | [`codegen.layout`](codegen.md#codegenlayout--how-the-code-is-laid-out) | How the code is laid out | Derivation | M24 | Built |
-| [`codegen.types`](codegen.md#codegentypes--how-each-bson-type-is-written-in-each-language) | How each BSON type is written in each language | Derivation | M24, M44 (changed) | Differs |
+| [`codegen.types`](codegen.md#codegentypes--how-each-bson-type-is-written-in-each-language) | How each BSON type is written in each language | Derivation | M24, M44 (changed) | Built |
 | [`codegen.mongosh`](codegen.md#codegenmongosh--the-code-for-mongosh) | The code for mongosh | Derivation | M24 | Built |
 | [`codegen.nodejs`](codegen.md#codegennodejs--the-code-for-nodejs) | The code for Node.js | Derivation | M24 | Built |
 | [`codegen.python`](codegen.md#codegenpython--the-code-for-python) | The code for Python | Derivation | M24 | Built |
@@ -294,7 +294,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`history.read-writes`](history.md#historyread-writes--read-a-documents-writes-from-the-oplog-a-part-at-a-time) | Read a document's writes from the oplog, a part at a time | Read | M27 | Built |
 | [`history.document-writes`](history.md#historydocument-writes--the-writes-of-an-oplog-entry-to-one-document) | The writes of an oplog entry to one document | Derivation | M27 | Built |
 | [`history.update-changes`](history.md#historyupdate-changes--the-fields-an-update-set-and-unset) | The fields an update set and unset | Derivation | M27 | Built |
-| [`history.versions`](history.md#historyversions--rebuild-the-versions-of-a-document) | Rebuild the versions of a document | Derivation | M27, M44 (changed) | Differs |
+| [`history.versions`](history.md#historyversions--rebuild-the-versions-of-a-document) | Rebuild the versions of a document | Derivation | M27, M44 (changed) | Built |
 | [`history.diff`](history.md#historydiff--the-difference-between-two-versions) | The difference between two versions | Derivation | M27 | Built |
 | [`history.own-writes`](history.md#historyown-writes--which-writes-were-datardos-own) | Which writes were Datardo's own | Derivation | M27 | Built |
 | [`history.version-detail`](history.md#historyversion-detail--a-version-in-the-inspector) | A version in the inspector | View | M27 | Built |
@@ -517,7 +517,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`playground.results`](playground.md#playgroundresults--the-results-of-a-run) | The results of a run | View | M28 | Built |
 | [`playground.stop`](playground.md#playgroundstop--stop-a-run) | Stop a run | Operation | M28 | Built |
 | [`playground.autocomplete`](playground.md#playgroundautocomplete--autocomplete-in-a-playground) | Autocomplete in a playground | Derivation | M28 | Built |
-| [`playground.writes`](playground.md#playgroundwrites--the-writes-of-a-playground) | The writes of a playground | Derivation | M28, M44 (changed) | Differs |
+| [`playground.writes`](playground.md#playgroundwrites--the-writes-of-a-playground) | The writes of a playground | Derivation | M28, M44 (changed) | Built |
 
 ## Pub/Sub
 

@@ -6,7 +6,16 @@
  */
 import type { Json } from '../../../shared/engine-request';
 import { mismatchText } from '../text';
-import { isRecord, isSubDocument, isUnknown, objectOf, unknownValue, type JsonObject } from '../types';
+import {
+  fieldOf,
+  isRecord,
+  isSubDocument,
+  isUnknown,
+  objectOf,
+  setField,
+  unknownValue,
+  type JsonObject,
+} from '../types';
 import { childOf, Mismatch, mutableCopy, operatorKeys, type Mutable } from './forwards';
 
 type MutableObject = { [key: string]: Mutable };
@@ -66,7 +75,7 @@ function setInContainer(container: Mutable[] | MutableObject, key: string, value
   if (Array.isArray(container)) {
     container[Number(key)] = value;
   } else {
-    container[key] = value;
+    setField(container, key, value);
   }
 }
 
@@ -84,7 +93,7 @@ function markUnknown(root: MutableObject, parts: readonly string[]): void {
     }
     return;
   }
-  container[key] = unknownMark();
+  setField(container, key, unknownMark());
   for (let at = chain.length - 1; at > 0; at -= 1) {
     const [inner] = chain[at] ?? [];
     if (
@@ -103,7 +112,7 @@ function markUnknown(root: MutableObject, parts: readonly string[]): void {
 function revertObjectDiff(document: MutableObject, diff: JsonObject): void {
   for (const section of ['u', 'd', 'i']) {
     for (const field of Object.keys(objectOf(diff[section]))) {
-      document[field] = unknownMark();
+      setField(document, field, unknownMark());
     }
   }
   for (const [key, value] of Object.entries(diff)) {
@@ -114,7 +123,7 @@ function revertObjectDiff(document: MutableObject, diff: JsonObject): void {
       throw new Mismatch(mismatchText.unknownSection(key));
     }
     const field = key.slice(1);
-    document[field] = revertSubDiff(document[field], objectOf(value));
+    setField(document, field, revertSubDiff(fieldOf(document, field), objectOf(value)));
   }
 }
 

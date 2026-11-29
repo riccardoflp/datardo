@@ -346,5 +346,40 @@ mod tests {
                 Some("An update of a document that was deleted")
             );
         }
+
+        #[test]
+        fn keeps_the_fields_named_proto_constructor_and_to_string_inside_the_document() {
+            let set = json!({ "$set": { "__proto__.polluted": "x", "constructor.prototype.polluted": "y" } });
+            let after = object(json!({
+                "_id": int(1), "__proto__": { "polluted": "x" }, "constructor": { "prototype": { "polluted": "y" } }
+            }));
+            let writes = vec![
+                write(json!({ "t": 1, "op": "i", "o": { "_id": int(1) } })),
+                write(json!({ "t": 2, "op": "u", "o": set, "o2": { "_id": int(1) } })),
+            ];
+            let history = document_history(&writes, Some(&after));
+            assert_eq!(history.versions[1].state, VersionState::Exact);
+            assert_eq!(history.versions[1].document, Some(after));
+
+            let before = object(json!({ "_id": int(1), "__proto__": { "p": int(1) }, "toString": int(2) }));
+            let after = object(json!({ "_id": int(1), "__proto__": { "p": int(2) }, "constructor": int(3) }));
+            let diff = json!({ "s__proto__": { "u": { "p": int(2) } }, "d": { "toString": false }, "i": { "constructor": int(3) } });
+            let update =
+                write(json!({ "t": 2, "op": "u", "o": { "$v": int(2), "diff": diff }, "o2": { "_id": int(1) } }));
+            let insert = write(json!({ "t": 1, "op": "i", "o": before }));
+            let forwards = document_history(&[insert, update.clone()], Some(&after));
+            assert_eq!(forwards.versions[1].document, Some(after.clone()));
+            let backwards = document_history(std::slice::from_ref(&update), Some(&after));
+            assert!(backwards.before.unknown.unwrap_or_default().contains(&"__proto__.p".to_owned()));
+            let inside = json!({ "$v": int(2), "diff": { "s__proto__": { "u": { "p": int(2) } } } });
+            let writes = vec![
+                write(json!({ "t": 1, "op": "i", "o": { "_id": int(1) } })),
+                write(json!({ "t": 2, "op": "u", "o": inside, "o2": { "_id": int(1) } })),
+            ];
+            assert_eq!(
+                document_history(&writes, None).versions[1].mismatch.as_deref(),
+                Some("The diff changes __proto__, which the document doesn't have")
+            );
+        }
     }
 }

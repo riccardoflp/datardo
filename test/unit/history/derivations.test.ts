@@ -80,6 +80,84 @@ describe('history.versions', () => {
     ];
     expect(documentHistory(writes, undefined).versions[2]?.mismatch).toBe('An update of a document that was deleted');
   });
+
+  /** A document read as the window reads it from the core: `__proto__` in the text is a field of its own. */
+  const parsed = (text: string): JsonObject => JSON.parse(text) as JsonObject;
+  const pollutedKeys = (): readonly string[] =>
+    ['polluted', 'p'].filter((key) => key in Object.prototype || key in ({} as object));
+
+  it('sets __proto__.polluted and constructor.prototype.polluted as fields of the version, and pollutes nothing', () => {
+    const after = parsed(
+      '{"_id":{"$numberInt":"1"},"__proto__":{"polluted":"x"},"constructor":{"prototype":{"polluted":"y"}}}',
+    );
+    const writes = [
+      write({ t: 1, op: 'i', o: { _id: int(1) } }),
+      write({
+        t: 2,
+        op: 'u',
+        o: { $set: { '__proto__.polluted': 'x', 'constructor.prototype.polluted': 'y' } },
+        o2: { _id: int(1) },
+      }),
+    ];
+    const history = documentHistory(writes, after);
+    expect(history.conflict).toBe(false);
+    expect(history.versions[1]?.state).toBe('exact');
+    expect(JSON.stringify(history.versions[1]?.document)).toBe(JSON.stringify(after));
+    expect(Object.hasOwn(history.versions[1]?.document ?? {}, '__proto__')).toBe(true);
+    expect(pollutedKeys()).toEqual([]);
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+  });
+
+  it('applies and reverts a diff of the fields __proto__, toString and constructor as fields of the document', () => {
+    const before = parsed(
+      '{"_id":{"$numberInt":"1"},"__proto__":{"p":{"$numberInt":"1"}},"toString":{"$numberInt":"2"}}',
+    );
+    const after = parsed(
+      '{"_id":{"$numberInt":"1"},"__proto__":{"p":{"$numberInt":"2"}},"constructor":{"$numberInt":"3"}}',
+    );
+    const diff = parsed(
+      '{"s__proto__":{"u":{"p":{"$numberInt":"2"}}},"d":{"toString":false},"i":{"constructor":{"$numberInt":"3"}}}',
+    );
+    const update = write({ t: 2, op: 'u', o: { $v: int(2), diff }, o2: { _id: int(1) } });
+    const forwards = documentHistory([write({ t: 1, op: 'i', o: before }), update], after);
+    expect(forwards.conflict).toBe(false);
+    expect(forwards.versions[1]?.state).toBe('exact');
+    expect(JSON.stringify(forwards.versions[1]?.document)).toBe(JSON.stringify(after));
+    // Going back from the document after it: the field p of __proto__ is not known.
+    const backwards = documentHistory([update], after);
+    expect(backwards.before.state).toBe('partial');
+    expect(backwards.before.unknown).toContain('__proto__.p');
+    // On { _id: 1 } the diff deletes a toString the document doesn't have, and changes inside a __proto__ it doesn't
+    // have either: each is said, never taken for what the object inherits.
+    const insertOfId = write({ t: 1, op: 'i', o: { _id: int(1) } });
+    const missing = documentHistory([insertOfId, update], undefined);
+    expect(missing.versions[1]?.mismatch).toBe("The diff changes toString, which the document doesn't have");
+    expect(missing.versions[1]?.state).not.toBe('exact');
+    const inside = write({
+      ...update,
+      o: { $v: int(2), diff: parsed('{"s__proto__":{"u":{"p":{"$numberInt":"2"}}}}') },
+    });
+    const missingInside = documentHistory([insertOfId, inside], undefined);
+    expect(missingInside.versions[1]?.mismatch).toBe("The diff changes __proto__, which the document doesn't have");
+    expect(missingInside.versions[1]?.state).not.toBe('exact');
+    expect(pollutedKeys()).toEqual([]);
+  });
+
+  it('rebuilds an insert, a $set of __proto__.polluted and its $unset as three versions, polluting nothing', () => {
+    const writes = [
+      write({ t: 1, op: 'i', o: { _id: int(1) } }),
+      write({ t: 2, op: 'u', o: { $set: { '__proto__.polluted': 'x' } }, o2: { _id: int(1) } }),
+      write({ t: 3, op: 'u', o: { $unset: { '__proto__.polluted': true } }, o2: { _id: int(1) } }),
+    ];
+    const history = documentHistory(writes, parsed('{"_id":{"$numberInt":"1"},"__proto__":{}}'));
+    expect(history.versions.map((each) => each.state)).toEqual(['exact', 'exact', 'exact']);
+    expect(JSON.stringify(history.versions[1]?.document)).toBe(
+      '{"_id":{"$numberInt":"1"},"__proto__":{"polluted":"x"}}',
+    );
+    expect(JSON.stringify(history.versions[2]?.document)).toBe('{"_id":{"$numberInt":"1"},"__proto__":{}}');
+    expect(history.versions[1]?.diff.map((row) => row.path)).toEqual(['__proto__']);
+    expect(pollutedKeys()).toEqual([]);
+  });
 });
 
 describe('history.diff', () => {

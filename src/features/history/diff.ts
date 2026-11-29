@@ -10,6 +10,8 @@
 import type { Json } from '../../shared/engine-request';
 import { idKey } from './document-writes';
 import {
+  fieldOf,
+  hasField,
   isRecord,
   isSubDocument,
   isTypedObject,
@@ -97,13 +99,13 @@ function row(path: string, before: Json | undefined, after: Json | undefined): D
 
 /** The keys of two documents: those of the first, then those only the second has. */
 function keysOf(a: JsonObject, b: JsonObject): readonly string[] {
-  return [...Object.keys(a), ...Object.keys(b).filter((key) => !(key in a))];
+  return [...Object.keys(a), ...Object.keys(b).filter((key) => !hasField(a, key))];
 }
 
 /** One field of two sub-documents without unknown values: missing on one side, or compared. */
 function compareFields(a: JsonObject, b: JsonObject, key: string, at: { path: string; rows: DiffRow[] }): void {
-  const before = a[key];
-  const after = b[key];
+  const before = fieldOf(a, key);
+  const after = fieldOf(b, key);
   if (at.rows.length >= mostRows) {
     return;
   }
@@ -152,7 +154,7 @@ function compareValues(a: Json | undefined, b: Json | undefined, path: string, r
   }
   if (isSubDocument(a) && isSubDocument(b)) {
     for (const key of keysOf(a, b)) {
-      compareValues(a[key], b[key], joinedPath(path, key), rows);
+      compareValues(fieldOf(a, key), fieldOf(b, key), joinedPath(path, key), rows);
     }
     return;
   }

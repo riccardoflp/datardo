@@ -14,6 +14,8 @@ import { mismatchText } from './text';
 import { updateChanges } from './update-changes';
 import {
   copied,
+  fieldOf,
+  hasField,
   inOrder,
   isSubDocument,
   isUnknown,
@@ -73,12 +75,12 @@ function arrayAgrees(exact: readonly Json[], partial: readonly Json[]): boolean 
 
 function documentAgrees(exact: JsonObject, partial: JsonObject): boolean {
   for (const [key, value] of Object.entries(partial)) {
-    const fits = key in exact ? agrees(exact[key] ?? null, value) : isUnknown(value);
+    const fits = hasField(exact, key) ? agrees(fieldOf(exact, key) ?? null, value) : isUnknown(value);
     if (!fits) {
       return false;
     }
   }
-  return Object.keys(exact).every((key) => key in partial);
+  return Object.keys(exact).every((key) => hasField(partial, key));
 }
 
 /** A replacement's document: `o`, with the `_id` of `o2` when `o` has none. */
