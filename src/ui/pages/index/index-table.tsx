@@ -3,6 +3,7 @@
  * `index.properties`), **Size** with its bar and **Usage**. **Name**, **Size** and **Usage** sort it: first way,
  * reversed, then the server's order. A hidden index is dimmed; an index never used is marked.
  */
+import { Badge } from '../../components/badge';
 import { nextSort, type IndexRow, type IndexSort, type SortColumn } from '../../../features/index/show';
 import { text } from '../../../features/index/text';
 import type { IndexInfo } from '../../../features/index/types';
@@ -52,9 +53,14 @@ function cellsOf(row: IndexRow): GridRow['cells'] {
     </span>,
     <span key="badges" className={styles['badges']}>
       {row.badges.map((badge) => (
-        <span key={badge.label} className={styles['badge']} data-warning={badge.warning} title={badge.tooltip}>
+        <Badge
+          key={badge.label}
+          tone={badge.warning ? 'warning' : 'neutral'}
+          data-warning={badge.warning}
+          title={badge.tooltip}
+        >
           {badge.label}
-        </span>
+        </Badge>
       ))}
     </span>,
     row.size === undefined ? null : (
@@ -67,7 +73,11 @@ function cellsOf(row: IndexRow): GridRow['cells'] {
     ),
     <span key="usage" title={row.usage?.tooltip}>
       {row.usage?.text}
-      {row.neverUsed ? <span className={styles['never']}>{text.show.neverUsedMark}</span> : null}
+      {row.neverUsed ? (
+        <Badge tone="outline" className={styles['never']}>
+          {text.show.neverUsedMark}
+        </Badge>
+      ) : null}
     </span>,
   ];
 }

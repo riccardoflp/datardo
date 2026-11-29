@@ -11,6 +11,10 @@ import type { NameKind, PubSubPage } from '../../../features/pubsub/types';
 import { startFeature } from '../../shell/intent';
 import { act, changeFilter, chooseNameKind, pageTarget, subscribeTyped } from './pubsub-actions';
 import { changePubSubTab, type PubSubTab } from './pubsub-store';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
+import { IconButton } from '../../components/icon-button';
+import { Select } from '../../components/select';
 import styles from './pubsub-page.module.css';
 
 /** A button for a control of the View; a disabled one says why in its tooltip. */
@@ -22,9 +26,7 @@ function ControlButton(props: {
 }): React.JSX.Element {
   const { control } = props;
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       data-feature={control.element}
       aria-disabled={control.disabled === undefined ? undefined : true}
       title={control.tooltip ?? (control.disabled === '' ? undefined : control.disabled)}
@@ -36,7 +38,7 @@ function ControlButton(props: {
       }
     >
       {control.label}
-    </button>
+    </Button>
   );
 }
 
@@ -51,9 +53,8 @@ function NameField(props: {
   return (
     <div className={styles['name-field']}>
       <div className={styles['field']}>
-        <input
-          className={styles['input']}
-          type="text"
+        <TextInput
+          className={styles['wide']}
           aria-label={name.label}
           placeholder={name.label}
           value={props.tab.typed}
@@ -70,20 +71,14 @@ function NameField(props: {
             }
           }}
         />
-        <select
-          className={styles['input']}
+        <Select<NameKind>
           aria-label={text.subscribe.kind}
           value={props.tab.nameKind}
-          onChange={(event) => {
-            chooseNameKind(tabId, event.target.value as NameKind);
+          options={name.kinds.map((each) => ({ value: each.kind, label: each.label }))}
+          onChange={(kind) => {
+            chooseNameKind(tabId, kind);
           }}
-        >
-          {name.kinds.map((each) => (
-            <option key={each.kind} value={each.kind}>
-              {each.label}
-            </option>
-          ))}
-        </select>
+        />
         <ControlButton tabId={tabId} control={name.subscribe} onClick={() => void subscribeTyped(tabId)} />
       </div>
       {error === undefined ? null : (
@@ -99,8 +94,8 @@ function FilterField(props: { readonly tabId: string; readonly filter: ShowView[
   const { tabId, filter } = props;
   return (
     <div className={styles['field']} data-feature={filter.element}>
-      <input
-        className={styles['input']}
+      <TextInput
+        className={styles['wide']}
         type="search"
         aria-label={filter.label}
         placeholder={filter.label}
@@ -113,16 +108,14 @@ function FilterField(props: { readonly tabId: string; readonly filter: ShowView[
       {filter.mark === undefined ? null : (
         <span className={styles['mark']}>
           {filter.mark}
-          <button
-            type="button"
-            className={styles['row-button']}
-            aria-label={`${text.subscriptions.showOnly} ${filter.mark} ✕`}
+          <IconButton
+            icon="close"
+            size="small"
+            label={`${text.subscriptions.showOnly} ${filter.mark} ✕`}
             onClick={() => {
               changeFilter(tabId, (now) => ({ text: now.text }));
             }}
-          >
-            ✕
-          </button>
+          />
         </span>
       )}
     </div>
@@ -135,15 +128,16 @@ function EventsOf(props: { readonly tabId: string; readonly page: PubSubPage; re
     return null;
   }
   const chosen = eventsOf.choices.find((each) => each.chosen)?.connection ?? '';
+  const labelId = `${props.tabId}-events-of`;
   return (
-    <label className={styles['field']}>
-      <span>{eventsOf.label}</span>
-      <select
-        className={styles['input']}
+    <span className={styles['field']}>
+      <span id={labelId}>{eventsOf.label}</span>
+      <Select
+        aria-labelledby={labelId}
         data-feature={eventsOf.element}
         value={chosen}
-        onChange={(event) => {
-          const mongo = event.target.value;
+        options={eventsOf.choices.map((each) => ({ value: each.connection ?? '', label: each.label }))}
+        onChange={(mongo) => {
           startFeature('pubsub.follow-oplog', {
             place: 'toolbar',
             ...(mongo === ''
@@ -151,14 +145,8 @@ function EventsOf(props: { readonly tabId: string; readonly page: PubSubPage; re
               : { target: pageTarget(mongo as PubSubPage['connection']) }),
           });
         }}
-      >
-        {eventsOf.choices.map((each) => (
-          <option key={each.connection ?? ''} value={each.connection ?? ''}>
-            {each.label}
-          </option>
-        ))}
-      </select>
-    </label>
+      />
+    </span>
   );
 }
 

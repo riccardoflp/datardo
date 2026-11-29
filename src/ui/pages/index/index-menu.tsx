@@ -4,7 +4,7 @@
  */
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import type { RowAction } from '../../../features/index/show';
-import styles from './index.module.css';
+import { menuClass } from '../../components/menu-button';
 
 /** Where the menu is open, with which entries. */
 export interface OpenRowMenu {
@@ -40,11 +40,11 @@ export function IndexMenu({
         <span aria-hidden="true" style={{ position: 'fixed', left: menu.x, top: menu.y, width: 0, height: 0 }} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles['menu']} aria-label={menu.label} align="start">
+        <DropdownMenu.Content className={menuClass('menu')} aria-label={menu.label} align="start">
           {menu.actions.map((action) => (
             <DropdownMenu.Item
               key={action.element}
-              className={styles['item']}
+              className={menuClass('item')}
               title={action.tooltip}
               data-feature={action.element}
               onSelect={() => {

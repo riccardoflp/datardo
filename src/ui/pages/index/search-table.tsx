@@ -3,6 +3,7 @@
  * badges (and the badge of a new definition being built), **Queryable** and **Definition**, the lines of
  * `index.search-summary` joined by ` · ` with one line each in its tooltip.
  */
+import { Badge, type BadgeTone } from '../../components/badge';
 import type { SearchRow } from '../../../features/index/show';
 import { text } from '../../../features/index/text';
 import { selectIndex } from './index-actions';
@@ -10,6 +11,14 @@ import { IndexGrid, type GridRow } from './index-grid';
 import type { PartProps } from './index-section';
 import { startRowAction } from './row-actions';
 import styles from './index.module.css';
+
+/** The kit's color of each tone of a status. */
+const toneOf: Readonly<Record<SearchRow['status'][number]['tone'], BadgeTone>> = {
+  good: 'accent',
+  busy: 'warning',
+  bad: 'danger',
+  muted: 'neutral',
+};
 
 function cellsOf(row: SearchRow): GridRow['cells'] {
   return [
@@ -19,9 +28,9 @@ function cellsOf(row: SearchRow): GridRow['cells'] {
     row.type,
     <span key="status" className={styles['badges']}>
       {row.status.map((badge) => (
-        <span key={badge.label} className={styles['badge']} data-tone={badge.tone} title={badge.tooltip}>
+        <Badge key={badge.label} tone={toneOf[badge.tone]} data-tone={badge.tone} title={badge.tooltip}>
           {badge.label}
-        </span>
+        </Badge>
       ))}
     </span>,
     <span key="queryable" title={row.queryable.tooltip}>

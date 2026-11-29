@@ -6,6 +6,7 @@
  */
 import { useEffect } from 'react';
 import { view, type GroupsTable } from '../../../features/value/stream-groups';
+import { Button } from '../../components/button';
 import { startFeature } from '../../shell/intent';
 import { loadGroups, morePending, selectConsumer, selectGroup } from './value-groups-reads';
 import { readFromToolbar } from './value-pages';
@@ -145,9 +146,7 @@ function GroupParts({ tabId, tab }: { readonly tabId: string; readonly tab: Valu
       )}
       {shown.loadMore === undefined ? null : (
         <div className={styles['buttons']}>
-          <button type="button" className={styles['button']} onClick={() => void morePending(tabId)}>
-            {shown.loadMore.label}
-          </button>
+          <Button onClick={() => void morePending(tabId)}>{shown.loadMore.label}</Button>
         </div>
       )}
     </>
@@ -169,9 +168,7 @@ export function GroupsSection({ tabId, tab }: { readonly tabId: string; readonly
       {shown.error === undefined ? null : (
         <div role="alert">
           <p>{shown.error}</p>
-          <button type="button" className={styles['button']} onClick={() => void loadGroups(tabId)}>
-            {shown.retry?.label}
-          </button>
+          <Button onClick={() => void loadGroups(tabId)}>{shown.retry?.label}</Button>
         </div>
       )}
       <dl className={styles['stream-lines']}>
@@ -193,15 +190,13 @@ export function GroupsSection({ tabId, tab }: { readonly tabId: string; readonly
       <GroupParts tabId={tabId} tab={tab} />
       <p className={styles['muted']}>
         {shown.readOnlyLine}{' '}
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           onClick={() => {
             startFeature('console.show', { target: { kind: 'connection', connection: tab.where.connection } });
           }}
         >
           {shown.openConsole.label}
-        </button>
+        </Button>
       </p>
     </div>
   );

@@ -6,7 +6,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import type { MenuEntry } from '../../../features/pubsub/subscriptions';
 import type { Place } from '../../../shared/ids';
 import { act } from './pubsub-actions';
-import styles from './pubsub-page.module.css';
+import { menuClass } from '../../components/menu-button';
 
 /** A menu open at a point, with its entries. */
 export interface OpenMenu {
@@ -56,7 +56,7 @@ export function PubSubMenu(props: {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          className={styles['menu']}
+          className={menuClass('menu')}
           aria-label={menu.label}
           align="start"
           data-feature={menu.element}
@@ -64,7 +64,7 @@ export function PubSubMenu(props: {
           {menu.entries.map((entry) => (
             <DropdownMenu.Item
               key={entry.label}
-              className={styles['item']}
+              className={menuClass('item')}
               disabled={entry.disabled !== undefined}
               title={entry.disabled}
               {...(entry.element === undefined ? {} : { 'data-feature': entry.element })}

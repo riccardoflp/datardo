@@ -7,6 +7,7 @@
 import { useMemo, useState } from 'react';
 import { view, type IndexSectionView } from '../../../features/index/show';
 import { text } from '../../../features/index/text';
+import { Button } from '../../components/button';
 import { savedConnection } from '../../../shared/state/connections';
 import { useAppState } from '../../state/store';
 import { refresh, type IndexPlace } from './index-actions';
@@ -47,27 +48,25 @@ function Toolbar({ place, shown }: Pick<PartProps, 'place' | 'shown'>): React.JS
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={text.section}>
       {shown.create === undefined ? null : (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature={shown.create.element}
           onClick={() => {
             createIndex(place, 'toolbar');
           }}
         >
           {shown.create.label}
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
+        weight="plain"
+        icon="refresh"
         title={shown.refresh.tooltip}
         onClick={() => {
           refresh(place, 'indexes');
         }}
       >
         {shown.refresh.label}
-      </button>
+      </Button>
       <span className={styles['summary']}>{shown.summary}</span>
     </div>
   );
@@ -79,9 +78,7 @@ function SearchToolbar({ place, shown }: Pick<PartProps, 'place' | 'shown'>): Re
     <div className={styles['toolbar']} role="toolbar" aria-label={search.heading}>
       <h2 className={styles['heading']}>{search.heading}</h2>
       {search.create === undefined ? null : (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature={search.create.element}
           disabled={!search.create.enabled}
           title={search.create.tooltip}
@@ -90,18 +87,18 @@ function SearchToolbar({ place, shown }: Pick<PartProps, 'place' | 'shown'>): Re
           }}
         >
           {search.create.label}
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
+        weight="plain"
+        icon="refresh"
         title={search.refresh.tooltip}
         onClick={() => {
           refresh(place, 'search');
         }}
       >
         {search.refresh.label}
-      </button>
+      </Button>
       <span className={styles['summary']}>{search.summary}</span>
     </div>
   );

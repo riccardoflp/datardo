@@ -13,6 +13,8 @@ import { isValueType, nameText } from '../../../features/value/types';
 import type { AppState } from '../../../shared/state';
 import type { ConnectionId } from '../../../shared/ids';
 import { bytesOfHex } from '../../../features/key/types';
+import { Button } from '../../components/button';
+import { TextArea } from '../../components/field';
 import { startFeature } from '../../shell/intent';
 import { factsOf } from '../keys/keys-state';
 import { StringEditor } from './string-editor';
@@ -80,14 +82,9 @@ function MessageAction(props: { readonly tabId: string; readonly tab: ValueTab; 
     }
   };
   return (
-    <button
-      type="button"
-      className={styles['button']}
-      {...(control.element === undefined ? {} : { 'data-feature': control.element })}
-      onClick={act}
-    >
+    <Button {...(control.element === undefined ? {} : { 'data-feature': control.element })} onClick={act}>
       {control.label}
-    </button>
+    </Button>
   );
 }
 
@@ -107,7 +104,7 @@ function Message(props: { readonly tabId: string; readonly tab: ValueTab; readon
         ))}
       </div>
       {shown.status === 'gone' && tab.draft !== undefined ? (
-        <textarea className={styles['text']} aria-label="Text not saved" readOnly value={tab.draft} />
+        <TextArea face="code" className={styles['text']} aria-label="Text not saved" readOnly value={tab.draft} />
       ) : null}
     </div>
   );
@@ -124,11 +121,7 @@ function Notice(props: { readonly tabId: string; readonly tab: ValueTab; readonl
   return (
     <div className={styles['notice']} role="status">
       {text}{' '}
-      {tab.found === undefined ? null : (
-        <button type="button" className={styles['button']} onClick={() => void refreshValue(tabId)}>
-          {viewText.reload}
-        </button>
-      )}
+      {tab.found === undefined ? null : <Button onClick={() => void refreshValue(tabId)}>{viewText.reload}</Button>}
     </div>
   );
 }
@@ -155,41 +148,37 @@ function SelectionBar(props: { readonly tabId: string; readonly tab: ValueTab; r
   return (
     <div className={styles['selection-bar']} role="toolbar" aria-label={label}>
       <span role="status">{label}</span>
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
+        weight="plain"
         data-feature="value.copy@selection-bar"
         onClick={() => void copyRows(tabId, rows, 'rows', 'selection-bar')}
       >
         Copy
-      </button>
-      <button
-        type="button"
-        className={styles['button']}
+      </Button>
+      <Button
+        weight="plain"
         data-feature="value.copy@selection-bar"
         onClick={() => void copyRows(tabId, rows, 'command', 'selection-bar')}
       >
         Copy as command
-      </button>
+      </Button>
       {readOnly || removeElements[tab.type] === undefined ? null : (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
+          weight="plain"
           data-feature={removeElements[tab.type]}
           onClick={() => void removeRows(tabId, rows, 'selection-bar')}
         >
           Remove…
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
+        weight="plain"
         onClick={() => {
           changeValue(tabId, (now) => ({ ...now, selection: { keys: new Set() } }));
         }}
       >
         Clear
-      </button>
+      </Button>
     </div>
   );
 }
@@ -218,15 +207,13 @@ function TableSection(props: {
         <div className={styles['more']}>
           {table.note === undefined ? null : <span className={styles['muted']}>{table.note}</span>}
           {table.loadMore === undefined || shown.message !== undefined ? null : (
-            <button
-              type="button"
-              className={styles['button']}
+            <Button
               data-feature={table.loadMore.element}
               disabled={tab.loadingMore}
               onClick={() => void loadMore(tabId)}
             >
               {table.loadMore.label}
-            </button>
+            </Button>
           )}
         </div>
       )}

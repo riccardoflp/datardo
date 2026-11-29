@@ -9,6 +9,9 @@ import type { Format } from '../../../features/value/format';
 import { fieldsOf } from '../../../features/value/types';
 import type { Answers } from '../../../shared/feature';
 import type { Question } from '../../../shared/question';
+import { Button } from '../../components/button';
+import { Field, TextInput } from '../../components/field';
+import { Select, type SelectOption } from '../../components/select';
 import { Dialog, DialogButton } from '../../shell/dialog';
 import styles from './value.module.css';
 
@@ -48,6 +51,13 @@ export function isEntryForm(question: Question): boolean {
   return fieldsOf(question.about)['form'] === 'value.add-entry';
 }
 
+/** The formats a part of a pair is typed in. */
+const formats: readonly SelectOption<Format>[] = [
+  { value: 'text', label: 'Text' },
+  { value: 'json', label: 'JSON' },
+  { value: 'hex', label: 'Hex' },
+];
+
 function TypedInput(props: {
   readonly label: string;
   readonly typed: Typed;
@@ -57,9 +67,7 @@ function TypedInput(props: {
   const { label, typed, change } = props;
   return (
     <>
-      <input
-        type="text"
-        className={styles['input']}
+      <TextInput
         aria-label={label}
         {...(props.autoFocus ? { 'data-autofocus': '' } : {})}
         value={typed.text}
@@ -67,19 +75,14 @@ function TypedInput(props: {
           change({ ...typed, text: event.target.value });
         }}
       />
-      <select
-        className={styles['input']}
+      <Select<Format>
         aria-label={`${label} as`}
         value={typed.format}
-        onChange={(event) => {
-          const format = event.target.value === 'json' || event.target.value === 'hex' ? event.target.value : 'text';
+        options={formats}
+        onChange={(format) => {
           change({ ...typed, format });
         }}
-      >
-        <option value="text">Text</option>
-        <option value="json">JSON</option>
-        <option value="hex">Hex</option>
-      </select>
+      />
     </>
   );
 }
@@ -129,17 +132,14 @@ export function EntryForm(props: {
       buttons={buttons}
     >
       <div className={styles['entry-form']}>
-        <label className={styles['entry-id']}>
-          ID{' '}
-          <input
-            type="text"
-            className={styles['input']}
+        <Field label="ID">
+          <TextInput
             value={id}
             onChange={(event) => {
               setId(event.target.value);
             }}
           />
-        </label>
+        </Field>
         {pairs.map((pair, index) => (
           <div
             key={String(index)}
@@ -166,15 +166,15 @@ export function EntryForm(props: {
           </div>
         ))}
         <div className={styles['buttons']}>
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
+            weight="plain"
+            icon="add"
             onClick={() => {
               setPairs([...pairs, empty]);
             }}
           >
             Add a field
-          </button>
+          </Button>
         </div>
       </div>
     </Dialog>

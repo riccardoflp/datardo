@@ -11,6 +11,7 @@ import type { InspectRead } from '../../../features/key/inspect';
 import { bytesOfHex, hexOf } from '../../../features/key/types';
 import type { Place } from '../../../shared/ids';
 import type { Target } from '../../../shared/target';
+import { Button } from '../../components/button';
 import { startFeature } from '../../shell/intent';
 import { useAppState } from '../../state/store';
 import { readInspected } from './keys-reads';
@@ -44,9 +45,7 @@ function ActionButton(props: {
   readonly busy?: boolean | undefined;
 }) {
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       data-feature={props.button.element}
       disabled={props.busy === true}
       onClick={() => {
@@ -54,7 +53,7 @@ function ActionButton(props: {
       }}
     >
       {props.button.label}
-    </button>
+    </Button>
   );
 }
 

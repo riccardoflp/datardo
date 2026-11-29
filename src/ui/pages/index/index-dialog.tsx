@@ -15,6 +15,7 @@ import {
 import { dialogOfQuestion, type DialogAbout } from '../../../features/index/parts/dialog-question';
 import { text } from '../../../features/index/text';
 import type { Answers } from '../../../shared/feature';
+import { Button } from '../../components/button';
 import { Dialog, DialogButton } from '../../shell/dialog';
 import { closeAnswered, dialogAnswered, dialogKey, reopeningOf } from './dialog-memory';
 import { useFieldHints } from './field-hints';
@@ -23,9 +24,7 @@ import styles from './index.module.css';
 
 function ModeSwitch(props: DialogPartProps): React.JSX.Element {
   const button = (mode: 'form' | 'text'): React.JSX.Element => (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       aria-pressed={props.state.mode === mode}
       title={mode === 'form' ? text.dialog.formHint : text.dialog.textHint}
       disabled={props.shown.locked}
@@ -34,7 +33,7 @@ function ModeSwitch(props: DialogPartProps): React.JSX.Element {
       }}
     >
       {mode === 'form' ? text.dialog.form : text.dialog.text}
-    </button>
+    </Button>
   );
   return (
     <div className={styles['modes']} role="group" aria-label={text.dialog.modes}>

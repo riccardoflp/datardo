@@ -20,6 +20,7 @@ import type { PubSubPage } from '../../../features/pubsub/types';
 import { act, clearSelection, selectAll, selectRow } from './pubsub-actions';
 import { isMenuKey, type OpenMenu } from './pubsub-menu';
 import { changePubSubTab, type PubSubTab } from './pubsub-store';
+import { Button } from '../../components/button';
 import styles from './pubsub-page.module.css';
 
 /** The height of a row, in px. */
@@ -246,15 +247,15 @@ export function MessagesTable(props: TableProps & { readonly label: string }): R
   return (
     <div className={styles['messages']}>
       {fresh === 0 ? null : (
-        <button
-          type="button"
+        <Button
+          weight="primary"
           className={styles['new-rows']}
           onClick={() => {
             changePubSubTab(props.tabId, (state) => ({ ...state, scrolledDown: false, toTop: state.toTop + 1 }));
           }}
         >
           {newRowsText(fresh)}
-        </button>
+        </Button>
       )}
       <div
         ref={scroller}
@@ -308,35 +309,32 @@ export function SelectionBar(props: { readonly tabId: string; readonly page: Pub
       data-feature="pubsub.messages@selection-bar"
     >
       <span>{selection.text}</span>
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
+        weight="plain"
         data-feature={selection.copy.element}
         onClick={() => {
           act(props.tabId, selection.copy, 'selection-bar', selected);
         }}
       >
         {selection.copy.label}
-      </button>
-      <button
-        type="button"
-        className={styles['button']}
+      </Button>
+      <Button
+        weight="plain"
         data-feature={selection.export.element}
         onClick={() => {
           act(props.tabId, selection.export, 'selection-bar', selected);
         }}
       >
         {selection.export.label}
-      </button>
-      <button
-        type="button"
-        className={styles['button']}
+      </Button>
+      <Button
+        weight="plain"
         onClick={() => {
           clearSelection(props.tabId);
         }}
       >
         {selection.clear}
-      </button>
+      </Button>
     </div>
   );
 }

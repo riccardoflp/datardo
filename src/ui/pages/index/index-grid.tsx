@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 import type { RowAction } from '../../../features/index/show';
 import { text } from '../../../features/index/text';
+import { IconButton } from '../../components/icon-button';
 import styles from './index.module.css';
 
 /** A column header; one that sorts says how, and what a click does. */
@@ -98,10 +99,10 @@ function Row({ props, row }: { readonly props: IndexGridProps; readonly row: Gri
       ))}
       <td className={styles['cell']}>
         {row.menu.length === 0 ? null : (
-          <button
-            type="button"
-            className={styles['row-button']}
-            aria-label={text.show.actions(row.name)}
+          <IconButton
+            icon="ellipsis"
+            size="small"
+            label={text.show.actions(row.name)}
             tabIndex={-1}
             onClick={(event) => {
               event.stopPropagation();
@@ -109,9 +110,7 @@ function Row({ props, row }: { readonly props: IndexGridProps; readonly row: Gri
               props.onSelect(row.name);
               props.onMenu(row.name, box.left, box.bottom);
             }}
-          >
-            …
-          </button>
+          />
         )}
       </td>
     </tr>

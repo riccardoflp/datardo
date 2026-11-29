@@ -22,53 +22,8 @@
   background: var(--color-selected);
 }
 
-.button {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-island);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.button[aria-pressed='true'] {
-  background: var(--color-selected);
-}
-
-.button:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.button:hover:enabled {
-  background: var(--color-hover);
-}
-
 .formats {
   display: inline-flex;
-}
-
-.formats > * {
-  border-radius: 0;
-}
-
-.formats > :first-child {
-  border-radius: var(--radius-small) 0 0 var(--radius-small);
-}
-
-.formats > :last-child {
-  border-radius: 0 var(--radius-small) var(--radius-small) 0;
-}
-
-.input {
-  min-width: 200px;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font: inherit;
 }
 
 .count,
@@ -104,13 +59,6 @@
 .text {
   flex: 1;
   min-height: 120px;
-  padding: var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-body);
   line-height: var(--line-height);
   resize: none;
   white-space: pre;
@@ -209,25 +157,11 @@
 }
 
 .cell-input {
-  padding: var(--space-1);
-  border: var(--border-width) solid var(--color-control-border);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-body);
   resize: none;
 }
 
 .dialog-input {
-  width: 100%;
   min-height: 240px;
-  padding: var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-body);
-  resize: vertical;
 }
 
 .more {
@@ -298,12 +232,10 @@
 
 .short-input {
   width: 120px;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font: inherit;
+}
+
+.filter-input {
+  width: 200px;
 }
 
 .toolbar > .problem {
@@ -413,10 +345,4 @@
   grid-template-columns: 1fr max-content 1fr max-content;
   gap: var(--space-2);
   align-items: center;
-}
-
-.entry-id {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
