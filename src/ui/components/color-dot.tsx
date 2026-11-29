@@ -10,7 +10,7 @@ import styles from './color-dot.module.css';
 export interface ColorDotProps {
   readonly preset?: string | undefined;
   readonly custom?: string | undefined;
-  readonly className?: string;
+  readonly className?: string | undefined;
 }
 
 /** A dot of a color. */

@@ -39,7 +39,7 @@ export interface FieldProps {
   readonly hint?: ReactNode;
   /** What is wrong with what it holds, under it in the error color; the field is then invalid. */
   readonly message?: ReactNode;
-  readonly className?: string;
+  readonly className?: string | undefined;
   /** The control: a `TextInput`, a `TextArea`, a `Select`, or a row of them. */
   readonly children: ReactNode;
 }

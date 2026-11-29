@@ -25,7 +25,7 @@ export interface SegmentedProps<Value extends string> {
   readonly choices: readonly SegmentedChoice<Value>[];
   readonly onChange: (value: Value) => void;
   readonly disabled?: boolean;
-  readonly className?: string;
+  readonly className?: string | undefined;
 }
 
 /** A segmented control. */

@@ -28,7 +28,7 @@ export interface RadioGroupProps<Value extends string> {
   readonly disabled?: boolean;
   /** Side by side, or one under the other. */
   readonly direction?: 'row' | 'column';
-  readonly className?: string;
+  readonly className?: string | undefined;
   /** The identifier of the group's element (`data-feature`). */
   readonly element?: string;
 }
