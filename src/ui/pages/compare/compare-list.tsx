@@ -7,6 +7,7 @@ import type { ComparePageView } from '../../../features/compare/show';
 import type { RowView } from '../../../features/compare/page/rows';
 import { text } from '../../../features/compare/text';
 import { idKey } from '../../../features/compare/types';
+import { Button } from '../../components/button';
 import { focusIsland } from '../../shell/focus';
 import { compareTabOf } from './compare-store';
 import { copyDocument, selectRow } from './compare-writes';
@@ -44,10 +45,9 @@ function Row(props: { readonly tab: string; readonly row: RowView; readonly sele
       </td>
       <td className={styles['actions']}>
         {row.buttons.map((button) => (
-          <button
+          <Button
             key={`${button.to}-${button.label}`}
-            type="button"
-            className={styles['button']}
+            size="small"
             data-feature={button.element}
             title={button.hint}
             aria-disabled={button.enabled ? undefined : true}
@@ -58,7 +58,7 @@ function Row(props: { readonly tab: string; readonly row: RowView; readonly sele
             }}
           >
             {button.label}
-          </button>
+          </Button>
         ))}
       </td>
     </tr>

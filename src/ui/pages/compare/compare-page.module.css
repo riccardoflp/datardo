@@ -50,73 +50,20 @@
 .check {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .grow {
   flex: 1;
 }
 
-.select,
 .input {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.input {
+  width: auto;
   min-width: 160px;
-  font-family: var(--font-family-code);
 }
 
 .grow .input {
   flex: 1;
-}
-
-.button,
-.primary,
-.chip {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-island);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-accent-text);
-}
-
-.button:hover,
-.chip:hover {
-  background: var(--color-hover);
-}
-
-/* The primary action of the page, filled with the accent (D65). */
-.primary:hover {
-  background: var(--color-accent-hover);
-}
-
-.button[aria-disabled='true'],
-.primary[aria-disabled='true'],
-.chip[aria-disabled='true'] {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.chip[aria-pressed='true'] {
-  background: var(--color-selected);
-}
-
-span.chip {
-  cursor: default;
 }
 
 .line,

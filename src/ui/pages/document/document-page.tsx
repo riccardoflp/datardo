@@ -4,7 +4,6 @@
  * server's error with **Retry**. `Ctrl+S` in the editor saves (`document.save@editor`), or inserts a new document
  * (`document.insert-from-tab@editor`). The connection is read as it is now, so making it read-only shows at once.
  */
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useEffect } from 'react';
 import { view, type DocumentTabView } from '../../../features/document/open';
 import { text } from '../../../features/document/text';
@@ -13,7 +12,10 @@ import { undoNoteOf } from '../../../features/document/write/undo-note';
 import { formatsFor } from '../../../features/table/copy-as';
 import type { Json } from '../../../shared/engine-request';
 import type { Place, TabId } from '../../../shared/ids';
+import { Badge } from '../../components/badge';
+import { Button } from '../../components/button';
 import { MongoshEditor } from '../../components/editor/mongosh-editor';
+import { MenuButton, MenuItem } from '../../components/menu-button';
 import { Dialog, DialogButton } from '../../shell/dialog';
 import { useAppState } from '../../state/store';
 import { isBuilt } from '../../query/built';
@@ -71,31 +73,21 @@ function save(props: PageProps, shown: DocumentTabView, place: Place): void {
 
 function CopyAs({ props, document }: { readonly props: PageProps; readonly document: Json | undefined }) {
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger asChild disabled={document === undefined}>
-        <button type="button" className={styles['button']}>
-          {text.open.copyAs}
-        </button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles['menu']} aria-label={text.open.copyAs} align="start">
-          {formatsFor(1).map((each) => (
-            <DropdownMenu.Item
-              key={each.format}
-              className={styles['item']}
-              title={each.description}
-              onSelect={() => {
-                if (document !== undefined) {
-                  void copyTabDocument(props.shows, document, each.format);
-                }
-              }}
-            >
-              {each.label}
-            </DropdownMenu.Item>
-          ))}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    <MenuButton label={text.open.copyAs} disabled={document === undefined}>
+      {formatsFor(1).map((each) => (
+        <MenuItem
+          key={each.format}
+          title={each.description}
+          onSelect={() => {
+            if (document !== undefined) {
+              void copyTabDocument(props.shows, document, each.format);
+            }
+          }}
+        >
+          {each.label}
+        </MenuItem>
+      ))}
+    </MenuButton>
   );
 }
 
@@ -124,9 +116,8 @@ function Toolbar({
   const loaded = kept.load.kind === 'loaded' ? kept.load.document : undefined;
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={shown.title}>
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
+        weight="primary"
         data-feature={shown.save.element}
         disabled={!shown.save.enabled}
         title={`${shown.save.label} (${shown.save.key ?? 'Ctrl+S'})`}
@@ -135,25 +126,21 @@ function Toolbar({
         }}
       >
         {shown.save.label}
-      </button>
+      </Button>
       {shown.undoLine === undefined ? null : <span className={styles['note']}>{shown.undoLine}</span>}
       {props.shows.newDocument === undefined ? (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           disabled={!shown.revert.enabled}
           onClick={() => {
             revertTab(props.tab, props.shows, false);
           }}
         >
           {shown.revert.label}
-        </button>
+        </Button>
       ) : null}
       {props.shows.newDocument === undefined ? <CopyAs props={props} document={loaded} /> : null}
       {props.shows.newDocument === undefined && isBuilt(shown.history.element ?? '') ? (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature={shown.history.element}
           disabled={!shown.history.enabled}
           title={shown.history.tooltip}
@@ -162,16 +149,17 @@ function Toolbar({
           }}
         >
           {shown.history.label}
-        </button>
+        </Button>
       ) : null}
       {shown.readOnly === undefined ? null : (
-        <span
+        <Badge
+          tone="warning"
           className={styles['mark']}
           title={shown.readOnly.tooltip}
           aria-label={`${shown.readOnly.label}: ${shown.readOnly.tooltip}`}
         >
           {shown.readOnly.label}
-        </span>
+        </Badge>
       )}
     </div>
   );
@@ -192,15 +180,13 @@ function Body({
       <div className={styles['message']} role="status">
         <p className={body.kind === 'error' ? styles['problem'] : undefined}>{body.text}</p>
         {body.kind === 'error' ? (
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
             onClick={() => {
               void readTabDocument(props.tab, props.shows);
             }}
           >
             {body.retry}
-          </button>
+          </Button>
         ) : null}
       </div>
     );

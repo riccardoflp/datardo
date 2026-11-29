@@ -9,6 +9,7 @@ import type { Scope } from '../../../features/advisor/types';
 import type { AppState } from '../../../shared/state';
 import { connectionState, savedConnection } from '../../../shared/state/connections';
 import { activeTabOf, type TabShows } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
 import { useAppState } from '../../state/store';
 import { useClock } from '../keys/key-inspector';
 import { AdviceSection, Sources } from './advisor-parts';
@@ -59,9 +60,7 @@ function Toolbar(props: { readonly tabId: string; readonly shown: ReturnType<typ
     <div className={styles['toolbar']} role="toolbar" aria-label={props.shown.title}>
       <span className={styles['scope']}>{toolbar.scope}</span>
       {toolbar.analyzedAt === undefined ? null : <span className={styles['count']}>{toolbar.analyzedAt}</span>}
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         title={toolbar.refresh.tooltip}
         aria-disabled={toolbar.refresh.enabled ? undefined : true}
         onClick={() => {
@@ -71,7 +70,7 @@ function Toolbar(props: { readonly tabId: string; readonly shown: ReturnType<typ
         }}
       >
         {toolbar.refresh.label}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -27,12 +27,6 @@
   flex: 1;
   min-width: 200px;
   max-width: 520px;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font: inherit;
 }
 
 .summary {
@@ -41,25 +35,6 @@
 
 .spacer {
   flex: 1;
-}
-
-.button {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-island);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.button:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.button:hover:enabled {
-  background: var(--color-hover);
 }
 
 .empty {
@@ -144,36 +119,6 @@
 
 .code {
   font-family: var(--font-family-code);
-}
-
-.more {
-  padding: 0 var(--space-1);
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.menu {
-  z-index: var(--z-dialog);
-  min-width: calc(var(--dialog-width) / 2);
-  padding: var(--space-1);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-medium);
-  background: var(--color-raised);
-  color: var(--color-text);
-}
-
-.item {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-small);
-  outline: none;
-  cursor: default;
-}
-
-.item[data-highlighted] {
-  background: var(--color-selected);
 }
 
 .inspected {

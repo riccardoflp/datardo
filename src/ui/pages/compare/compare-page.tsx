@@ -10,6 +10,11 @@ import { view, type ComparePageView, type SideView } from '../../../features/com
 import { text } from '../../../features/compare/text';
 import { connectionId } from '../../../shared/ids';
 import { activeTabOf, type Tab } from '../../../shared/state/tabs';
+import { Badge } from '../../components/badge';
+import { Button } from '../../components/button';
+import { Checkbox } from '../../components/checkbox';
+import { TextInput } from '../../components/field';
+import { Select } from '../../components/select';
 import { useAppState } from '../../state/store';
 import { CompareList } from './compare-list';
 import {
@@ -51,24 +56,18 @@ function List(props: {
   return (
     <label className={styles['field']} htmlFor={id}>
       <span>{list.label}</span>
-      <select
+      <Select
         id={id}
-        className={styles['select']}
         aria-label={list.label}
-        value={list.chosen ?? ''}
-        onChange={(event) => {
-          if (event.target.value !== '') {
-            onChoose(event.target.value);
+        value={list.chosen}
+        placeholder="—"
+        options={choices}
+        onChange={(value) => {
+          if (value !== '') {
+            onChoose(value);
           }
         }}
-      >
-        {list.chosen === undefined ? <option value="">—</option> : null}
-        {choices.map((choice) => (
-          <option key={choice.value} value={choice.value}>
-            {choice.label}
-          </option>
-        ))}
-      </select>
+      />
     </label>
   );
 }
@@ -79,9 +78,7 @@ function Sides({ tab, shown }: { readonly tab: string; readonly shown: ComparePa
     <div className={styles['sides']} role="group" aria-label={text.commands.show}>
       <span className={styles['label']}>{shown.left.label}</span>
       <Side side={shown.left} />
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         title={shown.swap.hint}
         aria-label={shown.swap.hint}
         aria-disabled={shown.swap.enabled ? undefined : true}
@@ -90,7 +87,7 @@ function Sides({ tab, shown }: { readonly tab: string; readonly shown: ComparePa
         }}
       >
         {shown.swap.label}
-      </button>
+      </Button>
       <span className={styles['label']}>{text.sides.right}</span>
       <List
         id={`${tab}-connection`}
@@ -145,7 +142,8 @@ function Options({ tab, shown }: { readonly tab: string; readonly shown: Compare
     <div className={styles['options']} role="group" aria-label={text.options.compare}>
       <label className={styles['grow']}>
         <span>{options.filter.label}</span>
-        <input
+        <TextInput
+          face="code"
           className={styles['input']}
           value={options.filter.value}
           placeholder={options.filter.placeholder}
@@ -159,7 +157,8 @@ function Options({ tab, shown }: { readonly tab: string; readonly shown: Compare
       </label>
       <label className={styles['field']} title={options.ignore.hint}>
         <span>{options.ignore.label}</span>
-        <input
+        <TextInput
+          face="code"
           className={styles['input']}
           value={options.ignore.value}
           placeholder={options.ignore.placeholder}
@@ -171,31 +170,28 @@ function Options({ tab, shown }: { readonly tab: string; readonly shown: Compare
           onKeyDown={onEnter}
         />
       </label>
-      <label className={styles['check']} title={options.ignoreOrder.hint}>
-        <input
-          type="checkbox"
+      <span className={styles['check']} title={options.ignoreOrder.hint}>
+        <Checkbox
+          label={options.ignoreOrder.label}
           checked={options.ignoreOrder.checked}
           disabled={disabled}
-          onChange={(event) => {
-            changeOptions(tab, { ignoreOrder: event.target.checked }, true);
+          onChange={(checked) => {
+            changeOptions(tab, { ignoreOrder: checked }, true);
           }}
         />
-        {options.ignoreOrder.label}
-      </label>
-      <label className={styles['check']} title={options.numbersByValue.hint}>
-        <input
-          type="checkbox"
+      </span>
+      <span className={styles['check']} title={options.numbersByValue.hint}>
+        <Checkbox
+          label={options.numbersByValue.label}
           checked={options.numbersByValue.checked}
           disabled={disabled}
-          onChange={(event) => {
-            changeOptions(tab, { numbersByValue: event.target.checked }, true);
+          onChange={(checked) => {
+            changeOptions(tab, { numbersByValue: checked }, true);
           }}
         />
-        {options.numbersByValue.label}
-      </label>
-      <button
-        type="button"
-        className={styles['primary']}
+      </span>
+      <Button
+        weight="primary"
         title={button.hint}
         aria-disabled={button.enabled ? undefined : true}
         onClick={() => {
@@ -205,7 +201,7 @@ function Options({ tab, shown }: { readonly tab: string; readonly shown: Compare
         }}
       >
         {button.label}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -218,14 +214,11 @@ function Counts({ tab, shown }: { readonly tab: string; readonly shown: CompareP
     <div className={styles['counts']}>
       {shown.counts.chips.map((chip) =>
         chip.kind === 'identical' ? (
-          <span key={chip.kind} className={styles['chip']}>
-            {chip.label}
-          </span>
+          <Badge key={chip.kind}>{chip.label}</Badge>
         ) : (
-          <button
+          <Button
             key={chip.kind}
-            type="button"
-            className={styles['chip']}
+            size="small"
             data-kind={chip.kind}
             aria-pressed={chip.pressed}
             aria-disabled={chip.enabled ? undefined : true}
@@ -234,7 +227,7 @@ function Counts({ tab, shown }: { readonly tab: string; readonly shown: CompareP
             }}
           >
             {chip.label}
-          </button>
+          </Button>
         ),
       )}
       <span className={styles['muted']}>{shown.counts.summary}</span>
@@ -249,10 +242,8 @@ function Bulk({ tab, shown }: { readonly tab: string; readonly shown: ComparePag
   return (
     <div className={styles['bulk']} role="toolbar" aria-label={text.bulk.rightLikeLeft}>
       {shown.bulk.map((button) => (
-        <button
+        <Button
           key={button.to}
-          type="button"
-          className={styles['button']}
           data-feature={button.element}
           title={button.hint}
           aria-disabled={button.enabled ? undefined : true}
@@ -261,7 +252,7 @@ function Bulk({ tab, shown }: { readonly tab: string; readonly shown: ComparePag
           }}
         >
           {button.label}
-        </button>
+        </Button>
       ))}
       {shown.shown === undefined ? null : <span className={styles['muted']}>{shown.shown}</span>}
     </div>

@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import type { SectionView } from '../../../features/manage/definition';
 import { text } from '../../../features/manage/text';
 import type { Place } from '../../../shared/ids';
+import { Button } from '../../components/button';
 import { MongoshEditor } from '../../components/editor/mongosh-editor';
 import { Dialog, DialogButton } from '../../shell/dialog';
 import { useAppState } from '../../state/store';
@@ -43,9 +44,7 @@ function Toolbar({ props, shown }: { readonly props: SectionProps; readonly show
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={label}>
       {saving === undefined ? null : (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature={saving.element}
           disabled={!saving.enabled}
           title={`${saving.label} (${saving.key})`}
@@ -54,29 +53,25 @@ function Toolbar({ props, shown }: { readonly props: SectionProps; readonly show
           }}
         >
           {saving.label}
-        </button>
+        </Button>
       )}
       {discard === undefined ? null : (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           disabled={!discard.enabled}
           onClick={() => {
             discardSection(props.place.tab);
           }}
         >
           {discard.label}
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         onClick={() => {
           reloadSection(props.place, reload.confirm !== undefined);
         }}
       >
         {reload.label}
-      </button>
+      </Button>
     </div>
   );
 }

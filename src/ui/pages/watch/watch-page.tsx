@@ -17,6 +17,9 @@ import type { Json } from '../../../shared/engine-request';
 import { connectionId, featureId, type Place } from '../../../shared/ids';
 import type { WatchPage } from '../../../shared/state/watch';
 import { activeTabOf } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
+import { Checkbox } from '../../components/checkbox';
+import { TextInput } from '../../components/field';
 import { useAppState } from '../../state/store';
 import { Lines } from './watch-lines';
 import { changeWatchTab, startOnPage, useWatchTab, type WatchTab } from './watch-store';
@@ -97,10 +100,8 @@ function Toolbar(props: { readonly tab: string; readonly page: WatchPage; readon
       </span>
       <span className={styles['spacer']} />
       {toolbar.controls.map((control) => (
-        <button
+        <Button
           key={control.element}
-          type="button"
-          className={styles['button']}
           data-feature={control.element}
           title={control.tooltip}
           aria-disabled={control.disabled === true ? true : undefined}
@@ -109,7 +110,7 @@ function Toolbar(props: { readonly tab: string; readonly page: WatchPage; readon
           }}
         >
           {control.label}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -125,9 +126,9 @@ function TypeToggles(props: { readonly tab: string; readonly page: WatchPage; re
   return (
     <div className={styles['toggles']} role="group" aria-label={showText.typesLabel}>
       {props.shown.filters.types.map((type) => (
-        <button
+        <Button
           key={type.type}
-          type="button"
+          size="small"
           className={styles['toggle']}
           data-feature={type.element}
           aria-pressed={type.on}
@@ -137,7 +138,7 @@ function TypeToggles(props: { readonly tab: string; readonly page: WatchPage; re
           }}
         >
           {type.label} <span className={styles['count']}>{type.count}</span>
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -153,7 +154,7 @@ function Search(props: { readonly tab: string; readonly local: WatchTab; readonl
     [],
   );
   return (
-    <input
+    <TextInput
       type="search"
       className={styles['input']}
       data-feature={search.element}
@@ -191,7 +192,8 @@ function StreamFilters(props: {
     <div className={styles['filters']}>
       <label className={styles['filter']} title={filter.tooltip}>
         <span>{filter.label}</span>
-        <input
+        <TextInput
+          face="code"
           className={styles['input']}
           data-feature={filter.element}
           placeholder={filter.placeholder}
@@ -212,24 +214,21 @@ function StreamFilters(props: {
           }}
         />
       </label>
-      <label className={styles['check']} title={fullDocument.tooltip}>
-        <input
-          type="checkbox"
+      <span className={styles['check']} title={fullDocument.tooltip}>
+        <Checkbox
+          label={fullDocument.label}
           data-feature={fullDocument.element}
           checked={fullDocument.checked}
-          onChange={(event) => {
-            void applyStream(tab, page, { fullDocument: event.target.checked });
+          onChange={(checked) => {
+            void applyStream(tab, page, { fullDocument: checked });
           }}
         />
-        <span>{fullDocument.label}</span>
-      </label>
+      </span>
       {preImages === undefined ? null : (
         <span className={styles['preImages']} title={preImages.tooltip}>
           {preImages.text}
           {preImages.enable === undefined ? null : (
-            <button
-              type="button"
-              className={styles['button']}
+            <Button
               data-feature={preImages.enable.element}
               title={preImages.enable.tooltip}
               onClick={() => {
@@ -239,7 +238,7 @@ function StreamFilters(props: {
               }}
             >
               {preImages.enable.label}
-            </button>
+            </Button>
           )}
         </span>
       )}

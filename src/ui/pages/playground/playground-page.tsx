@@ -9,6 +9,7 @@ import { view as showView, type ShowView, type ToolbarControl } from '../../../f
 import { playgroundTab, runInProgress, type PlaygroundTab, type RunPart } from '../../../features/playground/types';
 import type { PlaygroundState } from '../../../shared/state/playgrounds';
 import type { TabId } from '../../../shared/ids';
+import { Button } from '../../components/button';
 import { useAppState } from '../../state/store';
 import { startFeature } from '../../shell/intent';
 import { SuggestionList } from '../../components/editor/suggestion-list';
@@ -48,9 +49,8 @@ function Control({
   readonly onPress: () => void;
 }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
+      icon={icon}
       data-feature={control.element}
       aria-disabled={control.disabled ? true : undefined}
       title={control.tooltip ?? control.label}
@@ -60,9 +60,8 @@ function Control({
         }
       }}
     >
-      <span className={`codicon codicon-${icon}`} aria-hidden="true" />
       <span>{control.label}</span>
-    </button>
+    </Button>
   );
 }
 

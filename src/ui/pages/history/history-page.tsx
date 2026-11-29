@@ -11,6 +11,7 @@ import { showText } from '../../../features/history/text';
 import type { DetailControl } from '../../../features/history/version-detail';
 import { featureId } from '../../../shared/ids';
 import { activeTabOf } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
 import { focusIsland } from '../../shell/focus';
 import { startFeature } from '../../shell/intent';
 import { documentShows } from '../document/document-actions';
@@ -63,19 +64,15 @@ function Toolbar(props: { readonly tab: string; readonly page: HistoryTab; reado
       <span className={styles['place']}>{toolbar.place}</span>
       <code className={styles['id']}>{toolbar.id}</code>
       <span className={styles['spacer']} />
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         title={toolbar.openDocument.tooltip}
         onClick={() => {
           openDocument(props.page.of);
         }}
       >
         {toolbar.openDocument.label}
-      </button>
-      <button
-        type="button"
-        className={styles['button']}
+      </Button>
+      <Button
         data-feature={toolbar.refresh.element}
         title={toolbar.refresh.tooltip}
         aria-disabled={toolbar.refresh.disabled === true ? true : undefined}
@@ -84,7 +81,7 @@ function Toolbar(props: { readonly tab: string; readonly page: HistoryTab; reado
         }}
       >
         {toolbar.refresh.label}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -124,9 +121,8 @@ function Row(props: { readonly tab: string; readonly page: HistoryTab; readonly 
       </td>
       <td className={styles['actions']}>
         {row.restore === undefined ? null : (
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
+            size="small"
             data-feature={row.restore.element}
             title={row.restore.tooltip}
             aria-disabled={row.restore.disabled === true ? true : undefined}
@@ -139,7 +135,7 @@ function Row(props: { readonly tab: string; readonly page: HistoryTab; readonly 
             }}
           >
             {row.restore.label}
-          </button>
+          </Button>
         )}
       </td>
     </tr>
@@ -304,9 +300,7 @@ function TabPage({ tab, of }: { readonly tab: string; readonly of: HistoryOf }):
         {shown.more === undefined ? null : (
           <div className={styles['more']}>
             <span>{shown.more.text}</span>
-            <button
-              type="button"
-              className={styles['button']}
+            <Button
               data-feature={shown.more.loadOlder.element}
               title={shown.more.loadOlder.tooltip}
               aria-disabled={shown.more.loadOlder.disabled === true ? true : undefined}
@@ -317,7 +311,7 @@ function TabPage({ tab, of }: { readonly tab: string; readonly of: HistoryOf }):
               }}
             >
               {shown.more.loadOlder.label}
-            </button>
+            </Button>
           </div>
         )}
       </div>

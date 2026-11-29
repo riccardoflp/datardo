@@ -8,6 +8,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { StartedApp } from '../app';
 import { bothThemes, firstConnection, startIntent, startWithMongo, testMongo } from '../query/collection-app';
+import { chooseOption, optionNames } from '../controls';
 import { closeAll } from '../table/parts-app';
 
 const mongo = testMongo();
@@ -72,9 +73,10 @@ test.describe('compare.show', () => {
     await expect(window.getByRole('tab', { name: /Compare: orders/u })).toBeVisible();
     await expect(window.getByRole('combobox', { name: 'Connection', exact: true })).toContainText('same connection');
     const collection = window.getByRole('combobox', { name: 'Collection', exact: true });
-    await expect(collection.locator('option', { hasText: 'orders_2023' })).toHaveCount(1);
-    await expect(collection.locator('option', { hasText: /^orders$/u })).toHaveCount(0);
-    await collection.selectOption('orders_2023');
+    const names = await optionNames(collection);
+    expect(names.filter((name) => name.includes('orders_2023'))).toHaveLength(1);
+    expect(names.filter((name) => name === 'orders')).toHaveLength(0);
+    await chooseOption(collection, 'orders_2023');
     await expect(window.getByRole('tab', { name: /Compare: orders ↔ orders_2023/u })).toBeVisible();
     const list = window.getByRole('grid', { name: 'Compare: orders ↔ orders_2023' });
     await expect(list.getByRole('row')).toHaveCount(4, { timeout: 30_000 });
@@ -107,7 +109,7 @@ test.describe('compare.show', () => {
     running.push(started);
     const { window } = started;
     await openComparison(window);
-    await window.getByRole('combobox', { name: 'Collection', exact: true }).selectOption('orders_2023');
+    await chooseOption(window.getByRole('combobox', { name: 'Collection', exact: true }), 'orders_2023');
     const list = window.getByRole('grid', { name: 'Compare: orders ↔ orders_2023' });
     await expect(list.getByRole('row').nth(1)).toBeVisible({ timeout: 30_000 });
     const rows = await list.getByRole('row').count();
@@ -126,8 +128,8 @@ test.describe('compare.show', () => {
     const { window } = started;
     await openComparison(window, 'big', 'left');
     const collection = window.getByRole('combobox', { name: 'Collection', exact: true });
-    await expect(collection.locator('option', { hasText: /^right$/u })).toHaveCount(1);
-    await collection.selectOption('right');
+    expect((await optionNames(collection)).filter((name) => name === 'right')).toHaveLength(1);
+    await chooseOption(collection, 'right');
     await expect(window.getByText(/Reading the (left|right) side… [1-9][\d,]* documents/u).first()).toBeVisible();
     const page = window.getByRole('region', { name: 'Compare' });
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();

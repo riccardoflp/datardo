@@ -8,6 +8,7 @@
 import { useEffect } from 'react';
 import { view, type PreviewView } from '../../../features/gridfs/inspect';
 import type { GridControl } from '../../../features/gridfs/types';
+import { Button } from '../../components/button';
 import { useAppState } from '../../state/store';
 import { startControl } from './gridfs-actions';
 import { readPreview } from './gridfs-reads';
@@ -17,9 +18,7 @@ import styles from './gridfs-page.module.css';
 
 function ControlButton({ control }: { readonly control: GridControl }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       {...(control.kind === 'start' ? { 'data-feature': control.element } : {})}
       title={control.kind === 'start' ? control.tooltip : undefined}
       onClick={() => {
@@ -27,7 +26,7 @@ function ControlButton({ control }: { readonly control: GridControl }): React.JS
       }}
     >
       {control.label}
-    </button>
+    </Button>
   );
 }
 

@@ -15,6 +15,8 @@ import { undoNoteOf } from '../../../features/document/write/undo-note';
 import type { Answers } from '../../../shared/feature';
 import { connectionId } from '../../../shared/ids';
 import type { Question } from '../../../shared/question';
+import { Button } from '../../components/button';
+import { Checkbox } from '../../components/checkbox';
 import { MongoshEditor } from '../../components/editor/mongosh-editor';
 import { Dialog, DialogButton } from '../../shell/dialog';
 import { startFeature } from '../../shell/intent';
@@ -144,16 +146,15 @@ export function InsertDialog({ question, onAnswer }: InsertDialogProps): React.J
             {about.optional('result')}
           </p>
         )}
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
+          className={styles['start']}
           title={text.insert.templateTooltip}
           onClick={() => {
             void template(where).then(setTyped);
           }}
         >
           {text.insert.template}
-        </button>
+        </Button>
       </div>
     </Dialog>
   );
@@ -175,9 +176,7 @@ function Buttons(props: ButtonsProps): React.JSX.Element {
   const several = props.count > 1;
   return (
     <>
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         data-feature="document.open@dialog"
         disabled={several}
         title={several ? text.insert.openInTabSeveral : text.insert.openInTabTooltip}
@@ -187,17 +186,10 @@ function Buttons(props: ButtonsProps): React.JSX.Element {
         }}
       >
         {text.insert.openInTab}
-      </button>
-      <label className={styles['row']} title={text.insert.keepOpenTooltip}>
-        <input
-          type="checkbox"
-          checked={props.keepOpen}
-          onChange={(event) => {
-            props.setKeepOpen(event.target.checked);
-          }}
-        />
-        {text.insert.keepOpen}
-      </label>
+      </Button>
+      <span className={styles['row']} title={text.insert.keepOpenTooltip}>
+        <Checkbox label={text.insert.keepOpen} checked={props.keepOpen} onChange={props.setKeepOpen} />
+      </span>
       <DialogButton feature="runner.ask@dialog" onClick={props.cancel}>
         {text.insert.cancel}
       </DialogButton>

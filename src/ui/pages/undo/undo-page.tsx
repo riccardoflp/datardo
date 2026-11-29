@@ -6,6 +6,8 @@
 import { useEffect, useState } from 'react';
 import { view, type ShowView } from '../../../features/undo/show';
 import { pageText } from '../../../features/undo/text';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
 import { startFeature } from '../../shell/intent';
 import { useAppState } from '../../state/store';
 import { setFilter, useUndoPage, withPageFields } from './undo-page-store';
@@ -15,7 +17,7 @@ import styles from './undo-page.module.css';
 function Toolbar({ toolbar }: { readonly toolbar: ShowView['toolbar'] }): React.JSX.Element {
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={pageText.title}>
-      <input
+      <TextInput
         className={styles['input']}
         type="search"
         placeholder={toolbar.filter.placeholder}
@@ -29,9 +31,7 @@ function Toolbar({ toolbar }: { readonly toolbar: ShowView['toolbar'] }): React.
         {toolbar.summary.text}
       </span>
       <span className={styles['spacer']} />
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         data-feature={toolbar.undoLast.element}
         disabled={!toolbar.undoLast.enabled}
         onClick={() => {
@@ -39,19 +39,15 @@ function Toolbar({ toolbar }: { readonly toolbar: ShowView['toolbar'] }): React.
         }}
       >
         {toolbar.undoLast.label}
-      </button>
-      <button
-        type="button"
-        className={styles['button']}
+      </Button>
+      <Button
         onClick={() => {
           startFeature(toolbar.settings.feature, { place: 'toolbar', args: toolbar.settings.args });
         }}
       >
         {toolbar.settings.label}
-      </button>
-      <button
-        type="button"
-        className={styles['button']}
+      </Button>
+      <Button
         data-feature={toolbar.clear.element}
         disabled={!toolbar.clear.enabled}
         onClick={() => {
@@ -59,7 +55,7 @@ function Toolbar({ toolbar }: { readonly toolbar: ShowView['toolbar'] }): React.
         }}
       >
         {toolbar.clear.label}
-      </button>
+      </Button>
     </div>
   );
 }

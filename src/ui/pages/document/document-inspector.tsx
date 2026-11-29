@@ -6,6 +6,7 @@
 import { useEffect, useRef } from 'react';
 import { view } from '../../../features/document/inspect';
 import type { TabId } from '../../../shared/ids';
+import { Button } from '../../components/button';
 import { collectionRefOf } from '../../query/collection-reads';
 import { useCollection } from '../../query/collection-store';
 import { useAppState } from '../../state/store';
@@ -72,9 +73,8 @@ export function DocumentInspector({ tab }: { readonly tab: TabId }): React.JSX.E
         </pre>
       )}
       {shown.history === undefined || !isBuilt(shown.history.element ?? '') ? null : (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
+          className={styles['start']}
           data-feature={shown.history.element}
           disabled={!shown.history.enabled}
           title={shown.history.tooltip}
@@ -86,7 +86,7 @@ export function DocumentInspector({ tab }: { readonly tab: TabId }): React.JSX.E
           }}
         >
           {shown.history.label}
-        </button>
+        </Button>
       )}
       {shown.goFromHere === undefined ? null : (
         <FollowSection where={ref} mode={inspectState.source} document={selection.document} />
