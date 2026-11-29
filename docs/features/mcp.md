@@ -426,9 +426,6 @@ arguments, with the refusals the model sees.
   `system.*` collections from Mongoster 0.9.0 (`src/mcp/context.ts › refuseSystemCollection`); the oplog and the
   operators that run JavaScript on the server from Mongoster 0.11.0 (`src/mcp/context.ts › isOplogCollection`,
   `serverScript`, `refuseServerScript`).
-- **Differs**: (M44) `local.oplog.rs` and `local.oplog.$main` are read like any collection with
-  `datardo.mcp.readData` on (`core/features/src/mcp/tool/system_collections.rs` looks only for `system.`), and a
-  filter or a projection with `$where`, `$function` or `$accumulator` is sent, for the server to run or refuse.
 
 Rules:
 
@@ -452,7 +449,8 @@ Rules:
   Datardo's MCP server doesn't read it as a collection (write_history and watch_changes give the writes).`
   `write_history` reads it by itself, and leaves out the writes to the `system.*` collections (`mcp.debugging-tools`).
 - MongoDB: a `filter` or a `projection` with `$where`, `$function` or `$accumulator`, at any depth, is refused
-  before anything is sent, whatever `datardo.mcp.readData` says: `<operator> runs JavaScript on the server:
+  before anything is sent, whatever `datardo.mcp.readData` says, the `filter` of `watch_changes` too *(Datardo's
+  choice: Mongoster leaves that one to the server)*: `<operator> runs JavaScript on the server:
   Datardo's MCP server only runs plain reads.`
 - Asked for by name, a connection, a database or a collection excluded from searches (`tree.excluded`) answers like
   any other: only the lists of `mcp.data-tools` leave them out.
@@ -502,10 +500,10 @@ Acceptance:
   and `system.views` with the sentence above, with `datardo.mcp.readData` on or off, and send nothing.
 - [ ] `find_documents`, `count_documents`, `describe_collection`, `collection_stats`, `watch_changes`, `open_query`
   and every other tool that takes a collection refuse `local.oplog.rs` and `local.oplog.$main` with the sentence
-  above, with `datardo.mcp.readData` on or off, and send nothing *(differs)*.
+  above, with `datardo.mcp.readData` on or off, and send nothing.
 - [ ] `find_documents`, `count_documents`, `distinct_values`, `explain_query`, `open_query` and `open_explain` refuse a
   filter or a projection with `$where`, `$function` or `$accumulator`, also nested in `$expr`, `$and` or `$or`, with
-  the sentence above, and send nothing *(differs)*.
+  the sentence above, and send nothing.
 - [ ] Every refusal above reaches the model as a result with `isError: true` and the exact sentence.
 - [ ] No tool for one engine sends anything to a deployment of the other.
 - [ ] A tool never opens a dialog in the window to connect: what only the user can answer is refused with the sentence
@@ -584,9 +582,6 @@ collection or the oplog, or that runs JavaScript on the server is refused before
   system collections from Mongoster 0.9.0 (`src/shared/pipeline.ts › notPlainReadStage`, `joinedCollections`,
   `NOT_PLAIN_READ_STAGES`; `src/mcp/context.ts › isSystemCollection`); the oplog joined and the operators that run
   JavaScript on the server from Mongoster 0.11.0 (`src/mcp/context.ts › isOplogCollection`, `serverScript`).
-- **Differs**: (M44) a pipeline that joins `oplog.rs` or `oplog.$main` is sent, and so is one with `$where`,
-  `$function` or `$accumulator` (`core/features/src/mcp/refuse_write_stages.rs` leaves them to the server, which runs
-  them where server-side JavaScript is on).
 
 Rules:
 
@@ -647,11 +642,9 @@ Acceptance:
 - [ ] No tool reads a `system.*` collection as the source of a `$lookup`, `$graphLookup` or `$unionWith`, at any
   depth.
 - [ ] No tool sends, explains or opens in a tab a pipeline that joins `oplog.rs` or `oplog.$main`, at any depth and
-  from any database *(differs)*.
-- [ ] No tool sends, explains or opens in a tab a pipeline with `$where`, `$function` or `$accumulator`, at any depth
-  *(differs)*.
-- [ ] Each worked example above gives its result, and the refused ones send nothing and open no tab; those of the
-  oplog, `$accumulator` and `$where` *(differs)*.
+  from any database.
+- [ ] No tool sends, explains or opens in a tab a pipeline with `$where`, `$function` or `$accumulator`, at any depth.
+- [ ] Each worked example above gives its result, and the refused ones send nothing and open no tab.
 
 ### `mcp.log` — The MCP server in the Log
 

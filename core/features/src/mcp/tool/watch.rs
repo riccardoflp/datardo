@@ -6,7 +6,7 @@ use super::changes::{CHANGE_EVENTS, EXPANDED_EVENTS, WatchHow, event_text, time_
 use super::deployment::{DeploymentKind, deployment_of};
 use super::mongo::{MongoPlace, list_of, mongo_call, record_of, text_in};
 use super::program::{ToolResult, ToolSession, problem, reply_at};
-use super::query::mongosh_object;
+use super::query::{mongosh_object, refuse_server_script};
 use crate::mcp::arguments::{
     ResumeToken, bool_arg, database_and_collection, int_arg, list_arg, resume_token, string_arg, time_arg,
     tool_connection,
@@ -76,6 +76,9 @@ fn watch_args(session: &ToolSession<'_>) -> ToolResult<WatchArgs> {
         return Err(problem("Use resumeAfter or since, not both."));
     }
     let filter = mongosh_object(args, "filter", now)?;
+    if let Some(filter) = &filter {
+        refuse_server_script(filter)?;
+    }
     let scope = database_and_collection(args)?;
     let wait_seconds = int_arg(args, "waitSeconds", [10.0, 0.0, 25.0])?;
     let max_events = int_arg(args, "maxEvents", [50.0, 1.0, 200.0])?;

@@ -2,14 +2,17 @@
 //! Feature: mcp.arguments
 //!
 //! How every tool reads its arguments: the connection by id or by name, for its engine, connected as opening it would;
-//! the database and the collection, which must exist and must not be a `system.*` collection; a Redis database and a
+//! the database and the collection, which must exist and must not be a `system.*` collection or the oplog; a filter
+//! and a projection without an operator that runs JavaScript on the server (`tool::query`); a Redis database and a
 //! key; strings, whole numbers, switches, times, resume tokens, lists and names of a fixed set, each with the sentence
 //! the model sees when it is wrong. A wrong argument is the tool's `Stop::Problem`.
 
 use super::tool::mongo::{MongoPlace, list_of, mongo_call, record_of};
 use super::tool::program::{ToolResult, ToolSession, problem, reply_at};
 use super::tool::redis::key_bytes;
-use super::tool::system_collections::{is_system_collection, system_collection_sentence};
+use super::tool::system_collections::{
+    is_oplog_collection, is_system_collection, oplog_sentence, system_collection_sentence,
+};
 use super::types::{MCP_ACTIONS, ToolArguments};
 use crate::query::mongosh::ejson::json_object;
 use crate::query::parse::parsed_value;
@@ -118,13 +121,17 @@ pub struct CollectionArgs {
 }
 
 /// A `system.*` collection named by the assistant is refused in every database, by every tool that takes a collection,
-/// whatever `datardo.mcp.readData` says, before anything is sent: `admin.system.users is a system collection: …`.
+/// whatever `datardo.mcp.readData` says, before anything is sent: `admin.system.users is a system collection: …`; and
+/// so is the oplog of `local`, which holds the writes to them: `local.oplog.rs is the oplog: …`.
 ///
 /// # Errors
-/// `Stop::Problem` for a `system.*` collection.
+/// `Stop::Problem` for a `system.*` collection or the oplog.
 pub fn refuse_system_collection(database: &str, collection: &str) -> ToolResult<()> {
     if is_system_collection(collection) {
         return Err(problem(system_collection_sentence(database, collection)));
+    }
+    if database == "local" && is_oplog_collection(collection) {
+        return Err(problem(oplog_sentence(database, collection)));
     }
     Ok(())
 }
@@ -645,6 +652,122 @@ mod tests {
                     }
                 }
             }
+        }
+
+        #[test]
+        fn refuses_the_oplog_in_every_tool_that_takes_a_collection_on_and_off_and_sends_nothing() {
+            let tools = [
+                "describe_collection",
+                "find_documents",
+                "aggregate",
+                "count_documents",
+                "distinct_values",
+                "describe_relations",
+                "collection_options",
+                "explain_query",
+                "index_advice",
+                "collection_stats",
+                "watch_changes",
+                "write_history",
+                "redis_oplog_status",
+                "open_query",
+                "open_aggregation",
+                "open_search",
+                "open_watch",
+                "open_explain",
+            ];
+            for read_data in [true, false] {
+                for tool in tools {
+                    for collection in ["oplog.rs", "oplog.$main"] {
+                        let settings = Some(json!({ "datardo.mcp.readData": read_data }));
+                        let state = mcp_state(StateOptions { settings, ..StateOptions::default() });
+                        let args = json!({
+                            "connection": "Local",
+                            "database": "local",
+                            "collection": collection,
+                            "pipeline": "[ { $match: {} } ]",
+                            "field": "name",
+                            "text": "ada",
+                        });
+                        let driven = drive(tool_step, tool, args, &Replies::default(), state);
+                        assert_eq!(
+                            failure_of(&driven),
+                            format!(
+                                "local.{collection} is the oplog: Datardo's MCP server doesn't read it as a collection (write_history and watch_changes give the writes)."
+                            ),
+                            "{tool} {collection}"
+                        );
+                        assert!(driven.sent.is_empty(), "{tool}");
+                        assert!(driven.apps.is_empty(), "{tool}");
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn takes_a_collection_named_oplog_rs_in_another_database_than_local() {
+            let driven = drive(
+                tool_step,
+                "find_documents",
+                json!({ "connection": "Local", "database": "shop", "collection": "oplog.rs" }),
+                &Replies::mongo(|_| Some(json!([]))),
+                mcp_state(StateOptions::default()),
+            );
+            assert_eq!(failure_of(&driven), "shop.oplog.rs doesn't exist on Local: use list_collections.");
+        }
+
+        #[test]
+        fn refuses_a_filter_or_a_projection_that_runs_javascript_on_the_server_at_any_depth_and_sends_nothing() {
+            let tools =
+                ["find_documents", "count_documents", "distinct_values", "explain_query", "open_query", "open_explain"];
+            let queries = [
+                (json!({ "filter": "{ $where: \"sleep(100) || true\" }" }), "$where"),
+                (json!({ "filter": "{ $expr: { $function: { body: \"…\", args: [], lang: \"js\" } } }" }), "$function"),
+                (json!({ "filter": "{ $and: [ { a: 1 }, { $or: [ { $where: \"true\" } ] } ] }" }), "$where"),
+                (json!({ "projection": "{ v: { $function: { body: \"…\", args: [], lang: \"js\" } } }" }), "$function"),
+                (json!({ "projection": "{ v: { $accumulator: {} } }" }), "$accumulator"),
+            ];
+            for read_data in [true, false] {
+                for tool in tools {
+                    for (query, operator) in &queries {
+                        let settings = Some(json!({ "datardo.mcp.readData": read_data }));
+                        let state = mcp_state(StateOptions { settings, ..StateOptions::default() });
+                        let mut args = json!({
+                            "connection": "Local",
+                            "database": "shop",
+                            "collection": "orders",
+                            "field": "name",
+                        });
+                        args.as_object_mut().unwrap().extend(query.as_object().cloned().unwrap());
+                        let driven = drive(tool_step, tool, args, &Replies::default(), state);
+                        assert_eq!(
+                            failure_of(&driven),
+                            format!(
+                                "{operator} runs JavaScript on the server: Datardo's MCP server only runs plain reads."
+                            ),
+                            "{tool} {query}"
+                        );
+                        assert!(driven.sent.is_empty(), "{tool}");
+                        assert!(driven.apps.is_empty(), "{tool}");
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn refuses_a_filter_of_watch_changes_that_runs_javascript_on_the_server() {
+            let driven = drive(
+                tool_step,
+                "watch_changes",
+                json!({ "connection": "Local", "filter": "{ $expr: { $function: { body: \"…\", args: [] } } }" }),
+                &Replies::default(),
+                mcp_state(StateOptions::default()),
+            );
+            assert_eq!(
+                failure_of(&driven),
+                "$function runs JavaScript on the server: Datardo's MCP server only runs plain reads."
+            );
+            assert!(driven.sent.is_empty());
         }
 
         #[test]

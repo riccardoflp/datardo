@@ -18,6 +18,7 @@ pub mod redis_tabs;
 pub mod replica;
 pub mod saved_queries;
 pub mod schemas;
+pub mod server_script;
 pub mod server_state;
 pub mod server_status;
 pub mod sharding;
