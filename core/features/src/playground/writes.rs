@@ -9,12 +9,13 @@
 //! The writes to publish are given to `oplog.playground-writes` as [`PlaygroundWrite`], which is that card's input:
 //! the call as the script made it, with its session and whether a transaction was open.
 
-use super::runtime::calls::{PlaygroundCall, Receiver, call_request, command_name, pipeline_of};
+use super::runtime::calls::{PlaygroundCall, Receiver, call_request, command_document, command_name, pipeline_of};
 use super::runtime::methods::{
     WRITE_STAGES, is_collection_write, is_database_write, is_document_write, is_read_command,
 };
 use super::text::writes as text_writes;
 use super::types::json_object;
+use crate::query::mongosh::ejson::number_of;
 use crate::runner::step_text::{StepToWrite, step_text};
 use datardo_shared::engine_request::{EngineRequest, MongoRequest};
 use datardo_shared::feature::{Danger, EngineStep, Plan, Step, Undo};
@@ -190,6 +191,32 @@ fn stage_name(stage: &Json) -> String {
     }
 }
 
+/// The settings of the profiler that `profile` changes whatever its level, also with `-1`.
+const PROFILE_SETTINGS: [&str; 3] = ["slowms", "sampleRate", "filter"];
+
+/// Whether a value of a command is false as the server reads a flag: missing, `false`, `null` or a number that is 0.
+fn is_false_flag(value: Option<&Json>) -> bool {
+    match value {
+        None | Some(Json::Null | Json::Bool(false)) => true,
+        other => number_of(other) == Some(0.0),
+    }
+}
+
+/// The refusal of a command of the reading list used the way it writes: `profile` with a level other than `-1`
+/// (which sets the profiler and creates `system.profile`) or with a setting of the profiler, `validate` with
+/// `repair`.
+fn writing_read_command(name: &str, command: &Json) -> Option<&'static str> {
+    let command = json_object(Some(command))?;
+    match name {
+        "profile" if number_of(command.get("profile")) != Some(-1.0) => Some(text_writes::PROFILE_LEVEL),
+        "profile" if PROFILE_SETTINGS.iter().any(|setting| command.contains_key(*setting)) => {
+            Some(text_writes::PROFILE_SETTINGS)
+        }
+        "validate" if !is_false_flag(command.get("repair")) => Some(text_writes::VALIDATE_REPAIR),
+        _ => None,
+    }
+}
+
 fn refusal_on_read_only(call: &PlaygroundCall) -> Option<String> {
     if call.on == Receiver::Collection && is_collection_write(&call.method) {
         return Some(text_writes::read_only(&call.method));
@@ -202,6 +229,9 @@ fn refusal_on_read_only(call: &PlaygroundCall) -> Option<String> {
         let name = command_name(first);
         if !is_read_command(&name) {
             return Some(text_writes::command(&name));
+        }
+        if let Some(refusal) = writing_read_command(&name, &command_document(first)) {
+            return Some(refusal.to_owned());
         }
     }
     pipeline_of(call)
@@ -574,6 +604,60 @@ mod tests {
                     "message": "The command dropDatabase is not allowed: the connection is read-only."
                 })
             );
+        }
+
+        #[test]
+        fn refuses_profile_with_a_level_other_than_minus_1_and_validate_with_repair_on_a_read_only_connection() {
+            const LEVEL: &str = "Changing the profiler (the command profile with a level other than -1) is not \
+                                 allowed: the connection is read-only.";
+            const SETTINGS: &str = "Changing the profiler's settings (the command profile with slowms, sampleRate or \
+                                    filter) is not allowed: the connection is read-only.";
+            const REPAIR: &str = "The command validate with repair is not allowed: the connection is read-only.";
+            let message = |method: &str, command: Json| {
+                check(&on_db(method, vec![command], "shop"), &production()).get("message").cloned()
+            };
+            for read in [
+                json!({ "profile": { "$numberInt": "-1" } }),
+                json!({ "profile": { "$numberDouble": "-1.0" } }),
+                json!({ "profile": -1 }),
+                json!({ "validate": "orders" }),
+                json!({ "validate": "orders", "repair": false }),
+                json!({ "validate": "orders", "repair": { "$numberInt": "0" } }),
+            ] {
+                assert_eq!(
+                    kind(&on_db("runCommand", vec![read.clone()], "shop"), &production()),
+                    json!("send"),
+                    "{read}"
+                );
+            }
+            for level in [
+                json!({ "profile": { "$numberInt": "2" } }),
+                json!({ "profile": { "$numberInt": "0" }, "slowms": { "$numberInt": "5" } }),
+                json!({ "profile": "-1" }),
+                json!("profile"),
+            ] {
+                assert_eq!(message("runCommand", level.clone()), Some(json!(LEVEL)), "{level}");
+            }
+            assert_eq!(message("adminCommand", json!({ "profile": { "$numberInt": "1" } })), Some(json!(LEVEL)));
+            for settings in [
+                json!({ "profile": { "$numberInt": "-1" }, "slowms": { "$numberInt": "5" } }),
+                json!({ "profile": { "$numberInt": "-1" }, "sampleRate": { "$numberDouble": "0.5" } }),
+                json!({ "profile": { "$numberInt": "-1" }, "filter": { "millis": { "$gt": 1 } } }),
+            ] {
+                assert_eq!(message("runCommand", settings.clone()), Some(json!(SETTINGS)), "{settings}");
+            }
+            for repair in [
+                json!({ "validate": "orders", "repair": true }),
+                json!({ "validate": "orders", "repair": { "$numberInt": "1" } }),
+                json!({ "validate": "orders", "repair": "yes" }),
+            ] {
+                assert_eq!(message("runCommand", repair.clone()), Some(json!(REPAIR)), "{repair}");
+            }
+            // On a connection that is not read-only both are sent as they are.
+            let profile = on_db("runCommand", vec![json!({ "profile": { "$numberInt": "2" } })], "shop");
+            assert_eq!(kind(&profile, &local()), json!("send"));
+            let repair = on_db("runCommand", vec![json!({ "validate": "orders", "repair": true })], "shop");
+            assert_eq!(kind(&repair, &local()), json!("send"));
         }
 
         #[test]

@@ -288,6 +288,17 @@ pub mod writes {
         format!("The command {name} is not allowed: the connection is read-only.")
     }
 
+    /// The command `profile` with a level other than `-1`, refused on a read-only connection.
+    pub const PROFILE_LEVEL: &str = "Changing the profiler (the command profile with a level other than -1) is not \
+                                     allowed: the connection is read-only.";
+
+    /// The command `profile` with `-1` and a setting, refused on a read-only connection.
+    pub const PROFILE_SETTINGS: &str = "Changing the profiler's settings (the command profile with slowms, sampleRate \
+                                        or filter) is not allowed: the connection is read-only.";
+
+    /// The command `validate` with `repair`, refused on a read-only connection.
+    pub const VALIDATE_REPAIR: &str = "The command validate with repair is not allowed: the connection is read-only.";
+
     /// The title of the drop of a collection.
     #[must_use]
     pub fn drop_collection(namespace: &str) -> String {

@@ -372,6 +372,51 @@ async fn refuses_a_write_on_a_read_only_connection_and_sends_nothing() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn refuses_changing_the_profiler_and_validate_with_repair_on_a_read_only_connection() {
+    let Some(server) = mongod(false) else { return };
+    let started = started(&server, true).await;
+    // The collection is made outside the playground, which may not write.
+    send(&started, Some("orders"), "insertOne", vec![json!({ "_id": 1 })]).await.unwrap();
+    let tab = open_playground(&started).await;
+    let result = run(
+        &started,
+        &tab,
+        &[
+            "const refused = [];",
+            "for (const command of [{ profile: 2 }, { profile: 0, slowms: 5 }, { profile: -1, slowms: 5 },",
+            "  { validate: \"orders\", repair: true }]) {",
+            "  try { db.runCommand(command); refused.push(\"sent\"); } catch (e) { refused.push(e.message); }",
+            "}",
+            "refused.forEach((message) => print(message));",
+            "print(db.runCommand({ profile: -1 }).was, db.runCommand({ validate: \"orders\" }).valid);",
+        ]
+        .join("\n"),
+    )
+    .await;
+    assert_eq!(result.error, None, "{result:?}");
+    let level = "Changing the profiler (the command profile with a level other than -1) is not allowed: the \
+                 connection is read-only.";
+    let settings = "Changing the profiler's settings (the command profile with slowms, sampleRate or filter) is not \
+                    allowed: the connection is read-only.";
+    assert_eq!(
+        result.output,
+        [
+            level,
+            level,
+            settings,
+            "The command validate with repair is not allowed: the connection is read-only.",
+            "0 true",
+        ]
+    );
+    // Nothing of the refused commands reached the server.
+    assert!(!collections(&started).await.contains(&"system.profile".to_owned()));
+    let profiler = send(&started, None, "runCommand", vec![json!({ "profile": -1 })]).await.unwrap();
+    assert_eq!(profiler.get("was"), Some(&json!({ "$numberInt": "0" })), "{profiler}");
+    assert_eq!(profiler.get("slowms"), Some(&json!({ "$numberInt": "100" })), "{profiler}");
+    started.core.services().engines.disconnect_all().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn asks_before_a_drop_drops_once_confirmed_and_throws_once_cancelled() {
     let Some(server) = mongod(false) else { return };
     let started = started(&server, false).await;

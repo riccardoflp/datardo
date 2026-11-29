@@ -974,10 +974,8 @@ is a write to documents.
 - **Ported from**: `src/playground/shell.ts` (`Shell.guard`, `refuse`, `READ_COMMANDS`, `WRITE_STAGES`,
   `checkPipeline`, `command`), `src/playground/oplogWrites.ts`; the README's item **Playground** and its list of what
   cannot be undone. The refusals of `profile` and of `validate` with `repair` are Mongoster 0.11.0's
-  (`Shell.command`). The confirmation of drops is *New in Datardo* (decision D40): Mongoster confirms nothing a
-  playground does.
-- **Differs**: (M44) on a read-only connection `profile` runs with any level, which sets the profiler and creates
-  `system.profile`, and `validate` runs with `repair`, as the other commands of the list do.
+  (`Shell.command`); the refusal of `profile` with `-1` and a setting is *New in Datardo*. The confirmation of drops
+  is *New in Datardo* (decision D40): Mongoster confirms nothing a playground does.
 
 Rules:
 
@@ -1000,8 +998,13 @@ Rules:
 - Two of them read only as they are mostly used, and write otherwise, and are refused on a read-only connection when
   they would write: `profile` with a level other than `-1`, which sets the profiler's level and creates
   `system.profile` (`-1` reads the level), fails with *Changing the profiler (the command profile with a level other
-  than -1) is not allowed: the connection is read-only.*; `validate` with `repair` set to a true value, which may
-  rewrite the collection, fails with *The command validate with repair is not allowed: the connection is read-only.*
+  than -1) is not allowed: the connection is read-only.*; `profile` with `-1` and `slowms`, `sampleRate` or
+  `filter`, which the server sets whatever the level, fails with *Changing the profiler's settings (the command
+  profile with slowms, sampleRate or filter) is not allowed: the connection is read-only.*; `validate` with `repair`
+  set to a true value (anything but `false`, `null` and a number that is 0), which may rewrite the collection, fails
+  with *The command validate with repair is not allowed: the connection is read-only.* The level is `-1` as a number
+  of any type (`-1`, `NumberLong(-1)`); the text `"-1"` and the name alone (`"profile"`, which is `{ profile: 1 }`)
+  are other levels.
 - The error is an error of the script: it has the line of the call, the script stops there unless it catches it, and
   what it did before stays done.
 - A write through a view is refused by the server, with the server's message.
@@ -1076,7 +1079,9 @@ Worked examples (a read-only connection):
 - `db.orders.drop()` → *drop() is not allowed: the connection is read-only.*, with no confirmation.
 - `db.runCommand({ profile: -1 }).was` → the profiler's level, `0`. `db.runCommand({ profile: 2 })` and
   `db.runCommand({ profile: 0, slowms: 5 })` → *Changing the profiler (the command profile with a level other than
-  -1) is not allowed: the connection is read-only.*
+  -1) is not allowed: the connection is read-only.* `db.runCommand({ profile: -1, slowms: 5 })` → *Changing the
+  profiler's settings (the command profile with slowms, sampleRate or filter) is not allowed: the connection is
+  read-only.*
 - `db.runCommand({ validate: "orders" }).valid` → `true`. `db.runCommand({ validate: "orders", repair: true })` →
   *The command validate with repair is not allowed: the connection is read-only.*
 
@@ -1118,7 +1123,7 @@ Acceptance:
 - [ ] On a read-only connection every method of the two lists above is refused, with its own name in the message.
 - [ ] On a read-only connection the worked examples of `profile` and `validate` give their results and nothing
   reaches the server for the refused ones: `shop` then has no collection `system.profile`, and its profiler's level
-  is still `0`. *(differs)*
+  is still `0`, its `slowms` still `100`.
 - [ ] On a connection that is not read-only, `db.orders.deleteMany({ status: "old" })` deletes without a confirmation,
   the Undo history page has no new operation, and no notification with **Undo** appears.
 - [ ] On a connection that publishes for redis-oplog with `shop.orders` in its scope, `db.orders.updateOne({ _id: 7 },
