@@ -2,7 +2,8 @@
  * The comparison of two collections through the window (M35): **Compare with…** on `shop.orders` opens its tab with
  * Local on the right; choosing `orders_2023` changes the title and compares by itself; the chips and the list show the
  * differences, the arrows select a row and the inspector island shows its difference; **→ Right** copies a document
- * after a confirmation and the page compares again. With the accessibility check in both themes.
+ * after a confirmation and the page compares again; a long comparison says how far it is, and **Cancel** stops it.
+ * With the accessibility check in both themes.
  */
 import { expect, test, type Page } from '@playwright/test';
 import type { StartedApp } from '../app';
@@ -10,6 +11,8 @@ import { bothThemes, firstConnection, startIntent, startWithMongo, testMongo } f
 import { closeAll } from '../table/parts-app';
 
 const mongo = testMongo();
+/** The documents of each side of the long comparison. */
+const bigCount = 100_000;
 const running: StartedApp[] = [];
 
 test.beforeAll(async () => {
@@ -26,6 +29,15 @@ test.beforeAll(async () => {
       { _id: 2 as never, total: 5 },
       { _id: 4 as never, only: 'right' },
     ]);
+    // Two collections long enough to pair that the work of the comparison shows, and can be cancelled.
+    const big = db('big');
+    for (let start = 0; start < bigCount; start += 10_000) {
+      const documents = Array.from({ length: 10_000 }, (_, index) => ({ _id: (start + index) as never, n: index }));
+      await big.collection('left').insertMany(documents);
+      await big
+        .collection('right')
+        .insertMany(documents.map((each) => (each._id === (5 as never) ? { ...each, n: -1 } : each)));
+    }
   });
 });
 
@@ -37,14 +49,9 @@ test.afterEach(async () => {
   await closeAll(running);
 });
 
-async function openComparison(window: Page): Promise<void> {
+async function openComparison(window: Page, database = 'shop', collection = 'orders'): Promise<void> {
   const connection = await firstConnection(window);
-  await startIntent(
-    window,
-    'compare.show',
-    { connection, database: 'shop', collection: 'orders' },
-    { kind: 'connection', connection },
-  );
+  await startIntent(window, 'compare.show', { connection, database, collection }, { kind: 'connection', connection });
 }
 
 async function inRight(): Promise<unknown> {
@@ -110,5 +117,24 @@ test.describe('compare.show', () => {
     await expect(list.getByRole('row')).toHaveCount(2);
     await chip.click();
     await expect(list.getByRole('row')).toHaveCount(rows);
+  });
+
+  test('a long comparison says how far its pairing is, Cancel stops it, and Compare runs it to its list', async () => {
+    test.setTimeout(240_000);
+    const started = await startWithMongo(mongo);
+    running.push(started);
+    const { window } = started;
+    await openComparison(window, 'big', 'left');
+    const collection = window.getByRole('combobox', { name: 'Collection', exact: true });
+    await expect(collection.locator('option', { hasText: /^right$/u })).toHaveCount(1);
+    await collection.selectOption('right');
+    await expect(window.getByText(/Reading the (left|right) side… [1-9][\d,]* documents/u).first()).toBeVisible();
+    const page = window.getByRole('region', { name: 'Compare' });
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(window.getByText('Comparison cancelled.')).toBeVisible();
+    await page.getByRole('button', { name: 'Compare', exact: true }).click();
+    const list = window.getByRole('grid', { name: 'Compare: left ↔ right' });
+    await expect(list.getByRole('row')).toHaveCount(2, { timeout: 180_000 });
+    await expect(window.getByText(/^1 difference · /u)).toBeVisible();
   });
 });

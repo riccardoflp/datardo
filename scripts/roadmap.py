@@ -737,8 +737,10 @@ MILESTONES = [
                  "sends its reads, then the counts of the collections it listed as a second call, and a newer "
                  "refresh of the same connection or database stops an older one. `gridfs.preview` reads the chunks "
                  "after the files document in the core, under the tab's `preview`, so that a file selected "
-                 "meanwhile stops the reading of the one before. Left: `compare.read` then "
-                 "`compare.read-details`.",
+                 "meanwhile stops the reading of the one before. `compare.read` goes on in the core with "
+                 "`compare.read-details` once both sides are paired, under the tab's `compare`, and the runner "
+                 "gives a continuing read's calls their work in progress, so that the status line still says how "
+                 "far the pairing is. No read the window ran call by call is left.",
                  "**`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, "
                  "with the message as its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by "
                  "nothing, and some pages say it their own way (`server.clients`, `server.slow-log`). The controls "

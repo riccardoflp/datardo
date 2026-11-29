@@ -106,7 +106,7 @@ of a value) is a `ContinuingRead`: the Read and `next(context, result, args) -> 
 what is new since the call before (`null` for none), and the arguments of the next call (`Continue`), of a later
 resume (`Pause`), or ends (`End`); the runner makes the calls and sends each delta to the window as it comes
 ([D84](decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call)); each call is given the context with the time it is made,
-and a feature that needs a continuing read gets what one call of its Read gives. A View exports `view(state)` in TypeScript, which returns what is
+and the progress of the read's item of work for an app read that says how far it is (`runner.progress`), and a feature that needs a continuing read gets what one call of its Read gives. A View exports `view(state)` in TypeScript, which returns what is
 shown and, for each control, the intent it sends; a React component of the window draws it and nothing else. A
 Derivation is one public function named for what it returns.
 

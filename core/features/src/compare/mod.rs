@@ -26,7 +26,7 @@ use datardo_shared::feature::RunnableFeature;
 pub fn features() -> Vec<RunnableFeature> {
     vec![
         RunnableFeature::Operation(show::FEATURE),
-        RunnableFeature::Read(read::FEATURE),
+        RunnableFeature::Continuing(read::FEATURE),
         RunnableFeature::Read(read_details::FEATURE),
         RunnableFeature::Operation(copy_document::FEATURE),
         RunnableFeature::Operation(make_like::FEATURE),

@@ -15,12 +15,17 @@
 //! as the page shows them `{ filter, ignore, ignoreOrder, numbersByValue }`.
 
 use super::pairing::pairing::{PairingInput, PairingStep, add_left, add_right, finish_pairing, start_pairing};
+use super::read_details;
 use super::types::{
-    BATCH_SIZE, ComparisonOptions, MOST_DOCUMENTS, SideInfo, SideRef, read_options, read_side, side_info,
+    BATCH_SIZE, ComparisonOptions, MOST_DOCUMENTS, SHOWN_PER_KIND, SideInfo, SideRef, read_options, read_side,
+    side_info,
 };
 use crate::query::mongosh::object_text::object_of_text;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
-use datardo_shared::feature::{Context, Decided, Failure, Outcome, ReadFeature, ReadRequest, ReadStart, Reply, refuse};
+use datardo_shared::feature::{
+    Context, ContinuingRead, Decided, Failure, Outcome, ReadFeature, ReadNext, ReadRequest, ReadStart, ReadStep, Reply,
+    refuse,
+};
 use datardo_shared::json::{Json, to_json};
 use serde_json::json;
 
@@ -169,9 +174,81 @@ pub fn page_parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
     Ok(replies.first().map_or(Json::Null, Reply::to_json))
 }
 
+/// Whether a call of the comparison is the one that reads what differs (`compare.read-details`), after the pairing.
+fn is_details(args: &Json) -> bool {
+    args.get("mode").and_then(Json::as_str) == Some("details")
+}
+
+/// Feature: compare.read — a call of the comparison: the pairing of both sides, then the documents of the differences
+/// the list shows (`compare.read-details` with `{ mode: "details" }`).
+///
+/// # Errors
+///
+/// A failure when the arguments lack a side.
+pub fn call_request(context: &Context, args: &Json) -> Decided<ReadStart> {
+    if is_details(args) { read_details::request(context, args) } else { page_request(context, args) }
+}
+
+/// Feature: compare.read — what a call of the comparison gave: the pairing, or the entries of the list.
+///
+/// # Errors
+///
+/// A failure when the arguments lack a side.
+pub fn call_parse(replies: &[Reply], args: &Json) -> Decided<Json> {
+    if is_details(args) { read_details::parse(replies, args) } else { page_parse(replies, args) }
+}
+
+/// The first 300 differences of each kind, in their order: those the list shows, which `compare.read-details` reads.
+fn shown_differences(differences: &[Json]) -> Vec<Json> {
+    let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    differences
+        .iter()
+        .filter(|difference| {
+            let kind = difference.get("kind").and_then(Json::as_str).unwrap_or_default().to_owned();
+            let count = seen.entry(kind).or_insert(0);
+            *count += 1;
+            *count <= SHOWN_PER_KIND
+        })
+        .cloned()
+        .collect()
+}
+
+/// Feature: compare.read — after the pairing, what differs is read in the core, the same read going on (D84). The
+/// window gets the pairing as `{ step: "found", found }`, to say what is read next, then the entries of the list as
+/// `{ step: "details", entries }`; a refusal of the pairing ends the read as it came. Each step echoes the
+/// `compareRun` of the page, which drops a step of a comparison run before.
+#[must_use]
+pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
+    let run = args.get("compareRun").cloned().unwrap_or(Json::Null);
+    if is_details(args) {
+        return ReadStep {
+            delta: json!({ "step": "details", "compareRun": run, "entries": result }),
+            next: ReadNext::End,
+        };
+    }
+    if result.get("kind").and_then(Json::as_str) == Some("refuse") || !result.is_object() {
+        return ReadStep { delta: result.clone(), next: ReadNext::End };
+    }
+    let differences = result.get("differences").and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default();
+    let details = json!({
+        "mode": "details",
+        "left": args.get("left").cloned().unwrap_or(Json::Null),
+        "right": args.get("right").cloned().unwrap_or(Json::Null),
+        "options": args.get("options").cloned().unwrap_or(Json::Null),
+        "differences": shown_differences(differences),
+        "compareRun": run,
+    });
+    ReadStep {
+        delta: json!({ "step": "found", "compareRun": run, "found": result }),
+        next: ReadNext::Continue(details),
+    }
+}
+
 /// The feature, as the runner starts it.
-pub const FEATURE: ReadFeature =
-    ReadFeature { id: "compare.read", request: page_request, parse: page_parse, after: None };
+pub const FEATURE: ContinuingRead = ContinuingRead {
+    read: ReadFeature { id: "compare.read", request: call_request, parse: call_parse, after: None },
+    next,
+};
 
 #[cfg(test)]
 pub(crate) mod tests {
@@ -392,6 +469,39 @@ pub(crate) mod tests {
             assert_eq!(code, "compare.read/filter");
             let result = json!({ "counts": { "identical": 1 }, "differences": [], "filtered": false });
             assert_eq!(page_parse(&[Reply::App(result.clone())], &Json::Null).unwrap(), result);
+        }
+
+        #[test]
+        fn reads_in_the_core_after_the_pairing_the_documents_of_the_first_300_differences_of_each_kind() {
+            let context = context_with("compare.read");
+            let args = json!({ "left": left_side(), "right": right_side(), "options": defaults(), "compareRun": 4 });
+            let differences: Vec<Json> = (0..320)
+                .map(|n| json!({ "id": { "$numberInt": n.to_string() }, "kind": "different" }))
+                .chain((0..2).map(|n| json!({ "id": format!("left-{n}"), "kind": "only-left" })))
+                .collect();
+            let found =
+                json!({ "counts": { "different": 320, "onlyLeft": 2 }, "differences": differences, "filtered": false });
+            let step = next(&context, &found, &args);
+            assert_eq!(step.delta, json!({ "step": "found", "compareRun": 4, "found": found }));
+            let ReadNext::Continue(details) = step.next else { panic!("Expected the details to be read next") };
+            assert_eq!(details["mode"], "details");
+            assert_eq!(details["compareRun"], 4);
+            assert_eq!((details["left"].clone(), details["options"].clone()), (left_side(), defaults()));
+            let shown = details["differences"].as_array().map_or(0, Vec::len);
+            assert_eq!(shown, 302);
+            let requests = requests_of(call_request(&context, &details).unwrap());
+            assert_eq!(requests.len(), 2);
+            let entries = call_parse(&[Reply::Mongo(json!([])), Reply::Mongo(json!([]))], &details).unwrap();
+            let last = next(&context, &entries, &details);
+            assert_eq!(last.delta, json!({ "step": "details", "compareRun": 4, "entries": entries }));
+            assert_eq!(last.next, ReadNext::End);
+        }
+
+        #[test]
+        fn ends_with_the_refusal_of_a_side_with_too_many_documents() {
+            let refusal = json!({ "kind": "refuse", "code": "compare.read/too-many", "message": "Too many." });
+            let step = next(&context_with("compare.read"), &refusal, &args_of(&json!({})));
+            assert_eq!((step.delta, step.next), (refusal, ReadNext::End));
         }
     }
 }

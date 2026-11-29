@@ -1,7 +1,7 @@
 /**
  * What the comparison page does through the bridge (`compare.show`): the three lists of the right side
  * (`connection.connect`, `tree.list-databases`, `tree.list-collections`), the comparison (`compare.read`, then
- * `compare.read-details`), its **Cancel** (`runner.cancel`), **⇄**, the document of a selected row, the writes
+ * `compare.read-details`, which go on in the core), its **Cancel** (`runner.cancel`), **⇄**, the document of a selected row, the writes
  * (`compare.copy-document`, `compare.make-like`), after which the page compares again, and what the tab keeps
  * (`compare.show` with `{ keep }`).
  */
@@ -270,15 +270,79 @@ function ended(tab: string, run: number, line: { readonly message?: string; read
   });
 }
 
-function resultError(result: IntentResult): string | undefined {
+function resultError(result: IntentResult): string {
   if (result.kind === 'read') {
     const read = result.result as { readonly kind?: unknown; readonly message?: unknown } | null;
-    return read?.kind === 'refuse' && typeof read.message === 'string' ? read.message : undefined;
+    return read?.kind === 'refuse' && typeof read.message === 'string' ? read.message : '';
   }
-  return messageOf(result) ?? (result.kind === 'cancelled' ? undefined : '');
+  return messageOf(result) ?? '';
 }
 
-/** **Compare**, `Enter` in **Filter** or **Ignore**: reads both sides and pairs them, then reads what differs. */
+/** The identifier of a tab's comparison: it starts with the tab's, so that the core drops it when the tab closes. */
+function compareRead(tab: string): string {
+  return `${tab}:compare`;
+}
+
+/** What a call of the comparison sends (`next` of `core/features/src/compare/read.rs`). */
+type CompareStep =
+  | { readonly step: 'found'; readonly compareRun?: number; readonly found: CompareResult }
+  | { readonly step: 'details'; readonly compareRun?: number; readonly entries: readonly DetailEntry[] };
+
+/** What each tab's comparison does with the steps the core sends, by the identifier of the read. */
+const hearers = new Map<string, (step: CompareStep) => void>();
+let hearing = false;
+
+function hear(read: string, apply: (step: CompareStep) => void): void {
+  hearers.set(read, apply);
+  if (hearing) {
+    return;
+  }
+  hearing = true;
+  window.datardo.onRead((delta) => {
+    if (delta.result !== null && typeof delta.result === 'object') {
+      hearers.get(delta.read)?.(delta.result as CompareStep);
+    }
+  });
+}
+
+/**
+ * The pairing found: the page says what is read next, on each side, in place of what the work of the pairing said; the
+ * read goes on in the same item of work, which **Cancel** still stops.
+ */
+function keepFound(tab: string, found: CompareResult): void {
+  const shown = shownDifferences(found.differences);
+  const count = (side: Side): number =>
+    shown.filter((each) => each.kind !== (side === 'left' ? 'only-right' : 'only-left')).length;
+  const progress = text.read.details(groupThousands(count('left')), groupThousands(count('right')));
+  changeCompareTab(tab, (each) => {
+    const { work: _work, ...rest } = each;
+    return { ...rest, page: { ...each.page, progress }, found };
+  });
+}
+
+/** The comparison read whole: the list of its differences, the selection kept when its row is still listed. */
+function keepEntries(tab: string, found: CompareResult, entries: readonly DetailEntry[], startedAt: number): void {
+  changeCompareTab(tab, (each) => {
+    const { progress: _progress, message: _message, selected, ...page } = each.page;
+    const kept =
+      selected !== undefined && entries.some((entry) => idKey(entry.id) === idKey(selected.id)) ? { selected } : {};
+    const { work: _work, ...rest } = each;
+    return {
+      ...rest,
+      differences: found.differences,
+      page: {
+        ...page,
+        ...kept,
+        result: { counts: found.counts, entries, milliseconds: Date.now() - startedAt, filtered: found.filtered },
+      },
+    };
+  });
+}
+
+/**
+ * **Compare**, `Enter` in **Filter** or **Ignore**: reads both sides and pairs them, then reads what differs, one read
+ * in the core (D84) under the tab's `compare`, which sends each step as it is read.
+ */
 export async function compare(tab: string): Promise<void> {
   const before = compareTabOf(tab);
   const right = before?.page.right;
@@ -297,75 +361,47 @@ export async function compare(tab: string): Promise<void> {
   keep(tab);
   const startedAt = Date.now();
   const { left, options } = before.page;
+  const read = compareRead(tab);
   const stop = watchWork(tab, run, 'compare.read');
-  const result = await start('compare.read', sideTarget(left), 'form', {
-    ...sidesJson(left, right),
-    options: { ...options },
-  });
-  stop();
-  if (compareTabOf(tab)?.run !== run) {
-    return;
-  }
-  const error = resultError(result);
-  if (result.kind === 'cancelled' || compareTabOf(tab)?.cancelled === run) {
-    ended(tab, run, { message: text.states.cancelled });
-  } else if (error !== undefined) {
-    ended(tab, run, { error });
-  } else {
-    await readDetails(tab, run, result.kind === 'read' ? (result.result as CompareResult) : undefined, startedAt);
-  }
-}
-
-async function readDetails(tab: string, run: number, found: CompareResult | undefined, startedAt: number) {
-  const now = compareTabOf(tab);
-  const right = now?.page.right;
-  if (now === undefined || right === undefined || found === undefined) {
-    return;
-  }
-  const shown = shownDifferences(found.differences);
-  const count = (side: Side): number =>
-    shown.filter((each) => each.kind !== (side === 'left' ? 'only-right' : 'only-left')).length;
-  const progress = text.read.details(groupThousands(count('left')), groupThousands(count('right')));
-  changeCompareTab(tab, (each) => ({ ...each, page: { ...each.page, progress }, found }));
-  const stop = watchWork(tab, run, 'compare.read-details');
-  const { left, options } = now.page;
-  const args = {
-    mode: 'details',
-    ...sidesJson(left, right),
-    options: { ...options },
-    differences: shown.map((each) => ({ ...each })),
+  // The steps may come in either order: the list is shown once both the pairing and the entries are known.
+  const steps: { found?: CompareResult; entries?: readonly DetailEntry[]; shown: boolean } = { shown: false };
+  const apply = (step: CompareStep): void => {
+    const now = compareTabOf(tab);
+    if (step.compareRun !== run || now?.run !== run || now.cancelled === run || steps.shown) {
+      return;
+    }
+    if (step.step === 'found' && steps.found === undefined) {
+      steps.found = step.found;
+      stop();
+      keepFound(tab, step.found);
+    } else if (step.step === 'details') {
+      steps.entries = step.entries;
+    }
+    if (steps.found !== undefined && steps.entries !== undefined) {
+      steps.shown = true;
+      keepEntries(tab, steps.found, steps.entries, startedAt);
+    }
   };
-  const result = await start('compare.read-details', sideTarget(left), 'form', args);
+  hear(read, apply);
+  const result = await window.datardo.start({
+    feature: featureId('compare.read'),
+    target: sideTarget(left),
+    place: 'form',
+    args: { ...sidesJson(left, right), options: { ...options }, compareRun: run },
+    read,
+  });
   stop();
   if (compareTabOf(tab)?.run !== run) {
     return;
   }
-  if (result.kind !== 'read' || compareTabOf(tab)?.cancelled === run) {
-    ended(
-      tab,
-      run,
-      result.kind === 'cancelled' || result.kind === 'read'
-        ? { message: text.states.cancelled }
-        : { error: messageOf(result) ?? '' },
-    );
-    return;
+  const last = result.kind === 'read' ? (result.result as CompareStep | null) : null;
+  if (last?.step === 'details') {
+    apply(last);
+  } else if (result.kind === 'cancelled' || compareTabOf(tab)?.cancelled === run) {
+    ended(tab, run, { message: text.states.cancelled });
+  } else {
+    ended(tab, run, { error: resultError(result) });
   }
-  const entries = result.result as readonly DetailEntry[];
-  changeCompareTab(tab, (each) => {
-    const { progress: _progress, message: _message, selected, ...page } = each.page;
-    const kept =
-      selected !== undefined && entries.some((entry) => idKey(entry.id) === idKey(selected.id)) ? { selected } : {};
-    const { work: _work, ...rest } = each;
-    return {
-      ...rest,
-      differences: found.differences,
-      page: {
-        ...page,
-        ...kept,
-        result: { counts: found.counts, entries, milliseconds: Date.now() - startedAt, filtered: found.filtered },
-      },
-    };
-  });
 }
 
 /** **Cancel**: stops the comparison; the result before it stays. */
@@ -373,6 +409,7 @@ export function cancelComparison(tab: string): void {
   const now = compareTabOf(tab);
   if (now !== undefined && running(now.page)) {
     askCancel(tab, now.run);
+    void window.datardo.stopRead(compareRead(tab), false);
     ended(tab, now.run, { message: text.states.cancelled });
   }
 }

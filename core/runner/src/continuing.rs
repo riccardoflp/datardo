@@ -178,14 +178,17 @@ impl Runner {
                     });
                 }
             };
-            let replies = match unless_cancelled(self.send_read(&request, work.token(), None), work.token()).await {
-                Ok(replies) => replies,
-                Err(error) => {
-                    // Stopped or failed, the read keeps the call it was at: a resume makes it again.
-                    self.reads().keep(&read, generation, args);
-                    return Err(error);
-                }
-            };
+            let replies =
+                match unless_cancelled(self.send_read(&request, work.token(), Some(work.progress())), work.token())
+                    .await
+                {
+                    Ok(replies) => replies,
+                    Err(error) => {
+                        // Stopped or failed, the read keeps the call it was at: a resume makes it again.
+                        self.reads().keep(&read, generation, args);
+                        return Err(error);
+                    }
+                };
             let result = match (feature.read.parse)(&replies, &args) {
                 Ok(result) => result,
                 Err(failure) => {

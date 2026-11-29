@@ -161,13 +161,16 @@ Acceptance:
 Reads the documents of the two collections and tells, for each `_id`, whether it is on both sides with equal
 documents, on both sides with different documents, or on one side only.
 
-- **Kind**: Read
+- **Kind**: Read, continuing ([D84](../decisions.md#d84--a-read-can-go-on-in-the-core-call-after-call))
 - **Engine**: MongoDB
-- **Function**: `core/features/src/compare/read.rs › request(context, args)` and `› parse(replies, args)`
+- **Function**: `core/features/src/compare/read.rs › request(context, args)`, `› parse(replies, args)` and
+  `› next(context, result, args)`
 - **Entry points**: `compare.show`, when a comparison starts.
 - **Reads**: on the left side `db.orders.find(<filter>)`, to its end, in batches of 1,000; then the same on the right
   side. The filter is the page's **Filter**, `{}` when it is empty, and is the same for both sides. The documents
-  keep their BSON types. No sort, no projection, no time limit.
+  keep their BSON types. No sort, no projection, no time limit. Once both sides are paired, the same read goes on in
+  the core with `compare.read-details` for the differences the list shows; the window gets the pairing, then the
+  entries of the list. **Cancel** stops it at either call.
 - **Refuses**: a filter that is not valid, with the message of `query.parse` (`/filter`); more than 1,000,000
   documents on a side, *orders has more than 1,000,000 documents to compare: narrow them with a filter.*
   (`/too-many`).
@@ -210,7 +213,8 @@ Reads again, by `_id`, the documents of the differences the list shows, to say w
 - **Kind**: Read
 - **Engine**: MongoDB
 - **Function**: `core/features/src/compare/read_details.rs › request(context, args)` and `› parse(replies, args)`
-- **Entry points**: `compare.show`, after `compare.read`; and when a row of a document on one side only is selected.
+- **Entry points**: `compare.read`, which goes on with it in the core once both sides are paired; and `compare.show`
+  when a row of a document on one side only is selected.
 - **Reads**: `db.orders.find({ _id: { $in: [ … ] } })`, 500 `_id`s per query, on the left side for the first 300
   different documents and the first 300 only on the left, on the right side for the first 300 different and the
   first 300 only on the right; both sides at the same time. For a selected row of one side,
