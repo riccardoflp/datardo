@@ -29,13 +29,19 @@ use crate::search::text::JsRegExp;
 use crate::settings::read::setting;
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::feature::{Context, Failure};
-use datardo_shared::js::{js_number_text, json_quoted};
+use datardo_shared::js::{js_number_text, json_quoted, utf16_length};
 use datardo_shared::json::{Json, JsonObject, js_number};
 use datardo_shared::state::tabs::TabShows;
 use serde_json::json;
 
-/// The documents a search reads per collection: 0 for all.
+/// The documents a search reads per collection: 0 for all, only with a collection.
 pub const SEARCH_LIMITS: [f64; 4] = [0.0, 1000.0, 10_000.0, 100_000.0];
+
+/// The documents `open_search` reads per collection when it is not told, on a database or a connection.
+pub const SEARCH_DEFAULT_LIMIT: f64 = 10_000.0;
+
+/// The longest regular expression `open_search` takes, in characters.
+pub const SEARCH_REGEX_MAX: usize = 200;
 
 /// The sections of the Monitor page `open_monitor` opens on.
 pub const MONITOR_SECTIONS: [&str; 5] = ["operations", "slow-queries", "stats", "replication", "sharding"];
@@ -152,10 +158,120 @@ fn regex_source(text: &str) -> &str {
     text.get(1..last).unwrap_or(text)
 }
 
+/// The mark of a group that can match in more than one way, as the groups around it see it.
+const VARIABLE_MARK: char = '\u{0}';
+
+/// The text of a regular expression with each escape (`\` and the character after it, a line break excepted) and
+/// each character class (`[…]`) written as one `x`, as `/\\./g` then `/\[[^\]]*\]/g` replaced with `x` give it.
+fn single_characters(source: &str) -> Vec<char> {
+    let characters: Vec<char> = source.chars().collect();
+    let mut escaped = Vec::with_capacity(characters.len());
+    let mut at = 0;
+    while let Some(character) = characters.get(at) {
+        let next = characters.get(at + 1);
+        if *character == '\\' && next.is_some_and(|next| !matches!(next, '\n' | '\r' | '\u{2028}' | '\u{2029}')) {
+            escaped.push('x');
+            at += 2;
+        } else {
+            escaped.push(*character);
+            at += 1;
+        }
+    }
+    let mut written = Vec::with_capacity(escaped.len());
+    let mut at = 0;
+    while let Some(character) = escaped.get(at) {
+        let close = (*character == '[')
+            .then(|| escaped.get(at + 1..).and_then(|rest| rest.iter().position(|each| *each == ']')))
+            .flatten();
+        if let Some(close) = close {
+            written.push('x');
+            at += close + 2;
+        } else {
+            written.push(*character);
+            at += 1;
+        }
+    }
+    written
+}
+
+/// The length of the quantifier `[*+?]` or `\{\d*,?\d*\}` at the start of a text; 0 when there is none.
+fn quantifier_length(text: &[char]) -> usize {
+    match text.first() {
+        Some('*' | '+' | '?') => 1,
+        Some('{') => {
+            let digits = |from: usize| text.iter().skip(from).take_while(|each| each.is_ascii_digit()).count();
+            let mut at = 1 + digits(1);
+            if text.get(at) == Some(&',') {
+                at += 1;
+                at += digits(at);
+            }
+            if text.get(at) == Some(&'}') { at + 1 } else { 0 }
+        }
+        _ => 0,
+    }
+}
+
+/// Whether the inside of a group can match in more than one way: `/[*+|\u0000]|\{\d*,\d*\}/`.
+fn is_variable(inside: &[char]) -> bool {
+    inside.iter().enumerate().any(|(at, each)| match *each {
+        '*' | '+' | '|' | VARIABLE_MARK => true,
+        '{' => {
+            let rest = inside.get(at + 1..).unwrap_or_default();
+            let first = rest.iter().take_while(|each| each.is_ascii_digit()).count();
+            let after = rest.get(first + 1..).unwrap_or_default();
+            let second = after.iter().take_while(|each| each.is_ascii_digit()).count();
+            rest.get(first) == Some(&',') && after.get(second) == Some(&'}')
+        }
+        _ => false,
+    })
+}
+
+/// Why `open_search` does not take a regular expression, when it does not: longer than [`SEARCH_REGEX_MAX`]
+/// characters, or repeating a group that repeats in itself or has alternatives (`(a+)+`, `(\w*)*`, `(a|ab)+`), which a
+/// backtracking search can take minutes to match on one long string. It reads the text only: it also refuses what has
+/// that form when it would be harmless, and is no proof for the others. Ported from Mongoster 0.11.0's
+/// `src/mcpTools.ts › slowRegex`.
+#[must_use]
+pub fn slow_regex(source: &str) -> Option<String> {
+    if utf16_length(source) > SEARCH_REGEX_MAX {
+        return Some(format!("The regular expression is longer than {SEARCH_REGEX_MAX} characters."));
+    }
+    // Escapes and character classes are single characters here. Groups are taken from the innermost.
+    let mut text = single_characters(source);
+    loop {
+        let open = text.iter().enumerate().find_map(|(at, each)| {
+            if *each != '(' {
+                return None;
+            }
+            let rest = text.get(at + 1..).unwrap_or_default();
+            let close = rest.iter().position(|each| *each == '(' || *each == ')')?;
+            (rest.get(close) == Some(&')')).then_some((at, at + 1 + close))
+        });
+        let (open, close) = open?;
+        let inside = text.get(open + 1..close).unwrap_or_default();
+        let after = text.get(close + 1..).unwrap_or_default();
+        let length = quantifier_length(after);
+        let quantifier: String = after.iter().take(length).collect();
+        let variable = is_variable(inside);
+        let repeated = length > 0 && quantifier != "?" && quantifier != "{1}";
+        if variable && repeated {
+            return Some(
+                "The regular expression repeats a group that repeats in itself or has alternatives (as in (a+)+ or (a|ab)+): it could take very long on a long text. Write it without that, or search a plain text."
+                    .to_owned(),
+            );
+        }
+        // What the groups around it see of this one: a mark when it can match in more than one way.
+        let mark = if variable || repeated { VARIABLE_MARK } else { 'x' };
+        text.splice(open..close + 1 + length, [mark]);
+    }
+}
+
 fn checked_regex(text: &str) -> ToolResult<()> {
-    let regex = JsRegExp { source: regex_source(text).to_owned(), flags: "u".to_owned() };
+    let source = regex_source(text);
+    let regex = JsRegExp { source: source.to_owned(), flags: "u".to_owned() };
     // The pattern the AI wrote cannot be read: the sentence says why, nothing opens.
-    regex.compiled().map(|_| ()).map_err(|message| problem(format!("Invalid regular expression: {message}")))
+    regex.compiled().map_err(|message| problem(format!("Invalid regular expression: {message}")))?;
+    slow_regex(source).map_or(Ok(()), |slow| Err(problem(slow)))
 }
 
 fn check_collection(session: &mut ToolSession<'_>, place: &DatabaseAndCollection) -> ToolResult<()> {
@@ -182,11 +298,19 @@ fn open_search(session: &mut ToolSession<'_>) -> ToolResult<String> {
     if regex {
         checked_regex(&text)?;
     }
-    let limit = int_arg(session.args, "limit", [0.0, 0.0, MAX_SAFE_INTEGER])?;
+    // Every document only of one collection: of a database or a connection, a number of them per collection.
+    let otherwise = if place.collection.is_some() { 0.0 } else { SEARCH_DEFAULT_LIMIT };
+    let limit = int_arg(session.args, "limit", [otherwise, 0.0, MAX_SAFE_INTEGER])?;
     #[allow(clippy::float_cmp)]
     if !SEARCH_LIMITS.contains(&limit) {
         let limits: Vec<String> = SEARCH_LIMITS.iter().map(|each| js_number_text(*each)).collect();
         return Err(problem(format!("limit must be one of {}.", limits.join(", "))));
+    }
+    #[allow(clippy::float_cmp)]
+    if limit == 0.0 && place.collection.is_none() {
+        return Err(problem(
+            "limit 0 (every document) needs a collection: on a database or a connection, give 1000, 10000 or 100000.",
+        ));
     }
     check_collection(session, &place)?;
     let scope = match (&place.database, &place.collection) {
@@ -283,8 +407,9 @@ fn limit_prop() -> PropertySchema {
     PropertySchema {
         kind: PropertyType::Integer,
         allowed: Some(SEARCH_LIMITS.iter().map(|each| js_number(*each)).collect()),
-        default: Some(json!(0)),
-        ..string_prop("Documents read per collection; 0 for all.")
+        ..string_prop(
+            "Documents read per collection; 0 for all, only with a collection. Default: 0 with a collection, 10000 without.",
+        )
     }
 }
 
@@ -576,6 +701,66 @@ mod tests {
                 failure_of(&run("open_search", args, &Replies::default())),
                 "limit must be one of 0, 1000, 10000, 100000."
             );
+        }
+
+        fn search_limit(driven: &Driven) -> Json {
+            intent_of(driven)["args"]["start"]["limit"].clone()
+        }
+
+        #[test]
+        fn reads_every_document_only_of_one_collection_in_a_search() {
+            let args = json!({ "connection": "Local", "text": "ada", "limit": 0 });
+            let driven = run("open_search", args, &opened());
+            assert_eq!(
+                failure_of(&driven),
+                "limit 0 (every document) needs a collection: on a database or a connection, give 1000, 10000 or 100000."
+            );
+            assert!(driven.apps.is_empty());
+            let args = json!({ "connection": "Local", "database": "shop", "text": "ada", "limit": "0" });
+            assert!(failure_of(&run("open_search", args, &opened())).starts_with("limit 0 (every document)"));
+            let every_database = run("open_search", json!({ "connection": "Local", "text": "ada" }), &opened());
+            assert_eq!(search_limit(&every_database), json!(10_000));
+            let shop =
+                run("open_search", json!({ "connection": "Local", "database": "shop", "text": "ada" }), &opened());
+            assert_eq!(search_limit(&shop), json!(10_000));
+            let args = json!({ "connection": "Local", "database": "shop", "text": "ada", "limit": 100_000 });
+            assert_eq!(search_limit(&run("open_search", args, &opened())), json!(100_000));
+            let args = json!({ "connection": "Local", "database": "shop", "collection": "orders", "text": "ada" });
+            let orders = run("open_search", args, &mongo_opened("primary"));
+            assert_eq!(
+                answer_of(&orders),
+                "Opened the search for \"ada\" in shop.orders on Local. The results appear in Datardo's Search documents page."
+            );
+            assert_eq!(search_limit(&orders), json!(0));
+        }
+
+        #[test]
+        fn refuses_a_regular_expression_longer_than_200_characters_or_that_repeats_a_group_that_repeats() {
+            let slow = "The regular expression repeats a group that repeats in itself or has alternatives (as in (a+)+ or (a|ab)+): it could take very long on a long text. Write it without that, or search a plain text.";
+            for refused in ["(a+)+$", "(\\w*)*x", "(a|ab)+c", "((a+)b)+", "(.*a){20}", "(?:x+)*", "([a-z]+)+"] {
+                assert_eq!(slow_regex(refused).as_deref(), Some(slow), "{refused}");
+                let args = json!({ "connection": "Local", "text": format!("/{refused}/i"), "regex": true });
+                let driven = run("open_search", args, &opened());
+                assert_eq!(failure_of(&driven), slow, "{refused}");
+                assert!(driven.apps.is_empty());
+                let args = json!({ "connection": "Local", "text": refused, "regex": true });
+                assert_eq!(failure_of(&run("open_search", args, &opened())), slow, "{refused}");
+            }
+            for taken in
+                ["^abc$", "order-\\d+", "(foo)?bar", "\\(a+\\)+", "[(a+)]+", "a+b*c{2,5}", "(ab)+", "^(GET|POST) /api"]
+            {
+                assert_eq!(slow_regex(taken), None, "{taken}");
+                let args = json!({ "connection": "Local", "text": taken, "regex": true });
+                assert!(answer_of(&run("open_search", args, &opened())).starts_with("Opened the search"), "{taken}");
+            }
+            let long = "a".repeat(201);
+            let args = json!({ "connection": "Local", "text": long, "regex": true });
+            let driven = run("open_search", args, &opened());
+            assert_eq!(failure_of(&driven), "The regular expression is longer than 200 characters.");
+            assert!(driven.apps.is_empty());
+            assert_eq!(slow_regex(&"a".repeat(200)), None);
+            let args = json!({ "connection": "Local", "text": "(a+)+", "regex": false });
+            assert!(answer_of(&run("open_search", args, &opened())).starts_with("Opened the search"));
         }
 
         #[test]

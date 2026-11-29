@@ -4,6 +4,7 @@
 //! for `ObjectId()`, so that nothing is drawn at random.
 
 use super::program::{ToolResult, ToolSession, problem};
+use super::server_script::server_script_problem;
 use crate::aggregate::types::makers_of;
 use crate::mcp::arguments::string_arg;
 use crate::mcp::refuse_write_stages::{ReadPipeline, read_pipeline};
@@ -51,10 +52,23 @@ pub fn mongosh_object(args: &ToolArguments, key: &str, now: f64) -> ToolResult<O
     }
 }
 
-/// `filter`, `sort` and `projection`, in mongosh syntax.
+/// A filter, or a projection, refused when it has an operator that runs JavaScript on the server, at any depth:
+/// `$where runs JavaScript on the server: Datardo's MCP server only runs plain reads.` (`mcp.arguments`).
 ///
 /// # Errors
-/// `Stop::Problem` for one that cannot be read or is not an object.
+/// `Stop::Problem` with the sentence of the refusal.
+pub fn refuse_server_script(value: &JsonObject) -> ToolResult<()> {
+    match server_script_problem(&Json::Object(value.clone())) {
+        Some(sentence) => Err(problem(sentence)),
+        None => Ok(()),
+    }
+}
+
+/// `filter`, `sort` and `projection`, in mongosh syntax; a filter or a projection that runs JavaScript on the server
+/// is refused.
+///
+/// # Errors
+/// `Stop::Problem` for one that cannot be read, is not an object, or runs JavaScript on the server.
 pub fn query_args(session: &ToolSession<'_>) -> ToolResult<QueryArgs> {
     let (args, now) = (session.args, session.context.now);
     let sort = mongosh_object(args, "sort", now)?;
@@ -65,6 +79,10 @@ pub fn query_args(session: &ToolSession<'_>) -> ToolResult<QueryArgs> {
         projection: string_arg(args, "projection")?.unwrap_or_default(),
     };
     let filter = mongosh_object(args, "filter", now)?.unwrap_or_default();
+    refuse_server_script(&filter)?;
+    if let Some(projection) = &projection {
+        refuse_server_script(projection)?;
+    }
     Ok(QueryArgs { text, filter, sort, projection })
 }
 

@@ -5,10 +5,15 @@
 //! `pipeline` argument of a tool is read into stages as the pipeline editor reads it (`aggregate.from-text`,
 //! `aggregate.build`), and a pipeline is refused before anything is sent or a tab opens when a stage of it, or of the
 //! pipelines nested in `$facet`, `$lookup` and `$unionWith` to any depth, writes (`$out`, `$merge`), is not a plain read
-//! of the collection (`$changeStream`, `$currentOp`, `$queryStats`…), or joins a `system.*` collection. Spaces around a
-//! stage's name are ignored. These refusals hold whatever `datardo.mcp.readData` says.
+//! of the collection (`$changeStream`, `$currentOp`, `$queryStats`…), runs JavaScript on the server (`$where`,
+//! `$function`, `$accumulator`, at any depth), or joins a `system.*` collection or the oplog (`oplog.rs`,
+//! `oplog.$main`, whatever the database). Spaces around a stage's name are ignored. These refusals hold whatever
+//! `datardo.mcp.readData` says.
 
-use super::tool::system_collections::{SYSTEM_COLLECTIONS_WORDS, is_system_collection};
+use super::tool::server_script::server_script_problem;
+use super::tool::system_collections::{
+    OPLOG_TOOLS_WORDS, SYSTEM_COLLECTIONS_WORDS, is_oplog_collection, is_system_collection,
+};
 use crate::aggregate::build::built_pipeline;
 use crate::aggregate::from_text::pipeline_stages;
 use crate::aggregate::mongosh::helpers::Makers;
@@ -174,18 +179,30 @@ fn stages_problem(value: &Json) -> Option<String> {
             )
         });
     }
+    if let Some(script) = server_script_problem(value) {
+        return Some(script);
+    }
     let joined = match joined_collections(value) {
         Ok(joined) => joined,
         Err(TooDeep) => return Some("Pipeline: The pipeline is nested too deeply".to_owned()),
     };
-    joined.into_iter().find(|name| is_system_collection(name)).map(|system| {
-        format!("The pipeline reads {system}: Datardo's MCP server doesn't read {SYSTEM_COLLECTIONS_WORDS}.")
+    if let Some(system) = joined.iter().find(|name| is_system_collection(name)) {
+        return Some(format!(
+            "The pipeline reads {system}: Datardo's MCP server doesn't read {SYSTEM_COLLECTIONS_WORDS}."
+        ));
+    }
+    // Whatever the database: the pipeline may run on `local`, or name it in `{ db, coll }`.
+    joined.iter().find(|name| is_oplog_collection(name)).map(|oplog| {
+        format!(
+            "The pipeline reads {oplog}: Datardo's MCP server doesn't read the oplog as a collection ({OPLOG_TOOLS_WORDS})."
+        )
     })
 }
 
 /// Feature: mcp.refuse-write-stages — the stages of a pipeline written in mongosh syntax, or why it is refused:
 /// `Pipeline: <the parser's message>`, `The pipeline is empty.`, `$out writes to the database: Datardo's MCP server
-/// only reads.`, `$currentOp is refused: …`, `The pipeline reads system.users: …`. Without a context, the makers are
+/// only reads.`, `$currentOp is refused: …`, `$where runs JavaScript on the server: …`, `The pipeline reads
+/// system.users: …`, `The pipeline reads oplog.rs: …`. Without a context, the makers are
 /// [`crate::aggregate::mongosh::helpers::no_makers`].
 ///
 /// # Errors
@@ -360,23 +377,77 @@ mod tests {
             assert_eq!(read(&nested(21)), Err("Pipeline: The pipeline is nested too deeply".to_owned()));
         }
 
+        fn reads_the_oplog(collection: &str) -> String {
+            format!(
+                "The pipeline reads {collection}: Datardo's MCP server doesn't read the oplog as a collection (write_history and watch_changes give the writes)."
+            )
+        }
+
+        fn runs_javascript(operator: &str) -> String {
+            format!("{operator} runs JavaScript on the server: Datardo's MCP server only runs plain reads.")
+        }
+
+        const OPLOG_LOOKUP: &str =
+            "[ { $lookup: { from: \"oplog.rs\", localField: \"a\", foreignField: \"o._id\", as: \"w\" } } ]";
+
+        const ACCUMULATOR: &str = "[ { $group: { _id: null, all: { $accumulator: { init: \"function () { return 0 }\", accumulate: \"…\", accumulateArgs: [], merge: \"…\", lang: \"js\" } } } } ]";
+
+        const WHERE_IN_FACET: &str = "[ { $facet: { a: [ { $match: { $where: \"true\" } } ] } } ]";
+
         #[test]
-        fn gives_the_servers_refusal_of_a_pipeline_it_reads_as_the_tools_failure() {
+        fn refuses_a_pipeline_that_joins_the_oplog_at_any_depth_and_from_any_database() {
+            assert_eq!(read(OPLOG_LOOKUP), Err(reads_the_oplog("oplog.rs")));
+            assert_eq!(
+                read("[ { $unionWith: { db: \"local\", coll: \"oplog.$main\" } } ]"),
+                Err(reads_the_oplog("oplog.$main"))
+            );
+            assert_eq!(
+                read(
+                    "[ { $facet: { a: [ { $graphLookup: { from: \"oplog.rs\", startWith: \"$a\", connectFromField: \"a\", connectToField: \"b\", as: \"c\" } } ] } } ]"
+                ),
+                Err(reads_the_oplog("oplog.rs"))
+            );
+            assert_eq!(read("[ { $unionWith: \"oplog.rs\" } ]"), Err(reads_the_oplog("oplog.rs")));
+            assert!(
+                read("[ { $lookup: { from: \"oplog\", localField: \"a\", foreignField: \"b\", as: \"c\" } } ]").is_ok()
+            );
+        }
+
+        #[test]
+        fn refuses_a_pipeline_that_runs_javascript_on_the_server_at_any_depth() {
+            assert_eq!(read(ACCUMULATOR), Err(runs_javascript("$accumulator")));
+            assert_eq!(read(WHERE_IN_FACET), Err(runs_javascript("$where")));
+            assert_eq!(
+                read("[ { $match: { $expr: { $function: { body: \"…\", args: [], lang: \"js\" } } } } ]"),
+                Err(runs_javascript("$function"))
+            );
+            assert_eq!(
+                read(
+                    "[ { $lookup: { from: \"x\", as: \"y\", pipeline: [ { $project: { v: { $function: { body: \"…\", args: [], lang: \"js\" } } } } ] } } ]"
+                ),
+                Err(runs_javascript("$function"))
+            );
+        }
+
+        #[test]
+        fn the_worked_examples_of_the_oplog_accumulator_and_where_send_nothing_and_open_no_tab_from_every_tool() {
+            refused_everywhere(OPLOG_LOOKUP, &reads_the_oplog("oplog.rs"));
+            refused_everywhere(ACCUMULATOR, &runs_javascript("$accumulator"));
+            refused_everywhere(WHERE_IN_FACET, &runs_javascript("$where"));
+        }
+
+        #[test]
+        fn refuses_a_where_in_a_pipeline_before_anything_reaches_the_server() {
             let driven = drive(
                 data_tools::step,
                 "aggregate",
                 json!({ "connection": "Local", "database": "shop", "collection": "orders",
                         "pipeline": "[ { $match: { $where: \"1\" } } ]" }),
-                &Replies::mongo(|request| {
-                    Some(if request.method == "listCollections" {
-                        json!([{ "name": "orders", "type": "collection" }])
-                    } else {
-                        failed("$where is not allowed in this context", Some(2))
-                    })
-                }),
+                &Replies::mongo(|_| Some(failed("unexpected", None))),
                 mcp_state(StateOptions::default()),
             );
-            assert!(failure_of(&driven).contains("$where is not allowed in this context"));
+            assert_eq!(failure_of(&driven), runs_javascript("$where"));
+            assert!(driven.sent.is_empty());
         }
     }
 }

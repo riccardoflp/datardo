@@ -4,6 +4,7 @@
 //! `datardo.mcp.readData` off the literal values are written `?`; names, descriptions and files stay.
 
 use super::mongo::utc_text;
+use super::slow_ops::query_shape;
 use crate::mcp::read_data::{HIDDEN_VALUE, shape_of};
 use crate::query::parse::parsed_value;
 use crate::saved_query::list::CollectionQueries;
@@ -22,6 +23,17 @@ fn shown(text: &str, read_data: bool) -> String {
         Ok(value) => shape_of(&value),
         Err(_) => HIDDEN_VALUE.to_owned(),
     }
+}
+
+/// A sort or a projection: as it was written, or without `readData` as its shape, where only what it says of a field
+/// stays (`1`, `-1`, `0`, `true`, `false`, a field path), any other number or string being a value
+/// (`{ c: { $literal: ? } }`).
+fn directions(text: &str, read_data: bool) -> String {
+    if read_data {
+        return text.to_owned();
+    }
+    parsed_value(text, 0.0, &|| "0".repeat(24))
+        .map_or_else(|_| HIDDEN_VALUE.to_owned(), |value| query_shape(&value, true))
 }
 
 /// The lines of a query's texts: `filter: …`, `sort: …`, `projection: …`, or `pipeline: …`.
@@ -43,10 +55,10 @@ pub fn query_lines(query: &QueryText, read_data: bool) -> Vec<String> {
                 lines.push(format!("  filter: {}", shown(&find.filter, read_data)));
             }
             if !js_trim(&find.sort).is_empty() {
-                lines.push(format!("  sort: {}", find.sort));
+                lines.push(format!("  sort: {}", directions(&find.sort, read_data)));
             }
             if !js_trim(&find.projection).is_empty() {
-                lines.push(format!("  projection: {}", find.projection));
+                lines.push(format!("  projection: {}", directions(&find.projection, read_data)));
             }
             lines
         }

@@ -663,6 +663,137 @@ mod tests {
             assert_eq!(command_shape(&["HSET", "user:1", "name", "Ada"]), "HSET ? ? ?");
         }
 
+        /// The values of the four worked examples, none of which may reach the AI with the setting off.
+        const WORKED_VALUES: [&str; 6] = ["$2b$10$N9qo8uLOickgx2ZMRZoMye", "$19.99", "4242", "users", "mario", "ada"];
+
+        fn slow_update() -> Json {
+            json!({ "$set": {
+                "hash": "$2b$10$N9qo8uLOickgx2ZMRZoMye", "price": "$19.99", "copy": "$a.b", "all": "$$ROOT" } })
+        }
+
+        fn worked_projection() -> Json {
+            json!({ "a": 1, "b": true, "c": { "$literal": 4242 }, "d": { "$cond": ["$x", 7, false] } })
+        }
+
+        fn without_worked_values(text: &str) {
+            for value in WORKED_VALUES {
+                assert!(!text.contains(value), "{value} in {text}");
+            }
+            assert!(!text.contains(", 7,"), "{text}");
+        }
+
+        #[test]
+        fn gives_the_slow_update_and_the_projection_as_their_shapes_in_slow_queries() {
+            let profile = |op: &str, millis: u32, command: Json| {
+                json!({
+                    "op": op, "ns": "shop.orders", "command": command, "millis": millis, "docsExamined": 10,
+                    "keysExamined": 0, "nreturned": 1, "planSummary": "IXSCAN { _id: 1 }",
+                    "ts": { "$date": { "$numberLong": "1763399000000" } },
+                })
+            };
+            let profiles = json!([
+                profile("update", 300, json!({ "q": { "_id": 7 }, "u": slow_update() })),
+                profile(
+                    "query",
+                    200,
+                    json!({ "find": "orders", "filter": { "name": "mario" }, "projection": worked_projection() })
+                ),
+            ]);
+            let driven = drive(
+                tool_step,
+                "slow_queries",
+                json!({ "connection": "Local", "database": "shop" }),
+                &Replies::mongo(move |request| {
+                    let profiler = request.arguments.first().is_some_and(|first| first.get("profile").is_some());
+                    Some(if profiler {
+                        json!({ "was": 2, "slowms": 100, "ok": 1 })
+                    } else if request.method == "findOne" {
+                        json!({ "_id": 1 })
+                    } else {
+                        profiles.clone()
+                    })
+                }),
+                off_state(),
+            );
+            let text = answer_of(&driven);
+            assert!(
+                text.contains("update shop.orders: { _id: ? } · update { $set: { hash: ?, price: ?, copy: \"$a.b\", all: \"$$ROOT\" } }"),
+                "{text}"
+            );
+            assert!(
+                text.contains(
+                    "find shop.orders: { name: ? } · project { a: 1, b: true, c: { $literal: ? }, d: { $cond: [\"$x\", ?, false] } }"
+                ),
+                "{text}"
+            );
+            without_worked_values(&text);
+        }
+
+        #[test]
+        fn gives_a_command_the_server_cut_short_and_a_running_update_as_their_shapes_in_current_operations() {
+            let op = |opid: u32, command: Json| {
+                json!({ "opid": opid, "active": true, "op": "command", "ns": "shop.orders", "command": command,
+                        "secs_running": 5, "microsecs_running": 5_000_000, "client": "127.0.0.1:5000" })
+            };
+            let ops = json!({ "inprog": [
+                op(1, json!({ "$truncated": "{ insert: 'users', documents: [ { email: 'ada@example.com' } ] }" })),
+                op(2, json!({ "update": "orders", "updates": [{ "q": { "_id": 7 }, "u": slow_update() }] })),
+            ], "ok": 1 });
+            let driven = drive(
+                tool_step,
+                "current_operations",
+                json!({ "connection": "Local" }),
+                &Replies::mongo(move |_| Some(ops.clone())),
+                off_state(),
+            );
+            let text = answer_of(&driven);
+            assert!(text.contains("{ $truncated: ? }"), "{text}");
+            assert!(text.contains("hash: ?, price: ?, copy: \"$a.b\", all: \"$$ROOT\""), "{text}");
+            without_worked_values(&text);
+        }
+
+        #[test]
+        fn gives_the_worked_examples_as_the_shapes_index_advice_reads_from_the_monitor() {
+            use crate::monitor::query_shape::query_shape;
+            let parts = |value: Json| serde_json::from_value(value).unwrap_or_default();
+            let update = query_shape("update", &parts(json!({ "filter": { "_id": 7 }, "update": slow_update() })));
+            assert_eq!(update, "{ _id: ? } · update { $set: { hash: ?, price: ?, copy: \"$a.b\", all: \"$$ROOT\" } }");
+            let find = query_shape("find", &parts(json!({ "projection": worked_projection() })));
+            assert_eq!(find, "project { a: 1, b: true, c: { $literal: ? }, d: { $cond: [\"$x\", ?, false] } }");
+        }
+
+        #[test]
+        fn gives_a_saved_query_s_filter_sort_and_projection_as_their_shapes_in_list_saved_queries() {
+            let reply = json!({
+                "connectionName": "Local",
+                "folder": null,
+                "mine": [{
+                    "name": "By name",
+                    "database": "shop",
+                    "collection": "orders",
+                    "at": 1_794_910_830_000.0,
+                    "query": {
+                        "kind": "find",
+                        "filter": "{ name: \"mario\" }",
+                        "sort": "{ name: 1, n: 4242 }",
+                        "projection": "{ c: { $literal: 4242 }, h: \"$2b$10$N9qo8uLOickgx2ZMRZoMye\", p: \"$a.b\" }",
+                    },
+                }],
+                "recent": [],
+            });
+            let replies = Replies {
+                mongo: Some(Box::new(|_: &MongoRequest| Some(json!([{ "name": "orders", "type": "collection" }])))),
+                app: Some(Box::new(move |_: &str, _: &Json| Some(reply.clone()))),
+                ..Replies::default()
+            };
+            let args = json!({ "connection": "Local", "database": "shop", "collection": "orders" });
+            let text = answer_of(&drive(tool_step, "list_saved_queries", args, &replies, off_state()));
+            assert!(text.contains("  filter: { name: ? }"), "{text}");
+            assert!(text.contains("  sort: { name: 1, n: ? }"), "{text}");
+            assert!(text.contains("  projection: { c: { $literal: ? }, h: ?, p: \"$a.b\" }"), "{text}");
+            without_worked_values(&text);
+        }
+
         #[test]
         fn takes_the_values_out_of_a_title_of_the_undo_history() {
             assert_eq!(title_without_values("Delete document ObjectId(\"65f1…a2c\")"), "Delete document");

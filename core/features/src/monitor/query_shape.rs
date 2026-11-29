@@ -25,12 +25,31 @@ fn key_text(key: &str) -> String {
     if is_bare_key(key) { key.to_owned() } else { json_text(&Json::String(key.to_owned())) }
 }
 
+/// Whether a string has the form of a field path (`"$total"`, `"$items.qty"`) or of a variable (`"$$ROOT"`):
+/// `/^\$\$?[A-Za-z_][\w.]*$/`. A value may start with `$` too (a password hash such as `"$2b$10$…"`, a price such as
+/// `"$19.99"`), and is then no path.
+fn is_field_path(text: &str) -> bool {
+    let Some(rest) = text.strip_prefix('$') else {
+        return false;
+    };
+    let rest = rest.strip_prefix('$').unwrap_or(rest);
+    let mut characters = rest.chars();
+    characters.next().is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
+        && characters.all(|each| each.is_ascii_alphanumeric() || each == '_' || each == '.')
+}
+
+/// Whether a number is what a sort or a projection says of a field: 1, -1 or 0; any other is a value.
+#[allow(clippy::float_cmp)]
+fn is_field_direction(number: f64) -> bool {
+    number == 1.0 || number == -1.0 || number == 0.0
+}
+
 fn typed_shape(value: &Json, keep: bool) -> String {
     if is_regular_expression(value) {
         return "/?/".to_owned();
     }
     match number_of(value) {
-        Some(number) if keep => js_number_text(number),
+        Some(number) if keep && is_field_direction(number) => js_number_text(number),
         _ => "?".to_owned(),
     }
 }
@@ -79,14 +98,10 @@ pub fn value_shape(value: &Json, keep: bool) -> String {
                 record_of(value).map_or_else(|| "?".to_owned(), |record| document_shape(record, keep))
             }
         }
-        Json::String(text) => {
-            if text.starts_with('$') {
-                json_text(value)
-            } else {
-                "?".to_owned()
-            }
+        Json::String(text) if is_field_path(text) => json_text(value),
+        Json::Number(number) if keep && number.as_f64().is_some_and(is_field_direction) => {
+            js_number_text(number.as_f64().unwrap_or(f64::NAN))
         }
-        Json::Number(number) if keep => js_number_text(number.as_f64().unwrap_or(f64::NAN)),
         Json::Bool(boolean) if keep => boolean.to_string(),
         _ => "?".to_owned(),
     }
@@ -229,6 +244,22 @@ mod tests {
             assert_eq!(
                 query_shape("find", &parts(json!({ "sort": { "createdAt": int(-1) } }))),
                 "sort { createdAt: -1 }"
+            );
+        }
+
+        #[test]
+        fn keeps_only_the_strings_of_a_field_path_and_the_numbers_a_sort_or_a_projection_says_of_a_field() {
+            let update = json!({ "filter": { "_id": 7 }, "update": { "$set": {
+                "hash": "$2b$10$N9qo8uLOickgx2ZMRZoMye", "price": "$19.99", "copy": "$a.b", "all": "$$ROOT" } } });
+            assert_eq!(
+                query_shape("update", &parts(update)),
+                "{ _id: ? } · update { $set: { hash: ?, price: ?, copy: \"$a.b\", all: \"$$ROOT\" } }"
+            );
+            let find = json!({ "projection": {
+                "a": 1, "b": true, "c": { "$literal": 4242 }, "d": { "$cond": ["$x", 7, false] }, "e": int(42) } });
+            assert_eq!(
+                query_shape("find", &parts(find)),
+                "project { a: 1, b: true, c: { $literal: ? }, d: { $cond: [\"$x\", ?, false] }, e: ? }"
             );
         }
 

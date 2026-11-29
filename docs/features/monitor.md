@@ -381,7 +381,9 @@ values one row of the Slow queries section.
 - **Engine**: MongoDB
 - **Function**: `core/features/src/monitor/query_shape.rs › query_shape(kind, query)`
 - **Uses**: `query.format`.
-- **Ported from**: `src/shared/profile.ts › shapeOf`, `shapeOfQuery`.
+- **Ported from**: `src/shared/profile.ts › shapeOf`, `shapeOfQuery`; the strings that start with `$` and the numbers
+  of a sort or a projection from Mongoster 0.11.0 (`src/shared/profile.ts › FIELD_PATH`), so that the shapes
+  `index_advice` gives an AI with `datardo.mcp.readData` off hold no value (`mcp.read-data`).
 
 Inputs: the kind of the operation and its query parts as relaxed Extended JSON (filter, sort, projection, pipeline,
 update). Output: one line of text.
@@ -390,13 +392,16 @@ Rules:
 
 1. A string, a number, a boolean, `null`, and a value with a BSON type of its own (an `ObjectId`, a date, a
    `Decimal128`, binary data) become `?`. A regular expression becomes `/?/`.
-2. A string that starts with `$` stays, in double quotes: it is a field path, part of the shape.
+2. A string that has the form of a field path or of a variable stays, in double quotes: `$` or `$$`, then a letter or
+   `_`, then letters, digits, `_` and `.` (`"$total"`, `"$items.qty"`, `"$$ROOT"`): it is part of the shape. Any
+   other string is a value, also one that starts with `$` (a password hash `"$2b$10$…"`, a price `"$19.99"`).
 3. A document keeps its field names in their order, each followed by the shape of its value: `{ a: ?, b: { $gt: ?
    } }`. A name that is not an identifier is in double quotes. An empty document is `{}`.
 4. An array becomes the distinct shapes of its elements, in order: `[?]` when they are all values, whatever their
    number, so that `$in` lists of any length have one shape; `[]` when it is empty.
-5. Inside a sort and a projection (the parts named `sort` and `projection`, and the stages `$sort` and `$project`)
-   numbers and booleans stay: `{ createdAt: -1 }` is the shape.
+5. Inside a sort and a projection (the parts named `sort` and `projection`, and the stages `$sort` and `$project`),
+   at any depth, what they say of a field stays: `1`, `-1`, `0`, `true` and `false`; `{ createdAt: -1 }` is the
+   shape. Any other number is a value (`{ $literal: 4242 }`).
 6. An `aggregate` is the shape of its pipeline. Any other kind joins with ` · `: the filter's shape; `sort` and the
    sort's; `project` and the projection's; `update` and the update's. With no part at all, a `find`, a `count` and a
    `distinct` are `{}`; other kinds are empty.
@@ -415,6 +420,8 @@ Worked examples (kind, query → shape):
 | `find` | no filter | `{}` |
 | `count` | filter `{}` | `{}` |
 | `update` | filter `{ _id: 7 }`, update `{ $set: { status: "paid" } }` | `{ _id: ? } · update { $set: { status: ? } }` |
+| `update` | filter `{ _id: 7 }`, update `{ $set: { hash: "$2b$10$N9qo8uLOickgx2ZMRZoMye", price: "$19.99", copy: "$a.b", all: "$$ROOT" } }` | `{ _id: ? } · update { $set: { hash: ?, price: ?, copy: "$a.b", all: "$$ROOT" } }` |
+| `find` | projection `{ a: 1, b: true, c: { $literal: 4242 }, d: { $cond: ["$x", 7, false] } }` | `project { a: 1, b: true, c: { $literal: ? }, d: { $cond: ["$x", ?, false] } }` |
 | `aggregate` | `[{ $match: { status: "paid" } }, { $sort: { total: -1 } }, { $group: { _id: "$customerId", n: { $sum: 1 } } }, { $limit: 10 }]` | `[{ $match: { status: ? } }, { $sort: { total: -1 } }, { $group: { _id: "$customerId", n: { $sum: ? } } }, { $limit: ? }]` |
 | `aggregate` | `[{ $project: { name: 1, active: true } }]` | `[{ $project: { name: 1, active: true } }]` |
 | `insert` | — | (empty) |
