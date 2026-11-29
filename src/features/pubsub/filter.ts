@@ -10,9 +10,6 @@ import { groupThousands } from '../../shared/text-units';
 import type { EventRow, Message, MessageFilter, Row } from './types';
 import { isThrough, messagesText, nameText, searchedText } from './types';
 
-/** No filter: every row is shown. */
-export const noFilter: MessageFilter = { text: '' };
-
 /** Whether a filter is on: a word typed, or a subscription chosen. */
 export function isFiltering(filter: MessageFilter): boolean {
   return filter.text.trim() !== '' || filter.subscription !== undefined;

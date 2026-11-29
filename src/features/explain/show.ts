@@ -4,11 +4,8 @@
  * The Explain section of a collection tab: the summary of the explain of the query in the query bar, or of the
  * pipeline: the verdict, the numbers, the note, the suggested index, the winning plan as a tree, and the stages of the
  * pipeline after the query; or, with **Raw**, the whole output (`explain.raw`). `view` says what the section shows
- * from its state; `plan` is what Go to starts: the active collection tab shows its Explain section.
+ * from its state; what Go to starts is the core's (`core/features/src/explain/show.rs`).
  */
-import { noDanger, run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
-import { activeTabOf } from '../../shared/state/tabs';
 import { groupThousands } from '../../shared/text-units';
 import { formattedValue } from '../aggregate/mongosh/format';
 import { view as rawView, type RawView } from './raw';
@@ -16,9 +13,6 @@ import type { ExplainResult } from './run';
 import { indexKeysDocument, indexKeysText } from './suggest-index';
 import { text } from './text';
 import type { ExplainKind, ExplainSummary, IndexKey, WinningPlanNode } from './types';
-
-/** The section's tab name, as `tab.activate` takes it. */
-export const explainSection = 'explain';
 
 /** What the section is drawn from. */
 export interface ExplainSectionState {
@@ -251,28 +245,3 @@ export function view(state: ExplainSectionState): ExplainSectionView {
 
 /** The keys of a suggestion as `index.create` is started with them: a document of canonical Extended JSON. */
 export { indexKeysDocument };
-
-/** Feature: explain.show — Go to's **Explain**: the active collection tab shows its Explain section. */
-export function plan(context: Context, _answers: Answers): Outcome {
-  const tab = activeTabOf(context.state.tabs);
-  const empty = { danger: noDanger, undo: { cannot: text.nothingRecorded }, publishes: false, after: [] };
-  if (tab?.shows.kind !== 'collection') {
-    return run({ title: text.section, steps: [], ...empty });
-  }
-  const { collection } = tab.shows;
-  return run({
-    title: text.show.plan(collection),
-    steps: [
-      {
-        kind: 'app',
-        text: text.show.step(collection),
-        action: 'tab.activate',
-        args: { tab: tab.id, section: explainSection },
-      },
-    ],
-    ...empty,
-  });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('explain.show'), plan };

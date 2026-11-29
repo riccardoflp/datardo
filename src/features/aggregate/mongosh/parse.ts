@@ -4,8 +4,8 @@
  * `Infinity`), the helpers of mongosh (`ObjectId("…")`, `ISODate("…")`, `NumberLong(5)`, …) and regular expressions.
  * It reads the text and never evaluates it.
  *
- * This is the stand-in for `query.parse` (M9) that the pipeline editor needs, with the card's function
- * `parsedValue(text, now, newId)`, until the two are merged. Its messages are worded as JSON5 words them
+ * This is what the window still reads the pipeline editor's texts with, for the chart and the code it draws; the core
+ * reads them itself (`core/features/src/aggregate/mongosh/parse.rs`). Its messages are worded as JSON5 words them
  * (`JSON5: invalid end of input at 1:11`), which the cards of the aggregate area quote.
  */
 import type { Json } from '../../../shared/engine-request';
@@ -349,11 +349,6 @@ class Reader {
 function placeOf(text: string, position: number): { readonly line: number; readonly column: number } {
   const before = text.slice(0, position).split('\n');
   return { line: before.length, column: (before.at(-1)?.length ?? 0) + 1 };
-}
-
-/** The value of a text, or why it is not one: the card's `parsedValue` of `query.parse`. */
-export function parsedValue(text: string, now?: number, newId?: () => string): ParsedValue {
-  return valueOf(text, { ...(now === undefined ? {} : { now }), ...(newId === undefined ? {} : { newId }) });
 }
 
 /** The value of a text read with the makers given, or why it is not one. */

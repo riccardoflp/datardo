@@ -2,16 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   initialForm,
   openedOf,
-  parse,
   refusedField,
-  request,
   view,
   withPasswordMoved,
   type FormState,
 } from '../../../src/features/connection/form';
 import { withRedisMode } from '../../../src/features/connection/redis-string';
 import type { ConnectionForm } from '../../../src/shared/connection';
-import { contextOf, formOf, mongoConnection, redisConnection, stateWith } from './context';
+import { formOf, mongoConnection, redisConnection, stateWith } from './context';
 
 const local = mongoConnection({
   folder: 'Work',
@@ -211,16 +209,5 @@ describe('connection.form', () => {
       edits: local.id,
     });
     expect(openedOf({ kind: 'app', page: 'settings' }, connections)).toBeUndefined();
-  });
-
-  it('asks the main process for a file with Browse…, and gives the path chosen', () => {
-    const context = contextOf('connection.form', stateWith([]));
-    expect(request(context, { title: 'Choose the CA certificate', kind: 'certificate' })).toEqual({
-      kind: 'app',
-      action: 'connection.choose-file',
-      args: { title: 'Choose the CA certificate', kind: 'certificate' },
-    });
-    expect(parse(['C:/certs/ca.pem'])).toBe('C:/certs/ca.pem');
-    expect(parse([null])).toBeNull();
   });
 });

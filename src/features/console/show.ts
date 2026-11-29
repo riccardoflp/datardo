@@ -3,22 +3,13 @@
  *
  * The console tab of a Redis connection: the toolbar with the console's database as a menu, **Clear output** and the
  * notice that commands run here are not recorded in the undo history; the output; the input. One tab per connection,
- * on a connection of its own to the server. `view` says what the tab shows; `plan` is what **Console** of the tree
- * island and Go to start: it opens the tab, connecting the connection first when it is not connected.
+ * on a connection of its own to the server. `view` says what the tab shows; the core opens the tab
+ * (`core/features/src/console/show.rs`).
  */
-import type { After, Answers, Context, Outcome } from '../../shared/feature';
-import { run } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
-import type { AppState } from '../../shared/state';
-import { connectionState, savedConnection } from '../../shared/state/connections';
 import { durationText } from './output';
 import { promptOf } from './session';
 import { text } from './text';
 import type { ConsoleState } from './types';
-import { consoleConnection } from './types';
-
-/** The status line shows a command as work in progress once it has run for 400 ms (Datardo's choice). */
-export const workShownAfterMs = 400;
 
 /** One database of the menu: `db3`, and the line it runs, `SELECT 3`. */
 export interface DatabaseChoice {
@@ -96,36 +87,4 @@ export function view(input: ConsoleShowInput): ConsoleView {
       console.lastReplyMs === undefined ? undefined : durationText(console.lastReplyMs),
     ),
   };
-}
-
-/** Whether **Console** is offered: the connection is a Redis connection. */
-export function isOffered(state: AppState, connection: string): boolean {
-  return state.connections.saved.some((each) => each.id === connection && each.engine === 'redis');
-}
-
-/** Feature: console.show — opens the console tab of the Redis connection, connecting it first when it is not. */
-export function plan(context: Context, _answers: Answers): Outcome {
-  const id = consoleConnection(context) ?? context.state.nav.current;
-  const connection = id === undefined ? undefined : savedConnection(context.state.connections, id);
-  const after: After[] = [];
-  if (connection?.engine === 'redis') {
-    const target = { kind: 'connection', connection: connection.id } as const;
-    if (connectionState(context.state.connections, connection.id) !== 'connected') {
-      after.push({ kind: 'start', feature: featureId('connection.connect'), target });
-    }
-    after.push({
-      kind: 'start',
-      feature: featureId('tab.open'),
-      target,
-      args: { shows: { kind: 'console', connection: connection.id } },
-    });
-  }
-  return run({
-    title: text.show.title,
-    steps: [],
-    danger: { kind: 'none' },
-    undo: { cannot: text.connect.nothingWritten },
-    publishes: false,
-    after,
-  });
 }

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { countsText, shownMessages } from '../../../src/features/pubsub/filter';
-import { messagesAfter, resumedKept } from '../../../src/features/pubsub/keep';
 import { view as messages } from '../../../src/features/pubsub/messages';
 import type { MessageFilter, Row } from '../../../src/features/pubsub/types';
-import { arrived, bytes, keptWith, now, pageOf } from './context';
+import { arrived, bytes, eventRowOf, keptWith, messageOf, now, pageOf } from './context';
 
 const three = keptWith([
   arrived('orders', '{"status":"paid"}'),
@@ -42,20 +41,6 @@ describe('pubsub.filter', () => {
     expect(shown({ text: '', subscription: { kind: 'channel', name: bytes('orders:1') } }, both)).toEqual([1]);
   });
 
-  it('keeps a message that does not match, and shows it when the filter is emptied', () => {
-    const page = pageOf({ kept: keptWith([arrived('orders', '{"status":"paid"}')]), filter: { text: 'paid' } });
-    const kept = messagesAfter(page.kept, [arrived('orders', '{"status":"new"}')]);
-    expect(kept.listed).toHaveLength(2);
-    expect(shown(page.filter, kept.listed)).toEqual([1]);
-    expect(shown({ text: '' }, kept.listed)).toEqual([1, 2]);
-  });
-
-  it('applies to the messages a pause held once they are resumed', () => {
-    const paused = { ...keptWith([arrived('orders', 'paid')]), paused: true };
-    const resumed = resumedKept(messagesAfter(paused, [arrived('orders', 'new'), arrived('orders', 'paid too')]));
-    expect(shown({ text: 'paid' }, resumed.listed)).toEqual([1, 3]);
-  });
-
   it('finds a message of the bytes 00 FF 41 by the filter 00ff', () => {
     const binary = keptWith([arrived('orders', Uint8Array.of(0x00, 0xff, 0x41)), arrived('orders', 'text')]).listed;
     expect(shown({ text: '00ff' }, binary)).toEqual([1]);
@@ -64,10 +49,11 @@ describe('pubsub.filter', () => {
 
   it('looks for the words in the operation, the collection, the document and the fields of an event', () => {
     const event = '{"e":"u","d":{"_id":"abc"},"f":["qty"]}';
-    const linked = keptWith([arrived('app:orders', event), arrived('app:news', 'hello')], {
-      ...keptWith([]),
-      link: { prefix: 'app:', namespaces: [] },
-    }).listed;
+    const update = { operation: 'update', collection: 'orders', document: '"abc"', fields: ['qty'] } as const;
+    const linked = [
+      eventRowOf({ ...update, channelKind: 'collection' }, [messageOf(1, 'app:orders', event)]),
+      messageOf(2, 'app:news', 'hello'),
+    ];
     expect(shown({ text: 'update qty' }, linked)).toEqual([1]);
     expect(shown({ text: '"abc"' }, linked)).toEqual([1]);
     expect(shown({ text: 'hello' }, linked)).toEqual([2]);

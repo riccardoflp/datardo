@@ -7,11 +7,11 @@ import {
   view,
   type ClientsState,
 } from '../../../src/features/server/clients';
-import { clientOfLine, parse, type ServerClient } from '../../../src/features/server/read-clients';
-import { at, cacheLocal, cacheProduction, failed } from './context';
+import type { ServerClient } from '../../../src/features/server/read-clients';
+import { at, cacheLocal, cacheProduction, clientOf, refusedPart } from './context';
 
 function client(id: number, fields: string): ServerClient {
-  return clientOfLine(`id=${String(id)} ${fields}`, '149');
+  return clientOf(`id=${String(id)} ${fields}`, '149');
 }
 
 /** 340 clients: 3 blocked on blpop, idle 2, 9 and 30 seconds; the others on get, idle 100. */
@@ -133,7 +133,9 @@ describe('server.clients', () => {
 
   it('a user whose ACL denies CLIENT sees CLIENT LIST needs a user that may run it: … and no table', () => {
     const shown = view(
-      state([], { clients: parse([failed("NOPERM User app has no permissions to run the 'client|list' command")]) }),
+      state([], {
+        clients: refusedPart('CLIENT LIST', "NOPERM User app has no permissions to run the 'client|list' command"),
+      }),
     );
     expect(shown.error).toMatch(/^CLIENT LIST needs a user that may run it: NOPERM/u);
     expect(shown.table).toBeUndefined();

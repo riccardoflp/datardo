@@ -1,21 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { copiedText, notified, planFor } from '../../../src/features/nav/copy-path';
+import { copiedText } from '../../../src/features/nav/copy-path';
 import { view as scopeBar } from '../../../src/features/nav/scope-bar';
 import type { ActiveTab } from '../../../src/features/nav/types';
 import { cacheLocal, input, local, ordersTab } from './inputs';
 
 describe('nav.copy-path', () => {
-  it('on the collection tab of orders in shop copies shop.orders and says Copied shop.orders', () => {
-    const outcome = planFor(input({ connections: [local], activeTab: ordersTab }));
-    expect(outcome).toMatchObject({
-      kind: 'run',
-      plan: {
-        steps: [
-          { kind: 'app', text: 'copy shop.orders to the clipboard', action: 'nav.copy', args: { text: 'shop.orders' } },
-        ],
-        after: [{ kind: 'notify', text: 'Copied shop.orders' }],
-      },
-    });
+  it('on the collection tab of orders in shop copies shop.orders', () => {
+    expect(copiedText(ordersTab)).toBe('shop.orders');
   });
 
   it('on the document tab of a document of shop.orders copies shop.orders', () => {
@@ -52,12 +43,7 @@ describe('nav.copy-path', () => {
     ).toBe('shop / Relationship diagram');
   });
 
-  it('on Home is not shown, and copies nothing', () => {
+  it('on Home is not shown', () => {
     expect(scopeBar(input()).copyPath).toBeUndefined();
-    expect(planFor(input())).toMatchObject({ kind: 'run', plan: { steps: [] } });
-  });
-
-  it('cuts the notification at 80 characters', () => {
-    expect(notified('x'.repeat(100))).toBe(`${'x'.repeat(80)}…`);
   });
 });

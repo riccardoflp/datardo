@@ -220,20 +220,3 @@ export type ConnectionDraft = {
   readonly publishesTo?: ConnectionId;
   readonly oplog?: Json;
 };
-
-/** What the main process answers when the form is tried (`connection.test`): the replies, or why there are none. */
-export type TryReply =
-  | { readonly kind: 'refused'; readonly code: string; readonly message: string; readonly field: FormField }
-  | { readonly kind: 'failed'; readonly reason: string }
-  | {
-      readonly kind: 'answered';
-      readonly engine: EngineName;
-      /** `<host>` of the connection string for MongoDB, `<host>:<port>` for Redis. */
-      readonly host: string;
-      /** `<user>@<SSH server>` when the tunnel is on. */
-      readonly through?: string;
-      /** The replies to the requests of `connection.server-info`, in order. */
-      readonly replies: readonly unknown[];
-      /** For MongoDB with redis-oplog on: the linked connection, and why it did not answer when it did not. */
-      readonly linked?: { readonly host: string; readonly reason?: string };
-    };

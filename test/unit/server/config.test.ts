@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { view, type ConfigState } from '../../../src/features/server/config';
-import { parse, parametersOf } from '../../../src/features/server/read-config';
 import { readsOf } from '../../../src/features/server/show';
-import { at, bytes, cacheLocal, failed, recordedRedis } from './context';
+import { at, cacheLocal, parametersOf, refusedPart } from './context';
 
 function parameters(...pairs: readonly (readonly [string, string])[]): NonNullable<ConfigState['parameters']> {
-  return { kind: 'read', value: parametersOf(pairs.flatMap(([name, value]) => [bytes(name), bytes(value)])) };
+  return { kind: 'read', value: parametersOf(...pairs) };
 }
 
 function state(change: Partial<ConfigState> = {}): ConfigState {
@@ -83,21 +82,24 @@ describe('server.config', () => {
 
   it('a managed server that turned CONFIG off shows its sentence and no table; an ACL denial its own', () => {
     const off = view(
-      state({ parameters: parse([failed("ERR unknown command 'CONFIG', with args beginning with: 'GET' '*'")]) }),
+      state({
+        parameters: refusedPart('CONFIG GET', "ERR unknown command 'CONFIG', with args beginning with: 'GET' '*'"),
+      }),
     );
     expect(off.error).toMatch(/^This server does not allow CONFIG GET: ERR unknown command/u);
     expect(off.table).toBeUndefined();
     const denied = view(
-      state({ parameters: parse([failed("NOPERM User app has no permissions to run the 'config|get' command")]) }),
+      state({
+        parameters: refusedPart('CONFIG GET', "NOPERM User app has no permissions to run the 'config|get' command"),
+      }),
     );
     expect(denied.error).toMatch(/^CONFIG GET needs a user that may run it: /u);
   });
 
-  it('the recorded configuration of Redis 7.4 is shown whole', () => {
-    const read = parse([recordedRedis('redis-7.4-server-config-get-all-resp3.json')]);
-    const shown = view(state({ parameters: read }));
+  it('a configuration with no password shows requirepass not set, and counts every parameter', () => {
+    const shown = view(state({ parameters: parameters(['requirepass', ''], ['port', '6379'], ['dir', '/data']) }));
     expect(shown.table?.rows.find((row) => row.name === 'requirepass')?.value).toBe('not set');
-    expect(shown.toolbar.count).toMatch(/^(\d|,)+ of (\d|,)+ parameters · 14:02:11$/u);
+    expect(shown.toolbar.count).toBe('3 of 3 parameters · 14:02:11');
   });
 
   it('selecting a row shows the parameter in the inspector island, a secret as ***', () => {

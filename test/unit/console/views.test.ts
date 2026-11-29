@@ -1,29 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { builtinCommands } from '../../../src/features/console/command-docs';
-import { copiedText } from '../../../src/features/console/copy-reply';
 import { lineTokens, linesToRun, view as inputView } from '../../../src/features/console/input';
 import {
   clockText,
   durationText,
-  entriesAfter,
   sizeText,
   view as outputView,
   type OutputInput,
 } from '../../../src/features/console/output';
-import { isOffered, plan as show, view as showView } from '../../../src/features/console/show';
+import { view as showView } from '../../../src/features/console/show';
 import type { ConsoleState, OutputEntry } from '../../../src/features/console/types';
-import type { Outcome, Plan } from '../../../src/shared/feature';
-import { connectionId } from '../../../src/shared/ids';
-import type { AppState } from '../../../src/shared/state';
-import { mongoConnection } from '../connection/context';
-import { bulk, cacheLocal, cacheProduction, consoleContext, consoleOn, consoleState, session } from './context';
-
-function planOf(outcome: Outcome): Plan {
-  if (outcome.kind !== 'run') {
-    throw new Error(`Expected a plan, got ${JSON.stringify(outcome)}`);
-  }
-  return outcome.plan;
-}
+import { bulk, cacheLocal, cacheProduction, consoleOn, session } from './context';
 
 function entry(id: number, line: string, overrides: Partial<OutputEntry> = {}): OutputEntry {
   return { id, prompt: 'db0>', line, sentAt: 0, tookMs: 0.4, protocol: 3, notes: [], ...overrides };
@@ -36,33 +23,6 @@ function outputOf(console: ConsoleState, overrides: Partial<OutputInput> = {}): 
 const twoPm = Date.UTC(2026, 10, 19, 14, 5, 9);
 
 describe('console.show', () => {
-  it('opens the tab Console of Cache local, connecting it first when it is not', () => {
-    const opened = planOf(show(consoleContext('console.show', consoleState()), {}));
-    expect(opened.steps).toEqual([]);
-    expect(opened.after).toEqual([
-      {
-        kind: 'start',
-        feature: 'tab.open',
-        target: { kind: 'connection', connection: 'c-cache' },
-        args: { shows: { kind: 'console', connection: 'c-cache' } },
-      },
-    ]);
-    const state = consoleState();
-    const disconnected = { ...state, connections: { ...state.connections, live: {} } } as AppState;
-    expect(planOf(show(consoleContext('console.show', disconnected), {})).after.map((after) => after.kind)).toEqual([
-      'start',
-      'start',
-    ]);
-  });
-
-  it('is not offered with a MongoDB connection current', () => {
-    const orders = mongoConnection({ id: connectionId('c-orders') });
-    const state = consoleState();
-    const withMongo = { ...state, connections: { ...state.connections, saved: [cacheLocal, orders] } } as AppState;
-    expect(isOffered(withMongo, 'c-orders')).toBe(false);
-    expect(isOffered(withMongo, 'c-cache')).toBe(true);
-  });
-
   it('reads the notice, and on Cache production the notice that it is read-only', () => {
     const local = showView({ console: consoleOn(cacheLocal), readOnly: false, databases: [0] });
     expect(local.toolbar.notice).toBe('Commands run here are not recorded in the undo history.');
@@ -105,15 +65,6 @@ describe('console.output', () => {
     expect(durationText(1240)).toBe('1.24 s');
   });
 
-  it('drops the first command at the 501st', () => {
-    let entries: readonly OutputEntry[] = [];
-    for (let id = 1; id <= 501; id += 1) {
-      entries = entriesAfter(entries, entry(id, 'PING'));
-    }
-    expect(entries.length).toBe(500);
-    expect(entries[0]?.id).toBe(2);
-  });
-
   it('shows 1,000 elements of 12,500 and Show 1,000 more, then 2,000', () => {
     const items = Array.from({ length: 12_500 }, (_, index) => bulk(String(index)));
     const console = consoleOn(cacheLocal, {
@@ -126,7 +77,7 @@ describe('console.output', () => {
     expect(second?.lines.length).toBe(2000);
   });
 
-  it('shows 10,000 characters of a string of 1,048,576 and Show all, and Copy reply copies all of it', () => {
+  it('shows 10,000 characters of a string of 1,048,576 and Show all', () => {
     const blob = entry(3, 'GET blob', { reply: bulk('a'.repeat(1_048_576)) });
     const shown = outputOf(consoleOn(cacheLocal, { entries: [blob] })).items[0];
     expect(shown?.lines[0]?.text.length).toBe(10_001);
@@ -134,7 +85,6 @@ describe('console.output', () => {
     expect(shown?.showAll).toEqual({ label: 'Show all', size: '1.0 MB' });
     const whole = outputOf(consoleOn(cacheLocal, { entries: [blob] }), { whole: [3] }).items[0];
     expect(whole?.showAll).toBeUndefined();
-    expect(copiedText(blob, 'reply')?.length).toBe(1_048_576 + 2);
     expect(sizeText(9)).toBe('9 bytes');
   });
 

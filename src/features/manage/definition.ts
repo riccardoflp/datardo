@@ -2,29 +2,14 @@
  * Feature: manage.definition
  *
  * The Definition section of a view's tab: the source and the pipeline of the view in an editor, in mongosh syntax,
- * where they are changed and saved (`manage.edit-view`). `view` says what the section shows from its state; `plan` is
- * what **Edit view definition…** starts: the view's tab opens on this section. The toolbar and the states are shared
- * with the Validation section (`manage.validation`).
+ * where they are changed and saved (`manage.edit-view`). `view` says what the section shows from its state; the core
+ * runs what **Edit view definition…** starts (`core/features/src/manage/definition.rs`): the view's tab opens on this
+ * section. The toolbar and the states are shared with the Validation section (`manage.validation`).
  */
 import type { Json } from '../../shared/engine-request';
-import { run, type After, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
-import { appPlan } from '../nav/types';
 import { viewDefinition, type CollectionOptions } from './read-options';
 import { text } from './text';
-import {
-  connectionTarget,
-  editorText,
-  knownPlace,
-  namespaceOf,
-  pickCollection,
-  placeOf,
-  type KnownPlace,
-  type ManagePlace,
-} from './types';
-
-/** The section's name, as `tab.open` and `tab.activate` take it. */
-export const definitionSection = 'definition';
+import { editorText, namespaceOf } from './types';
 
 /** What `manage.read-options` gave the section: nothing yet, an error, or the options. */
 export type OptionsRead =
@@ -179,46 +164,3 @@ export function view(state: DefinitionState): SectionView {
 export function notApplied(message: string): string {
   return text.definition.notApplied(message);
 }
-
-/** The After that opens a collection's tab on one of its sections. */
-export function openSection(place: KnownPlace, section: string, view: boolean): After {
-  const shows = {
-    kind: 'collection',
-    connection: place.connection.id,
-    database: place.database,
-    collection: place.collection,
-    ...(view ? { view: true } : {}),
-  };
-  return { kind: 'start', feature: featureId('tab.open'), target: connectionTarget(place), args: { shows, section } };
-}
-
-/**
- * The place without its collection when the collection is known to be of the other kind (a collection where a view is
- * edited, or the reverse), so that one of the right kind is picked.
- */
-export function otherKind(place: ManagePlace, other: boolean): ManagePlace {
-  if (place.view !== other) {
-    return place;
-  }
-  const { collection: _collection, view: _view, tab: _tab, ...rest } = place;
-  return rest;
-}
-
-/** Feature: manage.definition — **Edit view definition…**: the view's tab opens on its Definition section. */
-export function plan(context: Context, answers: Answers): Outcome {
-  const started = placeOf(context, answers);
-  if (started === undefined) {
-    throw new Error('manage.definition needs a connection.');
-  }
-  const onView = otherKind(started, false);
-  const picking = pickCollection(onView, answers, text.section.pickView, ['view']);
-  if (picking !== undefined) {
-    return picking;
-  }
-  const place = knownPlace(onView);
-  const title = text.section.definitionTitle(namespaceOf(place.database, place.collection));
-  return run(appPlan(title, [], [openSection(place, definitionSection, true)]));
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('manage.definition'), plan };

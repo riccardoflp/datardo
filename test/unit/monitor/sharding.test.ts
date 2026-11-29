@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { ShardedCluster, ShardedCollection } from '../../../src/features/monitor/parts/sharding-records';
 import type { ShardingServer } from '../../../src/features/monitor/read-sharding';
-import { parse as parseEvents } from '../../../src/features/monitor/read-sharding-events';
+import type { ShardingEvent } from '../../../src/features/monitor/read-sharding-events';
 import { isWordColumn, unsortedColumns } from '../../../src/features/monitor/parts/sharding-tables';
 import { nextSort } from '../../../src/features/monitor/parts/tiles';
 import { clockText } from '../../../src/features/monitor/parts/units';
 import { view, type ClusterView, type ShardingState } from '../../../src/features/monitor/sharding';
 import type { MonitorConnection } from '../../../src/features/monitor/types';
+import type { Json } from '../../../src/shared/engine-request';
 import { connectionId } from '../../../src/shared/ids';
 import { now } from './context';
 import { fullCluster } from './sharded-cluster';
@@ -24,6 +25,57 @@ function collectionOf(namespace: string): ShardedCollection {
   return found;
 }
 
+const [commit, aborted, split] = changelog as readonly Json[];
+const [round] = actionlog as readonly Json[];
+
+/** The events of {@link changelog} and {@link actionlog} as the core reads them, newest first. */
+const events: readonly ShardingEvent[] = [
+  {
+    key: '"router1-2026-11-17T13:59:00.000Z-1"',
+    time: Date.parse('2026-11-17T13:59:00Z'),
+    what: 'moveChunk.commit',
+    namespace: 'shop.orders',
+    shard: 'shard01',
+    summary: '{ a: 0 } → { a: 100 } · shard01 → shard02 · 12,400 documents copied',
+    failure: false,
+    action: false,
+    entry: commit ?? null,
+  },
+  {
+    key: '"router1-2026-11-17T13:58:00.000Z-2"',
+    time: Date.parse('2026-11-17T13:58:00Z'),
+    what: 'moveChunk.from',
+    namespace: 'shop.orders',
+    shard: 'shard01',
+    summary: '{ a: 100 } → { a: 200 } · shard01 → shard02 · aborted',
+    failure: true,
+    action: false,
+    entry: aborted ?? null,
+  },
+  {
+    key: 'ObjectId("000000000000000000000020")',
+    time: Date.parse('2026-11-17T13:57:00Z'),
+    what: 'balancer.round',
+    namespace: '',
+    shard: 'cfg1',
+    summary: '1 chunk moved · 5 candidates · 340 ms',
+    failure: false,
+    action: true,
+    entry: round ?? null,
+  },
+  {
+    key: '"router1-2026-11-17T13:56:00.000Z-3"',
+    time: Date.parse('2026-11-17T13:56:00Z'),
+    what: 'split',
+    namespace: 'shop.orders',
+    shard: 's1a:27018',
+    summary: 'at { a: 50 } · { a: 0 } → { a: 100 }',
+    failure: false,
+    action: false,
+    entry: split ?? null,
+  },
+];
+
 function state(extra: Partial<ShardingState> = {}): ShardingState {
   return {
     connection,
@@ -31,7 +83,7 @@ function state(extra: Partial<ShardingState> = {}): ShardingState {
     cluster: fullCluster,
     readAt: now,
     collectionFilter: '',
-    events: parseEvents([changelog, actionlog]),
+    events: { kind: 'read', value: events },
     eventsText: '',
     eventsScope: 'balancer',
     ...extra,
@@ -257,8 +309,7 @@ describe('monitor.sharding', () => {
   });
 
   it('shows a selected event and a selected shard whole in the inspector island', () => {
-    const events = parseEvents([changelog, actionlog]);
-    const key = events.kind === 'read' ? (events.value[0]?.key ?? '') : '';
+    const key = events[0]?.key ?? '';
     expect(clusterView({ chosen: { kind: 'event', key } }).inspector).toMatchObject({ kind: 'event' });
     expect(clusterView({ chosen: { kind: 'shard', key: 'shard02' } }).inspector).toMatchObject({
       kind: 'shard',

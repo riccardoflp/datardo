@@ -1,20 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { databaseChoices, plan, view, type StructurePageState } from '../../../src/features/structure/show';
+import { databaseChoices, view, type StructurePageState } from '../../../src/features/structure/show';
 import { diffStructure } from '../../../src/features/structure/steps';
 import type { StructureComparison } from '../../../src/features/structure/types';
-import type { AppStep } from '../../../src/shared/feature';
-import {
-  collection,
-  contextWith,
-  database,
-  devShop,
-  differenceOf,
-  index,
-  int,
-  planOf,
-  view as viewOf,
-  workedExample,
-} from './build';
+import { collection, database, devShop, differenceOf, index, int, view as viewOf, workedExample } from './build';
 
 const connections = [
   { id: 'c-local', name: 'Local', readOnly: false },
@@ -47,13 +35,7 @@ function pageState(more: Partial<StructurePageState> = {}): StructurePageState {
 }
 
 describe('structure.show', () => {
-  it('opens a tab titled Structure: shop on shop of Dev, with Connection at Dev marked same connection', () => {
-    const planned = planOf(plan(contextWith('structure.show'), {}));
-    const step = planned.steps[0] as AppStep;
-    expect(step.action).toBe('tab.open');
-    expect(step.args).toMatchObject({
-      shows: { kind: 'page', connection: 'c-dev', page: 'structure', title: 'Structure: shop', database: 'shop' },
-    });
+  it('titles the tab of shop of Dev Structure: shop, with Connection at Dev marked same connection', () => {
     const { result: _result, ...chosenNothing } = pageState({ right: { connection: 'c-dev' } });
     const page = view(chosenNothing);
     expect(page.title).toBe('Structure: shop');
@@ -203,10 +185,5 @@ describe('structure.show', () => {
     expect(page.swap.enabled).toBe(false);
     expect(page.toolbar.applyAll.enabled).toBe(false);
     expect(view(pageState({ comparing: true, swapping: true })).progress).toBe('Swapping the sides…');
-  });
-
-  it('opens nothing on a connection that is not MongoDB, or with no database', () => {
-    const context = { ...contextWith('structure.show'), target: { kind: 'app' as const } };
-    expect(planOf(plan(context, {})).steps).toEqual([]);
   });
 });

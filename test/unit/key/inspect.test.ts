@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { InspectState } from '../../../src/features/key/inspect';
-import { parse, request, view } from '../../../src/features/key/inspect';
+import { view } from '../../../src/features/key/inspect';
 import { settleMs } from '../../../src/features/key/details';
-import { hexOf } from '../../../src/features/key/types';
-import type { ReadRequest } from '../../../src/shared/feature';
-import { cache, keyContext, name, onKey, recordedReplies, requestWords } from './context';
+import { name } from './context';
 
 const noon = new Date(2026, 10, 18, 12, 0, 0, 0).getTime();
 
@@ -21,21 +19,9 @@ const buttons = (state: InspectState): string[] => [
 ];
 
 describe('key.inspect', () => {
-  it('reads the hash user:7 in one pipeline and shows Hash, Persistent, its size and listpack', () => {
-    const asked = request(keyContext('key.inspect', onKey('user:7')), {
-      connection: cache.id,
-      database: 15,
-      key: hexOf(name('user:7')),
-    });
-    expect((asked as Extract<ReadRequest, { kind: 'engine' }>).requests.map(requestWords)).toEqual([
-      'TYPE user:7',
-      'PTTL user:7',
-      'MEMORY USAGE user:7',
-      'OBJECT ENCODING user:7',
-    ]);
-    const key = parse(recordedReplies('inspect-hash'));
-    expect(key).toEqual({ type: 'hash', timeLeft: null, size: 88, encoding: 'listpack' });
-    const state = loaded({ kind: 'loaded', key: key as Exclude<typeof key, 'gone'>, readAt: noon });
+  it('shows the hash user:7 read as Hash, Persistent, its size and listpack', () => {
+    const key = { type: 'hash', timeLeft: null, size: 88, encoding: 'listpack' } as const;
+    const state = loaded({ kind: 'loaded', key, readAt: noon });
     expect(values(state)).toEqual({ Type: 'Hash', Expiry: 'Persistent', Size: '88 B', Encoding: 'listpack' });
     expect(view(state).value).toEqual({ kind: 'value' });
   });
@@ -58,7 +44,6 @@ describe('key.inspect', () => {
   });
 
   it('shows of a key deleted meanwhile only that it no longer exists', () => {
-    expect(parse(recordedReplies('inspect-gone'))).toBe('gone');
     const shown = view(loaded({ kind: 'gone' }, { name: name('orders:42') }));
     expect(shown.message).toBe('The key orders:42 no longer exists: it was deleted or it expired.');
     expect(shown.lines).toEqual([]);
@@ -99,10 +84,8 @@ describe('key.inspect', () => {
   });
 
   it('writes — for a line the server refused', () => {
-    const [refused] = recordedReplies('unknown-command');
-    const key = parse([name('hash'), -1, refused, refused]);
-    expect(key).toEqual({ type: 'hash', timeLeft: null, size: 'refused' });
-    const state = loaded({ kind: 'loaded', key: key as Exclude<typeof key, 'gone'>, readAt: noon });
+    const key = { type: 'hash', timeLeft: null, size: 'refused' } as const;
+    const state = loaded({ kind: 'loaded', key, readAt: noon });
     expect(values(state)).toMatchObject({ Size: '—', Encoding: '—' });
   });
 });

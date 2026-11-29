@@ -1,8 +1,16 @@
 /**
- * What the tests of conditional formatting share: values and documents written in mongosh syntax, and rules.
+ * What the tests of conditional formatting share: values and documents written in mongosh syntax, rules, and the
+ * rules kept for one collection.
  */
 import type { Json } from '../../../src/shared/engine-request';
-import type { ConditionRule, FieldRule, PresetColor } from '../../../src/shared/formatting-rules';
+import type {
+  ConditionRule,
+  FieldRule,
+  FormatRule,
+  FormatScope,
+  KeptFormatting,
+  PresetColor,
+} from '../../../src/shared/formatting-rules';
 import { parsedValue } from '../../../src/features/query/parse';
 import type { Document } from '../../../src/features/table/types';
 
@@ -32,4 +40,33 @@ export function byField(
   more: Partial<Omit<FieldRule, 'id' | 'kind' | 'field'>> = {},
 ): FieldRule {
   return { id, kind: 'field', field, target: 'cell', mode: 'auto', ...more };
+}
+
+/** A collection, as the rules kept name it. */
+export interface RulesPlace {
+  readonly connection: string;
+  readonly database: string;
+  readonly collection: string;
+}
+
+/** The rules kept with these rules in each scope of one collection, and the scopes it leaves out. */
+export function keptFor(
+  where: RulesPlace,
+  scopes: Partial<Record<FormatScope, readonly FormatRule[]>>,
+  off: readonly FormatScope[] = [],
+): KeptFormatting {
+  return {
+    global: scopes.global ?? [],
+    connections: {
+      [where.connection]: {
+        rules: scopes.connection ?? [],
+        databases: {
+          [where.database]: {
+            rules: scopes.database ?? [],
+            collections: { [where.collection]: { rules: scopes.collection ?? [], off } },
+          },
+        },
+      },
+    },
+  };
 }

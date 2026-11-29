@@ -5,7 +5,7 @@
  */
 import type { ConnectionView } from '../../../src/shared/connection';
 import type { Json } from '../../../src/shared/engine-request';
-import type { Answers, Context, Outcome, Plan } from '../../../src/shared/feature';
+import type { Answers, Context, Outcome } from '../../../src/shared/feature';
 import { connectionId, featureId } from '../../../src/shared/ids';
 import type { Question } from '../../../src/shared/question';
 import type {
@@ -117,14 +117,6 @@ export function pageStart(
 ): Answers {
   const comparison = { left: devShop, right: prodShop, differences };
   return { args: { left: devShop, right: prodShop, comparison, ...more }, ...answers };
-}
-
-/** The plan of an outcome, which must be one. */
-export function planOf(outcome: Outcome): Plan {
-  if (outcome.kind !== 'run') {
-    throw new Error(`Expected a plan, got ${JSON.stringify(outcome)}`);
-  }
-  return outcome.plan;
 }
 
 /** The question of an outcome, which must be one. */

@@ -78,17 +78,6 @@ export function runOfTab(tab: SearchTabState | undefined): SearchRun | undefined
   return { ...(tab.run as unknown as Omit<SearchRun, 'scans'>), scans: tab.scans as unknown as CollectionScan[] };
 }
 
-/** The head of a search as the app's state keeps it: everything but its collections. */
-export function headOf(run: SearchRun): Json {
-  const { scans: _scans, ...head } = run;
-  return JSON.parse(JSON.stringify(head)) as Json;
-}
-
-/** A collection's scan as the app's state keeps it. */
-export function scanJson(scan: CollectionScan): Json {
-  return JSON.parse(JSON.stringify(scan)) as Json;
-}
-
 /** What an ask of the main process does: the input after it, and whether the page searches at once. */
 export interface AskedInput {
   readonly input: SearchInput;

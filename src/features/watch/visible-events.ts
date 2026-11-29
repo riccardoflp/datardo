@@ -1,23 +1,13 @@
 /**
  * Feature: watch.visible-events
  *
- * Keeps the newest 1,000 change events and counts those dropped ({@link keepNewest}), and says which of them the
- * list shows, newest first, after the type toggles and the search ({@link visibleEvents}). Nothing is asked of the
- * server: what it sends is narrowed by **Filter** (`watch.pipeline`).
+ * Says which of the change events kept the list shows, newest first, after the type toggles and the search
+ * ({@link visibleEvents}). The core keeps the newest 1,000 and counts those dropped
+ * (`core/features/src/watch/visible_events.rs`). Nothing is asked of the server: what it sends is narrowed by
+ * **Filter** (`watch.pipeline`).
  */
-import { newestKept, type KeptEvents } from '../../shared/state/watch';
 import { showText } from './text';
 import { categoryOf, eventCategories, type EventCategory, type WatchEvent } from './types';
-
-export { mostEvents, type KeptEvents } from '../../shared/state/watch';
-
-/**
- * Feature: watch.visible-events — the change events with those added, the newest 1,000, in order of arrival. The
- * pages of the app's state keep their lists with the same rule (`src/shared/state/watch.ts`).
- */
-export function keepNewest(events: readonly WatchEvent[], added: readonly WatchEvent[]): KeptEvents {
-  return newestKept(events, added);
-}
 
 /** What the list shows. */
 export interface VisibleEvents {

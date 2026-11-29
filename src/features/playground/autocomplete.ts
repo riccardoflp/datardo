@@ -7,11 +7,8 @@
  * 120 seconds, and given back in the hints; autocomplete never runs a line of the script. Ported from Mongoster's
  * `src/playground/context.ts` and `src/playground/playground.ts` (`Playgrounds.completions`).
  */
-import type { Json, MongoRequest } from '../../shared/engine-request';
-import type { Context, ReadFeature, ReadRequest } from '../../shared/feature';
-import { connectionId, featureId } from '../../shared/ids';
 import { databaseAt } from '../../shared/playground/statements';
-import { fieldsOfDocuments, type FieldHint } from '../aggregate/complete/fields';
+import { type FieldHint } from '../aggregate/complete/fields';
 import { matchScore, type Suggestion } from '../aggregate/complete/items';
 import { argumentKind, argumentSuggestions } from './complete/arguments';
 import { callAt, memberAt, type MemberAt } from './complete/receiver';
@@ -25,7 +22,7 @@ import {
 } from './runtime/methods';
 import { isDatabaseMethod } from './runtime';
 
-export { fieldsOfDocuments, type FieldHint } from '../aggregate/complete/fields';
+export type { FieldHint } from '../aggregate/complete/fields';
 
 /** What autocomplete knows, by what the window has read: the collections of databases, the fields of collections. */
 export interface CompletionHints {
@@ -64,37 +61,6 @@ export interface Completions {
 
 /** The names and the samples read are kept 120 seconds of typing. */
 export const hintsKeptMs = 120_000;
-
-/** The size of the sample of a collection, and the time it may take. */
-export const sampleSize = 300;
-
-/** The time the sample may take, in ms. */
-export const sampleTimeLimitMs = 10_000;
-
-/** `listCollections` with `nameOnly: true`, for the collections suggested after `db.`. */
-export function collectionsRequest(database: string): MongoRequest {
-  return {
-    engine: 'mongodb',
-    database,
-    method: 'listCollections',
-    arguments: [{}, { nameOnly: true }],
-    timeLimitMs: sampleTimeLimitMs,
-  };
-}
-
-/** `db.<collection>.aggregate([{ $sample: { size: 300 } }])` with `maxTimeMS: 10000`, analyzed for its fields. */
-export function sampleRequest(database: string, collection: string): MongoRequest {
-  const pipeline: Json = [{ $sample: { size: { $numberInt: String(sampleSize) } } }];
-  return {
-    engine: 'mongodb',
-    database,
-    collection,
-    method: 'aggregate',
-    arguments: [pipeline, { maxTimeMS: { $numberInt: String(sampleTimeLimitMs) } }],
-    limit: sampleSize,
-    timeLimitMs: sampleTimeLimitMs,
-  };
-}
 
 function method([name, template]: MethodWord): PlaygroundSuggestion {
   const caret = template.indexOf('|');
@@ -201,62 +167,3 @@ export const collectionsReadId = 'playground.autocomplete:collections';
 
 /** The read of a sample of a collection, for the fields inside a call: `{ connection, database, collection }`. */
 export const sampleReadId = 'playground.autocomplete:sample';
-
-function fieldOf(value: Json | undefined, name: string): Json | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Readonly<Record<string, Json>>)[name]
-    : undefined;
-}
-
-function textArgument(args: Json, name: string): string {
-  const value = fieldOf(args, name);
-  return typeof value === 'string' ? value : '';
-}
-
-/** `playground.autocomplete:collections`: the names of the collections, sorted; none when they cannot be read. */
-export const collectionsRead: ReadFeature = {
-  kind: 'read',
-  id: featureId(collectionsReadId),
-  request: (_context: Context, args: Json): ReadRequest => ({
-    kind: 'engine',
-    requests: [
-      {
-        connection: connectionId(textArgument(args, 'connection')),
-        request: collectionsRequest(textArgument(args, 'database')),
-      },
-    ],
-    // A list that cannot be read leaves the suggestions without collections, and shows no error.
-    failedRequests: 'are-replies',
-  }),
-  parse: (replies): readonly string[] => {
-    const [reply] = replies;
-    const names = Array.isArray(reply)
-      ? (reply as readonly Json[]).flatMap((each) => {
-          const name = typeof each === 'string' ? each : fieldOf(each, 'name');
-          return typeof name === 'string' ? [name] : [];
-        })
-      : [];
-    return [...names].sort((first, second) => (first < second ? -1 : first > second ? 1 : 0));
-  },
-};
-
-/** `playground.autocomplete:sample`: the fields of a sample of the collection; none when it cannot be read. */
-export const sampleRead: ReadFeature = {
-  kind: 'read',
-  id: featureId(sampleReadId),
-  request: (_context: Context, args: Json): ReadRequest => ({
-    kind: 'engine',
-    requests: [
-      {
-        connection: connectionId(textArgument(args, 'connection')),
-        request: sampleRequest(textArgument(args, 'database'), textArgument(args, 'collection')),
-      },
-    ],
-    // A sample that cannot be read (no privilege) leaves the operators, as on a collection never sampled.
-    failedRequests: 'are-replies',
-  }),
-  parse: (replies): readonly FieldHint[] => {
-    const [reply] = replies;
-    return Array.isArray(reply) ? fieldsOfDocuments(reply as readonly Json[]) : [];
-  },
-};

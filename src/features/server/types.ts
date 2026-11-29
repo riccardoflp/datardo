@@ -3,8 +3,7 @@
  * sentence of `server.unavailable`), the controls the views return, and how the replies of Redis are read (bytes as
  * text, a map on RESP3 or a flat array on RESP2, numbers written as text).
  */
-import type { Json, RedisRequest } from '../../shared/engine-request';
-import { redisCommand } from '../../shared/engine-request';
+import type { Json } from '../../shared/engine-request';
 import type { ConnectionId } from '../../shared/ids';
 import type { Target } from '../../shared/target';
 import { groupThousands } from '../../shared/text-units';
@@ -26,9 +25,6 @@ export const serverSections: readonly ServerSection[] = [
   'configuration',
 ];
 
-/** How long the server may take for each command of the page, in ms (R9.2; Datardo's choice, as the tree's). */
-export const serverTimeLimitMs = 5000;
-
 /** The kinds of `server.unavailable`: the user lacks a permission, the server lacks the command, it is loading. */
 export type UnavailableKind = 'not-allowed' | 'not-there' | 'loading' | 'other';
 
@@ -45,11 +41,6 @@ export interface Unavailable {
 /** What the read of one part of a section gave: its value, or the sentence of the command the server refused. */
 export type PartRead<T> =
   { readonly kind: 'read'; readonly value: T } | { readonly kind: 'unavailable'; readonly unavailable: Unavailable };
-
-/** A part that was read. */
-export function readPart<T>(value: T): PartRead<T> {
-  return { kind: 'read', value };
-}
 
 /** The value of a part, when it was read. */
 export function valueOf<T>(part: PartRead<T> | undefined): T | undefined {
@@ -128,58 +119,9 @@ export function connectionTarget(connection: ConnectionId): Target {
   return { kind: 'connection', connection };
 }
 
-/** A command of the page on the connection's ordinary client, in db0, with the page's time limit. */
-export function serverCommand(...words: readonly (string | Uint8Array)[]): RedisRequest {
-  return { ...redisCommand(0, ...words), timeLimitMs: serverTimeLimitMs };
-}
-
-const decoder = new TextDecoder();
-
-/** A reply of text (bytes, or a string) as text; anything else as an empty text. */
-export function textOf(reply: unknown): string {
-  if (reply instanceof Uint8Array) {
-    return decoder.decode(reply);
-  }
-  return typeof reply === 'string' ? reply : typeof reply === 'number' ? String(reply) : '';
-}
-
 /** Whether a value is an object (not an array, not bytes). */
 export function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Uint8Array);
-}
-
-/**
- * The message of a request that failed, given to `parse` in place of its reply (`{ kind: 'error', message }`, as the
- * tree's reads take it), or an `Error`; `undefined` for a reply.
- */
-export function failureOf(reply: unknown): string | undefined {
-  if (reply instanceof Error) {
-    return reply.message;
-  }
-  return isObject(reply) && reply['kind'] === 'error' && typeof reply['message'] === 'string'
-    ? reply['message']
-    : undefined;
-}
-
-/** The pairs of a reply of names and values: a map on RESP3, a flat array of names and values on RESP2. */
-export function pairsOf(reply: unknown): readonly (readonly [string, unknown])[] {
-  if (Array.isArray(reply)) {
-    const items = reply as readonly unknown[];
-    return items.flatMap((name, index) => (index % 2 === 0 ? [[textOf(name), items[index + 1]] as const] : []));
-  }
-  if (isObject(reply) && reply['kind'] === 'map' && Array.isArray(reply['entries'])) {
-    const entries = reply['entries'] as readonly (readonly [unknown, unknown])[];
-    return entries.map(([name, value]) => [textOf(name), value] as const);
-  }
-  return [];
-}
-
-/** A number of a reply: an integer or a double, or text that is a number (`63.42`, as RESP2 writes a double). */
-export function numberOfReply(reply: unknown): number | undefined {
-  if (typeof reply === 'number') {
-    return reply;
-  }
-  return numberOfText(reply instanceof Uint8Array || typeof reply === 'string' ? textOf(reply) : undefined);
 }
 
 /** A number written as text, `-1`, `1.08`; `undefined` when it is missing or not a number. */
@@ -199,12 +141,6 @@ export function argsOf(args: unknown): Readonly<Record<string, unknown>> {
 export function textArg(args: unknown, name: string, otherwise = ''): string {
   const value = argsOf(args)[name];
   return typeof value === 'string' ? value : otherwise;
-}
-
-/** A whole number field of the arguments, or the default. */
-export function wholeArg(args: unknown, name: string, otherwise = 0): number {
-  const value = argsOf(args)[name];
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : otherwise;
 }
 
 /** The hexadecimal of bytes: how a key's name travels in the arguments of a read. */
@@ -261,11 +197,6 @@ export function timeText(seconds: number): string {
 /** A time in seconds, or `—` when it is missing. */
 export function timeOrMissing(seconds: number | undefined): string {
   return seconds === undefined ? text.missing : timeText(seconds);
-}
-
-/** A percentage rounded to a whole number. */
-export function wholePercent(value: number): number {
-  return Math.round(value);
 }
 
 function twoDigits(value: number): string {

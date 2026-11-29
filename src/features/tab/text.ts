@@ -9,7 +9,6 @@ export const text = {
     allTabs: 'All tabs',
     close: (title: string) => `Close ${title}`,
     unsaved: 'unsaved changes',
-    tabsCount: (count: number) => `${String(count)} ${count === 1 ? 'tab' : 'tabs'}`,
     collapsedLabel: (name: string, count: number) => `${name}, ${String(count)} ${count === 1 ? 'tab' : 'tabs'}`,
     /** The state a group's dot says. */
     states: { filled: 'connected', ring: 'not connected', error: 'failed' },
@@ -68,10 +67,6 @@ export const text = {
     move: (name: string, place: number) => `move the tab ${name} to place ${String(place)}`,
     collapse: (connection: string) => `collapse the group of ${connection}`,
     expand: (connection: string) => `expand the group of ${connection}`,
-    saveSession: 'save the open tabs',
-    openSaved: 'open the saved tabs',
-    keepDraft: (name: string) => `keep the unsaved changes of ${name}`,
-    dropDraft: (name: string) => `forget the draft of ${name}`,
     of: (name: string, connection: string) => `${name} of ${connection}`,
   },
   question: {
@@ -79,7 +74,6 @@ export const text = {
     line: "Your changes will be lost if you don't save them.",
     field: 'Changes',
     save: 'Save',
-    dontSave: "Don't save",
     button: 'Close',
   },
   refusals: {

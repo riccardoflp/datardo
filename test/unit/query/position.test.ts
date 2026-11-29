@@ -2,22 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { layout } from '../../../src/features/nav/layout';
 import * as position from '../../../src/features/query/position';
 import { commands } from '../../../src/features/commands';
-import type { AppStep, Outcome } from '../../../src/shared/feature';
 import { connectionId, tabId } from '../../../src/shared/ids';
 import type { AppState } from '../../../src/shared/state';
 import type { Tab } from '../../../src/shared/state/tabs';
-import { contextOf, stateWithSettings } from './context';
-
-function stepsOf(outcome: Outcome): readonly AppStep[] {
-  if (outcome.kind !== 'run') {
-    throw new Error(`Expected a plan, got ${outcome.kind}.`);
-  }
-  return outcome.plan.steps.filter((step): step is AppStep => step.kind === 'app');
-}
-
-function planned(args: unknown, state: AppState = stateWithSettings()): Outcome {
-  return position.plan(contextOf('query.position', state), { args });
-}
+import { stateWithSettings } from './context';
 
 /** The app's state with the place stored and a collection tab of `shop.orders` active, showing `section`. */
 function onCollectionTab(stored: Record<string, string>, section?: string): AppState {
@@ -44,29 +32,12 @@ describe('query.position', () => {
     });
   });
 
-  it('puts the query at the right in one step that writes datardo.query.position, pressed, with the tooltip to put it above', () => {
-    const steps = stepsOf(planned({ position: 'right' }));
-    expect(steps).toEqual([
-      {
-        kind: 'app',
-        text: 'set datardo.query.position to right',
-        action: 'settings.write',
-        args: { name: 'datardo.query.position', value: 'right' },
-      },
-    ]);
+  it('shows the query at the right pressed, with the tooltip to put it above', () => {
     const shown = position.queryPlace('right', 1_920 - 48 - 8 - 288 - 368, 380);
     expect([shown.side, shown.width, shown.pressed, shown.tip]).toEqual([true, 380, true, 'Query above the results']);
   });
 
-  it('puts the query above again, which removes the setting from settings.json', () => {
-    expect(stepsOf(planned({ position: 'top' }))[0]).toMatchObject({
-      text: 'set datardo.query.position to top',
-      args: { name: 'datardo.query.position', value: null },
-    });
-  });
-
-  it('is started the same from Go to, whose commands are offered on a collection tab with the query bar', () => {
-    expect(stepsOf(planned('right'))[0]?.text).toBe('set datardo.query.position to right');
+  it('is offered in Go to on a collection tab with the query bar', () => {
     expect(commands.filter((each) => each.id.startsWith('query.position')).map((each) => each.title)).toEqual([
       'Query at the right of the results',
       'Query above the results',
@@ -117,14 +88,6 @@ describe('query.position', () => {
     const main = 1_000;
     const dragged = position.draggedWidth(380 + 40, main);
     expect(dragged).toBe(420);
-    expect(stepsOf(planned({ width: dragged }))).toEqual([
-      {
-        kind: 'app',
-        text: 'set the width of the query pane to 420 px',
-        action: 'nav.set-widths',
-        args: { queryPane: 420 },
-      },
-    ]);
     expect(position.keyedWidth('ArrowLeft', false, 420, main)).toBe(440);
     expect(position.keyedWidth('ArrowRight', true, 440, main)).toBe(380);
     expect(position.keyedWidth('Home', false, 380, main)).toBe(260);
@@ -133,14 +96,5 @@ describe('query.position', () => {
     expect(position.keyedWidth('End', false, 380, main)).toBe(632);
     expect(position.keyedWidth('a', false, 380, main)).toBeUndefined();
     expect([position.draggedWidth(100, main), position.draggedWidth(2_000, 2_000)]).toEqual([260, 900]);
-  });
-
-  it('writes nothing to a deployment and records nothing, through a read-only connection too', () => {
-    const outcome = planned({ position: 'right' });
-    expect(outcome).toMatchObject({ kind: 'run', plan: { danger: { kind: 'none' }, publishes: false } });
-    if (outcome.kind !== 'run') {
-      throw new Error('Expected a plan.');
-    }
-    expect(outcome.plan.steps.map((step) => step.kind)).toEqual(['app']);
   });
 });

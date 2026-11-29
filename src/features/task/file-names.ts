@@ -127,15 +127,3 @@ export function outputName(
 ): string {
   return expandPattern(task.pattern, date, patternValues(task, connectionName)) + outputExtension(task.format);
 }
-
-/**
- * The name with `_2`, `_3`… added before the extension while `isTaken` says the name exists: `shop_…_2.agz`.
- */
-export function freeName(name: string, extension: string, isTaken: (candidate: string) => boolean): string {
-  const base = extension !== '' && name.endsWith(extension) ? name.slice(0, -extension.length) : name;
-  let candidate = name;
-  for (let number = 2; isTaken(candidate); number += 1) {
-    candidate = `${base}_${String(number)}${extension}`;
-  }
-  return candidate;
-}

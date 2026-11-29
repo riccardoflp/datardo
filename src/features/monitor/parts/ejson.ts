@@ -19,11 +19,6 @@ export function recordOf(value: unknown): JsonRecord {
   return isRecord(value) ? value : {};
 }
 
-/** The list a value is, or an empty one. */
-export function listOf(value: unknown): readonly Json[] {
-  return Array.isArray(value) ? (value as readonly Json[]) : [];
-}
-
 /** The keys of canonical Extended JSON that wrap a value of a BSON type. */
 const wrapperKeys = new Set([
   '$oid',
@@ -61,11 +56,6 @@ export function isTypedValue(value: unknown): value is JsonRecord {
   return keys.length === 1 && first !== undefined && wrapperKeys.has(first);
 }
 
-/** Whether a value is a regular expression, in either form of Extended JSON. */
-export function isRegularExpression(value: unknown): boolean {
-  return isTypedValue(value) && ('$regularExpression' in value || '$regex' in value);
-}
-
 /** A number, from a plain number or a number of Extended JSON (`Int32`, `Long`, `Double`, `Decimal128`). */
 export function numberOf(value: unknown): number | undefined {
   if (typeof value === 'number') {
@@ -82,21 +72,6 @@ export function numberOf(value: unknown): number | undefined {
   return Number.isFinite(number) ? number : undefined;
 }
 
-/** A text, or `undefined`. */
-export function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined;
-}
-
-/** A field of an object as text, or `undefined`. */
-export function textField(value: unknown, name: string): string | undefined {
-  return textOf(recordOf(value)[name]);
-}
-
-/** A field of an object as a number, or `undefined`. */
-export function numberField(value: unknown, name: string): number | undefined {
-  return numberOf(recordOf(value)[name]);
-}
-
 /** An instant in milliseconds since 1970, from a date of Extended JSON, an ISO text or a number of milliseconds. */
 export function dateOf(value: unknown): number | undefined {
   if (typeof value === 'string') {
@@ -108,31 +83,6 @@ export function dateOf(value: unknown): number | undefined {
   }
   const inner = value['$date'];
   return typeof inner === 'string' ? dateOf(inner) : numberOf(inner);
-}
-
-/** The two numbers of a timestamp of Extended JSON: `Timestamp(1763366400, 3)` is `{ t: 1763366400, i: 3 }`. */
-export interface TimestampParts {
-  readonly t: number;
-  readonly i: number;
-}
-
-/** The seconds and the increment of a timestamp, or `undefined`. */
-export function timestampOf(value: unknown): TimestampParts | undefined {
-  const inner = recordOf(value)['$timestamp'];
-  const t = numberField(inner, 't');
-  const i = numberField(inner, 'i');
-  return t === undefined || i === undefined ? undefined : { t, i };
-}
-
-/** A whole number of canonical Extended JSON: `{ $numberInt: "1" }`, or a `Long` beyond the range of an Int32. */
-export function int(value: number): Json {
-  const whole = Math.trunc(value);
-  return Math.abs(whole) <= 2_147_483_647 ? { $numberInt: String(whole) } : { $numberLong: String(whole) };
-}
-
-/** A date of canonical Extended JSON. */
-export function date(milliseconds: number): Json {
-  return { $date: { $numberLong: String(Math.trunc(milliseconds)) } };
 }
 
 /** A value with the numbers of Extended JSON written as plain numbers: how index keys and sorts are compared. */

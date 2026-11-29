@@ -19,8 +19,3 @@ export function chartRows(name: string): readonly Json[] {
 export function int(value: number): Json {
   return { $numberInt: String(value) };
 }
-
-/** A date of canonical Extended JSON. */
-export function date(iso: string): Json {
-  return { $date: { $numberLong: String(Date.parse(iso)) } };
-}

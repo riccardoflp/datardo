@@ -74,28 +74,5 @@ export interface IndexKey {
   readonly direction: 1 | -1;
 }
 
-/** Each shard's entry of the query planner, by its name as JSON: the statistics do not repeat its logical plan. */
-export type PlannerShards = ReadonlyMap<string, JsonDocument>;
-
-/**
- * A number as the explain gives it: a number of JSON, an `Int32` or a `Double` of canonical Extended JSON. Anything
- * else, a `Long` among them, is not a number here and is left out rather than shown as 0 (`explain.summary`).
- */
-export function explainNumber(value: Json | undefined): number | undefined {
-  if (typeof value === 'number') {
-    return value;
-  }
-  if (!isJsonDocument(value)) {
-    return undefined;
-  }
-  const keys = Object.keys(value);
-  const inner = value['$numberInt'] ?? value['$numberDouble'];
-  if (keys.length !== 1 || typeof inner !== 'string') {
-    return undefined;
-  }
-  const number = Number(inner);
-  return Number.isFinite(number) ? number : undefined;
-}
-
 /** The explain an explain is about: a find, or a pipeline (`explain.show`'s title). */
 export type ExplainKind = 'find' | 'pipeline';

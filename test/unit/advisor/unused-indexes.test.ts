@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { advice } from '../../../src/features/advisor/analyze';
 import { unusedItem } from '../../../src/features/advisor/parts/advice-items';
 import { redundantIndexes } from '../../../src/features/advisor/redundant-indexes';
-import { readIndexesOf } from '../../../src/features/advisor/parts/index-replies';
 import type { AdvisorIndex, UnusedAdvice } from '../../../src/features/advisor/types';
 import { unusedIndexes } from '../../../src/features/advisor/unused-indexes';
 import { view } from '../../../src/features/advisor/show';
-import { failed, local } from '../monitor/context';
-import { collectionOf, day, hour, idIndex, index, recorded } from './context';
+import { local } from '../monitor/context';
+import { collectionOf, day, hour, idIndex, index } from './context';
 
 /** 2026-11-18 12:00, UTC: the time of the worked examples. */
 const now = Date.UTC(2026, 10, 18, 12, 0, 0);
@@ -80,22 +78,6 @@ describe('advisor.unused-indexes', () => {
       '2 more indexes weren’t used yet, but their statistics started less than a day ago: check again later.',
     );
     expect(shown.lists?.unused.empty).toBe('No index has been unused for a day or more.');
-  });
-
-  it('without the privilege for $indexStats no index is listed as unused, and hidden indexes still are', () => {
-    const replies = [
-      recorded('list-indexes'),
-      failed('not authorized on shop to execute command', 13),
-      recorded('coll-stats'),
-      recorded('estimated-document-count'),
-    ];
-    const collection = readIndexesOf({ database: 'shop', collection: 'orders' }, replies);
-    const result = advice([collection], [], now + 365 * day);
-    expect(result.advices.filter((each) => each.kind === 'unused')).toEqual([]);
-    expect(result.advices.filter((each) => each.kind === 'hidden').map((each) => each.id)).toEqual([
-      'hidden:shop.orders:total_1',
-    ]);
-    expect(result.tooRecent).toBe(0);
   });
 
   it('an index hidden from the page is listed as hidden at the next analysis, with Unhide', () => {

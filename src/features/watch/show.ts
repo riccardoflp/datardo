@@ -2,28 +2,20 @@
  * Feature: watch.show
  *
  * The Watch changes page: the change events of a collection, a database or the whole deployment as they arrive,
- * newest first. `view` says what the page shows from its state (`page/state.ts`); `plan` is what **Watch changes**
- * and Go to start: it opens the page in a page tab of the connection's group, one for each thing watched, connecting
- * the connection first when it is not connected. The stream opens by itself when the page opens (`watch.stream`).
+ * newest first. `view` says what the page shows from its state (`page/state.ts`). The core opens the page in a page
+ * tab of the connection's group, one for each thing watched (`core/features/src/watch/show.rs`); the stream opens by
+ * itself when the page opens (`watch.stream`).
  */
-import type { Json, MongoRequest } from '../../shared/engine-request';
-import { run, type After, type Answers, type Context, type Outcome, type ReadFeature } from '../../shared/feature';
-import { connectionId, featureId, type ConnectionId } from '../../shared/ids';
-import { connectionState, savedConnection } from '../../shared/state/connections';
-import { activeTabOf, type TabShows } from '../../shared/state/tabs';
+import type { Json } from '../../shared/engine-request';
 import { localClock, localDateTime } from '../history/time/time-text';
-import { isRecord, objectOf } from '../history/types';
 import type { WatchPage } from './page/state';
 import { pauseLabel, isOffered as pauseOffered } from './pause';
 import { isOffered as resumeOffered } from './resume';
 import { stopButton } from './stop';
 import { asksBefore } from './stream';
 import { controlText, copyText, exportText, preImagesText, showText } from './text';
-import { eventCategories, watchedPlace, type EventCategory, type Watched, type WatchEvent } from './types';
+import { eventCategories, watchedPlace, type EventCategory, type WatchEvent } from './types';
 import { visibleEvents } from './visible-events';
-
-/** The page of a Watch changes tab. */
-export const watchPage = 'watch';
 
 /** A control of the page: its text, its identifier with its place, the feature it starts. */
 export interface PageControl {
@@ -276,122 +268,3 @@ export function view(input: WatchShowInput): WatchPageView {
     ...(selected === undefined ? {} : { selected }),
   };
 }
-
-/** The title of the tab: **Watch: `<collection>`**, **Watch: `<database>`** or **Watch: `<connection>`**. */
-export function watchTitle(watched: Watched, connectionName: string): string {
-  return showText.tabTitle(watched.collection ?? watched.database ?? connectionName);
-}
-
-/** What the page's tab shows: one tab for each thing watched. */
-export function watchShows(watched: Watched, connectionName: string): TabShows {
-  return {
-    kind: 'page',
-    connection: connectionId(watched.connection),
-    page: watchPage,
-    title: watchTitle(watched, connectionName),
-    ...(watched.database === undefined ? {} : { database: watched.database }),
-    ...(watched.collection === undefined ? {} : { of: [watched.collection] }),
-  };
-}
-
-/** What a tab's shows says is watched, for Go to: its collection, or its database; not a view's collection. */
-function watchedOfTab(shows: TabShows): Watched | undefined {
-  if (shows.kind === 'collection' || shows.kind === 'document') {
-    const { connection, database, collection } = shows;
-    return shows.kind === 'collection' && shows.view === true
-      ? { connection, database }
-      : { connection, database, collection };
-  }
-  if (shows.kind !== 'page' || shows.database === undefined) {
-    return shows.kind === 'page' ? { connection: shows.connection } : undefined;
-  }
-  const collection = shows.page === watchPage ? shows.of?.[0] : undefined;
-  return collection === undefined
-    ? { connection: shows.connection, database: shows.database }
-    : { connection: shows.connection, database: shows.database, collection };
-}
-
-/** What is watched, from the target: a collection, a database, a connection; for Go to, the active tab's. */
-export function watchedOf(context: Context): Watched | undefined {
-  const { target } = context;
-  if (target.kind === 'collection') {
-    return { connection: target.connection, database: target.database, collection: target.collection };
-  }
-  if (target.kind === 'database') {
-    return { connection: target.connection, database: target.database };
-  }
-  if (target.kind === 'connection') {
-    return { connection: target.connection };
-  }
-  if (target.kind !== 'app' && target.kind !== 'tab') {
-    return undefined;
-  }
-  const active = activeTabOf(context.state.tabs);
-  const current = context.state.nav.current;
-  return (
-    (active === undefined ? undefined : watchedOfTab(active.shows)) ??
-    (current === undefined ? undefined : { connection: current })
-  );
-}
-
-/** Feature: watch.show — opens the page of what is watched, connecting the connection first when it is not. */
-export function plan(context: Context, _answers: Answers): Outcome {
-  const watched = watchedOf(context);
-  const saved =
-    watched === undefined ? undefined : savedConnection(context.state.connections, connectionId(watched.connection));
-  const after: After[] = [];
-  if (watched !== undefined && saved?.engine === 'mongodb') {
-    const connection: ConnectionId = saved.id;
-    const target = { kind: 'connection', connection } as const;
-    if (connectionState(context.state.connections, connection) !== 'connected') {
-      after.push({ kind: 'start', feature: featureId('connection.connect'), target });
-    }
-    const shows = watchShows(watched, saved.name);
-    after.push({ kind: 'start', feature: featureId('tab.open'), target, args: { shows: shows as unknown as Json } });
-  }
-  return run({
-    title: showText.command,
-    steps: [],
-    danger: { kind: 'none' },
-    undo: { cannot: controlText.nothingWritten },
-    publishes: false,
-    after,
-  });
-}
-
-/** The identifier of the read of whether the watched collection records pre-images. */
-export const preImagesReadId = 'watch.show:pre-images';
-
-/** `db.getSiblingDB("shop").getCollectionInfos({ name: "orders" })`. */
-export function preImagesRequest(database: string, collection: string): MongoRequest {
-  return {
-    engine: 'mongodb',
-    database,
-    method: 'listCollections',
-    arguments: [{ name: collection }, { nameOnly: false }],
-  };
-}
-
-/** Whether the collection records pre-images: `options.changeStreamPreAndPostImages.enabled`. */
-export function recordsPreImages(reply: unknown): boolean {
-  const info = Array.isArray(reply) ? (reply[0] as Json | undefined) : undefined;
-  const options = objectOf(isRecord(info) ? info['options'] : undefined);
-  return objectOf(options['changeStreamPreAndPostImages'])['enabled'] === true;
-}
-
-/** `watch.show:pre-images`: started with `{ connection, database, collection }`. */
-export const preImagesRead: ReadFeature = {
-  kind: 'read',
-  id: featureId(preImagesReadId),
-  request: (_context: Context, args: Json) => {
-    const { connection, database, collection } = objectOf(args);
-    if (typeof connection !== 'string' || typeof database !== 'string' || typeof collection !== 'string') {
-      throw new Error('watch.show:pre-images needs a collection.');
-    }
-    return {
-      kind: 'engine',
-      requests: [{ connection: connectionId(connection), request: preImagesRequest(database, collection) }],
-    };
-  },
-  parse: (replies) => recordsPreImages(replies[0]),
-};

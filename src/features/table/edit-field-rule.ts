@@ -6,24 +6,11 @@
  * the others. Each change is one app step that saves the section the rule is in; the table and the legend follow at
  * once. Nothing is written to a deployment.
  */
-import type { Json } from '../../shared/engine-request';
-import { refuse, run, type Answers, type Context, type Outcome } from '../../shared/feature';
-import {
-  isFieldRule,
-  isPresetColor,
-  mostPinnedValues,
-  type FieldRule,
-  type FieldTarget,
-  type PresetColor,
-} from '../../shared/formatting-rules';
-import { isJsonObject } from '../query/mongosh/ejson';
+import { mostPinnedValues, type FieldRule, type FieldTarget, type PresetColor } from '../../shared/formatting-rules';
 import { idOfTime, parsedValue } from '../query/parse';
 import { fieldRuleProblem } from './color-by-field';
 import { scalarOf, valueColors, valueText } from './format-field';
-import { placeOfScope, rulesByScope, scopeOfRule } from './format-scopes';
-import { saveScopeStep } from './parts/formatting-plan';
 import { text } from './text';
-import { collectionOf, startArgs, tablePlan } from './types';
 
 /** The kinds of scale **Scale** offers: one color growing stronger, or two through yellow. */
 export type ScaleKind = 'one' | 'red-green' | 'green-red';
@@ -183,58 +170,4 @@ export function editedFieldRule(rule: FieldRule, change: FieldChange, now: numbe
 /** Whether what a change gave is a refusal. */
 export function isFieldRefusal(value: FieldRule | FieldRefusal): value is FieldRefusal {
   return 'code' in value;
-}
-
-const kinds: readonly string[] = [
-  'field',
-  'target',
-  'mode',
-  'swap',
-  'scale',
-  'scale-color',
-  'end',
-  'from-page',
-  'palette',
-  'pin',
-  'unpin',
-  'pin-value',
-];
-
-/** The change of `args.change`, trusting only its kind and what that kind holds as text or a preset. */
-function changeOf(value: Json | undefined): FieldChange | undefined {
-  const given = isJsonObject(value) ? value : undefined;
-  if (given === undefined || typeof given['kind'] !== 'string' || !kinds.includes(given['kind'])) {
-    return undefined;
-  }
-  const color = given['color'];
-  if ((given['kind'] === 'pin' || given['kind'] === 'scale-color') && !isPresetColor(color)) {
-    return undefined;
-  }
-  return given as unknown as FieldChange;
-}
-
-/**
- * Feature: table.edit-field-rule
- *
- * One app step for the change `args.change` of the field rule `args.id`, which saves the section the rule is in:
- * `save the formatting rules of Local / shop / orders`, or of the database, of the connection, for everywhere. Nothing
- * when the rule is not there or the change changes nothing; the refusals of {@link editedFieldRule}.
- */
-export function plan(context: Context, answers: Answers): Outcome {
-  const args = startArgs(answers);
-  const where = collectionOf(context, args);
-  const change = changeOf(args['change']);
-  const byScope = rulesByScope(context.state.table.formatting, where);
-  const id = typeof args['id'] === 'string' ? args['id'] : '';
-  const scope = scopeOfRule(byScope, id);
-  const rule = scope === undefined ? undefined : byScope[scope].find((each) => each.id === id);
-  if (change === undefined || scope === undefined || rule === undefined || !isFieldRule(rule)) {
-    return run(tablePlan(text.formatting.editTitle, []));
-  }
-  const edited = editedFieldRule(rule, change, context.now);
-  if (isFieldRefusal(edited)) {
-    return refuse(edited.code, edited.message);
-  }
-  const rules = byScope[scope].map((each) => (each.id === id ? edited : each));
-  return run(tablePlan(text.formatting.editTitle, [saveScopeStep(context, placeOfScope(scope, where), rules)]));
 }

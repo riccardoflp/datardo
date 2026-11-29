@@ -29,22 +29,6 @@ export function settingProblem(schema: SettingsSchema, name: string, value: stri
   }
 }
 
-/** The value of an accepted text, of the type the setting declares; `undefined` when it is not accepted. */
-export function settingFromText(schema: SettingsSchema, name: string, value: string): SettingValue | undefined {
-  const declaration = schema.properties[name];
-  if (declaration === undefined || settingProblem(schema, name, value) !== undefined) {
-    return undefined;
-  }
-  switch (declaration.type) {
-    case 'integer':
-      return Number(value.trim());
-    case 'boolean':
-      return value === 'true';
-    case 'string':
-      return value;
-  }
-}
-
 /** A value as the field shows it: the number or the text; a switch's `true` or `false`. */
 export function settingAsText(value: SettingValue): string {
   return String(value);

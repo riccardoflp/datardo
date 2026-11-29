@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { durationText, overviewShows, plan, sizeText, view } from '../../../src/features/connection/overview';
+import { durationText, sizeText, view } from '../../../src/features/connection/overview';
 import type { RedisServerInfo } from '../../../src/shared/connection';
-import { contextOf, mongoConnection, on, redisConnection, stateWith } from './context';
+import { mongoConnection, redisConnection, stateWith } from './context';
 
 const local = mongoConnection({ ssh: { host: 'bastion', port: 22, username: 'ops', authentication: 'agent' } });
 const cache = redisConnection({ readOnly: true, keepsUndo: false });
@@ -101,18 +101,5 @@ describe('connection.overview', () => {
     expect(sizeText(1_073_741_824)).toBe('1.0 GB');
     expect(durationText(45)).toBe('45 s');
     expect(durationText(86_400)).toBe('1 d');
-  });
-
-  it('is a page tab of the connection, opened by its app step without connecting', () => {
-    expect(overviewShows(local.id)).toEqual({
-      kind: 'page',
-      connection: local.id,
-      page: 'overview',
-      title: 'Overview',
-    });
-    const outcome = plan(contextOf('connection.overview', stateWith([local]), on(local)), {});
-    expect(outcome.kind === 'run' ? outcome.plan.steps : []).toEqual([
-      { kind: 'app', action: 'connection.overview', args: { connection: local.id }, text: 'open Overview of Local' },
-    ]);
   });
 });

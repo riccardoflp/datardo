@@ -3,7 +3,7 @@
  * `connection.set-color`, `tree.set-database-color` and `tree.set-collection-color`, and the dialog **Choose a
  * color** (`connection.custom-color`). The cards' words, word for word (R10.1).
  */
-import type { ColorMap, PresetColor } from '../../../shared/color';
+import type { PresetColor } from '../../../shared/color';
 
 /** The names of the presets, as every list shows them. */
 export const presetLabels: Readonly<Record<PresetColor, string>> = {
@@ -55,16 +55,3 @@ export const customColorText = {
   /** Whose color the form's dialog chooses while the connection has no name yet. */
   newConnection: 'the new connection',
 } as const;
-
-/** How many colors of databases and of collections a connection brings: **1 database color**, **2 collection colors**. */
-export function colorCountsOf(maps: {
-  readonly databaseColors?: ColorMap;
-  readonly collectionColors?: ColorMap;
-}): readonly string[] {
-  const databases = Object.keys(maps.databaseColors ?? {}).length;
-  const collections = Object.keys(maps.collectionColors ?? {}).length;
-  return [
-    ...(databases === 0 ? [] : [colorText.databaseColors(databases)]),
-    ...(collections === 0 ? [] : [colorText.collectionColors(collections)]),
-  ];
-}

@@ -6,9 +6,6 @@
 import { readText } from './text';
 import { withoutCutCharacter } from './types';
 
-/** A part of a large string is 1,048,576 bytes (Datardo's choice); a string up to that is read with `GET`. */
-export const partSize = 1_048_576;
-
 /** Strings of up to 16,777,216 bytes can be loaded whole and edited (Datardo's choice). */
 export const editLimit = 16_777_216;
 

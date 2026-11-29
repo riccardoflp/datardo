@@ -2,53 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { commands } from '../../../src/features/monitor/commands';
 import {
   defaultAuto,
-  errorLineOf,
   firstSection,
   isAutoRefreshDue,
-  isCommandRefused,
   isLatestReply,
-  plan,
   readsOf,
   sendRequest,
   view,
 } from '../../../src/features/monitor/show';
-import type { Context } from '../../../src/shared/feature';
-import { tabId } from '../../../src/shared/ids';
-import { contextOn, local, monitorState, planOf } from './context';
-
-const monitorShows = { kind: 'page', connection: local.id, page: 'monitor', title: 'Monitor' } as const;
-
-function withMonitorTab(): Context {
-  const state = monitorState();
-  const tab = { id: tabId('t-monitor'), shows: monitorShows, lastActive: 0, loaded: true };
-  return contextOn('monitor.show', local, { ...state, tabs: { ...state.tabs, tabs: [tab], active: tab.id } });
-}
+import { local } from './context';
 
 function readNames(reads: ReturnType<typeof readsOf>): readonly string[] {
   return reads.map((each) => `${each.key} ${each.read}`);
 }
 
 describe('monitor.show', () => {
-  it('opening Monitor on Local opens one tab titled Monitor; opening it again makes that tab active', () => {
-    expect(planOf(plan(contextOn('monitor.show'), { args: null })).steps).toEqual([
-      expect.objectContaining({ kind: 'app', action: 'tab.open', args: { shows: monitorShows, background: false } }),
-    ]);
-    expect(planOf(plan(withMonitorTab(), { args: null })).steps).toEqual([
-      expect.objectContaining({ kind: 'app', action: 'tab.activate', args: { tab: 't-monitor' } }),
-    ]);
-  });
-
-  it('opens the page on Replication when asked, also when the tab is open', () => {
-    expect(planOf(plan(contextOn('monitor.show'), { args: { section: 'replication' } })).steps[0]).toMatchObject({
-      action: 'tab.open',
-      args: { section: 'replication' },
-    });
-    expect(planOf(plan(withMonitorTab(), { args: 'replication' })).steps[0]).toMatchObject({
-      action: 'tab.activate',
-      args: { tab: 't-monitor', section: 'replication' },
-    });
-  });
-
   it('has Monitor and a command per section in Go to', () => {
     expect(commands.map((command) => [command.id, command.title])).toEqual([
       ['monitor.show', 'Monitor'],
@@ -104,17 +71,6 @@ describe('monitor.show', () => {
     expect(isLatestReply(second.requests, 'operations', first.number)).toBe(false);
     expect(isLatestReply(second.requests, 'operations', second.number)).toBe(true);
     expect(isLatestReply(second.requests, 'slow-queries', first.number)).toBe(false);
-  });
-
-  it('says This server does not allow getLog: … for the code 8000, and that a role is needed for 13', () => {
-    const atlas = { message: 'CMD_NOT_ALLOWED: getLog', code: 8000 };
-    expect(errorLineOf('getLog', atlas)).toBe('This server does not allow getLog: CMD_NOT_ALLOWED: getLog');
-    expect(errorLineOf('getLog', { message: 'not authorized', code: 13 })).toBe(
-      'getLog needs a role that allows it (clusterMonitor has it): not authorized',
-    );
-    expect(errorLineOf('getLog', { message: 'timed out', code: 50 })).toBe('timed out');
-    expect(isCommandRefused(atlas)).toBe(true);
-    expect(isCommandRefused({ message: 'timed out', code: 50 })).toBe(false);
   });
 
   it('shows Read-only in the status line and the sentence of the writing controls on Production', () => {

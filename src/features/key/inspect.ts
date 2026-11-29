@@ -2,21 +2,14 @@
  * Feature: key.inspect
  *
  * Shows the selected key in the inspector island: what it is, when it expires, how much it takes, and its value in
- * short. 150 ms after the selection settles, one pipeline reads `TYPE`, `PTTL`, `MEMORY USAGE` and `OBJECT ENCODING`
- * (`key.inspect:read`); the value is `value.show`'s, in its compact form.
+ * short. 150 ms after the selection settles, the core reads `TYPE`, `PTTL`, `MEMORY USAGE` and `OBJECT ENCODING` in
+ * one pipeline (`core/features/src/key/inspect.rs`); the value is `value.show`'s, in its compact form.
  */
-import type { Json, RedisReply } from '../../shared/engine-request';
-import type { Context, ReadFeature, ReadRequest } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
 import { sizeText } from '../connection/overview';
 import { joinedExpiryText } from './format-expiry';
-import { scanCall } from './scan';
 import { text } from './text';
 import type { KeyName, KeyType } from './types';
-import { isErrorReply, isKnownType, keyOfArgs, nameText, numberOf, typeLabel, wordOf } from './types';
-
-/** The identifier of the read of the island. */
-export const inspectReadId = 'key.inspect:read';
+import { isKnownType, nameText, typeLabel } from './types';
 
 /** What the island read of a key; a line the server refused is `refused`. */
 export interface InspectedKey {
@@ -144,41 +137,3 @@ export function view(state: InspectState): InspectView {
     }
   }
 }
-
-/** `key.inspect:read`: one pipeline of `TYPE`, `PTTL`, `MEMORY USAGE` and `OBJECT ENCODING` of the key. */
-export function request(_context: Context, args: Json): ReadRequest {
-  const asked = keyOfArgs(args);
-  const call = (words: readonly (string | Uint8Array)[]) => scanCall(asked.connection, asked.database, words);
-  return {
-    kind: 'engine',
-    // A server that refuses MEMORY USAGE or OBJECT ENCODING still answers the other lines: `parse` says `—`.
-    failedRequests: 'are-replies',
-    requests: [
-      call(['TYPE', asked.key]),
-      call(['PTTL', asked.key]),
-      call(['MEMORY', 'USAGE', asked.key]),
-      call(['OBJECT', 'ENCODING', asked.key]),
-    ],
-  };
-}
-
-/** `key.inspect:read`: the key's details, or `gone` when `TYPE` answers `none` or `PTTL` `-2`. */
-export function parse(replies: readonly unknown[]): InspectedKey | 'gone' {
-  const [type, pttl, size, encoding] = replies as readonly RedisReply[];
-  const typeName = wordOf(type) ?? 'none';
-  const left = numberOf(pttl);
-  if (typeName === 'none' || left === -2) {
-    return 'gone';
-  }
-  const bytes = numberOf(size);
-  const encodingName = wordOf(encoding);
-  return {
-    type: typeName,
-    timeLeft: left === undefined || left === -1 ? null : left,
-    size: bytes === undefined || isErrorReply(size) ? 'refused' : bytes,
-    ...(encodingName === undefined ? {} : { encoding: encodingName }),
-  };
-}
-
-/** `key.inspect:read`, as the runner starts it for the island. */
-export const read: ReadFeature = { kind: 'read', id: featureId(inspectReadId), request, parse };

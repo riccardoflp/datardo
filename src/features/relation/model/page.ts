@@ -8,9 +8,6 @@ import { diagramSamples } from '../read';
 /** The name of the tab's choice that keeps the page's options. */
 export const diagramChoice = 'diagram';
 
-/** The app action that samples the collections of a diagram's database (`relation.read`). */
-export const sampleAction = 'relation.sample';
-
 /** What the tab keeps. */
 export interface KeptDiagram {
   readonly sample: (typeof diagramSamples)[number];

@@ -83,10 +83,6 @@ export const text = {
     expand: 'Expand a column',
     collapse: 'Collapse a column',
     arrange: 'Arrange the columns',
-    expandStep: (key: string, where: string) => `expand the column ${key} of ${where}`,
-    expandAllStep: (key: string, where: string) => `expand the column ${key} and all its levels of ${where}`,
-    collapseStep: (key: string, where: string) => `collapse the column ${key} of ${where}`,
-    saveLayoutStep: (where: string) => `save the columns' layout of ${where}`,
     level: (source: string) => `${source} can only be moved among the columns at its level.`,
   },
   expand: {

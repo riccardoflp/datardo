@@ -3,15 +3,10 @@
  *
  * The Home page: with no saved connection the welcome, **Add connection** and **Import connections…**; otherwise the
  * row of the filter, **Jump back in** and the cards by folder. Showing it connects nothing. `view` says what the page
- * shows; `open` is what **Home** of the rail, `Alt+Home` and Go to start: it opens the Home tab, and it carries the
- * choices the page remembers (the engine chosen, the folders collapsed).
+ * shows.
  */
-import type { Json } from '../../shared/engine-request';
-import { run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
 import type { AppState } from '../../shared/state';
 import type { EngineChoice } from '../../shared/state/palette';
-import { appPlan, appStep, startArgs } from '../nav/types';
 import { view as connectionsView, type ConnectionsView } from './connections';
 import { view as jumpBackInView, type JumpBackIn } from './jump-back-in';
 import { text } from './text';
@@ -116,36 +111,3 @@ export function view(input: HomeInput): HomeView {
     connections,
   };
 }
-
-/** The app action that remembers the engine chosen on Home. */
-export const chooseEngineAction = 'home.choose-engine';
-/** The app action that remembers whether a folder of Home is collapsed. */
-export const collapseFolderAction = 'home.collapse-folder';
-
-function isEngineChoice(value: unknown): value is EngineChoice {
-  return value === 'all' || value === 'mongodb' || value === 'redis';
-}
-
-/**
- * Opens the Home tab; with `{ engine }` remembers the engine chosen, with `{ folder, collapsed }` whether a folder is
- * collapsed. These choices are kept across starts, in `home.json`.
- */
-export function plan(_context: Context, answers: Answers): Outcome {
-  const args = startArgs(answers);
-  const engine = args['engine'];
-  if (isEngineChoice(engine)) {
-    const label = text.filter.engine[engine];
-    return run(appPlan(text.plans.engine, [appStep(text.steps.engine(label), chooseEngineAction, { engine })]));
-  }
-  const folder = args['folder'];
-  if (typeof folder === 'string' && typeof args['collapsed'] === 'boolean') {
-    const collapsed = args['collapsed'];
-    const title = collapsed ? text.plans.collapse(folder) : text.plans.expand(folder);
-    const step = collapsed ? text.steps.collapse(folder) : text.steps.expand(folder);
-    return run(appPlan(title, [appStep(step, collapseFolderAction, { folder, collapsed } satisfies Json)]));
-  }
-  return run(appPlan(text.plans.show, [], [{ kind: 'open', page: 'home' }]));
-}
-
-/** What **Home** of the rail, `Alt+Home` and Go to start. */
-export const open: OperationFeature = { kind: 'operation', id: featureId('home.show'), plan };

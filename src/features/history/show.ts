@@ -3,19 +3,15 @@
  *
  * The document history page: the writes to one document that are still in the oplog, newest first, with the version
  * after each. `view` says what the page shows from what was read (`history.oplog-window`, `history.read-writes`,
- * `history.versions`, `history.own-writes`); `plan` is what **History** and Go to start: it opens the page in a tab of
- * the connection's group, one per document, titled **History: `<_id>`**.
- *
- * Started on a collection with `{ id, idText }`: the `_id` as canonical Extended JSON and as the table shows it. From
- * Go to with no such arguments, the active document tab gives them; with neither, it is refused.
+ * `history.versions`, `history.own-writes`). The core opens the page (`core/features/src/history/show.rs`) in a tab of
+ * the connection's group, one per document, titled **History: `<_id>`**, and remembers it ({@link lastOpened}).
  */
 import type { Json } from '../../shared/engine-request';
-import { refuse, run, type Answers, type Context, type Outcome } from '../../shared/feature';
-import { featureId, type ConnectionId } from '../../shared/ids';
-import { activeTabOf, type TabShows } from '../../shared/state/tabs';
+import { type ConnectionId } from '../../shared/ids';
+import { type TabShows } from '../../shared/state/tabs';
 import type { OplogPoint } from './oplog-window';
 import type { ReadStop } from './read-writes';
-import { changesText, commandText, copyText, showText } from './text';
+import { changesText, commandText, showText } from './text';
 import { durationText, isoTime, localDateTime } from './time/time-text';
 import { objectOf, type CollectionCommand, type DocumentHistory, type DocumentVersion } from './types';
 import { updateChangesText } from './update-changes';
@@ -340,55 +336,6 @@ export interface HistoryOf {
   readonly idText: string;
 }
 
-/** What the page's tab shows: one tab per document, told apart by the `_id` as canonical Extended JSON. */
-export function historyShows(of: HistoryOf): TabShows {
-  return {
-    kind: 'page',
-    connection: of.connection,
-    page: historyPage,
-    title: showText.tabTitle(of.idText),
-    database: of.database,
-    of: [of.collection, JSON.stringify(of.id)],
-  };
-}
-
-function parsedId(text: string): Json | undefined {
-  try {
-    return JSON.parse(text) as Json;
-  } catch {
-    return undefined;
-  }
-}
-
-/** The document of the active document tab, when it is one. */
-function activeDocument(context: Context): HistoryOf | undefined {
-  const shows = activeTabOf(context.state.tabs)?.shows;
-  if (shows?.kind !== 'document' || shows.idJson === undefined) {
-    return undefined;
-  }
-  const id = parsedId(shows.idJson);
-  const { connection, database, collection } = shows;
-  return id === undefined ? undefined : { connection, database, collection, id, idText: shows.id };
-}
-
-/** The document the page is started on: from the arguments on a collection, or the active document tab. */
-export function historyOf(context: Context, answers: Answers): HistoryOf | undefined {
-  const fields = objectOf(answers['args'] as Json | undefined);
-  const { target } = context;
-  const id = fields['id'];
-  const idText = fields['idText'];
-  if (target.kind === 'collection' && id !== undefined && id !== null && typeof idText === 'string') {
-    return { connection: target.connection, database: target.database, collection: target.collection, id, idText };
-  }
-  return activeDocument(context);
-}
-
-/**
- * The key under which `history.show` remembers the page it opened last, with when: a page already open reads the
- * oplog again when it is opened again.
- */
-export const historyOpenedKey = 'history.show';
-
 /** The page opened last, and when, as `history.show` remembered it; `undefined` when none was. */
 export function lastOpened(
   remembered: Json | undefined,
@@ -399,35 +346,4 @@ export function lastOpened(
   return typeof at === 'number' && shows !== undefined && shows !== null && typeof shows === 'object'
     ? { shows: shows as unknown as TabShows, at }
     : undefined;
-}
-
-/**
- * Feature: history.show — opens the page of the document, or makes its tab active; it then reads the oplog again. It
- * first remembers the page it opens, with the time, so that a page already open knows it is to read again.
- */
-export function plan(context: Context, answers: Answers): Outcome {
-  const of = historyOf(context, answers);
-  if (of === undefined) {
-    return refuse('history.show/no-document', showText.noDocument);
-  }
-  return run({
-    title: showText.command,
-    steps: [],
-    danger: { kind: 'none' },
-    undo: { cannot: copyText.cannotUndo },
-    publishes: false,
-    after: [
-      {
-        kind: 'remember',
-        key: historyOpenedKey,
-        value: { shows: historyShows(of) as unknown as Json, at: context.now },
-      },
-      {
-        kind: 'start',
-        feature: featureId('tab.open'),
-        target: { kind: 'collection', connection: of.connection, database: of.database, collection: of.collection },
-        args: { shows: historyShows(of) as unknown as Json },
-      },
-    ],
-  });
 }

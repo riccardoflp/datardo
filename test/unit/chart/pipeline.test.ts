@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { chartStages } from '../../../src/features/chart/pipeline';
 import type { ChartOptions } from '../../../src/features/chart/types';
 import { mongoshValue } from '../../../src/shared/mongosh-value';
-import { chartData } from '../../../src/features/chart/data';
 import { chartRows } from './replies';
 
 /** The stages as the card writes them: one line of mongosh syntax each. */
@@ -89,38 +88,6 @@ describe('chart.pipeline', () => {
   it('has no s in the $project of a Scatter without a series', () => {
     const [, , project] = chartStages({ type: 'scatter', first: 'qty', second: 'total', value: 'count', limit: 1000 });
     expect(project).toEqual({ $project: { _id: 0, x: '$qty', y: '$total' } });
-  });
-
-  it('counts a 2, b 1 and no value 1 for tags ["a", "b"], ["a"] and missing (recorded from MongoDB 8.2)', () => {
-    const data = chartData({ type: 'bar', first: 'tags', value: 'count', limit: 20 }, chartRows('bar-tags'));
-    expect(data.labels).toEqual(['a', '(none)', 'b']);
-    expect(data.series[0]?.values).toEqual([2, 1, 1]);
-  });
-
-  it('counts 2, 0, 1 and 1 in 4 bins over 0, 10, 60 and 100: 100 is in the last range', () => {
-    const data = chartData(
-      { type: 'histogram', first: 'total', value: 'count', limit: 4 },
-      chartRows('histogram-4-bins'),
-    );
-    expect(data.series[0]?.values).toEqual([2, 0, 1, 1]);
-  });
-
-  it('gives one range holding every document when the field has one value', () => {
-    const data = chartData(
-      { type: 'histogram', first: 'total', value: 'count', limit: 4 },
-      chartRows('histogram-one-value'),
-    );
-    expect(data.labels).toEqual(['5']);
-    expect(data.series[0]?.values).toEqual([3]);
-  });
-
-  it('gives the bars of a Bar by month in order of time, whatever their totals', () => {
-    const data = chartData(
-      { type: 'bar', first: 'createdAt', value: 'count', unit: 'month', limit: 20 },
-      chartRows('bar-months'),
-    );
-    expect(data.labels).toEqual(['2024-01', '2024-02', '2024-03']);
-    expect(data.series[0]?.values).toEqual([1, 3, 2]);
   });
 
   it('gives one category with two entries in items for two series of the same category', () => {

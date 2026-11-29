@@ -1,18 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import {
-  colorOf,
-  droppedColors,
-  iconColor,
-  renamedColors,
-  sharedColor,
-  withColor,
-} from '../../../src/features/tree/color-of';
+import { colorOf, iconColor, sharedColor } from '../../../src/features/tree/color-of';
 import { view as mongodbView } from '../../../src/features/tree/mongodb';
 import { view as pinnedView } from '../../../src/features/tree/pinned';
 import { view as redisView } from '../../../src/features/tree/redis';
 import { afterPage, freshScan } from '../../../src/features/tree/scan-namespaces';
 import { isOffered } from '../../../src/features/tree/commands';
-import { colorMapOf } from '../../../src/shared/color';
 import type { ConnectionView } from '../../../src/shared/connection';
 import type { AppState } from '../../../src/shared/state';
 import { tabId } from '../../../src/shared/ids';
@@ -57,43 +49,9 @@ describe('tree.color-of', () => {
     }
   });
 
-  it('moves the entry of a renamed collection, and leaves the map as it is when there is none', () => {
-    const colors = local.collectionColors;
-    const renamed = renamedColors(colors, 'shop', 'orders', 'orders_2024');
-    expect(renamed?.['shop.orders_2024']).toBe('#1e90ff');
-    expect(renamed?.['shop.orders']).toBeUndefined();
-    expect(renamedColors(colors, 'shop', 'users', 'clients')).toBe(colors);
-  });
-
-  it('forgets the entries of a dropped bucket and database, and leaves out a map left empty', () => {
-    const bucket = droppedColors(local, { kind: 'bucket', database: 'media', bucket: 'fs' });
-    expect(bucket.collectionColors?.['media.fs.files']).toBeUndefined();
-    const shop = droppedColors(local, { kind: 'database', database: 'shop' });
-    expect(shop.databaseColors).toEqual({ archive: 'none' });
-    expect(shop.collectionColors).toEqual({ 'media.fs.files': 'pink' });
-    const archive = droppedColors(shop, { kind: 'database', database: 'archive' });
-    expect(archive.databaseColors).toBeUndefined();
-    const unchanged = droppedColors(local, { kind: 'collection', database: 'crm', collection: 'users' });
-    expect(unchanged.collectionColors).toBe(local.collectionColors);
-    expect(unchanged.databaseColors).toBe(local.databaseColors);
-  });
-
-  it('sets an entry, removes it, and leaves out a map left empty', () => {
-    expect(withColor(undefined, 'shop.orders', 'teal')).toEqual({ 'shop.orders': 'teal' });
-    expect(withColor({ 'shop.orders': 'teal' }, 'shop.orders', undefined)).toBeUndefined();
-    const colors = { shop: 'teal' } as const;
-    expect(withColor(colors, 'shop', 'teal')).toBe(colors);
-  });
-
   it('gives a Redis database, its namespaces and keys the color of its number', () => {
     expect(colorOf(cache, { kind: 'database', database: 3 })).toEqual({ color: 'green', from: 'database' });
     expect(colorOf(cache, { kind: 'database', database: 0 })).toEqual({ from: 'connection' });
-  });
-
-  it('keeps only the entries of a valid key and color when it reads the maps', () => {
-    expect(colorMapOf({ 'a.b': 'red', shop: 'lime' }, 'databases')).toBeUndefined();
-    expect(colorMapOf({ orders: 'red', 'shop.orders': '#ABC' }, 'collections')).toEqual({ 'shop.orders': '#aabbcc' });
-    expect(colorMapOf({ shop: 'none', '3': 'Green' }, 'databases')).toEqual({ shop: 'none', '3': 'green' });
   });
 
   it('gives a comparison the color both sides share, or the only one there is, or none', () => {

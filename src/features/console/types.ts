@@ -1,34 +1,21 @@
 /**
  * What the cards of the console area share: a reply with every RESP type kept apart, the session of the console's own
- * connection, the flags and the documentation of a command, and the console's state as the plans and the views read
- * it.
+ * connection, the arguments and the documentation of a command, versions compared, and the console's state as the
+ * views read it.
  */
-import type { Json } from '../../shared/engine-request';
-import type { Context } from '../../shared/feature';
-import type { ConnectionId } from '../../shared/ids';
-import { connectionId } from '../../shared/ids';
-import type { AppState } from '../../shared/state';
-import type { CommandArguments, ConsoleState } from '../../shared/state/consoles';
+import type { CommandArguments } from '../../shared/state/consoles';
 import type { TypedReply } from '../../shared/typed-reply';
 
 export type {
   CommandArguments,
   ConsoleSession,
   ConsoleState,
-  ConsolesState,
   OutputEntry,
   Protocol,
-  Transaction,
 } from '../../shared/state/consoles';
 
 /** A reply of the server with every RESP type kept apart (`console.reply`). */
 export type Reply = TypedReply;
-
-/** What the server says a command does (`console.command-flags`). */
-export type CommandFlags =
-  | { readonly kind: 'told'; readonly flags: readonly string[] }
-  | { readonly kind: 'unknown' }
-  | { readonly kind: 'not-told' };
 
 /** The types of an argument in `COMMAND DOCS`. */
 export type ArgumentType =
@@ -61,62 +48,6 @@ export interface CommandDoc {
   readonly flags?: readonly string[];
 }
 
-/** The connection a console is on, as `console.classify` reads it. */
-export interface ConsoleConnection {
-  readonly name: string;
-  readonly readOnly: boolean;
-  /** `redis_version` of the server; empty when it is not known. */
-  readonly version: string;
-}
-
-/** The numbers of keys `console.run` read before a confirmation that says how many keys are touched. */
-export interface KeyCounts {
-  /** `DBSIZE` of the console's database. */
-  readonly database?: number;
-  /** The keys of every database, from `INFO keyspace`. */
-  readonly server?: { readonly keys: number; readonly databases: number };
-}
-
-/** The console of a connection in the app's state, when one is open (the part of the state named `consoles`). */
-export function consoleOf(state: AppState, connection: ConnectionId): ConsoleState | undefined {
-  return state.consoles[connection];
-}
-
-/** What the id of the console's client adds to the id of its connection. */
-const consoleSuffix = '#console';
-
-/**
- * The client of the console's own connection, as the engines know it: one apart from the ordinary client of the
- * connection, so that `SELECT`, `MULTI` and a command that waits change nothing for the other pages.
- */
-export function consoleClient(connection: ConnectionId): ConnectionId {
-  return connectionId(`${connection}${consoleSuffix}`);
-}
-
-/** The connection whose console a client of the engines is, or none when it is an ordinary client. */
-export function consoleOwner(client: ConnectionId): ConnectionId | undefined {
-  return client.endsWith(consoleSuffix) ? connectionId(client.slice(0, -consoleSuffix.length)) : undefined;
-}
-
-/** The connection a feature of the console was started on. */
-export function consoleConnection(context: Context): ConnectionId | undefined {
-  const target = context.target;
-  return target.kind === 'app' || target.kind === 'tab' ? undefined : target.connection;
-}
-
-/** The arguments an Operation was started with (`Intent.args`), as an object; empty when there are none. */
-export function startArgs(answers: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
-  const args = answers['args'];
-  return typeof args === 'object' && args !== null && !Array.isArray(args) ? (args as Record<string, unknown>) : {};
-}
-
-/** A field of a Json object, when the value is one. */
-export function jsonField(value: Json, name: string): Json | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as { readonly [key: string]: Json })[name]
-    : undefined;
-}
-
 const decoder = new TextDecoder();
 
 /** An argument as text, for comparing names and option words; bytes that are not text become U+FFFD. */
@@ -128,25 +59,6 @@ export function argumentText(argument: Uint8Array | undefined): string {
 export function upperWords(command: CommandArguments): readonly string[] {
   return command.map((argument) => argumentText(argument).toUpperCase());
 }
-
-/** The commands whose second word is a subcommand (the containers of Redis 7.2). */
-export const containers: ReadonlySet<string> = new Set([
-  'ACL',
-  'CLIENT',
-  'CLUSTER',
-  'COMMAND',
-  'CONFIG',
-  'FUNCTION',
-  'LATENCY',
-  'MEMORY',
-  'MODULE',
-  'OBJECT',
-  'PUBSUB',
-  'SCRIPT',
-  'SLOWLOG',
-  'XGROUP',
-  'XINFO',
-]);
 
 /** The version numbers of a version: `7.2.4` gives `[7, 2, 4]`. */
 export function versionNumbers(version: string): readonly number[] {

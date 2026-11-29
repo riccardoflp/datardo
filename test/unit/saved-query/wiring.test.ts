@@ -1,49 +1,42 @@
 /**
- * What M20 adds around the saved-query features: Go to finds the saved queries (`saved-query.connection-list`) and
- * opens them with `saved-query.run`; the question that only explains answers under its key; the state the window runs
- * a loaded query from; the commands Go to offers on a collection tab.
+ * What M20 adds around the saved-query features in the window: Go to finds the saved queries
+ * (`saved-query.connection-list`); the question that only explains answers under its key; the state the window runs a
+ * loaded query from; the commands Go to offers on a collection tab.
  */
 import { describe, expect, it } from 'vitest';
-import { plan as openResult } from '../../../src/features/palette/open-result';
 import { isOffered } from '../../../src/features/palette/run-command';
 import { sources } from '../../../src/features/palette/sources';
 import { answersOf } from '../../../src/features/runner/ask';
-import {
-  parse as connectionListParse,
-  type ConnectionQueries,
-} from '../../../src/features/saved-query/connection-list';
+import type { ConnectionQueries } from '../../../src/features/saved-query/connection-list';
 import { tabId } from '../../../src/shared/ids';
 import { initialState, reduce, type AppState } from '../../../src/shared/state';
 import { revisionOf } from '../../../src/shared/state/saved-query';
-import { appArgs, appState, contextOn, local, repoFolder, stepTexts } from './harness';
+import { appState, local } from './harness';
 
-/** What `saved-query.connection-list` gives for Local, from what the main process read. */
+/** What `saved-query.connection-list` gives for Local, whose queries folder holds `shop/orders/paid-this-month.json`. */
 function localQueries(): ConnectionQueries {
-  return connectionListParse([
-    {
-      connectionName: 'Local',
-      mine: [],
-      folder: {
-        folder: repoFolder,
-        files: [
-          {
-            file: 'shop/orders/paid-this-month.json',
-            size: 10,
-            text: JSON.stringify({
-              name: 'Paid this month',
-              database: 'shop',
-              collection: 'orders',
-              filter: '{ status: "paid" }',
-            }),
-          },
-        ],
+  return {
+    connectionName: 'Local',
+    items: [
+      {
+        query: {
+          place: 'folder',
+          name: 'Paid this month',
+          database: 'shop',
+          collection: 'orders',
+          query: { kind: 'find', filter: '{ status: "paid" }', sort: '', projection: '' },
+          file: 'shop/orders/paid-this-month.json',
+        },
+        title: 'Paid this month',
+        context: 'shop.orders · Folder',
+        line: '{ status: "paid" }',
       },
-    },
-  ]);
+    ],
+  };
 }
 
 describe('saved-query.connection-list', () => {
-  it('lists Paid this month in Go to on Local as shop.orders · Folder, and choosing it opens shop.orders with the query run', () => {
+  it('lists Paid this month in Go to on Local as shop.orders · Folder', () => {
     const state = { ...appState(), nav: { ...appState().nav, current: local.id } };
     const looked = sources('paid', {
       state,
@@ -51,16 +44,6 @@ describe('saved-query.connection-list', () => {
     });
     const row = looked.kind === 'look' ? looked.candidates.find((each) => each.kind === 'saved-query') : undefined;
     expect(row).toMatchObject({ name: 'Paid this month', context: 'shop.orders · Folder', source: 'saved-queries' });
-    const outcome = openResult(contextOn('palette.open-result', local.id, state), {
-      args: JSON.parse(JSON.stringify({ opens: row?.opens, background: false })) as never,
-    });
-    expect(stepTexts(outcome)).toEqual(['set the query of orders to "Paid this month"']);
-    expect(appArgs(outcome, 'saved-query.load')).toMatchObject({
-      connection: local.id,
-      database: 'shop',
-      collection: 'orders',
-      query: { kind: 'find', filter: '{ status: "paid" }' },
-    });
   });
 
   it('lists the saved queries of a connection that is not the current one with its name, under ?', () => {

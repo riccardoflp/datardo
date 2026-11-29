@@ -5,16 +5,9 @@
  * own until both are built.
  */
 import type { Json } from '../../shared/engine-request';
-import type { Answers, Context } from '../../shared/feature';
-import { connectionId, type ConnectionId } from '../../shared/ids';
-import { savedConnection } from '../../shared/state/connections';
-import { targetConnection } from '../../shared/target';
-import { recordOf } from '../monitor/parts/ejson';
+import { type ConnectionId } from '../../shared/ids';
 import { namespaceOf } from '../monitor/parts/requests';
 import type { IndexKey, SlowQuery, SuggestedIndex } from '../monitor/types';
-
-/** The databases a scope of a connection never analyzes. */
-export const skippedDatabases: readonly string[] = ['admin', 'local', 'config'];
 
 /** What a page of the advisor works on: the connection, one database, or one collection (glossary, "scope"). */
 export type Scope =
@@ -126,59 +119,4 @@ export interface AdvisorConnection {
   readonly id: ConnectionId;
   readonly name: string;
   readonly readOnly: boolean;
-}
-
-/** The arguments a feature was started with (`Intent.args`), as an object. */
-export function startArgs(answers: Answers): Readonly<Record<string, Json>> {
-  return recordOf(answers['args']);
-}
-
-/** A text argument, or `undefined`. */
-export function textArg(args: unknown, name: string): string | undefined {
-  const value = recordOf(args)[name];
-  return typeof value === 'string' ? value : undefined;
-}
-
-/** A list of texts of the arguments; empty when it is not one. */
-export function textsArg(args: unknown, name: string): readonly string[] {
-  const value = recordOf(args)[name];
-  return Array.isArray(value) ? value.filter((each): each is string => typeof each === 'string') : [];
-}
-
-/** The connection of a feature: `args.connection`, else its target's, else the current connection. */
-export function advisorConnection(context: Context, args: unknown): AdvisorConnection | undefined {
-  const named = textArg(args, 'connection');
-  const id =
-    named === undefined ? (targetConnection(context.target) ?? context.state.nav.current) : connectionId(named);
-  if (id === undefined) {
-    return undefined;
-  }
-  const saved = savedConnection(context.state.connections, id);
-  return { id, name: saved?.name ?? id, readOnly: saved?.readOnly ?? false };
-}
-
-/** The scope of `args` (`database`, `collection`), else of the target, else the whole connection. */
-export function scopeOf(context: Context, args: unknown): Scope {
-  const database = textArg(args, 'database');
-  const collection = textArg(args, 'collection');
-  if (database !== undefined) {
-    return collection === undefined ? { kind: 'database', database } : { kind: 'collection', database, collection };
-  }
-  const target = context.target;
-  if (target.kind === 'collection') {
-    return { kind: 'collection', database: target.database, collection: target.collection };
-  }
-  return target.kind === 'database' ? { kind: 'database', database: target.database } : { kind: 'connection' };
-}
-
-/** The scope as arguments: `{ database, collection }`, each only when the scope has it. */
-export function scopeArgs(scope: Scope): Readonly<Record<string, string>> {
-  switch (scope.kind) {
-    case 'connection':
-      return {};
-    case 'database':
-      return { database: scope.database };
-    case 'collection':
-      return { database: scope.database, collection: scope.collection };
-  }
 }

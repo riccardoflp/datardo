@@ -4,43 +4,17 @@
  * The Validation section of a collection's tab: the validator, the validation level and the validation action in an
  * editor, where they are changed and saved (`manage.edit-validation`). For a collection without rules, a random sample
  * of 1,000 documents is read, summarized by `schema.analyze`, and turned into a `$jsonSchema` proposed in the editor
- * (`manage.generate-json-schema`). `view` says what the section shows and whether the sample is to be read; `plan` is
- * what **Edit validation rules…** starts.
+ * (`manage.generate-json-schema`). `view` says what the section shows and whether the sample is to be read; the core
+ * runs what **Edit validation rules…** starts (`core/features/src/manage/validation.rs`).
  */
-import type { MongoRequest } from '../../shared/engine-request';
-import { run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
-import { appPlan } from '../nav/types';
-import {
-  editorView,
-  openSection,
-  otherKind,
-  reloadOnly,
-  type OptionsRead,
-  type RefusedSave,
-  type SectionView,
-} from './definition';
+import { editorView, reloadOnly, type OptionsRead, type RefusedSave, type SectionView } from './definition';
 import { jsonSchema, type SampleSummary } from './generate-json-schema';
 import { isNoRules, validationRules } from './read-options';
 import { text } from './text';
-import { editorText, knownPlace, mongoRequest, namespaceOf, pickCollection, placeOf } from './types';
-
-/** The section's name, as `tab.open` and `tab.activate` take it. */
-export const validationSection = 'validation';
+import { editorText, namespaceOf } from './types';
 
 /** How many documents are sampled to propose rules. */
 export const sampleSize = 1000;
-
-/** How long the sample may take, in ms (the card's 60 seconds). */
-export const sampleTimeLimitMs = 60_000;
-
-/** The sample read for a collection without rules: `db.orders.aggregate([{ $sample: { size: 1000 } }])`. */
-export function sampleRequest(database: string, collection: string): MongoRequest {
-  return {
-    ...mongoRequest({ database, collection }, 'aggregate', [[{ $sample: { size: sampleSize } }]]),
-    timeLimitMs: sampleTimeLimitMs,
-  };
-}
 
 /** The sample of a collection without rules, as `schema.analyze` summarized it. */
 export type SampleRead =
@@ -129,22 +103,3 @@ export function view(state: ValidationState): ValidationView {
   const readText = editorText({ ...rules });
   return isNoRules(rules.validator) ? withoutRules(state, readText) : ready(state, readText, readText);
 }
-
-/** Feature: manage.validation — **Edit validation rules…**: the collection's tab opens on its Validation section. */
-export function plan(context: Context, answers: Answers): Outcome {
-  const started = placeOf(context, answers);
-  if (started === undefined) {
-    throw new Error('manage.validation needs a connection.');
-  }
-  const onCollection = otherKind(started, true);
-  const picking = pickCollection(onCollection, answers, text.section.pickCollection, ['collection', 'timeseries']);
-  if (picking !== undefined) {
-    return picking;
-  }
-  const place = knownPlace(onCollection);
-  const title = text.section.validationTitle(namespaceOf(place.database, place.collection));
-  return run(appPlan(title, [], [openSection(place, validationSection, false)]));
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('manage.validation'), plan };

@@ -1,33 +1,16 @@
 /**
  * Feature: task.edit — the form of a task: what it saves, where, under which name, when, and how many outputs it
- * keeps; and the plan that saves it.
+ * keeps.
  *
  * The form is drawn in the Scheduled tasks page (`task.show`); its fields, their defaults, what is wrong with them,
- * the example name and the next runs are worked out here, and the window sends the form to {@link plan} to save it.
+ * the example name and the next runs are worked out here, and the window sends the form to the core, which saves it.
  */
 import type { ConnectionView } from '../../shared/connection';
-import type { Json } from '../../shared/engine-request';
-import type { Answers, Context, Outcome } from '../../shared/feature';
-import { noDanger, refuse, run } from '../../shared/feature';
 import type { ConnectionId } from '../../shared/ids';
-import { connectionId } from '../../shared/ids';
-import { savedConnection } from '../../shared/state/connections';
 import { defaultPattern, outputName, patternError, writesFolder } from './file-names';
-import { nextTaskRun } from './due';
 import { describeSchedule, hourChoices, nextRuns, parseTime, whenText } from './next-runs';
-import { formatLabels, formText, planText, problemText } from './text';
-import type {
-  BackupFormat,
-  ExportFormat,
-  Schedule,
-  ScheduledTask,
-  TaskFormat,
-  TaskId,
-  TaskKind,
-  TaskState,
-} from './types';
-import { appStep, argumentsOf, stateOf, taskById, taskId, tasksOf } from './types';
-import { openForm } from './editing/form-request';
+import { formatLabels, formText, problemText } from './text';
+import type { BackupFormat, ExportFormat, Schedule, TaskFormat, TaskKind } from './types';
 
 /** The formats of a backup, in the order the form lists them. */
 export const backupFormats: readonly TaskFormat[] = ['archive', 'gzip', 'plain'] satisfies readonly BackupFormat[];
@@ -254,128 +237,6 @@ export function schedulePreview(form: TaskForm, now: number): string {
     return '';
   }
   return formText.preview(describeSchedule(schedule), next.map((at) => whenText(at, now)).join(', '));
-}
-
-/** A new id that no task has, from the time: `t-<time in base 36>`, then `-2`, `-3`… */
-export function newTaskId(now: number, taken: readonly string[]): TaskId {
-  const base = `t-${Math.max(0, Math.floor(now)).toString(36)}`;
-  let id = base;
-  for (let suffix = 2; taken.includes(id); suffix += 1) {
-    id = `${base}-${String(suffix)}`;
-  }
-  return taskId(id);
-}
-
-function optionalText(
-  name: 'database' | 'collection' | 'filter' | 'projection',
-  value: string,
-): Record<string, string> {
-  return value.trim() === '' ? {} : { [name]: value.trim() };
-}
-
-/**
- * The task the form saves. A new task, a task enabled again or a task whose schedule changed counts its runs from
- * `now`; any other change keeps when they counted from.
- */
-export function taskFromForm(form: TaskForm, saving: TaskSaving): ScheduledTask {
-  const schedule = scheduleOf(form);
-  const old = saving.old;
-  const since =
-    old === undefined || (!old.enabled && form.enabled) || JSON.stringify(old.schedule) !== JSON.stringify(schedule)
-      ? saving.now
-      : old.since;
-  return {
-    id: saving.id,
-    name: form.name.trim(),
-    engine: saving.connection.engine,
-    kind: form.kind,
-    enabled: form.enabled,
-    connection: saving.connection.id,
-    ...optionalText('database', form.database),
-    ...(form.database.trim() === '' ? {} : optionalText('collection', form.collection)),
-    format: form.format,
-    ...(form.kind === 'export'
-      ? { ...optionalText('filter', form.filter), ...optionalText('projection', form.projection) }
-      : {}),
-    folder: form.folder.trim(),
-    pattern: form.pattern,
-    schedule,
-    keep: Number(form.keep),
-    runMissed: form.runMissed,
-    notifySuccess: form.notifySuccess,
-    since,
-  };
-}
-
-/** What saving a form needs besides it: the id, the task it edits, the connection chosen, the time. */
-export interface TaskSaving {
-  readonly id: TaskId;
-  readonly old?: ScheduledTask;
-  readonly connection: ConnectionView;
-  readonly now: number;
-}
-
-/** What the page says once the task is saved: its schedule, and its next run or that it is disabled. */
-export function savedMessage(task: ScheduledTask, state: TaskState, now: number): string {
-  const schedule = describeSchedule(task.schedule);
-  const next = nextTaskRun(task, state);
-  return next === undefined
-    ? planText.savedDisabled(task.name, schedule)
-    : planText.saved(task.name, schedule, whenText(next, now));
-}
-
-/** The form from what the window sent, or undefined when it is not one. */
-export function formFromJson(value: unknown): TaskForm | undefined {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return undefined;
-  }
-  const form = value as Partial<TaskForm>;
-  return typeof form.name === 'string' && (form.kind === 'backup' || form.kind === 'export')
-    ? (value as TaskForm)
-    : undefined;
-}
-
-/**
- * Feature: task.edit — `args` is `{ form, task }`: the fields of the form, and the task it edits (none for a new one).
- * The plan is `save the scheduled task "<name>"`, after which the page says what was saved and when it runs next.
- * Started without a form (**New task…**, **Schedule…**, **Edit**), it opens the page with the form instead.
- */
-export function plan(context: Context, answers: Answers): Outcome {
-  const args = argumentsOf(answers);
-  const form = formFromJson(args['form']);
-  if (form === undefined) {
-    return openForm(context, answers);
-  }
-  const first = Object.values(formProblems(form))[0];
-  if (first !== undefined) {
-    return refuse('task.edit/invalid', first);
-  }
-  const connection = savedConnection(context.state.connections, connectionId(form.connection));
-  if (connection?.engine !== 'mongodb') {
-    return refuse('task.edit/no-connection', problemText.connection);
-  }
-  const editing = typeof args['task'] === 'string' ? taskById(context.state, taskId(args['task'])) : undefined;
-  const id =
-    editing?.id ??
-    newTaskId(
-      context.now,
-      tasksOf(context.state).tasks.map((each) => each.id),
-    );
-  const task = taskFromForm(form, {
-    id,
-    connection,
-    now: context.now,
-    ...(editing === undefined ? {} : { old: editing }),
-  });
-  const message = savedMessage(task, stateOf(tasksOf(context.state), id), context.now);
-  return run({
-    title: planText.save(task.name),
-    steps: [appStep('task.save', { task: task as unknown as Json, message }, planText.save(task.name))],
-    danger: noDanger,
-    undo: { cannot: planText.cannotUndoEdit },
-    publishes: false,
-    after: [],
-  });
 }
 
 /** What the form is drawn from. */

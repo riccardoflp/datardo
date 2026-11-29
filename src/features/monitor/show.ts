@@ -4,26 +4,13 @@
  * The Monitor page: one page tab per MongoDB connection that shows what its server is doing, a section at a time,
  * read again with **Refresh** or by itself every few seconds. `view` says what the section bar, the toolbar and the
  * status line show; `readsOf` says what each section reads when it is chosen, with **Refresh** and at an automatic
- * refresh; `isAutoRefreshDue` and the requests of each part say when a read is sent and which reply is kept; `plan` is
- * what the tree, Go to and the tool `open_monitor` start: the tab of the page, on a section. Ported from Mongoster's
+ * refresh; `isAutoRefreshDue` and the requests of each part say when a read is sent and which reply is kept. The core
+ * plans the opening of the tab of the page (`core/features/src/monitor/show.rs`). Ported from Mongoster's
  * `src/monitor.ts › MonitorPanel` and `src/webview/monitor.ts` (`setTab`, `refresh`, `setAuto`).
  */
 import type { Json } from '../../shared/engine-request';
-import {
-  run,
-  type Answers,
-  type Context,
-  type OperationFeature,
-  type Outcome,
-  type ReadNeed,
-} from '../../shared/feature';
+import { type ReadNeed } from '../../shared/feature';
 import { featureId, type ConnectionId } from '../../shared/ids';
-import { savedConnection } from '../../shared/state/connections';
-import { targetConnection } from '../../shared/target';
-import { appPlan } from '../nav/types';
-import { connectionPageShows } from '../palette/sources';
-import { planOf } from '../tab/open';
-import { monitorChoicesAsked } from './parts/choices';
 import { autoIntervals, type AutoInterval } from './parts/intervals';
 import { recordOf } from './parts/ejson';
 import { refusalKindOf, type Failure } from './parts/failure';
@@ -187,11 +174,6 @@ export function errorLineOf(command: string, failure: Failure): string {
   }
 }
 
-/** Whether the controls that need a command are disabled by its failure: a missing role or a command not allowed. */
-export function isCommandRefused(failure: Failure | undefined): boolean {
-  return failure !== undefined && refusalKindOf(failure) !== 'other';
-}
-
 /** What the page is drawn from, besides its section. */
 export interface MonitorPageState {
   readonly connection: { readonly name: string; readonly readOnly: boolean };
@@ -252,33 +234,3 @@ export function view(state: MonitorPageState): MonitorPageView {
     loading: state.loading,
   };
 }
-
-/** The section asked for: the variant of the command (`monitor.show:replication`), or `args.section`. */
-export function sectionAsked(args: unknown): MonitorSection | undefined {
-  const asked = typeof args === 'string' ? args : recordOf(args)['section'];
-  return monitorSections.find((section) => section === asked);
-}
-
-/**
- * Feature: monitor.show — **Monitor** of the tree, Go to and `open_monitor`: the tab of the page, on a section. The
- * page itself starts it with `{ section }` when a section is chosen and with `{ choices }` when **Auto**, a filter, a
- * choice of a toolbar or a sort changes, so that they are kept with the tab (`parts/choices.ts`).
- */
-export function plan(context: Context, answers: Answers): Outcome {
-  const id = targetConnection(context.target) ?? context.state.nav.current;
-  const connection = id === undefined ? undefined : savedConnection(context.state.connections, id);
-  if (connection?.engine !== 'mongodb') {
-    return run(appPlan(text.openPlan, []));
-  }
-  const section = sectionAsked(answers['args']);
-  const choices = monitorChoicesAsked(answers['args']);
-  return planOf(context.state, {
-    shows: connectionPageShows(connection.id, monitorPage),
-    background: false,
-    ...(section === undefined ? {} : { section }),
-    ...(choices === undefined ? {} : { memory: { choices } }),
-  });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('monitor.show'), plan };

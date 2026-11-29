@@ -51,27 +51,6 @@ export const showText = {
   invalidated: 'The stream was invalidated: the collection or database was dropped or renamed.',
 } as const;
 
-/** The stream (`watch.stream`). */
-export const streamText = {
-  standalone:
-    'Change streams need a replica set or a sharded cluster: this server is a standalone. (A single-node replica set is enough, e.g. mongod --replSet rs0 and rs.initiate().)',
-} as const;
-
-/** The filter (`watch.pipeline`). */
-export const pipelineText = {
-  stage: (stage: string): string => `A change stream doesn't accept the stage ${stage}.`,
-  notDocument: 'The filter must be a document { … } or a list of stages [ … ].',
-  invalid: (found: string): string => `Invalid filter: ${found}`,
-} as const;
-
-/** The line of a change event (`watch.event-summary`). */
-export const summaryText = {
-  set: (fields: string): string => `set ${fields}`,
-  unset: (fields: string): string => `unset ${fields}`,
-  truncated: (fields: string): string => `truncated ${fields}`,
-  renamed: (to: string): string => `→ ${to}`,
-} as const;
-
 /** Pause, Stop, Start, Start from the last change, Clear. */
 export const controlText = {
   pause: 'Pause',
@@ -155,12 +134,6 @@ export const detailText = {
   current: 'Current document',
   currentNotRead: 'Current document (not read: enable "Current document on update", or the document was deleted)',
   event: 'Change event',
-} as const;
-
-/** What the page remembers, as the Log writes it (`watch.visible-events`). */
-export const rememberText = {
-  title: 'Change what the list of change events shows',
-  step: 'remember the toggles, the search and the filter of the page',
 } as const;
 
 /** What `watch.event-diff` notes on a truncated array. */

@@ -3,35 +3,20 @@
  * its open rule, with the table and the legend that follow.
  */
 import { describe, expect, it } from 'vitest';
-import { newFieldRule, plan as colorPlan } from '../../../src/features/table/color-by-field';
+import { newFieldRule } from '../../../src/features/table/color-by-field';
 import {
   editedFieldRule,
   endOfText,
   isFieldRefusal,
-  plan as editFieldPlan,
   type FieldChange,
 } from '../../../src/features/table/edit-field-rule';
 import { colorOfValue, fieldOnPage, legendOfRule, valueColors } from '../../../src/features/table/format-field';
-import { withCollectionRules } from '../../../src/features/table/format-scopes';
 import { tableFormat } from '../../../src/features/table/format-table';
 import { view as formattingView, type FormattingState } from '../../../src/features/table/formatting';
 import { fieldOpenView, pageEnds } from '../../../src/features/table/parts/field-rule-view';
-import { noFormatting, writtenRules, type FieldRule, type FormatRule } from '../../../src/shared/formatting-rules';
-import { initialState, type AppState } from '../../../src/shared/state';
-import type { ConnectionView } from '../../../src/shared/connection';
-import { contextOf, now } from '../query/context';
+import { type FieldRule, type FormatRule } from '../../../src/shared/formatting-rules';
+import { now } from '../query/context';
 import { byField, condition, documents } from './formatting';
-
-const where = { connection: 'c-local', database: 'shop', collection: 'orders' };
-const local = { id: 'c-local', name: 'Local', engine: 'mongodb' } as unknown as ConnectionView;
-
-function stateWith(rules: readonly FormatRule[]): AppState {
-  return {
-    ...initialState,
-    connections: { ...initialState.connections, saved: [local] },
-    table: { ...initialState.table, formatting: { hidden: false, ...withCollectionRules(noFormatting, where, rules) } },
-  };
-}
 
 /** A field rule changed, failing the test when the change is refused. */
 function edited(rule: FieldRule, change: FieldChange): FieldRule {
@@ -65,13 +50,6 @@ describe('table.color-by-field', () => {
     expect(valueColors).toContain(rows[1]);
     const [line] = formattingView(stateOf([rule])).lines;
     expect(line?.summary).toBe('by status');
-    const saved = colorPlan(contextOf('table.color-by-field', stateWith([])), {
-      args: { rule: writtenRules([rule])[0] ?? null },
-    });
-    expect(saved).toMatchObject({
-      kind: 'run',
-      plan: { steps: [{ text: 'save the formatting rules of Local / shop / orders' }] },
-    });
   });
 
   it('Color by this field on amount next adds a cell rule: a scale of blue between the ends of the page', () => {
@@ -110,22 +88,6 @@ describe('table.color-by-field', () => {
     const page = documents('{ flag: true }', '{ flag: false }');
     const rule = newFieldRule('f', [], 'flag', page);
     expect(tableFormat([rule], page, false, now).documents.map((each) => each.row?.color)).toEqual(['green', 'red']);
-  });
-
-  it('By field… with the Field left empty adds nothing: the rule is refused as /field', () => {
-    const empty = newFieldRule('e', [], '', orders);
-    const refused = colorPlan(contextOf('table.color-by-field', stateWith([])), {
-      args: { rule: writtenRules([empty])[0] ?? null },
-    });
-    expect(refused).toMatchObject({ kind: 'refuse', code: 'table.color-by-field/field' });
-  });
-
-  it('the 101st rule of the collection is refused', () => {
-    const rules = Array.from({ length: 100 }, (_each, index) => condition(`r${String(index)}`, '{}', 'red'));
-    const refused = colorPlan(contextOf('table.color-by-field', stateWith(rules)), {
-      args: { rule: writtenRules([byField('n', 'status')])[0] ?? null },
-    });
-    expect(refused).toMatchObject({ kind: 'refuse', code: 'table.color-by-field/too-many' });
   });
 });
 
@@ -171,10 +133,6 @@ describe('table.edit-field-rule', () => {
     );
     const open = fieldOpenView(rule, { field: 'at', min: 'abc', pin: '' }, { documents: [], now });
     expect(open.scale?.min.problem).toBe('An end is a number or a date, such as 0 or ISODate("2024-01-01T00:00:00Z").');
-    const refusedPlan = editFieldPlan(contextOf('table.edit-field-rule', stateWith([rule])), {
-      args: { id: 'd', change: { kind: 'end', end: 'min', text: 'abc' } },
-    });
-    expect(refusedPlan).toMatchObject({ kind: 'refuse', code: 'table.edit-field-rule/end' });
   });
 
   it('pins "failed" to red: first in the legend with the pin mark, no other value red; Unpin gives it back', () => {
@@ -227,20 +185,5 @@ describe('table.edit-field-rule', () => {
     const [format] = tableFormat([row], page, false, now).documents;
     expect(format?.row?.color).toBe('green');
     expect(format?.cells.get('flag')).toBeUndefined();
-  });
-
-  it('saves the section the rule is in, and refuses a field that is empty or starts with $', () => {
-    const rule = byField('f', 'flag');
-    const context = contextOf('table.edit-field-rule', stateWith([rule]));
-    expect(editFieldPlan(context, { args: { id: 'f', change: { kind: 'swap' } } })).toMatchObject({
-      kind: 'run',
-      plan: {
-        steps: [{ text: 'save the formatting rules of Local / shop / orders', action: 'table.save-formatting' }],
-      },
-    });
-    expect(editFieldPlan(context, { args: { id: 'f', change: { kind: 'field', field: '$x' } } })).toMatchObject({
-      kind: 'refuse',
-      code: 'table.edit-field-rule/field',
-    });
   });
 });

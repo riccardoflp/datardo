@@ -6,8 +6,7 @@
 import { afterAll } from 'vitest';
 import type { ConnectionView } from '../../../src/shared/connection';
 import { noSecretsSaved } from '../../../src/shared/connection';
-import type { Context, Outcome, Step } from '../../../src/shared/feature';
-import { connectionId, featureId } from '../../../src/shared/ids';
+import { connectionId } from '../../../src/shared/ids';
 import { initialState, type AppState } from '../../../src/shared/state';
 import { initialConnectionsState } from '../../../src/shared/state/connections';
 import type { ScheduledTask, TaskState, TasksState, RunProgress } from '../../../src/features/task/types';
@@ -97,19 +96,4 @@ export function appStateWith(
     connections: { ...initialConnectionsState, loaded: true, saved: connections },
     tasks,
   };
-}
-
-/** A context of the feature at `now`. */
-export function contextOf(feature: string, state: AppState, now: number): Context {
-  return { feature: featureId(feature), now, platform: 'windows', startedBy: 'task', target: { kind: 'app' }, state };
-}
-
-/** The steps of a plan, or none when the outcome is not a plan. */
-export function stepsOf(outcome: Outcome): readonly Step[] {
-  return outcome.kind === 'run' ? outcome.plan.steps : [];
-}
-
-/** The texts of the steps of a plan. */
-export function stepTexts(outcome: Outcome): readonly string[] {
-  return stepsOf(outcome).map((step) => step.text);
 }

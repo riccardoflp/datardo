@@ -486,7 +486,7 @@ Opens the index dialog on a copy of an existing index without its name, to creat
 
 - **Kind**: View
 - **Engine**: MongoDB
-- **Function**: `src/features/index/duplicate.ts › view(state)`
+- **Function**: `src/features/index/duplicate.ts › copiedDefinition(index)`
 - **Entry points**: **Duplicate…** in the menu of a row of the Indexes section (`@row-menu`) and in the inspector
   (`@inspector`), with the tooltip *Create another index starting from this one*.
 - **Offered when**: every index but `_id_`, on a connection that is not read-only.

@@ -3,8 +3,8 @@
  *
  * Tells which writes found in the oplog were made from Datardo, by matching them with the operations of the undo
  * history that wrote the same document. The undo history (`undo.record`) gives the operations it recorded on one
- * document between two times ({@link recordedSpan}), each with its title, its time and what it did to the document:
- * that is {@link RecordedOperation}, the input this card takes from it.
+ * document between two times, each with its title, its time and what it did to the document: that is
+ * {@link RecordedOperation}, the input this card takes from it.
  */
 import type { DocumentVersion, WriteKind } from './types';
 
@@ -39,17 +39,6 @@ const expected: Readonly<Record<WriteKind, RecordedChange | undefined>> = {
 /** The versions that can be Datardo's: with a wall clock time, and not a drop or a rename. */
 function timedVersions(versions: readonly DocumentVersion[]): readonly DocumentVersion[] {
   return versions.filter((version) => version.write.wall !== undefined && expected[version.kind] !== undefined);
-}
-
-/**
- * The times to ask the undo history for: from 60 seconds before the oldest wall clock time of the versions to 300
- * seconds after the newest; `undefined` when no version can be Datardo's.
- */
-export function recordedSpan(
-  versions: readonly DocumentVersion[],
-): { readonly from: number; readonly to: number } | undefined {
-  const times = timedVersions(versions).map((version) => version.write.wall ?? 0);
-  return times.length === 0 ? undefined : { from: Math.min(...times) - beforeMs, to: Math.max(...times) + afterMs };
 }
 
 /** The nearest operation in time that did what the version's write did, within its bounds; -1 when none. */

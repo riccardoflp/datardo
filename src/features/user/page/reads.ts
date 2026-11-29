@@ -4,10 +4,9 @@
  * leaves the other shown; a reply that arrives after a newer request of its part was sent is dropped.
  */
 import type { Json } from '../../../shared/engine-request';
-import type { Context, ReadFeature, ReadNeed, ReadRequest } from '../../../shared/feature';
+import type { ReadNeed } from '../../../shared/feature';
 import { featureId, type ConnectionId } from '../../../shared/ids';
 import type { RolesRead } from '../list-roles';
-import { commandRequest, connectionOfArgs, isRecord, one, recordsOf, textOf } from '../types';
 
 /** The identifier of the read of the databases: `db.adminCommand({ listDatabases: 1, nameOnly: true })`. */
 export const databasesReadId = 'user.show:databases';
@@ -79,25 +78,3 @@ export function sendPageRequest(requests: PageRequests, part: PagePart): { reque
 export function isLatestPageReply(requests: PageRequests, part: PagePart, number: number): boolean {
   return requests[part] === number;
 }
-
-/** The databases of the connection: `listDatabases` with `nameOnly`, which a user without the privilege is refused. */
-export const databasesRead: ReadFeature = {
-  kind: 'read',
-  id: featureId(databasesReadId),
-  request: (context: Context, args: Json): ReadRequest => ({
-    kind: 'engine',
-    requests: [
-      {
-        connection: connectionOfArgs(args, context),
-        request: commandRequest('admin', { listDatabases: one, nameOnly: true }),
-      },
-    ],
-  }),
-  parse: (replies) => {
-    const reply = replies[0];
-    return recordsOf(isRecord(reply) ? reply['databases'] : undefined).flatMap((each) => {
-      const name = textOf(each, 'name');
-      return name === undefined ? [] : [name];
-    });
-  },
-};

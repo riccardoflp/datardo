@@ -4,27 +4,20 @@
  * The Server page: one page tab per Redis connection that shows the state of its server, a section at a time, read
  * again with **Refresh** or by itself every few seconds. `view` says what the section bar and the toolbar show;
  * `readsOf` says what each section reads, when it is chosen, with **Refresh** and at an automatic refresh;
- * `isAutoRefreshDue` and the requests of each part say when a read is sent and which reply is kept; `plan` is what
- * the tree and Go to start: the tab of the page, on a section. The toolbar, the automatic refresh and its numbers are
- * Mongoster's server monitor's (`src/webview/monitor.ts › setAuto`).
+ * `isAutoRefreshDue` and the requests of each part say when a read is sent and which reply is kept. The core opens
+ * the tab of the page, on a section (`core/features/src/server/show.rs`). The toolbar, the automatic refresh and its
+ * numbers are Mongoster's server monitor's (`src/webview/monitor.ts › setAuto`).
  */
 import type { ConnectionView } from '../../shared/connection';
 import type { Json } from '../../shared/engine-request';
-import type { Answers, Context, OperationFeature, Outcome, ReadFeature, ReadNeed } from '../../shared/feature';
-import { run } from '../../shared/feature';
-import { connectionId, featureId, type ConnectionId } from '../../shared/ids';
-import { savedConnection } from '../../shared/state/connections';
-import { targetConnection } from '../../shared/target';
-import { appPlan } from '../nav/types';
-import { connectionPageShows } from '../palette/sources';
+import type { ReadNeed } from '../../shared/feature';
+import { featureId, type ConnectionId } from '../../shared/ids';
 import { runnerText } from '../runner/text';
-import { planOf } from '../tab/open';
 import { clientColumns, initialClientSort, type ClientSort } from './clients';
-import { clientIdRequest, parseClientId } from './read-clients';
 import type { SlowLogOrder } from './slow-log';
 import { text } from './text';
 import { isReadByAutoRefresh } from './unavailable';
-import { clockText, serverSections, textArg, type PartRead, type ServerSection } from './types';
+import { clockText, serverSections, type PartRead, type ServerSection } from './types';
 
 /** The intervals of **Auto**, in seconds; 0 is **Off**. */
 export const autoIntervals = [0, 2, 5, 15] as const;
@@ -37,9 +30,6 @@ export const defaultAuto: AutoInterval = 5;
 
 /** The section the page shows the first time it opens. */
 export const firstSection: ServerSection = 'overview';
-
-/** The page's name in a tab and in its path: **Server**. */
-export const serverPage = 'server';
 
 /** Why the page reads: the section was chosen, **Refresh** was pressed, or the automatic refresh came. */
 export type ReadReason = 'chosen' | 'refresh' | 'auto';
@@ -224,17 +214,6 @@ export function view(state: ServerPageState): ServerPageView {
   };
 }
 
-/** The section asked for: the variant of the command (`server.show:slow-log`), or `args.section`. */
-export function sectionAsked(args: unknown): ServerSection | undefined {
-  const asked =
-    typeof args === 'string'
-      ? args
-      : typeof args === 'object' && args !== null
-        ? (args as Record<string, unknown>)['section']
-        : undefined;
-  return serverSections.find((section) => section === asked);
-}
-
 /** What the page keeps of its controls with its tab (`tab.restore`): **Auto**, the filters and the sorts. */
 export interface ServerChoices {
   readonly auto: AutoInterval;
@@ -301,58 +280,3 @@ export function choicesRecord(choices: ServerChoices): Readonly<Record<string, s
     configFilter: choices.configFilter,
   };
 }
-
-/** The choices asked to be kept with the tab: `args.choices`, made valid. */
-function choicesAsked(args: unknown): Readonly<Record<string, string>> | undefined {
-  const asked = typeof args === 'object' && args !== null ? (args as Record<string, unknown>)['choices'] : undefined;
-  return typeof asked === 'object' && asked !== null
-    ? choicesRecord(choicesOf(asked as Readonly<Record<string, unknown>>))
-    : undefined;
-}
-
-/**
- * The plan that opens the page of a connection, or makes its tab active, on a section when one is asked for, keeping
- * the choices given with the tab.
- */
-export function openPlan(
-  context: Context,
-  section: ServerSection | undefined,
-  choices?: Readonly<Record<string, string>>,
-): Outcome {
-  const id = targetConnection(context.target) ?? context.state.nav.current;
-  const connection = id === undefined ? undefined : savedConnection(context.state.connections, id);
-  if (connection?.engine !== 'redis') {
-    return run(appPlan(text.openPlan, []));
-  }
-  return planOf(context.state, {
-    shows: connectionPageShows(connection.id, serverPage),
-    background: false,
-    ...(section === undefined ? {} : { section }),
-    ...(choices === undefined ? {} : { memory: { choices } }),
-  });
-}
-
-/**
- * Feature: server.show — the tree's **Server** and Go to's **Server**, **Server: Overview**, …: the tab of the page.
- * The page itself starts it with `{ section }` when a section is chosen and with `{ choices }` when **Auto**, a filter
- * or a sort changes, so that they are kept with the tab.
- */
-export function plan(context: Context, answers: Answers): Outcome {
-  const args = answers['args'];
-  return openPlan(context, sectionAsked(args), choicesAsked(args));
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('server.show'), plan };
-
-/** `server.show:client-id`: `CLIENT ID` on the connection's ordinary client, once when the page opens. */
-export const clientIdRead: ReadFeature = {
-  kind: 'read',
-  id: featureId('server.show:client-id'),
-  request: (_context, args) => ({
-    kind: 'engine',
-    requests: [{ connection: connectionId(textArg(args, 'connection')), request: clientIdRequest() }],
-    failedRequests: 'are-replies',
-  }),
-  parse: (replies) => parseClientId(replies[0]) ?? null,
-};

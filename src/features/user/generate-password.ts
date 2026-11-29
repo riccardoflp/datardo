@@ -58,6 +58,3 @@ export interface PasswordField {
 export function passwordField(visible: boolean): PasswordField {
   return { visible, toggle: visible ? text.password.hide : text.password.show };
 }
-
-/** The field once **Generate** filled it: the password is shown, and its button says **Hide**. */
-export const generatedField: PasswordField = passwordField(true);

@@ -88,41 +88,8 @@ export function bsonTypeOf(value: Json | undefined): BsonType {
   return key === undefined ? 'object' : (wrapperTypes[key] ?? 'object');
 }
 
-/** The types whose distinct values are counted. */
-export const valueTypes: ReadonlySet<BsonType> = new Set([
-  'string',
-  'int',
-  'double',
-  'long',
-  'decimal',
-  'bool',
-  'date',
-  'objectId',
-]);
-
 /** The number types. */
 export const numberTypes: ReadonlySet<BsonType> = new Set(['int', 'double', 'long', 'decimal']);
-
-/** A number or a date as a number of JavaScript (a date as its milliseconds); `undefined` for any other value. */
-export function numberOfValue(value: Json, type: BsonType): number | undefined {
-  if (typeof value === 'number') {
-    return value;
-  }
-  if (!isJsonDocument(value)) {
-    return undefined;
-  }
-  if (numberTypes.has(type)) {
-    return Number(Object.values(value)[0]);
-  }
-  if (type !== 'date') {
-    return undefined;
-  }
-  const inner = value['$date'];
-  if (typeof inner === 'string') {
-    return Date.parse(inner);
-  }
-  return isJsonDocument(inner) ? Number(inner['$numberLong']) : Number(inner);
-}
 
 /** A value and how many times it was seen. The value is canonical Extended JSON, its type kept. */
 export interface ValueCount {

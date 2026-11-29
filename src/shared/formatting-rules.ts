@@ -90,11 +90,6 @@ export const formatScopes = ['collection', 'database', 'connection', 'global'] a
 /** Where a formatting rule applies. */
 export type FormatScope = (typeof formatScopes)[number];
 
-/** Whether a value is the name of a formatting scope. */
-export function isFormatScope(value: Json | undefined): value is FormatScope {
-  return typeof value === 'string' && (formatScopes as readonly string[]).includes(value);
-}
-
 /** The rules of a list read back: those that can be used, and how many entries could not be. */
 export interface ReadRules {
   readonly rules: readonly FormatRule[];
@@ -240,51 +235,6 @@ export const noFormatting: KeptFormatting = { global: [], connections: {} };
 /** What `formatting.json` holds besides its version: whether **Hide formatting** is on, and every rule. */
 export interface StoredFormatting extends KeptFormatting {
   readonly hidden: boolean;
-}
-
-function entriesOf(value: Json | undefined): readonly (readonly [string, JsonRecord])[] {
-  return isRecord(value)
-    ? Object.entries(value).filter((entry): entry is [string, JsonRecord] => isRecord(entry[1]))
-    : [];
-}
-
-function scopesOff(value: Json | undefined): readonly FormatScope[] {
-  const listed = Array.isArray(value) ? (value as readonly Json[]) : [];
-  return formatScopes.filter((scope) => listed.includes(scope));
-}
-
-function collectionsOf(value: Json | undefined): Record<string, CollectionFormatting> {
-  return Object.fromEntries(
-    entriesOf(value).map(([name, kept]) => [
-      name,
-      { rules: readFormatRules(kept['rules']).rules, off: scopesOff(kept['off']) },
-    ]),
-  );
-}
-
-function databasesOf(value: Json | undefined): Record<string, DatabaseFormatting> {
-  return Object.fromEntries(
-    entriesOf(value).map(([name, kept]) => [
-      name,
-      { rules: readFormatRules(kept['rules']).rules, collections: collectionsOf(kept['collections']) },
-    ]),
-  );
-}
-
-/**
- * What `formatting.json` holds, read with the rules of a formatting file (`table.formatting-file`): each list of rules
- * as `readFormatRules` keeps it, the known scopes a collection leaves out, and anything of another form as nothing.
- * The version is the store's to check.
- */
-export function readStoredFormatting(value: Json | undefined): StoredFormatting {
-  const stored = isRecord(value) ? value : {};
-  const connections = Object.fromEntries(
-    entriesOf(stored['connections']).map(([id, kept]) => [
-      id,
-      { rules: readFormatRules(kept['rules']).rules, databases: databasesOf(kept['databases']) },
-    ]),
-  );
-  return { hidden: stored['hidden'] === true, global: readFormatRules(stored['global']).rules, connections };
 }
 
 /** A rule as it is written: its properties in a stated order, `enabled` only as `false`. */

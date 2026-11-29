@@ -1,24 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { entryOf, parse, type SlowLogEntry } from '../../../src/features/server/read-slow-log';
-import { cutCommand, durationText, plan, view, type SlowLogState } from '../../../src/features/server/slow-log';
-import { at, bytes, cacheLocal, cacheProduction, contextOn, failed, planOf } from './context';
+import type { SlowLogEntry } from '../../../src/features/server/read-slow-log';
+import { cutCommand, durationText, view, type SlowLogState } from '../../../src/features/server/slow-log';
+import { at, cacheLocal, cacheProduction, refusedPart, slowEntryOf } from './context';
 
 const now = at(14, 30, 0);
 
 function entry(id: number, microseconds: number, name = 'worker', ...command: readonly string[]): SlowLogEntry {
-  const words = (command.length === 0 ? ['GET', `key:${String(id)}`] : command).map((word) => bytes(word));
-  const found = entryOf([
+  const words = command.length === 0 ? ['GET', `key:${String(id)}`] : command;
+  return slowEntryOf({
     id,
-    Math.floor(at(14, 5, 9) / 1000),
+    time: Math.floor(at(14, 5, 9) / 1000),
     microseconds,
     words,
-    bytes('10.0.0.7:52144'),
-    bytes(name),
-  ]);
-  if (found === undefined) {
-    throw new Error('No entry.');
-  }
-  return found;
+    client: '10.0.0.7:52144',
+    name,
+  });
 }
 
 /** 128 entries, the newest first: 3 of them over 100 ms, 2 from orders-api. */
@@ -119,8 +115,7 @@ describe('server.slow-log', () => {
   });
 
   it('a managed server that refuses CONFIG shows the entries and The threshold is not known: …', () => {
-    const read = parse([[], 0, failed("ERR unknown command 'CONFIG'")], { part: 'entries-and-threshold' });
-    const shown = view(state(read.threshold === undefined ? {} : { threshold: read.threshold }));
+    const shown = view(state({ threshold: refusedPart('CONFIG GET', "ERR unknown command 'CONFIG'") }));
     expect(shown.threshold.line).toBe(
       "The threshold is not known: This server does not allow CONFIG GET: ERR unknown command 'CONFIG'",
     );
@@ -128,8 +123,7 @@ describe('server.slow-log', () => {
   });
 
   it('a user whose ACL denies SLOWLOG sees its sentence, no table, and Clear… disabled with that sentence', () => {
-    const read = parse([failed('NOPERM no'), failed('NOPERM no')]);
-    const shown = view(state(read.entries === undefined ? {} : { entries: read.entries }));
+    const shown = view(state({ entries: refusedPart('SLOWLOG GET', 'NOPERM no') }));
     expect(shown.error).toBe('SLOWLOG GET needs a user that may run it: NOPERM no');
     expect(shown.table).toBeUndefined();
     expect(shown.toolbar.clear).toMatchObject({
@@ -147,13 +141,12 @@ describe('server.slow-log', () => {
     });
   });
 
-  it('no command shown in the section or in the inspector island holds a password', () => {
-    const secret = entry(200, 50_000, 'admin', 'CONFIG', 'SET', 'requirepass', 's3cret');
+  it('a password the core wrote *** stays *** in the section and in the inspector island', () => {
+    const secret = entry(200, 50_000, 'admin', 'CONFIG', 'SET', 'requirepass', '***');
     const shown = view(state({ entries: { kind: 'read', value: { entries: [secret] } }, selected: 200 }));
     expect(shown.table?.rows[0]?.command).toBe('CONFIG SET requirepass ***');
     expect(shown.inspector?.lines).toEqual(['CONFIG', 'SET', 'requirepass', '***']);
     expect(shown.inspector?.copy).toEqual({ kind: 'copy', label: 'Copy command', text: 'CONFIG SET requirepass ***' });
-    expect(JSON.stringify(shown)).not.toContain('s3cret');
   });
 
   it('the inspector island shows the id, the time with the date, the duration in microseconds and the client', () => {
@@ -168,10 +161,5 @@ describe('server.slow-log', () => {
     expect(shown.note).toBe(
       'A duration is the time the server spent running the command. It leaves out the time the command waited for its turn and the time on the network.',
     );
-  });
-
-  it('Go to’s Server: Slow log opens the Server page on the Slow log section', () => {
-    const opened = planOf(plan(contextOn('server.slow-log'), { args: null }));
-    expect(JSON.stringify(opened)).toContain('slow-log');
   });
 });

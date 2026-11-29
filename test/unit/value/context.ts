@@ -4,7 +4,7 @@
  */
 import type { ConnectionView, RedisServerInfo } from '../../../src/shared/connection';
 import { noSecretsSaved } from '../../../src/shared/connection';
-import type { Context, Outcome, Plan, ReadRequest } from '../../../src/shared/feature';
+import type { Context, Outcome, Plan } from '../../../src/shared/feature';
 import { connectionId, featureId } from '../../../src/shared/ids';
 import { initialState } from '../../../src/shared/state';
 import { initialConnectionsState } from '../../../src/shared/state/connections';
@@ -78,17 +78,6 @@ export function planOf(outcome: Outcome): Plan {
     throw new Error(`Expected a plan, got ${outcome.kind}: ${JSON.stringify(outcome)}`);
   }
   return outcome.plan;
-}
-
-/** The commands a Read sends, each as its words in UTF-8 joined by spaces: `HSCAN user:7 0 COUNT 200`. */
-export function readCommands(read: ReadRequest | Outcome): readonly string[] {
-  if (read.kind !== 'engine') {
-    throw new Error(`Expected a read of the engine, got ${read.kind}: ${JSON.stringify(read)}`);
-  }
-  const decoder = new TextDecoder();
-  return read.requests.map((each) =>
-    each.request.engine === 'redis' ? each.request.command.map((word) => decoder.decode(word)).join(' ') : '',
-  );
 }
 
 /** The code and message of a refusal, or the kind of the outcome instead. */

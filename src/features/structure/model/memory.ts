@@ -5,14 +5,8 @@
  * `{ keep: { tab, choices } }` when they change: the app step `structure.keep` changes the tab's title and memory, an
  * Operation with an app step as D57 says of what Datardo remembers.
  */
-import { run, type Context, type Outcome } from '../../../shared/feature';
 import type { TabShows } from '../../../shared/state/tabs';
-import { appPlan, appStep } from '../../nav/types';
-import { text } from '../text';
 import { differenceKinds, type DifferenceKind, type StructureSide } from '../types';
-
-/** The app action that keeps the sides and the choices of a structure comparison with its tab. */
-export const keepAction = 'structure.keep';
 
 /** What the page keeps with its tab. */
 export interface KeptStructure {
@@ -81,27 +75,4 @@ export function keptOf(
     folded: foldedOf(kept['folded']),
     drops: kept['drops'] === 'true',
   };
-}
-
-function choicesRecord(value: unknown): Readonly<Record<string, string>> | undefined {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return undefined;
-  }
-  return Object.fromEntries(
-    Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
-  );
-}
-
-/** The plan that keeps what the page shows with its tab; nothing when the tab is gone. */
-export function keepPlan(context: Context, keep: unknown): Outcome {
-  const fields = typeof keep === 'object' && keep !== null ? (keep as Readonly<Record<string, unknown>>) : {};
-  const tab = context.state.tabs.tabs.find((each) => each.id === fields['tab']);
-  const choices = choicesRecord(fields['choices']);
-  const kept = tab === undefined || choices === undefined ? undefined : keptOf(tab.shows, choices);
-  if (tab === undefined || kept === undefined) {
-    return run(appPlan(text.show.keepPlan, []));
-  }
-  const title = text.show.title(kept.left.database, kept.right.database);
-  const step = appStep(text.show.keepStep(title), keepAction, { tab: tab.id, title, choices: choicesOf(kept) });
-  return run(appPlan(text.show.keepPlan, [step]));
 }

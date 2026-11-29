@@ -1,0 +1,1246 @@
+[
+  {
+    "test": "the worked example",
+    "documents": "2f1796f99aecade70749c9d72966b6b292e986b6",
+    "summary": {
+      "analyzed": 4,
+      "fields": [
+        {
+          "name": "_id",
+          "path": "_id",
+          "label": "_id",
+          "of": 4,
+          "count": 4,
+          "types": [
+            {
+              "type": "objectId",
+              "count": 4,
+              "distinct": 4,
+              "values": [
+                {
+                  "value": {
+                    "$oid": "65f1c0de9a1b2c3d4e5f6a01"
+                  },
+                  "count": 1
+                },
+                {
+                  "value": {
+                    "$oid": "65f1c0de9a1b2c3d4e5f6a02"
+                  },
+                  "count": 1
+                },
+                {
+                  "value": {
+                    "$oid": "65f1c0de9a1b2c3d4e5f6a03"
+                  },
+                  "count": 1
+                },
+                {
+                  "value": {
+                    "$oid": "65f1c0de9a1b2c3d4e5f6a04"
+                  },
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "path": "status",
+          "label": "status",
+          "of": 4,
+          "count": 4,
+          "types": [
+            {
+              "type": "string",
+              "count": 4,
+              "distinct": 2,
+              "values": [
+                {
+                  "value": "paid",
+                  "count": 3
+                },
+                {
+                  "value": "new",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "total",
+          "path": "total",
+          "label": "total",
+          "of": 4,
+          "count": 4,
+          "types": [
+            {
+              "type": "double",
+              "count": 2,
+              "distinct": 2,
+              "smallest": {
+                "$numberDouble": "7.0"
+              },
+              "largest": {
+                "$numberDouble": "42.5"
+              },
+              "values": [
+                {
+                  "value": {
+                    "$numberDouble": "42.5"
+                  },
+                  "count": 1
+                },
+                {
+                  "value": {
+                    "$numberDouble": "7.0"
+                  },
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "type": "int",
+              "count": 1,
+              "distinct": 1,
+              "smallest": {
+                "$numberInt": "12"
+              },
+              "largest": {
+                "$numberInt": "12"
+              },
+              "values": [
+                {
+                  "value": {
+                    "$numberInt": "12"
+                  },
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "qty",
+          "path": "qty",
+          "label": "qty",
+          "of": 4,
+          "count": 2,
+          "types": [
+            {
+              "type": "int",
+              "count": 1,
+              "distinct": 1,
+              "smallest": {
+                "$numberInt": "2"
+              },
+              "largest": {
+                "$numberInt": "2"
+              },
+              "values": [
+                {
+                  "value": {
+                    "$numberInt": "2"
+                  },
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "type": "long",
+              "count": 1,
+              "distinct": 1,
+              "smallest": {
+                "$numberLong": "5"
+              },
+              "largest": {
+                "$numberLong": "5"
+              },
+              "values": [
+                {
+                  "value": {
+                    "$numberLong": "5"
+                  },
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "address",
+          "path": "address",
+          "label": "address",
+          "of": 4,
+          "count": 3,
+          "types": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1,
+              "distinct": 1,
+              "values": [
+                {
+                  "value": "unknown",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "fields": [
+            {
+              "name": "city",
+              "path": "address.city",
+              "label": "address.city",
+              "of": 2,
+              "count": 2,
+              "types": [
+                {
+                  "type": "string",
+                  "count": 2,
+                  "distinct": 2,
+                  "values": [
+                    {
+                      "value": "Milano",
+                      "count": 1
+                    },
+                    {
+                      "value": "Roma",
+                      "count": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "zip",
+              "path": "address.zip",
+              "label": "address.zip",
+              "of": 2,
+              "count": 1,
+              "types": [
+                {
+                  "type": "string",
+                  "count": 1,
+                  "distinct": 1,
+                  "values": [
+                    {
+                      "value": "20100",
+                      "count": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "items",
+          "path": "items",
+          "label": "items",
+          "of": 4,
+          "count": 3,
+          "types": [
+            {
+              "type": "array",
+              "count": 3,
+              "lengths": {
+                "smallest": 0,
+                "largest": 2,
+                "average": 1
+              },
+              "elements": {
+                "name": "[]",
+                "path": "items",
+                "label": "items[]",
+                "of": 3,
+                "count": 3,
+                "types": [
+                  {
+                    "type": "object",
+                    "count": 3
+                  }
+                ],
+                "fields": [
+                  {
+                    "name": "sku",
+                    "path": "items.sku",
+                    "label": "items[].sku",
+                    "of": 3,
+                    "count": 3,
+                    "types": [
+                      {
+                        "type": "string",
+                        "count": 3,
+                        "distinct": 2,
+                        "values": [
+                          {
+                            "value": "A1",
+                            "count": 2
+                          },
+                          {
+                            "value": "B2",
+                            "count": 1
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "qty",
+                    "path": "items.qty",
+                    "label": "items[].qty",
+                    "of": 3,
+                    "count": 3,
+                    "types": [
+                      {
+                        "type": "int",
+                        "count": 3,
+                        "distinct": 3,
+                        "smallest": {
+                          "$numberInt": "1"
+                        },
+                        "largest": {
+                          "$numberInt": "3"
+                        },
+                        "values": [
+                          {
+                            "value": {
+                              "$numberInt": "1"
+                            },
+                            "count": 1
+                          },
+                          {
+                            "value": {
+                              "$numberInt": "3"
+                            },
+                            "count": 1
+                          },
+                          {
+                            "value": {
+                              "$numberInt": "2"
+                            },
+                            "count": 1
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "tags",
+          "path": "tags",
+          "label": "tags",
+          "of": 4,
+          "count": 2,
+          "types": [
+            {
+              "type": "array",
+              "count": 2,
+              "lengths": {
+                "smallest": 1,
+                "largest": 2,
+                "average": 1.5
+              },
+              "elements": {
+                "name": "[]",
+                "path": "tags",
+                "label": "tags[]",
+                "of": 2,
+                "count": 3,
+                "types": [
+                  {
+                    "type": "string",
+                    "count": 3,
+                    "distinct": 2,
+                    "values": [
+                      {
+                        "value": "a",
+                        "count": 2
+                      },
+                      {
+                        "value": "b",
+                        "count": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "test": "reads Random sample of 1,000 out of 52,310 documents with Sample at 1,000",
+    "documents": "1baee38c9e8d610b0af94676046e57bebb007977",
+    "summary": {
+      "analyzed": 1000,
+      "fields": [
+        {
+          "name": "n",
+          "path": "n",
+          "label": "n",
+          "of": 1000,
+          "count": 1000,
+          "types": [
+            {
+              "type": "int",
+              "count": 1000,
+              "distinct": 1000,
+              "smallest": {
+                "$numberInt": "0"
+              },
+              "largest": {
+                "$numberInt": "999"
+              },
+              "ranges": [
+                {
+                  "from": {
+                    "$numberInt": "0"
+                  },
+                  "to": {
+                    "$numberInt": "100"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "100"
+                  },
+                  "to": {
+                    "$numberInt": "200"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "200"
+                  },
+                  "to": {
+                    "$numberInt": "300"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "300"
+                  },
+                  "to": {
+                    "$numberInt": "400"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "400"
+                  },
+                  "to": {
+                    "$numberInt": "500"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "500"
+                  },
+                  "to": {
+                    "$numberInt": "600"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "600"
+                  },
+                  "to": {
+                    "$numberInt": "700"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "700"
+                  },
+                  "to": {
+                    "$numberInt": "800"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "800"
+                  },
+                  "to": {
+                    "$numberInt": "900"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "900"
+                  },
+                  "to": {
+                    "$numberInt": "1000"
+                  },
+                  "count": 100
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "test": "expands every field with nested fields at every level, and collapses them all",
+    "documents": "e25ecbb6e1d5c2ed7cd40ff75286516452b2b195",
+    "summary": {
+      "analyzed": 1,
+      "fields": [
+        {
+          "name": "a",
+          "path": "a",
+          "label": "a",
+          "of": 1,
+          "count": 1,
+          "types": [
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "fields": [
+            {
+              "name": "b",
+              "path": "a.b",
+              "label": "a.b",
+              "of": 1,
+              "count": 1,
+              "types": [
+                {
+                  "type": "object",
+                  "count": 1
+                }
+              ],
+              "fields": [
+                {
+                  "name": "c",
+                  "path": "a.b.c",
+                  "label": "a.b.c",
+                  "of": 1,
+                  "count": 1,
+                  "types": [
+                    {
+                      "type": "int",
+                      "count": 1,
+                      "distinct": 1,
+                      "smallest": {
+                        "$numberInt": "1"
+                      },
+                      "largest": {
+                        "$numberInt": "1"
+                      },
+                      "values": [
+                        {
+                          "value": {
+                            "$numberInt": "1"
+                          },
+                          "count": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "list",
+          "path": "list",
+          "label": "list",
+          "of": 1,
+          "count": 1,
+          "types": [
+            {
+              "type": "array",
+              "count": 1,
+              "lengths": {
+                "smallest": 1,
+                "largest": 1,
+                "average": 1
+              },
+              "elements": {
+                "name": "[]",
+                "path": "list",
+                "label": "list[]",
+                "of": 1,
+                "count": 1,
+                "types": [
+                  {
+                    "type": "object",
+                    "count": 1
+                  }
+                ],
+                "fields": [
+                  {
+                    "name": "x",
+                    "path": "list.x",
+                    "label": "list[].x",
+                    "of": 1,
+                    "count": 1,
+                    "types": [
+                      {
+                        "type": "object",
+                        "count": 1
+                      }
+                    ],
+                    "fields": [
+                      {
+                        "name": "y",
+                        "path": "list.x.y",
+                        "label": "list[].x.y",
+                        "of": 1,
+                        "count": 1,
+                        "types": [
+                          {
+                            "type": "int",
+                            "count": 1,
+                            "distinct": 1,
+                            "smallest": {
+                              "$numberInt": "2"
+                            },
+                            "largest": {
+                              "$numberInt": "2"
+                            },
+                            "values": [
+                              {
+                                "value": {
+                                  "$numberInt": "2"
+                                },
+                                "count": 1
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "flat",
+          "path": "flat",
+          "label": "flat",
+          "of": 1,
+          "count": 1,
+          "types": [
+            {
+              "type": "int",
+              "count": 1,
+              "distinct": 1,
+              "smallest": {
+                "$numberInt": "3"
+              },
+              "largest": {
+                "$numberInt": "3"
+              },
+              "values": [
+                {
+                  "value": {
+                    "$numberInt": "3"
+                  },
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "test": "shows 100 integers from 18 to 77 as a histogram of 13 bars with 18 and 77 under it",
+    "documents": "8434401f0cd86f0eb225b29f578e7c1039a50276",
+    "summary": {
+      "analyzed": 100,
+      "fields": [
+        {
+          "name": "age",
+          "path": "age",
+          "label": "age",
+          "of": 100,
+          "count": 100,
+          "types": [
+            {
+              "type": "int",
+              "count": 100,
+              "distinct": 60,
+              "smallest": {
+                "$numberInt": "18"
+              },
+              "largest": {
+                "$numberInt": "77"
+              },
+              "ranges": [
+                {
+                  "from": {
+                    "$numberInt": "15"
+                  },
+                  "to": {
+                    "$numberInt": "20"
+                  },
+                  "count": 3
+                },
+                {
+                  "from": {
+                    "$numberInt": "20"
+                  },
+                  "to": {
+                    "$numberInt": "25"
+                  },
+                  "count": 8
+                },
+                {
+                  "from": {
+                    "$numberInt": "25"
+                  },
+                  "to": {
+                    "$numberInt": "30"
+                  },
+                  "count": 9
+                },
+                {
+                  "from": {
+                    "$numberInt": "30"
+                  },
+                  "to": {
+                    "$numberInt": "35"
+                  },
+                  "count": 8
+                },
+                {
+                  "from": {
+                    "$numberInt": "35"
+                  },
+                  "to": {
+                    "$numberInt": "40"
+                  },
+                  "count": 9
+                },
+                {
+                  "from": {
+                    "$numberInt": "40"
+                  },
+                  "to": {
+                    "$numberInt": "45"
+                  },
+                  "count": 8
+                },
+                {
+                  "from": {
+                    "$numberInt": "45"
+                  },
+                  "to": {
+                    "$numberInt": "50"
+                  },
+                  "count": 8
+                },
+                {
+                  "from": {
+                    "$numberInt": "50"
+                  },
+                  "to": {
+                    "$numberInt": "55"
+                  },
+                  "count": 9
+                },
+                {
+                  "from": {
+                    "$numberInt": "55"
+                  },
+                  "to": {
+                    "$numberInt": "60"
+                  },
+                  "count": 8
+                },
+                {
+                  "from": {
+                    "$numberInt": "60"
+                  },
+                  "to": {
+                    "$numberInt": "65"
+                  },
+                  "count": 9
+                },
+                {
+                  "from": {
+                    "$numberInt": "65"
+                  },
+                  "to": {
+                    "$numberInt": "70"
+                  },
+                  "count": 8
+                },
+                {
+                  "from": {
+                    "$numberInt": "70"
+                  },
+                  "to": {
+                    "$numberInt": "75"
+                  },
+                  "count": 8
+                },
+                {
+                  "from": {
+                    "$numberInt": "75"
+                  },
+                  "to": {
+                    "$numberInt": "80"
+                  },
+                  "count": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "test": "does not offer a bar of an empty range",
+    "documents": "0e04745fda6bd9bbd0388eeeb75ede9d53e7071c",
+    "summary": {
+      "analyzed": 11,
+      "fields": [
+        {
+          "name": "n",
+          "path": "n",
+          "label": "n",
+          "of": 11,
+          "count": 11,
+          "types": [
+            {
+              "type": "int",
+              "count": 11,
+              "distinct": 11,
+              "smallest": {
+                "$numberInt": "0"
+              },
+              "largest": {
+                "$numberInt": "100"
+              },
+              "ranges": [
+                {
+                  "from": {
+                    "$numberInt": "0"
+                  },
+                  "to": {
+                    "$numberInt": "10"
+                  },
+                  "count": 10
+                },
+                {
+                  "from": {
+                    "$numberInt": "10"
+                  },
+                  "to": {
+                    "$numberInt": "20"
+                  },
+                  "count": 0
+                },
+                {
+                  "from": {
+                    "$numberInt": "20"
+                  },
+                  "to": {
+                    "$numberInt": "30"
+                  },
+                  "count": 0
+                },
+                {
+                  "from": {
+                    "$numberInt": "30"
+                  },
+                  "to": {
+                    "$numberInt": "40"
+                  },
+                  "count": 0
+                },
+                {
+                  "from": {
+                    "$numberInt": "40"
+                  },
+                  "to": {
+                    "$numberInt": "50"
+                  },
+                  "count": 0
+                },
+                {
+                  "from": {
+                    "$numberInt": "50"
+                  },
+                  "to": {
+                    "$numberInt": "60"
+                  },
+                  "count": 0
+                },
+                {
+                  "from": {
+                    "$numberInt": "60"
+                  },
+                  "to": {
+                    "$numberInt": "70"
+                  },
+                  "count": 0
+                },
+                {
+                  "from": {
+                    "$numberInt": "70"
+                  },
+                  "to": {
+                    "$numberInt": "80"
+                  },
+                  "count": 0
+                },
+                {
+                  "from": {
+                    "$numberInt": "80"
+                  },
+                  "to": {
+                    "$numberInt": "90"
+                  },
+                  "count": 0
+                },
+                {
+                  "from": {
+                    "$numberInt": "90"
+                  },
+                  "to": {
+                    "$numberInt": "100"
+                  },
+                  "count": 0
+                },
+                {
+                  "from": {
+                    "$numberInt": "100"
+                  },
+                  "to": {
+                    "$numberInt": "110"
+                  },
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "test": "writes +12 more when other values were seen, and +990+ more beyond the thousandth",
+    "documents": "28ff0704885acf429928626465a9315c38c646b9",
+    "summary": {
+      "analyzed": 22,
+      "fields": [
+        {
+          "name": "s",
+          "path": "s",
+          "label": "s",
+          "of": 22,
+          "count": 22,
+          "types": [
+            {
+              "type": "string",
+              "count": 22,
+              "distinct": 21,
+              "values": [
+                {
+                  "value": "same",
+                  "count": 2
+                },
+                {
+                  "value": "v2",
+                  "count": 1
+                },
+                {
+                  "value": "v3",
+                  "count": 1
+                },
+                {
+                  "value": "v4",
+                  "count": 1
+                },
+                {
+                  "value": "v5",
+                  "count": 1
+                },
+                {
+                  "value": "v6",
+                  "count": 1
+                },
+                {
+                  "value": "v7",
+                  "count": 1
+                },
+                {
+                  "value": "v8",
+                  "count": 1
+                },
+                {
+                  "value": "v9",
+                  "count": 1
+                },
+                {
+                  "value": "v10",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "test": "writes +12 more when other values were seen, and +990+ more beyond the thousandth",
+    "documents": "96003b21186caa0cc2ea654acdeae28fb0ca1041",
+    "summary": {
+      "analyzed": 1200,
+      "fields": [
+        {
+          "name": "s",
+          "path": "s",
+          "label": "s",
+          "of": 1200,
+          "count": 1200,
+          "types": [
+            {
+              "type": "string",
+              "count": 1200,
+              "distinct": 1000,
+              "more": true,
+              "values": [
+                {
+                  "value": "same",
+                  "count": 2
+                },
+                {
+                  "value": "v2",
+                  "count": 1
+                },
+                {
+                  "value": "v3",
+                  "count": 1
+                },
+                {
+                  "value": "v4",
+                  "count": 1
+                },
+                {
+                  "value": "v5",
+                  "count": 1
+                },
+                {
+                  "value": "v6",
+                  "count": 1
+                },
+                {
+                  "value": "v7",
+                  "count": 1
+                },
+                {
+                  "value": "v8",
+                  "count": 1
+                },
+                {
+                  "value": "v9",
+                  "count": 1
+                },
+                {
+                  "value": "v10",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "test": "hides Validation rules… on a view, where the analysis works, and enables Generate… once a document is shown",
+    "documents": "97d170e1550eee4afc0af065b78cda302a97674c",
+    "summary": {
+      "analyzed": 0,
+      "fields": []
+    }
+  },
+  {
+    "test": "reads 100% for 995 of 1,000, its hover text still saying the 5 missing",
+    "documents": "f30215437db534d73b27507651a081f161669bef",
+    "summary": {
+      "analyzed": 1000,
+      "fields": [
+        {
+          "name": "a",
+          "path": "a",
+          "label": "a",
+          "of": 1000,
+          "count": 995,
+          "types": [
+            {
+              "type": "int",
+              "count": 995,
+              "distinct": 995,
+              "smallest": {
+                "$numberInt": "0"
+              },
+              "largest": {
+                "$numberInt": "994"
+              },
+              "ranges": [
+                {
+                  "from": {
+                    "$numberInt": "0"
+                  },
+                  "to": {
+                    "$numberInt": "100"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "100"
+                  },
+                  "to": {
+                    "$numberInt": "200"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "200"
+                  },
+                  "to": {
+                    "$numberInt": "300"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "300"
+                  },
+                  "to": {
+                    "$numberInt": "400"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "400"
+                  },
+                  "to": {
+                    "$numberInt": "500"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "500"
+                  },
+                  "to": {
+                    "$numberInt": "600"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "600"
+                  },
+                  "to": {
+                    "$numberInt": "700"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "700"
+                  },
+                  "to": {
+                    "$numberInt": "800"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "800"
+                  },
+                  "to": {
+                    "$numberInt": "900"
+                  },
+                  "count": 100
+                },
+                {
+                  "from": {
+                    "$numberInt": "900"
+                  },
+                  "to": {
+                    "$numberInt": "1000"
+                  },
+                  "count": 95
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "b",
+          "path": "b",
+          "label": "b",
+          "of": 1000,
+          "count": 5,
+          "types": [
+            {
+              "type": "int",
+              "count": 5,
+              "distinct": 1,
+              "smallest": {
+                "$numberInt": "1"
+              },
+              "largest": {
+                "$numberInt": "1"
+              },
+              "values": [
+                {
+                  "value": {
+                    "$numberInt": "1"
+                  },
+                  "count": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

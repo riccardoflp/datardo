@@ -1,6 +1,6 @@
 import { at, task } from './harness';
 import { describe, expect, it } from 'vitest';
-import { freeName, outputName, patternError } from '../../../src/features/task/file-names';
+import { outputName, patternError } from '../../../src/features/task/file-names';
 
 /** Thursday 8 October 2026, 16:45:12. */
 const thursday = at(2026, 10, 8, 16, 45, 12);
@@ -57,11 +57,5 @@ describe('task.file-names', () => {
     expect(name).not.toMatch(/[\\/:*?"<>|\s]/u);
     expect(name).not.toMatch(/^[._]|[._]\.agz$/u);
     expect(outputName(task({ pattern: '{collection}', database: '???' }), thursday, 'x').length).toBeGreaterThan(4);
-  });
-
-  it('adds a number before the extension when the name exists', () => {
-    const taken = new Set(['shop.agz', 'shop_2.agz']);
-    expect(freeName('shop.agz', '.agz', (name) => taken.has(name))).toBe('shop_3.agz');
-    expect(freeName('shop-20261101', '', (name) => name === 'shop-20261101')).toBe('shop-20261101_2');
   });
 });

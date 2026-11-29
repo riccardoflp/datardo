@@ -3,13 +3,10 @@
  *
  * The Schema section of a collection tab: the line of the analysis and **Sample** in its toolbar, then the fields of
  * the sample in a table, one row per field, with the nested fields under the field they belong to. `view` says what
- * the section shows from its state; `plan` is what Go to starts: the active collection tab shows its Schema section.
- * The fields that are expanded and the size of the sample are kept with the tab, so `view` gives each control the
- * list of expanded fields it leads to.
+ * the section shows from its state; what Go to starts is the core's (`core/features/src/schema/show.rs`). The fields
+ * that are expanded and the size of the sample are kept with the tab, so `view` gives each control the list of
+ * expanded fields it leads to.
  */
-import { noDanger, run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
-import { activeTabOf } from '../../shared/state/tabs';
 import { groupThousands } from '../../shared/text-units';
 import { sampleSizes, type SampleResult } from './sample';
 import { share } from './share';
@@ -196,28 +193,3 @@ export function view(state: SchemaSectionState): SchemaSectionView {
     ...(summary?.moreFields === true && !tableReplaced ? { note: text.tooManyFields } : {}),
   };
 }
-
-/** Feature: schema.show — Go to's **Schema**: the active collection tab shows its Schema section. */
-export function plan(context: Context, _answers: Answers): Outcome {
-  const tab = activeTabOf(context.state.tabs);
-  const empty = { danger: noDanger, undo: { cannot: text.nothingRecorded }, publishes: false, after: [] };
-  if (tab?.shows.kind !== 'collection') {
-    return run({ title: text.section, steps: [], ...empty });
-  }
-  const { collection } = tab.shows;
-  return run({
-    title: text.show.plan(collection),
-    steps: [
-      {
-        kind: 'app',
-        text: text.show.step(collection),
-        action: 'tab.activate',
-        args: { tab: tab.id, section: schemaSection },
-      },
-    ],
-    ...empty,
-  });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('schema.show'), plan };

@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { view, type OverviewTile, type OverviewTileName } from '../../../src/features/server/overview';
-import { parse } from '../../../src/features/server/read-info';
 import { timeText } from '../../../src/features/server/types';
-import { bytes, cacheLocal, failed, recordedBytes } from './context';
+import { cacheLocal, infoOf, recordedBytes, refusedPart } from './context';
 
 const now = 1_763_400_000_000;
 
-function infoOf(...lines: readonly string[]): ReturnType<typeof parse> {
-  return parse([bytes(lines.map((line) => `${line}\r\n`).join(''))]);
+function linesOf(...lines: readonly string[]): ReturnType<typeof infoOf> {
+  return infoOf(lines.map((line) => `${line}\r\n`).join(''));
 }
 
 function tile(name: OverviewTileName, ...lines: readonly string[]): OverviewTile {
-  const found = view({ connection: cacheLocal.id, info: infoOf(...lines), now }).tiles.find(
+  const found = view({ connection: cacheLocal.id, info: linesOf(...lines), now }).tiles.find(
     (each) => each.name === name,
   );
   if (found === undefined) {
@@ -66,7 +65,7 @@ describe('server.overview', () => {
   it('db0 with 1,204 keys and db3 with 7 show 1,211 in 2 databases and two rows; a double click on db3 opens its keys tab', () => {
     const shown = view({
       connection: cacheLocal.id,
-      info: infoOf('# Keyspace', 'db0:keys=1204,expires=310,avg_ttl=86400000', 'db3:keys=7,expires=0,avg_ttl=0'),
+      info: linesOf('# Keyspace', 'db0:keys=1204,expires=310,avg_ttl=86400000', 'db3:keys=7,expires=0,avg_ttl=0'),
       now,
     });
     expect(shown.tiles.find((each) => each.name === 'keys')?.value).toBe('1,211 in 2 databases');
@@ -82,7 +81,7 @@ describe('server.overview', () => {
   });
 
   it('a server with no keys shows No keys. in place of the table', () => {
-    const shown = view({ connection: cacheLocal.id, info: infoOf('# Keyspace'), now });
+    const shown = view({ connection: cacheLocal.id, info: linesOf('# Keyspace'), now });
     expect(shown.noKeys).toBe('No keys.');
     expect(shown.databases).toBeUndefined();
   });
@@ -131,9 +130,9 @@ describe('server.overview', () => {
   });
 
   it('selecting the Memory tile shows every field of # Memory in the inspector island (recorded from Redis 7.4)', () => {
-    const info = parse([recordedBytes('redis-7.4-server-info.txt')]);
+    const info = infoOf(new TextDecoder().decode(recordedBytes('redis-7.4-server-info.txt')));
     const shown = view({ connection: cacheLocal.id, info, now, selected: 'memory' });
-    const memory = info.kind === 'read' ? info.value.sections.find((section) => section.name === 'Memory') : undefined;
+    const memory = info.value.sections.find((section) => section.name === 'Memory');
     expect(shown.inspector?.title).toBe('Memory');
     expect(shown.inspector?.fields).toEqual(memory?.fields);
     expect(shown.inspector?.fields.map(([name]) => name)).toContain('used_memory');
@@ -141,7 +140,7 @@ describe('server.overview', () => {
   });
 
   it('a user whose ACL denies INFO sees INFO needs a user that may run it: … in place of the tiles', () => {
-    const info = parse([failed("NOPERM User app has no permissions to run the 'info' command")]);
+    const info = refusedPart('INFO', "NOPERM User app has no permissions to run the 'info' command");
     const shown = view({ connection: cacheLocal.id, info, now });
     expect(shown.error).toMatch(/^INFO needs a user that may run it: /u);
     expect(shown.tiles).toEqual([]);
@@ -150,7 +149,7 @@ describe('server.overview', () => {
   it('selecting a row of Keys per database shows every pair of its line in the inspector island', () => {
     const shown = view({
       connection: cacheLocal.id,
-      info: infoOf('# Keyspace', 'db3:keys=7,expires=0,avg_ttl=0,subexpiry=0'),
+      info: linesOf('# Keyspace', 'db3:keys=7,expires=0,avg_ttl=0,subexpiry=0'),
       now,
       selectedDatabase: 3,
     });

@@ -18,7 +18,7 @@ import { sourcesView, summaryText } from '../../../src/features/advisor/parts/so
 import { agoText, durationText } from '../../../src/features/advisor/parts/words';
 import type { ScopeIndexes } from '../../../src/features/advisor/read-indexes';
 import type { ScopeSlowOperations } from '../../../src/features/advisor/read-slow-operations';
-import { plan, tabTitle, view, type AdvisorPageState } from '../../../src/features/advisor/show';
+import { tabTitle, view, type AdvisorPageState } from '../../../src/features/advisor/show';
 import type {
   AdvisorCollection,
   AdvisorQuery,
@@ -27,8 +27,7 @@ import type {
   UnusedAdvice,
 } from '../../../src/features/advisor/types';
 import { clockText } from '../../../src/features/monitor/parts/units';
-import type { Context } from '../../../src/shared/feature';
-import { contextOn, int, local, now, planOf, production } from '../monitor/context';
+import { int, local, now, production } from '../monitor/context';
 import { collectionOf, day, idIndex, index, megabyte, operation, times } from './context';
 
 const orders = collectionOf('shop.orders', [idIndex, index('status_1', { status: 1 }, { size: megabyte })]);
@@ -74,10 +73,6 @@ function createAdvice(): CreateAdvice {
   return first;
 }
 
-function withTarget(target: Context['target']): Context {
-  return { ...contextOn('advisor.show'), target };
-}
-
 describe('advisor.show', () => {
   it('from the Pages of Local, the page analyzes every database but admin, local and config, and names shop.orders', () => {
     const input = { connection: local.id, scope: { kind: 'connection' } as const, fallback: 'test' };
@@ -91,21 +86,9 @@ describe('advisor.show', () => {
     expect(fromShop.lists?.create.items[0]?.collection).toBe('orders');
   });
 
-  it('opens one tab per scope, named Index advisor, Index advisor · shop, Index advisor · shop.orders', () => {
-    const tabs = [
-      withTarget({ kind: 'connection', connection: local.id }),
-      withTarget({ kind: 'database', connection: local.id, database: 'shop' }),
-      withTarget({ kind: 'collection', connection: local.id, database: 'shop', collection: 'orders' }),
-    ].map((context) => planOf(plan(context, { args: null })).steps[0]);
-    const shows = { kind: 'page', connection: local.id, page: 'advisor' };
-    expect(tabs[0]).toMatchObject({
-      action: 'tab.open',
-      args: { shows: { ...shows, title: 'Index advisor' }, background: false },
-    });
-    expect(tabs[1]).toMatchObject({ args: { shows: { ...shows, title: 'Index advisor · shop', database: 'shop' } } });
-    expect(tabs[2]).toMatchObject({
-      args: { shows: { ...shows, title: 'Index advisor · shop.orders', database: 'shop', of: ['orders'] } },
-    });
+  it('names the tab of each scope Index advisor, Index advisor · shop, Index advisor · shop.orders', () => {
+    expect(tabTitle({ kind: 'connection' })).toBe('Index advisor');
+    expect(tabTitle({ kind: 'database', database: 'shop' })).toBe('Index advisor · shop');
     expect(tabTitle({ kind: 'collection', database: 'shop', collection: 'orders' })).toBe(
       'Index advisor · shop.orders',
     );

@@ -513,7 +513,7 @@ The notification that reports a recorded write has an **Undo** button, for undoi
 
 - **Kind**: View
 - **Engine**: Any
-- **Function**: `src/features/undo/notification.ts › view(state)`
+- **Function**: `core/features/src/undo/notification.rs › view(state)`
 - **Entry points**: **Undo** in the notification of a write (`@notification`). The notification itself is drawn by
   `runner.notify`.
 - **Offered when**: the write recorded an operation.

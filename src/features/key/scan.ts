@@ -5,25 +5,10 @@
  * D84): the rows found, where the scan is and how its run ended, as each step comes. The core lists the keys with
  * `SCAN <cursor> MATCH <pattern> TYPE <type> COUNT 500`, never `KEYS` (R9.3); the window draws what it found.
  */
-import type { ConnectionRequest } from '../../shared/engine-request';
-import { redisCommand } from '../../shared/engine-request';
-import type { ConnectionId } from '../../shared/ids';
 import type { KeyName, KeyType } from './types';
 
 /** What `SCAN` asks the server to look at in one call (Datardo's choice). */
 export const scanCount = 500;
-
-/** How long each call may take, in ms (R9.2). */
-export const timeLimitMs = 10_000;
-
-/** One command of the scan, on the connection and in the database, with its time limit. */
-export function scanCall(
-  connection: ConnectionId,
-  database: number,
-  words: readonly (string | Uint8Array)[],
-): ConnectionRequest {
-  return { connection, request: { ...redisCommand(database, ...words), timeLimitMs } };
-}
 
 /** A row of the scan: a key, its type when known, and whether it is gone. */
 export interface ScanRow {

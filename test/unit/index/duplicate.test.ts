@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { view as dialogView } from '../../../src/features/index/dialog';
-import { view } from '../../../src/features/index/duplicate';
+import { openDialog, view as dialogView, type IndexDialogState } from '../../../src/features/index/dialog';
+import { copiedDefinition } from '../../../src/features/index/duplicate';
 import type { IndexInfo } from '../../../src/features/index/types';
 import { recordedIndex } from './harness';
+
+/** The dialog of `index.create` on the copy of an index, as **Duplicate…** opens it. */
+function view(state: { readonly collection: string; readonly index: IndexInfo }): IndexDialogState {
+  return openDialog({ collection: state.collection, definition: copiedDefinition(state.index) });
+}
 
 const byEmail: IndexInfo = { name: 'byEmail', key: { email: 1 }, options: { v: 2, unique: true }, building: false };
 

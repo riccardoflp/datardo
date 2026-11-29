@@ -5,62 +5,6 @@
  * (`estimatedDocumentCount`, which scans nothing), and writes counts and sizes in short beside the nodes. Each count
  * is a request of its own: one that fails leaves its collection without a count, and shows no error.
  */
-import type { Json, MongoRequest } from '../../shared/engine-request';
-import type { Context, ReadRequest } from '../../shared/feature';
-import { connectionId } from '../../shared/ids';
-import { failureOf, numberOf, textArg, textsArg } from './types';
-
-/** How many collections of a database are counted, in the order of the tree (Datardo's choice). */
-export const mostCounted = 500;
-
-/** How long each count may take, in ms (R9.2; Datardo's choice). */
-export const countTimeLimitMs = 5000;
-
-/** `db.getSiblingDB("<database>").<collection>.estimatedDocumentCount()`. */
-export function countRequest(database: string, collection: string): MongoRequest {
-  return {
-    engine: 'mongodb',
-    database,
-    collection,
-    method: 'estimatedDocumentCount',
-    arguments: [],
-    timeLimitMs: countTimeLimitMs,
-  };
-}
-
-/**
- * Feature: tree.count — the counts of `args.collections` (`{ connection, database, collections }`), one request
- * each, for the first 500 named.
- */
-export function request(_context: Context, args: Json): ReadRequest {
-  const connection = connectionId(textArg(args, 'connection'));
-  const database = textArg(args, 'database');
-  return {
-    kind: 'engine',
-    requests: textsArg(args, 'collections')
-      .slice(0, mostCounted)
-      .map((collection) => ({ connection, request: countRequest(database, collection) })),
-    // A count that fails leaves its collection without a count, and the others are still read (`parse`).
-    failedRequests: 'are-replies',
-  };
-}
-
-/**
- * Feature: tree.count — the counts that arrived, by collection name, in the order of the requests. A request that
- * failed gives no count.
- */
-export function parse(replies: readonly unknown[], args: Json): Readonly<Record<string, number>> {
-  const names = textsArg(args, 'collections').slice(0, mostCounted);
-  const counts: Record<string, number> = {};
-  names.forEach((name, index) => {
-    const reply = replies[index];
-    const count = failureOf(reply) === undefined ? numberOf(reply) : undefined;
-    if (count !== undefined) {
-      counts[name] = count;
-    }
-  });
-  return counts;
-}
 
 /** A whole number with a comma every three digits: `1,204`. */
 export function withSeparators(count: number): string {

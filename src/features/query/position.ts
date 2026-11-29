@@ -7,23 +7,10 @@
  * is kept in `window.json` with the widths of the islands. The pane takes its room from the table only, never from
  * another island (D71): when the table would be left less than 360 px, the query is above for the moment.
  */
-import type { Json } from '../../shared/engine-request';
-import {
-  noDanger,
-  run,
-  type Answers,
-  type AppStep,
-  type Context,
-  type OperationFeature,
-  type Outcome,
-  type Plan,
-} from '../../shared/feature';
-import { featureId } from '../../shared/ids';
 import type { AppState } from '../../shared/state';
 import { defaultQueryPaneWidth } from '../../shared/state/nav';
 import type { SettingsState } from '../../shared/state/settings';
 import { activeTabOf } from '../../shared/state/tabs';
-import { writeSettingAction } from '../settings/change';
 import { setting } from '../settings/read';
 import { text } from './text';
 
@@ -137,66 +124,3 @@ export function isOffered(state: AppState, id: string): boolean {
   const wanted = id === 'query.position:right' ? 'right' : 'top';
   return showsQueryBar(state) && position !== wanted;
 }
-
-function step(stepText: string, action: string, args: Json): AppStep {
-  return { kind: 'app', text: stepText, action, args };
-}
-
-function positionPlan(title: string, steps: readonly AppStep[]): Plan {
-  return {
-    title,
-    steps,
-    danger: noDanger,
-    undo: { cannot: text.position.nothingRecorded },
-    publishes: false,
-    after: [],
-  };
-}
-
-/** What the feature was started with: a place (the variant of its command, or `{ position }`), or `{ width }`. */
-function startedWith(answers: Answers): { readonly position?: QueryPosition; readonly width?: number } {
-  const args = answers['args'];
-  if (args === 'top' || args === 'right') {
-    return { position: args };
-  }
-  if (typeof args !== 'object' || args === null) {
-    return {};
-  }
-  const record = args as Record<string, unknown>;
-  const position = record['position'];
-  const width = record['width'];
-  return {
-    ...(position === 'top' || position === 'right' ? { position } : {}),
-    ...(typeof width === 'number' && Number.isFinite(width) ? { width } : {}),
-  };
-}
-
-/**
- * Feature: query.position
- *
- * One app step: for the toggle and Go to, `set datardo.query.position to right` (or `top`, which removes the setting
- * from `settings.json`, since it is the default), the step `settings.change` writes; for the splitter,
- * `set the width of the query pane to 420 px`. Nothing is written to a deployment, nothing runs.
- */
-export function plan(_context: Context, answers: Answers): Outcome {
-  const asked = startedWith(answers);
-  if (asked.position !== undefined) {
-    const title = asked.position === 'right' ? text.position.toRight : text.position.toTop;
-    const value = asked.position === 'top' ? null : asked.position;
-    return run(
-      positionPlan(title, [
-        step(text.position.setPosition(asked.position), writeSettingAction, { name: positionSetting, value }),
-      ]),
-    );
-  }
-  if (asked.width !== undefined) {
-    const width = paneWidth(asked.width);
-    return run(
-      positionPlan(text.position.resize, [step(text.position.setWidth(width), 'nav.set-widths', { queryPane: width })]),
-    );
-  }
-  return run(positionPlan(text.position.resize, []));
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('query.position'), plan };

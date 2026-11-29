@@ -3,7 +3,7 @@ import * as inspect from '../../../src/features/gridfs/inspect';
 import { startingSort } from '../../../src/features/gridfs/list';
 import * as show from '../../../src/features/gridfs/show';
 import type { BucketPlace, GridControl, GridFile } from '../../../src/features/gridfs/types';
-import { contextOn, fs, gridFile, local, onFs, planOf } from './context';
+import { fs, gridFile } from './context';
 
 const readOnlyFs: BucketPlace = { ...fs, connectionName: 'Production', readOnly: true };
 
@@ -100,16 +100,6 @@ describe('gridfs.show', () => {
       'gridfs.delete@row-menu',
     ]);
     expect(writable.toolbar.upload).toMatchObject({ element: 'gridfs.upload@toolbar', args: { from: 'page' } });
-  });
-
-  it('opens the tab of the bucket', () => {
-    const plan = planOf(show.plan(contextOn('gridfs.show'), onFs()));
-    expect(plan.steps[0]).toMatchObject({
-      action: 'tab.open',
-      args: {
-        shows: { kind: 'page', connection: local.id, page: 'gridfs', title: 'fs', database: 'shop', of: ['fs'] },
-      },
-    });
   });
 });
 

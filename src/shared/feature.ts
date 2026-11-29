@@ -157,36 +157,6 @@ export interface OperationFeature {
   readonly plan: (context: Context, answers: Answers) => Outcome;
 }
 
-/**
- * What a request of a Read that fails does: end the whole read (the default), or be given to `parse` in its place as
- * `{ kind: 'error', message }`, the server's message without secrets, while the other requests go on. A Read whose
- * card says what a failure means (a fallback, a count left out, a line under a node) asks for the second.
- */
-export type FailedRequests = 'end-the-read' | 'are-replies';
-
-/** What a Read sends: to an engine, or to Datardo's own data (an app read the main process answers). */
-export type ReadRequest =
-  | {
-      readonly kind: 'engine';
-      readonly requests: readonly ConnectionRequest[];
-      /** What a request that fails does; `end-the-read` when absent. */
-      readonly failedRequests?: FailedRequests;
-    }
-  | { readonly kind: 'app'; readonly action: string; readonly args: Json };
-
-/** A Read: asks something and returns it, changing nothing. */
-export interface ReadFeature {
-  readonly kind: 'read';
-  readonly id: FeatureId;
-  readonly request: (context: Context, args: Json) => ReadRequest | Outcome;
-  readonly parse: (replies: readonly unknown[], args: Json) => unknown;
-  /** What follows when the user (not another feature) started the read: a notification, a line in the Log. */
-  readonly after?: (result: unknown, context: Context) => readonly After[];
-}
-
-/** A feature the runner can start by its identifier. */
-export type RunnableFeature = OperationFeature | ReadFeature;
-
 /** A refusal, with its code written whole where it is raised: `refuse('document.delete/read-only', …)` (R4.2). */
 export function refuse(code: string, message: string): Outcome {
   return { kind: 'refuse', code: code as RefusalCode, message };
@@ -195,11 +165,6 @@ export function refuse(code: string, message: string): Outcome {
 /** A question to the user. */
 export function ask(question: Question): Outcome {
   return { kind: 'ask', question };
-}
-
-/** A read the feature needs, whose result comes back under `key`. */
-export function needRead(key: string, read: string, args: Json = null): Outcome {
-  return { kind: 'read', need: { key, read: read as FeatureId, args } };
 }
 
 /** A plan to run. */

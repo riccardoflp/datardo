@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { view, type MemoryState } from '../../../src/features/server/memory';
-import { memoryStats, parse } from '../../../src/features/server/read-memory';
-import { bytes, cacheLocal, failed, recordedBytes, recordedRedis } from './context';
+import type { MemoryValue } from '../../../src/features/server/read-memory';
+import { cacheLocal, memoryStatsOf, recordedBytes, refusedPart } from './context';
 
-function stats(...pairs: readonly (readonly [string, number])[]): NonNullable<MemoryState['stats']> {
-  return { kind: 'read', value: memoryStats(pairs.flatMap(([name, value]) => [bytes(name), value])) };
+function stats(...pairs: readonly (readonly [string, MemoryValue])[]): NonNullable<MemoryState['stats']> {
+  return { kind: 'read', value: memoryStatsOf(...pairs) };
 }
 
 function state(change: Partial<MemoryState> = {}): MemoryState {
@@ -50,10 +50,8 @@ describe('server.memory', () => {
   });
 
   it('the advice of a healthy server is shown word for word, with no line added (recorded from Redis 7.4)', () => {
-    const doctor = recordedBytes('redis-7.4-server-memory-doctor.txt');
-    const read = parse([recordedRedis('redis-7.4-server-memory-stats-resp3.json'), doctor], { doctor: true });
-    const shown = view(state({ stats: read.stats, ...(read.doctor === undefined ? {} : { doctor: read.doctor }) }));
-    const written = new TextDecoder().decode(doctor);
+    const written = new TextDecoder().decode(recordedBytes('redis-7.4-server-memory-doctor.txt'));
+    const shown = view(state({ stats: stats(['total.allocated', 100]), doctor: { kind: 'read', value: written } }));
     expect(shown.advice).toEqual({ title: 'Advice of the server', text: written });
   });
 
@@ -67,9 +65,20 @@ describe('server.memory', () => {
   });
 
   it('selecting a tile shows every name of MEMORY STATS with its value in the inspector island', () => {
-    const read = parse([recordedRedis('redis-7.4-server-memory-stats-resp3.json')]);
-    const shown = view(state({ stats: read.stats, selected: 'fragmentation' }));
-    const names = read.stats.kind === 'read' ? read.stats.value.values.map(([name]) => name) : [];
+    const read = stats(
+      ['peak.allocated', 2040109465],
+      ['allocator.name', 'jemalloc'],
+      [
+        'db.15',
+        [
+          ['overhead.hashtable.main', 72000],
+          ['overhead.hashtable.expires', 4000],
+        ],
+      ],
+      ['fragmentation', 1.08],
+    );
+    const shown = view(state({ stats: read, selected: 'fragmentation' }));
+    const names = read.kind === 'read' ? read.value.values.map(([name]) => name) : [];
     expect(shown.inspector?.title).toBe('Fragmentation');
     expect(shown.inspector?.fields.map(([name]) => name)).toEqual(names);
     expect(shown.inspector?.fields.find(([name]) => name === 'db.15')?.[1]).toMatch(/^overhead\.hashtable\.main=\d+/u);
@@ -77,11 +86,12 @@ describe('server.memory', () => {
   });
 
   it('a user whose ACL denies MEMORY sees the sentence in place of the tiles and the table, and for the advice', () => {
-    const denied = failed("NOPERM User app has no permissions to run the 'memory|stats' command");
-    const read = parse([denied, failed("NOPERM User app has no permissions to run the 'memory|doctor' command")], {
-      doctor: true,
-    });
-    const shown = view(state({ stats: read.stats, ...(read.doctor === undefined ? {} : { doctor: read.doctor }) }));
+    const shown = view(
+      state({
+        stats: refusedPart('MEMORY STATS', "NOPERM User app has no permissions to run the 'memory|stats' command"),
+        doctor: refusedPart('MEMORY DOCTOR', "NOPERM User app has no permissions to run the 'memory|doctor' command"),
+      }),
+    );
     expect(shown.error).toMatch(/^MEMORY STATS needs a user that may run it: NOPERM/u);
     expect(shown.tiles).toEqual([]);
     expect(shown.overhead).toBeUndefined();

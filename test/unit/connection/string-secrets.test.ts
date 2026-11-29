@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encodePassword, withSecrets, withoutSecrets } from '../../../src/features/connection/string-secrets';
+import { withoutSecrets } from '../../../src/features/connection/string-secrets';
 
 describe('connection.string-secrets', () => {
   it('takes the password out', () => {
@@ -48,38 +48,5 @@ describe('connection.string-secrets', () => {
     expect(withoutSecrets('mongodb://a:1,b:2/db?replicaSet=rs0', 'removed').connectionString).toBe(
       'mongodb://a:1,b:2/db?replicaSet=rs0',
     );
-  });
-
-  it('puts a typed password back, percent-encoded', () => {
-    expect(withSecrets('mongodb://ada@db1/app', { password: encodePassword('p@ss'), options: {} })).toBe(
-      'mongodb://ada:p%40ss@db1/app',
-    );
-    expect(withSecrets('redis://cache/1', { password: encodePassword('p@ss'), options: {} })).toBe(
-      'redis://:p%40ss@cache/1',
-    );
-  });
-
-  it('puts the secret options back in their place, or at the end', () => {
-    expect(
-      withSecrets('mongodb://ada@h/?proxyHost=p&proxyPassword=&appName=x', { options: { proxyPassword: 'pp' } }),
-    ).toBe('mongodb://ada@h/?proxyHost=p&proxyPassword=pp&appName=x');
-    expect(withSecrets('mongodb://h/db', { options: { tlsCertificateKeyFilePassword: 'kp' } })).toBe(
-      'mongodb://h/db?tlsCertificateKeyFilePassword=kp',
-    );
-    expect(
-      withSecrets('mongodb://k@h/?authMechanismProperties=SERVICE_NAME:x,AWS_SESSION_TOKEN:', {
-        options: { AWS_SESSION_TOKEN: 'new' },
-      }),
-    ).toBe('mongodb://k@h/?authMechanismProperties=SERVICE_NAME:x,AWS_SESSION_TOKEN:new');
-    expect(withSecrets('mongodb://k@h/', { options: { AWS_SESSION_TOKEN: 't' } })).toBe(
-      'mongodb://k@h/?authMechanismProperties=AWS_SESSION_TOKEN:t',
-    );
-  });
-
-  it('gives back the connection string it took the secrets from', () => {
-    const text =
-      'mongodb://ada:p%40ss@db1:27017,db2/app?proxyPassword=pp&authMechanismProperties=AWS_SESSION_TOKEN:tok&w=1';
-    const { connectionString, secrets } = withoutSecrets(text, 'shown');
-    expect(withSecrets(connectionString, secrets)).toBe(text);
   });
 });

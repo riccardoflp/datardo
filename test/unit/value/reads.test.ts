@@ -1,25 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import * as count from '../../../src/features/value/count';
 import * as readString from '../../../src/features/value/read-string';
-import { keyContext, readCommands, utf8 } from './context';
-import { recordedRead } from './replies';
+import { utf8 } from './context';
 
 const text = (value: Uint8Array): string => new TextDecoder().decode(value);
 
 describe('value.count', () => {
-  it('sends HLEN for a hash, and shows 2 fields', () => {
-    const context = keyContext('value.count');
-    expect(readCommands(count.request(context, { type: 'hash' }))).toEqual(['HLEN user:7']);
-    expect(count.parse(recordedRead('count-hash').replies)).toEqual({ count: 3 });
+  it('shows a count in the word of its type', () => {
     expect(count.countText('hash', 2)).toBe('2 fields');
-  });
-
-  it('counts each type with its command and its word', () => {
-    const context = keyContext('value.count', { key: 'queue:mail' });
-    expect(readCommands(count.request(context, { type: 'list' }))).toEqual(['LLEN queue:mail']);
-    expect(readCommands(count.request(context, { type: 'string' }))).toEqual(['STRLEN queue:mail']);
-    expect(readCommands(count.request(context, { type: 'zset' }))).toEqual(['ZCARD queue:mail']);
-    expect(readCommands(count.request(context, { type: 'stream' }))).toEqual(['XLEN queue:mail']);
     expect(count.countText('list', 1)).toBe('1 element');
     expect(count.countText('string', 1204)).toBe('1,204 bytes');
     expect(count.countText('hash', 3)).toBe('3 fields');

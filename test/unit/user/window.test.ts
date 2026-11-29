@@ -3,13 +3,11 @@
  * again after the server refused the name, and the password the window keeps for that only.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { stepText } from '../../../src/features/runner/step-text';
 import { isOffered } from '../../../src/features/user/commands';
 import { view as pageView } from '../../../src/features/user/show';
-import * as create from '../../../src/features/user/create';
 import type { Intent, IntentResult } from '../../../src/shared/bridge';
 import type { ConnectionView } from '../../../src/shared/connection';
-import { tabId } from '../../../src/shared/ids';
+import { featureId, tabId } from '../../../src/shared/ids';
 import type { AppState } from '../../../src/shared/state';
 import { initialRunnerState, reduceRunner } from '../../../src/shared/state/runner';
 import type { TabShows } from '../../../src/shared/state/tabs';
@@ -21,7 +19,7 @@ import {
   keepsPassword,
 } from '../../../src/ui/pages/user/user-actions';
 import { redisConnection, stateWith } from '../connection/context';
-import { contextOn, engineSteps, local, onShop, planOf, production, questionOf, started } from './context';
+import { local, onShop, production } from './context';
 
 const secret = 'Tr0ub4dor&3-not-logged';
 
@@ -66,7 +64,7 @@ describe('user.create', () => {
     vi.unstubAllGlobals();
   });
 
-  it('is started from the page on the connection, so that the Log names the database of the step whole', () => {
+  it('is started from the page on the connection, the database in its arguments', () => {
     const shown = pageView({
       connection: local.id,
       readOnly: false,
@@ -82,42 +80,13 @@ describe('user.create', () => {
       throw new Error('Expected the button that creates a user');
     }
     expect(control.target).toEqual({ kind: 'connection', connection: local.id });
-    const context = { ...contextOn('user.create'), target: control.target };
-    const answers = { name: 'app', database: 'shop', password: secret, roles: [], customData: '' };
-    const [step] = engineSteps(planOf(create.plan(context, { args: control.args, ...answers })));
-    expect(step === undefined ? '' : stepText(step, control.target)).toBe(
-      'db.getSiblingDB("shop").runCommand({ createUser: "app", pwd: "***", roles: [] })',
-    );
+    expect(control.args).toMatchObject({ connection: local.id, database: 'shop' });
   });
 
   it('is offered by Go to on a connection that is not read-only', () => {
     expect(isOffered(stateOn(local), 'user.create')).toBe(true);
     expect(isOffered(stateOn(production), 'user.create')).toBe(false);
     expect(isOffered(stateOn(redisConnection()), 'user.create')).toBe(false);
-  });
-
-  it("opens again, after a name the server already has, with the dialog's answers as they were and the server's error", () => {
-    const retry = {
-      name: 'app',
-      database: 'shop',
-      roles: [{ role: 'clusterMonitor', db: 'admin' }],
-      customData: '{ team: "billing" }',
-    };
-    const failure = 'User "app@shop" already exists';
-    const question = questionOf(
-      create.plan(contextOn('user.create'), started({ connection: local.id, database: 'shop', retry, failure })),
-    );
-    const defaults = Object.fromEntries(
-      question.fields.map((field) => [field.key, field.kind === 'text' ? field.default : undefined]),
-    );
-    expect(defaults).toEqual({
-      name: 'app',
-      database: 'shop',
-      password: undefined,
-      roles: 'clusterMonitor@admin',
-      customData: '{ team: "billing" }',
-    });
-    expect(question.about).toEqual({ connection: local.id, failure });
   });
 
   it('keeps the password in the window only to open the dialog again, never sending it back through the start', async () => {
@@ -142,25 +111,22 @@ describe('user.create', () => {
   });
 
   it('leaves the password nowhere in the state once the notification of Copy password is closed (T21)', () => {
-    const plan = planOf(
-      create.plan(
-        contextOn('user.create'),
-        started(onShop(), { name: 'app', database: 'shop', password: secret, roles: [], customData: '' }),
-      ),
-    );
-    const notify = plan.after.find((after) => after.kind === 'notify');
-    if (notify?.kind !== 'notify') {
-      throw new Error('Expected a notification');
-    }
+    // The notification of user.create, whose Copy password carries the password.
     const notification = {
       id: 'n1',
       level: 'success' as const,
-      text: notify.text,
-      ...(notify.actions === undefined ? {} : { actions: notify.actions }),
+      text: 'Created the user app@shop without roles.',
+      actions: [
+        {
+          label: 'Copy password',
+          feature: featureId('user.create'),
+          target: { kind: 'database' as const, connection: local.id, database: 'shop' },
+          args: { connection: local.id, database: 'shop', copyPassword: secret },
+        },
+      ],
       count: 1,
       time: 0,
     };
-    expect(notify.text).not.toContain(secret);
     const shown = reduceRunner(initialRunnerState, { slice: 'runner', type: 'notified', notification });
     expect(JSON.stringify(shown.notifications[0]?.actions)).toContain(secret);
     const closed = reduceRunner(shown, { slice: 'runner', type: 'notification-closed', id: 'n1' });

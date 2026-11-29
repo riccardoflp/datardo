@@ -1,34 +1,20 @@
 /**
- * What the tests of the relation area build their inputs from: values as canonical Extended JSON, collections as
- * sampled, relations, contexts of the connection Local, and readers of what a feature returns.
+ * What the tests of the relation area build their inputs from: values as canonical Extended JSON, collections with
+ * their fields, relations, and the worked examples of the cards.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fields } from '../../../src/features/relation/fields';
 import type {
   ReferenceGraph,
+  ReferenceType,
   Relation,
   RelationKind,
   SampledCollection,
   SampledField,
 } from '../../../src/features/relation/types';
 import type { Json } from '../../../src/shared/engine-request';
-import type { Context, Outcome, Plan } from '../../../src/shared/feature';
-import type { Question } from '../../../src/shared/question';
-import type { Target } from '../../../src/shared/target';
-import { contextOf, mongoConnection, stateWith } from '../connection/context';
-
-/** Local, a MongoDB connection. */
-export const local = mongoConnection();
 
 /** An `ObjectId` whose 24 digits end with `end`. */
 export function oid(end: string): Json {
   return { $oid: end.padStart(24, '0') };
-}
-
-/** `Int32`. */
-export function int(value: number): Json {
-  return { $numberInt: String(value) };
 }
 
 /** `Int64`. */
@@ -43,9 +29,33 @@ export function uuid(hex: string): Json {
   return { $binary: { base64, subType: '04' } };
 }
 
-/** A collection sampled from these documents, with its unique fields. */
-export function sampled(name: string, documents: readonly Json[], unique: readonly string[] = []): SampledCollection {
-  return { name, view: false, sampled: documents.length, fields: fields(documents), unique };
+/** A field of one document holding `value`, of the type `type`, whose values are of the reference type `kind`. */
+function field(path: string, type: string, kind: ReferenceType, value: Json): SampledField {
+  return {
+    path,
+    label: path,
+    depth: 0,
+    types: [type],
+    share: 1,
+    several: false,
+    values: [{ type: kind, values: [value] }],
+    dbrefs: [],
+  };
+}
+
+/** A collection sampled from one document, whose fields are given with their types, with its unique fields. */
+function sampled(
+  name: string,
+  fields: readonly (readonly [string, string, ReferenceType, Json])[],
+  unique: readonly string[] = [],
+): SampledCollection {
+  return {
+    name,
+    view: false,
+    sampled: 1,
+    fields: fields.map(([path, type, kind, value]) => field(path, type, kind, value)),
+    unique,
+  };
 }
 
 /** A collection whose fields are named, one row each, with a sample of one document. */
@@ -96,9 +106,25 @@ export const shopGraph: ReferenceGraph = {
   database: 'shop',
   sample: 100,
   collections: [
-    sampled('customers', [{ _id: oid('1'), name: 'Ada', email: 'ada@example.com' }], ['email']),
-    sampled('orders', [{ _id: oid('2'), customerId: oid('1'), productId: 'P-1', total: { $numberDouble: '12.5' } }]),
-    sampled('products', [{ _id: 'P-1', name: 'Lamp' }]),
+    sampled(
+      'customers',
+      [
+        ['_id', 'objectId', 'objectId', oid('1')],
+        ['name', 'string', 'string', 'Ada'],
+        ['email', 'string', 'string', 'ada@example.com'],
+      ],
+      ['email'],
+    ),
+    sampled('orders', [
+      ['_id', 'objectId', 'objectId', oid('2')],
+      ['customerId', 'objectId', 'objectId', oid('1')],
+      ['productId', 'string', 'string', 'P-1'],
+      ['total', 'double', 'number', { $numberDouble: '12.5' }],
+    ]),
+    sampled('products', [
+      ['_id', 'string', 'string', 'P-1'],
+      ['name', 'string', 'string', 'Lamp'],
+    ]),
   ],
   relations: [relation('orders.customerId', 'customers._id'), relation('orders.productId', 'products._id')],
 };
@@ -117,30 +143,3 @@ export const shopReferences: readonly Relation[] = [
 
 /** The ObjectId of the worked examples, `65f1c0a2b3d4e5f6a7b8c9aa`. */
 export const ada: Json = { $oid: '65f1c0a2b3d4e5f6a7b8c9aa' };
-
-/** A context of the feature on Local, on a target. */
-export function contextOn(feature: string, target?: Target): Context {
-  return contextOf(feature, stateWith([local]), target ?? { kind: 'database', connection: local.id, database: 'shop' });
-}
-
-/** The plan of an outcome, which must be one. */
-export function planOf(outcome: Outcome): Plan {
-  if (outcome.kind !== 'run') {
-    throw new Error(`Expected a plan, got ${JSON.stringify(outcome)}`);
-  }
-  return outcome.plan;
-}
-
-/** The question of an outcome, which must be one. */
-export function questionOf(outcome: Outcome): Question {
-  if (outcome.kind !== 'ask') {
-    throw new Error(`Expected a question, got ${JSON.stringify(outcome)}`);
-  }
-  return outcome.question;
-}
-
-/** A reply of MongoDB 8.2 recorded by `test/integration/relation/record-replies.test.ts`. */
-export function recorded(name: string): unknown {
-  const path = join(import.meta.dirname, '..', '..', 'fixtures', 'replies', `mongodb-8.2-relation-${name}.json`);
-  return JSON.parse(readFileSync(path, 'utf8')) as unknown;
-}

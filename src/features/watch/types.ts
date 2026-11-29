@@ -5,7 +5,7 @@
  */
 import type { EventCategory, Watched } from '../../shared/state/watch';
 
-export type { EventCategory, TruncatedArray, Watched, WatchEvent } from '../../shared/state/watch';
+export type { EventCategory, Watched, WatchEvent } from '../../shared/state/watch';
 
 /** The types of the toggles, in the order of the page. */
 export const eventCategories: readonly EventCategory[] = ['insert', 'update', 'replace', 'delete', 'other'];

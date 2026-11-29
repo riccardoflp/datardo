@@ -1,0 +1,1837 @@
+{
+  "lists 50 of 62 matching documents, then +12 more documents — Open in collection": [
+    {
+      "id": 1,
+      "text": "mario",
+      "everyDatabase": false,
+      "state": "done",
+      "scans": [
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "orders",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 62,
+          "found": 62,
+          "results": [
+            {
+              "id": {
+                "$numberInt": "0"
+              },
+              "idText": "0",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "1"
+              },
+              "idText": "1",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "2"
+              },
+              "idText": "2",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "3"
+              },
+              "idText": "3",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "4"
+              },
+              "idText": "4",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "5"
+              },
+              "idText": "5",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "6"
+              },
+              "idText": "6",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "7"
+              },
+              "idText": "7",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "8"
+              },
+              "idText": "8",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "9"
+              },
+              "idText": "9",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "10"
+              },
+              "idText": "10",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "11"
+              },
+              "idText": "11",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "12"
+              },
+              "idText": "12",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "13"
+              },
+              "idText": "13",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "14"
+              },
+              "idText": "14",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "15"
+              },
+              "idText": "15",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "16"
+              },
+              "idText": "16",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "17"
+              },
+              "idText": "17",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "18"
+              },
+              "idText": "18",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "19"
+              },
+              "idText": "19",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "20"
+              },
+              "idText": "20",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "21"
+              },
+              "idText": "21",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "22"
+              },
+              "idText": "22",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "23"
+              },
+              "idText": "23",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "24"
+              },
+              "idText": "24",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "25"
+              },
+              "idText": "25",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "26"
+              },
+              "idText": "26",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "27"
+              },
+              "idText": "27",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "28"
+              },
+              "idText": "28",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "29"
+              },
+              "idText": "29",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "30"
+              },
+              "idText": "30",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "31"
+              },
+              "idText": "31",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "32"
+              },
+              "idText": "32",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "33"
+              },
+              "idText": "33",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "34"
+              },
+              "idText": "34",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "35"
+              },
+              "idText": "35",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "36"
+              },
+              "idText": "36",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "37"
+              },
+              "idText": "37",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "38"
+              },
+              "idText": "38",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "39"
+              },
+              "idText": "39",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "40"
+              },
+              "idText": "40",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "41"
+              },
+              "idText": "41",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "42"
+              },
+              "idText": "42",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "43"
+              },
+              "idText": "43",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "44"
+              },
+              "idText": "44",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "45"
+              },
+              "idText": "45",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "46"
+              },
+              "idText": "46",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "47"
+              },
+              "idText": "47",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "48"
+              },
+              "idText": "48",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "49"
+              },
+              "idText": "49",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            }
+          ],
+          "ids": [
+            {
+              "$numberInt": "0"
+            },
+            {
+              "$numberInt": "1"
+            },
+            {
+              "$numberInt": "2"
+            },
+            {
+              "$numberInt": "3"
+            },
+            {
+              "$numberInt": "4"
+            },
+            {
+              "$numberInt": "5"
+            },
+            {
+              "$numberInt": "6"
+            },
+            {
+              "$numberInt": "7"
+            },
+            {
+              "$numberInt": "8"
+            },
+            {
+              "$numberInt": "9"
+            },
+            {
+              "$numberInt": "10"
+            },
+            {
+              "$numberInt": "11"
+            },
+            {
+              "$numberInt": "12"
+            },
+            {
+              "$numberInt": "13"
+            },
+            {
+              "$numberInt": "14"
+            },
+            {
+              "$numberInt": "15"
+            },
+            {
+              "$numberInt": "16"
+            },
+            {
+              "$numberInt": "17"
+            },
+            {
+              "$numberInt": "18"
+            },
+            {
+              "$numberInt": "19"
+            },
+            {
+              "$numberInt": "20"
+            },
+            {
+              "$numberInt": "21"
+            },
+            {
+              "$numberInt": "22"
+            },
+            {
+              "$numberInt": "23"
+            },
+            {
+              "$numberInt": "24"
+            },
+            {
+              "$numberInt": "25"
+            },
+            {
+              "$numberInt": "26"
+            },
+            {
+              "$numberInt": "27"
+            },
+            {
+              "$numberInt": "28"
+            },
+            {
+              "$numberInt": "29"
+            },
+            {
+              "$numberInt": "30"
+            },
+            {
+              "$numberInt": "31"
+            },
+            {
+              "$numberInt": "32"
+            },
+            {
+              "$numberInt": "33"
+            },
+            {
+              "$numberInt": "34"
+            },
+            {
+              "$numberInt": "35"
+            },
+            {
+              "$numberInt": "36"
+            },
+            {
+              "$numberInt": "37"
+            },
+            {
+              "$numberInt": "38"
+            },
+            {
+              "$numberInt": "39"
+            },
+            {
+              "$numberInt": "40"
+            },
+            {
+              "$numberInt": "41"
+            },
+            {
+              "$numberInt": "42"
+            },
+            {
+              "$numberInt": "43"
+            },
+            {
+              "$numberInt": "44"
+            },
+            {
+              "$numberInt": "45"
+            },
+            {
+              "$numberInt": "46"
+            },
+            {
+              "$numberInt": "47"
+            },
+            {
+              "$numberInt": "48"
+            },
+            {
+              "$numberInt": "49"
+            },
+            {
+              "$numberInt": "50"
+            },
+            {
+              "$numberInt": "51"
+            },
+            {
+              "$numberInt": "52"
+            },
+            {
+              "$numberInt": "53"
+            },
+            {
+              "$numberInt": "54"
+            },
+            {
+              "$numberInt": "55"
+            },
+            {
+              "$numberInt": "56"
+            },
+            {
+              "$numberInt": "57"
+            },
+            {
+              "$numberInt": "58"
+            },
+            {
+              "$numberInt": "59"
+            },
+            {
+              "$numberInt": "60"
+            },
+            {
+              "$numberInt": "61"
+            }
+          ]
+        }
+      ],
+      "startedAt": 1000,
+      "endedAt": 3400
+    }
+  ],
+  "lists 5 lines of a document with 8 matches and +3 more matches in this document": [
+    {
+      "id": 1,
+      "text": "mario",
+      "everyDatabase": false,
+      "state": "done",
+      "scans": [
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "orders",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 1,
+          "found": 1,
+          "results": [
+            {
+              "id": {
+                "$numberInt": "1"
+              },
+              "idText": "1",
+              "matches": [
+                {
+                  "path": "a",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                },
+                {
+                  "path": "b",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                },
+                {
+                  "path": "c",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                },
+                {
+                  "path": "d",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                },
+                {
+                  "path": "e",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 3
+            }
+          ],
+          "ids": [
+            {
+              "$numberInt": "1"
+            }
+          ]
+        }
+      ],
+      "startedAt": 1000,
+      "endedAt": 3400
+    }
+  ],
+  "says 14 collections (5 read) and stopped after Esc, and keeps the groups found": [
+    {
+      "id": 1,
+      "text": "mario",
+      "everyDatabase": false,
+      "state": "stopped",
+      "scans": [
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c00",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 10,
+          "found": 10,
+          "results": [
+            {
+              "id": {
+                "$numberInt": "0"
+              },
+              "idText": "0",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "1"
+              },
+              "idText": "1",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "2"
+              },
+              "idText": "2",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "3"
+              },
+              "idText": "3",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "4"
+              },
+              "idText": "4",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "5"
+              },
+              "idText": "5",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "6"
+              },
+              "idText": "6",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "7"
+              },
+              "idText": "7",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "8"
+              },
+              "idText": "8",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "9"
+              },
+              "idText": "9",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            }
+          ],
+          "ids": [
+            {
+              "$numberInt": "0"
+            },
+            {
+              "$numberInt": "1"
+            },
+            {
+              "$numberInt": "2"
+            },
+            {
+              "$numberInt": "3"
+            },
+            {
+              "$numberInt": "4"
+            },
+            {
+              "$numberInt": "5"
+            },
+            {
+              "$numberInt": "6"
+            },
+            {
+              "$numberInt": "7"
+            },
+            {
+              "$numberInt": "8"
+            },
+            {
+              "$numberInt": "9"
+            }
+          ]
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c01",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 10,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c02",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 10,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c03",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 10,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c04",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 10,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c05",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "stopped"
+          },
+          "read": 0,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c06",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "stopped"
+          },
+          "read": 0,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c07",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "stopped"
+          },
+          "read": 0,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c08",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "stopped"
+          },
+          "read": 0,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c09",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "stopped"
+          },
+          "read": 0,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c10",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "stopped"
+          },
+          "read": 0,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c11",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "stopped"
+          },
+          "read": 0,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c12",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "stopped"
+          },
+          "read": 0,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "c13",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "stopped"
+          },
+          "read": 0,
+          "found": 0,
+          "results": [],
+          "ids": []
+        }
+      ],
+      "startedAt": 1000,
+      "endedAt": 3400
+    }
+  ],
+  "says No document contains “zzz”. at the end, and in the collections read when stopped": [
+    {
+      "id": 1,
+      "text": "zzz",
+      "everyDatabase": false,
+      "state": "done",
+      "scans": [
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "orders",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 3,
+          "found": 0,
+          "results": [],
+          "ids": []
+        }
+      ],
+      "startedAt": 1000,
+      "endedAt": 3400
+    },
+    {
+      "id": 1,
+      "text": "zzz",
+      "everyDatabase": false,
+      "state": "stopped",
+      "scans": [
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "orders",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "stopped"
+          },
+          "read": 3,
+          "found": 0,
+          "results": [],
+          "ids": []
+        }
+      ],
+      "startedAt": 1000,
+      "endedAt": 3400
+    }
+  ],
+  "counts a collection that cannot be read as 1 not readable and shows its message in its group": [
+    {
+      "id": 1,
+      "text": "mario",
+      "everyDatabase": false,
+      "state": "done",
+      "scans": [
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "secret",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "error",
+            "message": "not authorized on shop to execute command { find: \"secret\" }"
+          },
+          "read": 0,
+          "found": 0,
+          "results": [],
+          "ids": []
+        },
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "orders",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 2,
+          "found": 2,
+          "results": [
+            {
+              "id": {
+                "$numberInt": "0"
+              },
+              "idText": "0",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            },
+            {
+              "id": {
+                "$numberInt": "1"
+              },
+              "idText": "1",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            }
+          ],
+          "ids": [
+            {
+              "$numberInt": "0"
+            },
+            {
+              "$numberInt": "1"
+            }
+          ]
+        }
+      ],
+      "startedAt": 1000,
+      "endedAt": 3400
+    }
+  ],
+  "ends its summary with 2 excluded · 0.4 s when the exclusions of Local left 2 out": [
+    {
+      "id": 1,
+      "text": "mario",
+      "everyDatabase": false,
+      "state": "done",
+      "scans": [
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "orders",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 3,
+          "found": 0,
+          "results": [],
+          "ids": []
+        }
+      ],
+      "startedAt": 1000,
+      "excluded": 2,
+      "endedAt": 1400
+    },
+    {
+      "id": 1,
+      "text": "mario",
+      "everyDatabase": false,
+      "state": "done",
+      "scans": [
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "orders",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 3,
+          "found": 0,
+          "results": [],
+          "ids": []
+        }
+      ],
+      "startedAt": 1000,
+      "endedAt": 3400
+    }
+  ],
+  "shows a document in the inspector island on selection, and opens it read-only from a view": [
+    {
+      "id": 1,
+      "text": "mario",
+      "everyDatabase": false,
+      "state": "done",
+      "scans": [
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "recent",
+            "view": true
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 1,
+          "found": 1,
+          "results": [
+            {
+              "id": {
+                "$numberInt": "0"
+              },
+              "idText": "0",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            }
+          ],
+          "ids": [
+            {
+              "$numberInt": "0"
+            }
+          ]
+        }
+      ],
+      "startedAt": 1000,
+      "endedAt": 3400
+    }
+  ],
+  "shows reading… with the documents read and the estimated count while a collection is read": [
+    {
+      "id": 1,
+      "text": "mario",
+      "everyDatabase": false,
+      "state": "searching",
+      "scans": [
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "orders",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "reading"
+          },
+          "read": 1200,
+          "found": 1,
+          "results": [
+            {
+              "id": {
+                "$numberInt": "9999"
+              },
+              "idText": "9999",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            }
+          ],
+          "ids": [
+            {
+              "$numberInt": "9999"
+            }
+          ]
+        }
+      ],
+      "startedAt": 1000
+    }
+  ],
+  "names the groups database.collection when In is Every database": [
+    {
+      "id": 1,
+      "text": "mario",
+      "everyDatabase": true,
+      "state": "done",
+      "scans": [
+        {
+          "collection": {
+            "database": "shop",
+            "collection": "orders",
+            "view": false,
+            "estimate": 50000
+          },
+          "state": {
+            "kind": "read"
+          },
+          "read": 1,
+          "found": 1,
+          "results": [
+            {
+              "id": {
+                "$numberInt": "0"
+              },
+              "idText": "0",
+              "matches": [
+                {
+                  "path": "name",
+                  "kind": "string",
+                  "before": "",
+                  "match": "mario",
+                  "after": ""
+                }
+              ],
+              "more": 0
+            }
+          ],
+          "ids": [
+            {
+              "$numberInt": "0"
+            }
+          ]
+        }
+      ],
+      "startedAt": 1000,
+      "endedAt": 3400
+    }
+  ]
+}

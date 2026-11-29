@@ -1,12 +1,10 @@
 /**
  * What the tests of the compare area start the features from: `shop.orders` of Local on the left and of Production
- * (read-only unless said) on the right, values as canonical Extended JSON, and the replies recorded from MongoDB 8.2.
+ * (read-only unless said) on the right, values as canonical Extended JSON, and readers of what a feature returns.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { ConnectionView } from '../../../src/shared/connection';
 import type { Json } from '../../../src/shared/engine-request';
-import type { Answers, Context, Outcome, Plan } from '../../../src/shared/feature';
+import type { Context, Outcome, Plan } from '../../../src/shared/feature';
 import { connectionId, featureId } from '../../../src/shared/ids';
 import type { Question } from '../../../src/shared/question';
 import { mongoConnection, stateWith } from '../connection/context';
@@ -53,28 +51,9 @@ export function double(written: string): Json {
   return { $numberDouble: written };
 }
 
-/** `Int64`. */
-export function long(written: string): Json {
-  return { $numberLong: written };
-}
-
-/** `Decimal128`. */
-export function decimal(written: string): Json {
-  return { $numberDecimal: written };
-}
-
 /** `ObjectId`. */
 export function objectId(hex: string): Json {
   return { $oid: hex };
-}
-
-/** The plan of an outcome, which must be one. */
-export function planOf(outcome: unknown): Plan {
-  const given = outcome as Outcome;
-  if (given.kind !== 'run') {
-    throw new Error(`Expected a plan, got ${JSON.stringify(outcome)}`);
-  }
-  return given.plan;
 }
 
 /** The text and button of the confirmation of a plan, which must have one. */
@@ -100,15 +79,4 @@ export function refusalOf(outcome: unknown): { readonly code: string; readonly m
     throw new Error(`Expected a refusal, got ${JSON.stringify(outcome)}`);
   }
   return { code: given.code, message: given.message };
-}
-
-/** The answers of a feature started with these arguments, and the answers and reads given so far. */
-export function started(args: Readonly<Record<string, Json>>, more: Answers = {}): Answers {
-  return { args, ...more };
-}
-
-/** A reply of MongoDB 8.2 recorded by `test/integration/compare/record-replies.test.ts`. */
-export function recorded(name: string): unknown {
-  const path = join(import.meta.dirname, '..', '..', 'fixtures', 'replies', `mongodb-8.2-compare-${name}.json`);
-  return JSON.parse(readFileSync(path, 'utf8')) as unknown;
 }

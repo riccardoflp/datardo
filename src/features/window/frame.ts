@@ -40,9 +40,6 @@ export interface Frame {
 /** The room left for the system's three buttons on macOS (Datardo's choice). */
 const macButtonsWidth = 78;
 
-/** The size of each of Datardo's own buttons on Windows and Linux (Datardo's choice). */
-export const ownButtonSize = { width: 46, height: topBarHeight } as const;
-
 /**
  * Feature: window.frame
  *

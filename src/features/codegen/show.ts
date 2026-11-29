@@ -3,15 +3,10 @@
  *
  * The Code section: the code of the query in the query bar, of the pipeline, or of a chart, in the language chosen,
  * as the lines of the query or as a full program. Nothing is sent to a server. `view` says what the section shows
- * from its state; `plan` is what Go to and the section bar start: the active collection tab shows its Code section.
- * The section starts it again with `{ choices }` when the language or **Full program** changes, so that the tab keeps
- * them.
+ * from its state; what Go to and the section bar start is the core's (`core/features/src/codegen/show.rs`). The section
+ * starts it again with `{ choices }` when the language or **Full program** changes, so that the tab keeps them.
  */
-import { noDanger, run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
 import type { Json } from '../../shared/engine-request';
-import { featureId } from '../../shared/ids';
-import { activeTabOf, type TabMemory } from '../../shared/state/tabs';
-import { startArgs } from '../nav/types';
 import type { Makers } from '../aggregate/mongosh/helpers';
 import { editorStages, parsedText, sourceOf } from '../chart/draw';
 import { firstInput } from '../chart/options';
@@ -139,39 +134,3 @@ export function view(state: CodeSectionState): CodeSectionView {
     ...(source.kind === 'invalid' ? { message: source.message } : {}),
   };
 }
-
-/** The memory of the tab with the choices asked to be kept (`args.choices`), when some are. */
-function keptMemory(memory: TabMemory | undefined, answers: Answers): TabMemory | undefined {
-  const asked = startArgs(answers)['choices'];
-  if (typeof asked !== 'object' || asked === null) {
-    return undefined;
-  }
-  const choices = codeChoices(choicesOfCode(asked as Readonly<Record<string, unknown>>));
-  return { ...memory, choices: { ...memory?.choices, ...choices } };
-}
-
-/** Feature: codegen.show — Go to's **Code**: the active collection tab shows its Code section. */
-export function plan(context: Context, answers: Answers): Outcome {
-  const tab = activeTabOf(context.state.tabs);
-  const empty = { danger: noDanger, undo: { cannot: text.nothingRecorded }, publishes: false, after: [] };
-  if (tab?.shows.kind !== 'collection') {
-    return run({ title: text.section, steps: [], ...empty });
-  }
-  const { collection } = tab.shows;
-  const memory = keptMemory(tab.memory, answers);
-  return run({
-    title: text.show.plan(collection),
-    steps: [
-      {
-        kind: 'app',
-        text: text.show.step(collection),
-        action: 'tab.activate',
-        args: { tab: tab.id, section: codeSection, ...(memory === undefined ? {} : { memory: memory as Json }) },
-      },
-    ],
-    ...empty,
-  });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('codegen.show'), plan };

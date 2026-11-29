@@ -5,10 +5,8 @@
  * and which values come up most, for the suggestions and the builder. Types are kept apart: an `Int32` is not a
  * `Double`.
  */
-import type { Json, MongoRequest } from '../../shared/engine-request';
-import type { Context, ReadRequest } from '../../shared/feature';
-import { connectionId } from '../../shared/ids';
-import { bsonType, isJsonObject, isSubdocument, type BsonType, type JsonObject } from './mongosh/ejson';
+import type { Json } from '../../shared/engine-request';
+import { bsonType, isSubdocument, type BsonType, type JsonObject } from './mongosh/ejson';
 
 /** How many documents are sampled. */
 export const sampleSize = 500;
@@ -37,38 +35,6 @@ export interface FieldHint {
   readonly values: readonly ValueCount[];
   /** For a field that only holds arrays of numbers: the shortest and the longest length seen. */
   readonly vector?: { readonly min: number; readonly max: number };
-}
-
-/** `db.orders.aggregate([{ $sample: { size: 500 } }], { maxTimeMS: 20000 })`. */
-export function sampleRequest(database: string, collection: string): MongoRequest {
-  return {
-    engine: 'mongodb',
-    database,
-    collection,
-    method: 'aggregate',
-    arguments: [[{ $sample: { size: sampleSize } }], { maxTimeMS: hintsTimeLimitMs }],
-    limit: sampleSize,
-    timeLimitMs: hintsTimeLimitMs,
-  };
-}
-
-function textOf(value: Json | undefined): string {
-  return typeof value === 'string' ? value : '';
-}
-
-/** Feature: query.field-hints — the sample of the collection (or of the view) of `args`. */
-export function request(context: Context, args: Json): ReadRequest {
-  const fields = isJsonObject(args) ? args : {};
-  const target = context.target.kind === 'collection' ? context.target : undefined;
-  const connection = textOf(fields['connection']) || (target?.connection ?? '');
-  const database = textOf(fields['database']) || (target?.database ?? '');
-  const collection = textOf(fields['collection']) || (target?.collection ?? '');
-  return {
-    kind: 'engine',
-    requests: [{ connection: connectionId(connection), request: sampleRequest(database, collection) }],
-    // A sample that fails gives no fields and shows no error: the suggestions are then operators only.
-    failedRequests: 'are-replies',
-  };
 }
 
 interface Tally {
@@ -166,10 +132,4 @@ export function hintsOfDocuments(documents: readonly Json[]): readonly FieldHint
     }
   }
   return [...sample.tallies.entries()].map(([path, tally]) => hintOf(path, tally, sample.parents));
-}
-
-/** Feature: query.field-hints — the fields of the sample, with their types, share and most frequent values. */
-export function parse(replies: readonly unknown[]): readonly FieldHint[] {
-  const [reply] = replies;
-  return Array.isArray(reply) ? hintsOfDocuments(reply as readonly Json[]) : [];
 }

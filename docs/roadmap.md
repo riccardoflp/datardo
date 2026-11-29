@@ -1,6 +1,6 @@
 # Roadmap
 
-M0 to M42 are done; M43 is in progress. A new milestone is planned here first. A milestone is taken by reading its section, then every
+M0 to M43 are done. A new milestone is planned here first. A milestone is taken by reading its section, then every
 card it lists, in order; nothing outside it is built without asking. The [index of the catalog](features/README.md)
 shows each card's milestone and status.
 
@@ -3081,7 +3081,7 @@ window builds no request of a Read and reads no reply, and the Rust core has no 
 keeps what it draws: its components, the Views, the texts, the types of the bridge, the mirror of the app's state and
 the editor's tokenizer.
 **Depends on**: M42.
-**Status**: in progress
+**Status**: done
 
 ### Features
 
@@ -3131,12 +3131,18 @@ of the cards named below.
   stops the reading of the one before. `compare.read` goes on in the core with `compare.read-details` once both sides
   are paired, under the tab's `compare`, and the runner gives a continuing read's calls their work in progress, so
   that the status line still says how far the pairing is. No read the window ran call by call is left.
-- **`runner.refuse`**: its card says a control whose feature would certainly refuse is disabled, with the message as
-  its tooltip; `disabledBecause` (`src/features/runner/refuse.ts`) is called by nothing, and some pages say it their
-  own way (`server.clients`, `server.slow-log`). The controls use one function, or the card says what each page does;
-  until then the file is the one exception of `nothing-dead`.
-- **`gridfs.buckets`**: its card says the tree shows a tooltip on a bucket (*GridFS bucket shop.fs (fs.files and
-  fs.chunks)*); nothing draws it.
+- **The copies the window still loaded** (done): the `request`, `parse`, `plan`, `decide`, `after` and `feature` of
+  every area of `src/features`, which only their unit tests called, are deleted with the helpers, texts and types only
+  they used, the dead parts of `src/shared` and the scripts of `scripts/fixtures` that wrote fixtures from them (the
+  fixtures stay); about 26k lines of `src` and 16k of `test`. A deleted test whose behavior the Rust tests did not
+  have is ported there first (`relation_candidates`, `monitor.read-operations`). What the window keeps runs for what
+  it draws: the Views and their helpers, `query.parse` for the bar, the needs of Monitor's sections (`readsOf`), and
+  the playground's runtime.
+- **`runner.refuse`** (done): the core reports a refusal (`report_refusal` of `core/runner/src/notify.rs`), and each
+  View disables its own controls with the runner's message, as the card now says; `src/features/runner/refuse.ts`,
+  whose `disabledBecause` nothing called, is deleted, and `nothing-dead` has no exception left.
+- **`gridfs.buckets`** (done): the tree draws a node's hover as its title, so a bucket shows *GridFS bucket shop.fs
+  (fs.files and fs.chunks)*; the UI test of `tree.show` checks it.
 - **The playground's runtime** (done): `core/playground/runtime/runtime.js` is the same written from any checkout, a
   worktree whose `node_modules` is a link too, and `npm run check` checks it.
 - **Packages** (done): `@codemirror/autocomplete`, `@codemirror/language`, `@codemirror/lint`, `@codemirror/search`
@@ -3146,14 +3152,14 @@ of the cards named below.
 ### Exit criteria
 
 - [x] `npm run check` fails on a file of `src/features`, `src/shared` or `src/main` that neither the window nor the
-      playground's runtime loads (`nothing-dead`, R2.5); none is left but the exception named above.
+      playground's runtime loads (`nothing-dead`, R2.5); none is left.
 - [x] `node scripts/build-playground-runtime.mjs --check` passes in the checkout and in a worktree, and
       `npm run check` runs it.
 - [x] `core/features` has no `view` function but those the core calls.
-- [ ] No file of `src/ui`, and no View, builds the arguments of a Read or reads its replies; the TypeScript copies
+- [x] No file of `src/ui`, and no View, builds the arguments of a Read or reads its replies; the TypeScript copies
       they used are deleted with their unit tests.
-- [ ] `runner.refuse` and `gridfs.buckets` do what their cards say, or their cards say what is done.
-- [ ] `npm run check`, `npm run test:rust:integration` and `npm run test:ui` pass; `CHANGELOG.md` says what the user
+- [x] `runner.refuse` and `gridfs.buckets` do what their cards say, or their cards say what is done.
+- [x] `npm run check`, `npm run test:rust:integration` and `npm run test:ui` pass; `CHANGELOG.md` says what the user
       sees change, if anything; this milestone's **Status** is *done*.
 
 ### Not in this milestone

@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { parse } from '../../../src/features/manage/read-options';
-import { plan, sampleRequest, view, type ValidationState } from '../../../src/features/manage/validation';
-import { manageContext, planOf, recordedOptions, started } from './harness';
+import { view, type ValidationState } from '../../../src/features/manage/validation';
+import { readOptions } from './harness';
 import { summaryOf } from './summary';
 
 const withRules: ValidationState = {
   database: 'shop',
   collection: 'orders',
   readOnly: false,
-  read: { kind: 'read', options: parse([recordedOptions('validator')]) },
+  read: { kind: 'read', options: readOptions('validator') },
 };
 const noRules: ValidationState = {
   ...withRules,
@@ -36,14 +35,6 @@ describe('manage.validation', () => {
     expect(asking).toMatchObject({ state: 'loading', readSample: true });
     expect(asking.message).toBe('Reading 1,000 documents to propose rules…');
     expect(view({ ...noRules, sample: { kind: 'reading' } }).readSample).toBe(false);
-    expect(sampleRequest('shop', 'orders')).toEqual({
-      engine: 'mongodb',
-      database: 'shop',
-      collection: 'orders',
-      method: 'aggregate',
-      arguments: [[{ $sample: { size: 1000 } }]],
-      timeLimitMs: 60_000,
-    });
   });
 
   it('proposes a generated $jsonSchema, strict and error, with the number of documents sampled', () => {
@@ -79,23 +70,6 @@ describe('manage.validation', () => {
     expect(readOnly.note).toBe('orders has no validation rules.');
     expect(readOnly.editor?.readOnly).toBe(true);
     expect(readOnly.toolbar.save).toBeUndefined();
-  });
-
-  it('sends nothing to change the collection: opening the section only reads', () => {
-    const context = manageContext('manage.validation');
-    const opened = planOf(plan(context, started({ database: 'shop', collection: 'orders' })));
-    expect(opened.steps).toEqual([]);
-    expect(opened.after).toEqual([
-      {
-        kind: 'start',
-        feature: 'tab.open',
-        target: { kind: 'connection', connection: 'c-local' },
-        args: {
-          shows: { kind: 'collection', connection: 'c-local', database: 'shop', collection: 'orders' },
-          section: 'validation',
-        },
-      },
-    ]);
   });
 
   it('shows a collection that no longer exists', () => {

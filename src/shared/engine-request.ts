@@ -63,12 +63,6 @@ export type RedisReply =
   | { readonly kind: 'map'; readonly entries: readonly (readonly [RedisReply, RedisReply])[] }
   | { readonly kind: 'error'; readonly message: string };
 
-/**
- * A reply of MongoDB as the engine gives it back: the reply document, or the documents of a cursor, as canonical
- * Extended JSON, so that `Int32` and `Double`, `Long` and `Decimal128` stay apart (architecture, "Values").
- */
-export type MongoReply = Json;
-
 /** Text as the bytes Redis receives, in UTF-8. */
 export function utf8Bytes(text: string): Uint8Array {
   return new TextEncoder().encode(text);

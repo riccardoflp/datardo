@@ -2,21 +2,12 @@
  * Feature: relation.diagram
  *
  * The Relationship diagram page of a database: the collections as boxes with their fields and types, the references
- * as arrows, and the list of the relations. `view` says what the page shows from its state; `plan` is what the tree
- * island, the inspector island and Go to start: the tab `Diagram: shop`, made active when it is open, with the box of
- * the collection it was started on selected. The zoom's bounds are here too.
+ * as arrows, and the list of the relations. `view` says what the page shows from its state; the tab the tree island,
+ * the inspector island and Go to open is the core's (`core/features/src/relation/diagram.rs`). The zoom's bounds are
+ * here too.
  */
-import type { Json } from '../../shared/engine-request';
-import { run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
-import { savedConnection } from '../../shared/state/connections';
-import type { TabShows } from '../../shared/state/tabs';
 import { groupThousands } from '../../shared/text-units';
-import { appPlan, appStep, startArgs } from '../nav/types';
-import { planOf } from '../tab/open';
 import { relationText } from './detect';
-import { databasePlaceOf, type DatabasePlace } from './model/args';
-import { diagramChoices, diagramOf, sampleAction } from './model/page';
 import { drawing, type DiagramSelection, type DrawingView, type MovedBox } from './model/drawing';
 import { diagramSamples } from './read';
 import { text } from './text';
@@ -30,8 +21,6 @@ export const scaleBounds = { least: 0.15, most: 3 } as const;
 export const zoomSteps = { in: 1.25, out: 0.8 } as const;
 /** The margin **Fit** leaves around the drawing, in pixels. */
 export const fitMargin = 40;
-/** The app action that selects a box of an open diagram and brings it into view. */
-export const selectBoxAction = 'relation.select-box';
 
 /** A size of **Sample**. */
 export type DiagramSample = (typeof diagramSamples)[number];
@@ -182,82 +171,3 @@ export function view(state: DiagramState): DiagramView {
   });
   return { ...base, drawing: drawn, list: listOf(state, graph) };
 }
-
-function placeOfStart(context: Context, args: Readonly<Record<string, unknown>>): DatabasePlace | undefined {
-  const named = databasePlaceOf(context, args);
-  if (named !== undefined) {
-    return named;
-  }
-  const active = context.state.tabs.tabs.find((tab) => tab.id === context.state.tabs.active)?.shows;
-  return active?.kind === 'collection' || (active?.kind === 'page' && active.database !== undefined)
-    ? { connection: active.connection, database: active.database ?? '' }
-    : undefined;
-}
-
-/** What the tab of the diagram of a database shows. */
-export function diagramShows(place: DatabasePlace): TabShows {
-  return {
-    kind: 'page',
-    connection: place.connection,
-    page: diagramPage,
-    title: text.diagram.title(place.database),
-    database: place.database,
-  };
-}
-
-/**
- * What the page itself starts: `{ tab, sample }`, the sample of its collections (when it opens, **Sample**,
- * **Refresh**); `{ choices }`, its options kept with the tab once they settle.
- */
-function pagePlan(
-  context: Context,
-  place: DatabasePlace,
-  args: Readonly<Record<string, unknown>>,
-): Outcome | undefined {
-  const nothing = { undo: { cannot: text.diagram.nothingWritten } };
-  const size = diagramSamples.find((each) => each === args['sample']);
-  if (typeof args['tab'] === 'string' && size !== undefined) {
-    const sample: Json = { tab: args['tab'], connection: place.connection, database: place.database, size };
-    const step = appStep(text.diagram.sampleStep(place.database, size), sampleAction, sample);
-    return run({ ...appPlan(text.diagram.page, [step]), ...nothing });
-  }
-  const choices = args['choices'];
-  if (typeof choices === 'object' && choices !== null) {
-    const memory = { choices: diagramChoices(diagramOf(choices)) };
-    return planOf(context.state, { shows: diagramShows(place), background: false, memory });
-  }
-  return undefined;
-}
-
-/**
- * Feature: relation.diagram — the tab of the database named by `args` (`{ connection, database, collection? }`), by
- * the target or by the active tab; with a collection, its box is selected and brought into view.
- */
-export function plan(context: Context, answers: Answers): Outcome {
-  const args = startArgs(answers);
-  const place = placeOfStart(context, args);
-  const connection = place === undefined ? undefined : savedConnection(context.state.connections, place.connection);
-  if (place === undefined || connection?.engine !== 'mongodb') {
-    return run(appPlan(text.diagram.page, []));
-  }
-  const page = pagePlan(context, place, args);
-  if (page !== undefined) {
-    return page;
-  }
-  const opened = planOf(context.state, { shows: diagramShows(place), background: false });
-  const collection =
-    typeof args['collection'] === 'string'
-      ? args['collection']
-      : context.target.kind === 'collection'
-        ? context.target.collection
-        : undefined;
-  if (opened.kind !== 'run' || collection === undefined) {
-    return opened;
-  }
-  const select: Json = { connection: place.connection, database: place.database, collection };
-  const step = appStep(text.diagram.selectStep(collection, place.database), selectBoxAction, select);
-  return run({ ...opened.plan, steps: [...opened.plan.steps, step] });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('relation.diagram'), plan };

@@ -1,12 +1,10 @@
 /**
  * Feature: user.role-reference
  *
- * One role in the three forms the area needs, the label of a table (`read@reporting`, or `readWrite` beside a user of
- * its database), the whole name, and the argument of a command (`"readWrite"` or `{ role: "read", db: "reporting" }`),
- * and the names a field for a role suggests. Ported from Mongoster's `rolesArg`, `refText`, `roleLabel`, `roleKey` and
- * `ADMIN_ONLY`.
+ * One role in the forms the window needs, the label of a table (`read@reporting`, or `readWrite` beside a user of its
+ * database) and the whole name, and the names a field for a role suggests. Ported from Mongoster's `refText`,
+ * `roleLabel`, `roleKey` and `ADMIN_ONLY`.
  */
-import type { Json } from '../../shared/engine-request';
 import { roleKey, type Role, type RoleRef } from './types';
 
 /** The built-in roles a field for a role suggests, in this order (rule 4). */
@@ -47,19 +45,6 @@ export function roleLabel(role: RoleRef, database: string): string {
 }
 
 /**
- * Feature: user.role-reference — the role as an argument of a command sent to `database`: its name when it is of that
- * database, `{ role, db }` otherwise (rule 3).
- */
-export function roleArgument(role: RoleRef, database: string): Json {
-  return role.db === database ? role.role : { role: role.role, db: role.db };
-}
-
-/** The roles as the `roles` of a command sent to `database`. */
-export function roleArguments(roles: readonly RoleRef[], database: string): Json {
-  return roles.map((role) => roleArgument(role, database));
-}
-
-/**
  * Feature: user.role-reference — the names suggested: the built-in roles in their order, then the custom roles read,
  * each name once (rule 4).
  */
@@ -77,14 +62,4 @@ export function existsOnlyInAdmin(name: string): boolean {
 /** The database beside a field for a role once its name is typed: `admin` for a role that exists only there. */
 export function databaseForRole(name: string, database: string): string {
   return existsOnlyInAdmin(name) ? 'admin' : database;
-}
-
-/** The built-in roles of a database other than `admin`, as `rolesInfo` lists them with `showBuiltinRoles`. */
-const builtInOutsideAdmin: ReadonlySet<string> = new Set([...inEveryDatabase, 'enableSharding']);
-
-/** Whether a role is one MongoDB provides, which cannot be changed or deleted. */
-export function isBuiltInRole(role: RoleRef): boolean {
-  return role.db === 'admin'
-    ? (builtInRoleNames as readonly string[]).includes(role.role)
-    : builtInOutsideAdmin.has(role.role);
 }

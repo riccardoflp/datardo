@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parse } from '../../../src/features/server/read-info';
 import { view } from '../../../src/features/server/replication';
-import { bytes, failed, recordedBytes } from './context';
+import { infoOf, recordedBytes, refusedPart } from './context';
 
 function shown(...lines: readonly string[]): ReturnType<typeof view> {
-  return view({ info: parse([bytes(['# Replication', ...lines].map((line) => `${line}\r\n`).join(''))]) });
+  return view({ info: infoOf(['# Replication', ...lines].map((line) => `${line}\r\n`).join('')) });
 }
 
 describe('server.replication', () => {
@@ -68,13 +67,17 @@ describe('server.replication', () => {
   });
 
   it('a master with no replica shows No replica is connected to this server. and no table (recorded from Redis 7.4)', () => {
-    const replication = view({ info: parse([recordedBytes('redis-7.4-server-info-replication.txt')]) });
+    const replication = view({
+      info: infoOf(new TextDecoder().decode(recordedBytes('redis-7.4-server-info-replication.txt'))),
+    });
     expect(replication.noReplica).toBe('No replica is connected to this server.');
     expect(replication.replicas).toBeUndefined();
   });
 
   it('a replica with slave_read_only:1 shows This server is a replica: it refuses writes.', () => {
-    const replication = view({ info: parse([recordedBytes('redis-7.4-replica-info-replication.txt')]) });
+    const replication = view({
+      info: infoOf(new TextDecoder().decode(recordedBytes('redis-7.4-replica-info-replication.txt'))),
+    });
     expect(replication.line).toBe('This server is a replica: it refuses writes.');
     expect(replication.tiles.map((tile) => tile.label)).toEqual(
       expect.arrayContaining(['Role', 'Link', 'Last contact', 'Offset', 'Priority']),
@@ -123,7 +126,7 @@ describe('server.replication', () => {
   });
 
   it('a user whose ACL denies INFO sees INFO needs a user that may run it: …', () => {
-    const replication = view({ info: parse([failed('NOPERM no')]) });
+    const replication = view({ info: refusedPart('INFO', 'NOPERM no') });
     expect(replication.error).toBe('INFO needs a user that may run it: NOPERM no');
   });
 });

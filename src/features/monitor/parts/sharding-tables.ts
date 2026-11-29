@@ -9,9 +9,6 @@ import type { Shard, ShardedCollection } from './sharding-records';
 import { sortedBy, type TableSort, type Tone } from './tiles';
 import { countText, holdsWithoutCase, sizeText } from './units';
 
-/** The columns of **Shards**. */
-export type ShardColumn = keyof typeof text.sharding.shards.columns;
-
 /** The columns of **Sharded collections**. */
 export type CollectionColumn = keyof typeof text.sharding.collections.columns;
 

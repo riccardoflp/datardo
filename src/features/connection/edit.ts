@@ -2,16 +2,8 @@
  * Feature: connection.edit — opens the connection form of a saved connection, to change anything about it.
  */
 import type { ConnectionForm, ConnectionView } from '../../shared/connection';
-import type { Answers, Context, Outcome } from '../../shared/feature';
-import { ask, noDanger, run } from '../../shared/feature';
-import { connectionId, featureId } from '../../shared/ids';
-import { appTarget } from '../../shared/target';
-import { emptySsh, emptyTls, formShows, newForm } from './add';
+import { emptySsh, emptyTls, newForm } from './add';
 import { isRedisStringProblem, redisFromString } from './redis-string';
-import { planText } from './text';
-import { connectionById, connectionsOf, nothingToDo, targetConnection } from './types';
-
-const nothingToUndo = 'Nothing to undo: closing the form saves nothing.';
 
 /** The saved connections by folder, then by name: the list **Which connection?** offers. */
 export function byFolder(saved: readonly ConnectionView[]): readonly ConnectionView[] {
@@ -19,61 +11,6 @@ export function byFolder(saved: readonly ConnectionView[]): readonly ConnectionV
     (a, b) =>
       (a.folder ?? '').localeCompare(b.folder ?? '') || a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
   );
-}
-
-function whichConnection(saved: readonly ConnectionView[]): Outcome {
-  return ask({
-    title: planText.editTitle,
-    button: planText.open,
-    fields: [
-      {
-        kind: 'pick-one',
-        key: 'connection',
-        label: planText.whichConnection,
-        choices: byFolder(saved).map((each) => ({
-          value: each.id,
-          label: each.name,
-          ...(each.folder === undefined ? {} : { description: each.folder }),
-        })),
-      },
-    ],
-  });
-}
-
-function chosen(context: Context, answers: Answers): ConnectionView | undefined {
-  const fromTarget = targetConnection(context);
-  if (fromTarget !== undefined) {
-    return fromTarget;
-  }
-  const current = context.state.nav.current;
-  const picked = typeof answers['connection'] === 'string' ? connectionId(answers['connection']) : current;
-  return picked === undefined ? undefined : connectionById(context, picked);
-}
-
-/** Feature: connection.edit — opens the form of the connection; from Go to with no current connection, asks which. */
-export function plan(context: Context, answers: Answers): Outcome {
-  const connection = chosen(context, answers);
-  if (connection === undefined) {
-    const saved = connectionsOf(context.state).saved;
-    return saved.length === 0 || answers['connection'] !== undefined
-      ? nothingToDo(planText.editTitle, nothingToUndo)
-      : whichConnection(saved);
-  }
-  return run({
-    title: planText.editTitle,
-    steps: [],
-    danger: noDanger,
-    undo: { cannot: nothingToUndo },
-    publishes: false,
-    after: [
-      {
-        kind: 'start',
-        feature: featureId('tab.open'),
-        target: appTarget,
-        args: { shows: formShows({ edits: connection.id }) },
-      },
-    ],
-  });
 }
 
 function redisFieldsOf(saved: ConnectionView): Partial<ConnectionForm> {

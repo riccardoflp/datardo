@@ -4,7 +4,6 @@
  * page alone remembers (its filter, the row expanded with its details) has its place here too, so that the page's View
  * reads one state; the window keeps those fields for itself and the main process never sets them.
  */
-import type { Json } from '../engine-request';
 import type { ConnectionId } from '../ids';
 
 /** The identifier of an operation of the undo history, which also names its file. */
@@ -175,9 +174,4 @@ function withMessage(state: UndoState, message: PageMessage | undefined): UndoSt
   }
   const { message: _cleared, ...rest } = state;
   return rest;
-}
-
-/** An operation as JSON, for the arguments of an app step. */
-export function entryJson(entry: UndoEntry): Json {
-  return entry as unknown as Json;
 }

@@ -6,12 +6,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ConnectionStateName, ConnectionView } from '../../../src/shared/connection';
 import type { Json, RedisReply } from '../../../src/shared/engine-request';
-import type { Context } from '../../../src/shared/feature';
-import { featureId } from '../../../src/shared/ids';
 import type { AppState } from '../../../src/shared/state';
 import type { Pin } from '../../../src/shared/state/nav';
 import {
-  compareNames,
   freshIsland,
   isObject,
   type CollectionEntry,
@@ -24,6 +21,11 @@ import {
 import { mongoConnection, redisConnection, stateWith } from '../connection/context';
 
 export { mongoConnection, redisConnection };
+
+/** Names in the order of the tree: by name as English sorts them, then by their code units. */
+function compareNames(one: string, other: string): number {
+  return one.localeCompare(other, 'en') || (one < other ? -1 : one > other ? 1 : 0);
+}
 
 /** What a test changes of the defaults. */
 export interface InputOptions {
@@ -62,18 +64,6 @@ export function inputOf(options: InputOptions = {}): TreeInput {
     island: { ...freshIsland, ...options.island },
     now: options.now ?? 10_000,
     isAvailable: (feature) => !missing.has(feature),
-  };
-}
-
-/** A context of a feature on the state. */
-export function contextOf(feature: string, state: AppState = stateOf()): Context {
-  return {
-    feature: featureId(feature),
-    now: 10_000,
-    platform: 'windows',
-    startedBy: 'user',
-    target: { kind: 'app' },
-    state,
   };
 }
 

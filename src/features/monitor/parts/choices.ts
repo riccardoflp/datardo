@@ -204,11 +204,3 @@ export function monitorChoicesRecord(choices: MonitorChoices): Readonly<Record<s
     eventsScope: choices.eventsScope,
   };
 }
-
-/** The choices asked to be kept with the tab: `args.choices`, made valid; `undefined` when none were asked. */
-export function monitorChoicesAsked(args: unknown): Readonly<Record<string, string>> | undefined {
-  const asked = typeof args === 'object' && args !== null ? (args as Record<string, unknown>)['choices'] : undefined;
-  return typeof asked === 'object' && asked !== null
-    ? monitorChoicesRecord(monitorChoicesOf(asked as Readonly<Record<string, unknown>>))
-    : undefined;
-}

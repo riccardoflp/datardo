@@ -5,36 +5,15 @@ import {
   codeChoices,
   codeOfTab,
   firstChoices,
-  plan,
   view,
   type CodeSectionState,
 } from '../../../src/features/codegen/show';
-import type { Context } from '../../../src/shared/feature';
-import { connectionId, featureId, tabId } from '../../../src/shared/ids';
-import { initialState } from '../../../src/shared/state';
 import { codeQuery, type CodeResult } from '../../../src/features/codegen/source';
 import { nodejsCode } from '../../../src/features/codegen/nodejs';
 import { pythonCode } from '../../../src/features/codegen/python';
 import { chartStages } from '../../../src/features/chart/pipeline';
 import { codeLanguages, generatedCode } from '../../../src/features/codegen/types';
 import { findExample, findFilter, int, lines, pipelineStages, program } from './queries';
-
-const collectionTab = {
-  id: tabId('t1'),
-  shows: { kind: 'collection' as const, connection: connectionId('c-local'), database: 'shop', collection: 'orders' },
-  memory: { query: '{ status: "paid" }', choices: { chartType: 'pie' } },
-  lastActive: 0,
-  loaded: true,
-};
-
-const context: Context = {
-  feature: featureId('codegen.show'),
-  now: 1_763_400_000_000,
-  platform: 'windows',
-  startedBy: 'user',
-  target: { kind: 'app' },
-  state: { ...initialState, tabs: { ...initialState.tabs, tabs: [collectionTab], active: collectionTab.id } },
-};
 
 const findSource: CodeResult = {
   kind: 'code',
@@ -171,11 +150,5 @@ describe('codegen.show', () => {
     expect(choicesOfCode({ codeLanguage: 'python', codeProgram: 'on' })).toEqual({ language: 'python', program: true });
     expect(choicesOfCode(undefined)).toEqual(firstChoices());
     expect(choicesOfCode({ codeLanguage: 'cobol' })).toEqual(firstChoices());
-    const outcome = plan(context, { args: { choices: { codeLanguage: 'go', codeProgram: 'on' } } });
-    const step = outcome.kind === 'run' ? outcome.plan.steps[0] : undefined;
-    expect(step).toMatchObject({ action: 'tab.activate', args: { tab: 't1', section: 'code' } });
-    expect(step?.kind === 'app' && step.args).toMatchObject({
-      memory: { query: '{ status: "paid" }', choices: { chartType: 'pie', codeLanguage: 'go', codeProgram: 'on' } },
-    });
   });
 });

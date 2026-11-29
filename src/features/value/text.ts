@@ -81,47 +81,6 @@ export const hashText = {
   fieldGone: (field: string, key: string): string => `The field ${field} is no longer in ${key}.`,
 };
 
-/** The texts of a removal of items: fields, elements, members, entries. */
-export const removalText = {
-  removeOne: (what: string, name: string, key: string): string => `Remove the ${what} ${name} from ${key}?`,
-  removeMany: (count: string, key: string): string => `Remove ${count} from ${key}?`,
-  removeButton: 'Remove',
-  titleOne: (what: string, name: string, key: string): string => `Remove ${what} ${name} from ${key}`,
-  titleMany: (count: string, key: string): string => `Remove ${count} from ${key}`,
-  removedOne: (what: string, name: string, key: string): string => `Removed the ${what} ${name} from ${key}.`,
-  removedMany: (count: string, key: string): string => `Removed ${count} from ${key}.`,
-  removedSome: (removed: number, asked: string, key: string): string =>
-    `Removed ${groupThousands(removed)} of ${asked} from ${key}: the others were already gone.`,
-};
-
-/** The texts of the writes to lists. */
-export const listText = {
-  pushForm: (key: string): string => `Push to ${key}`,
-  pushTitle: (key: string): string => `Push to ${key}`,
-  pushed: (end: 'head' | 'tail', key: string): string => `Pushed an element to the ${end} of ${key}.`,
-  elementAs: 'Element as',
-  editTitle: (index: number, key: string): string => `Edit element ${String(index)} of ${key}`,
-  saved: (index: number, key: string): string => `Saved the element ${String(index)} of ${key}.`,
-  changed: (index: number, key: string): string =>
-    `The element at index ${String(index)} of ${key} is no longer the one shown: the list changed. Refresh and retry.`,
-  removeOne: (index: number, key: string): string => `Remove the element at index ${String(index)} from ${key}?`,
-  titleOne: (index: number, key: string): string => `Remove element ${String(index)} from ${key}`,
-  removedOne: (index: number, key: string): string => `Removed the element at index ${String(index)} from ${key}.`,
-  trimForm: (key: string): string => `Trim ${key}`,
-  trimFrom: 'Keep the elements from index',
-  trimTo: 'to',
-  trimButton: 'Trim',
-  keeps: (kept: number, count: number): string =>
-    `Keeps ${groupThousands(kept)} of ${counted(count, 'element', 'elements')}.`,
-  trimQuestion: (key: string, kept: number): string => `Trim ${key} to ${counted(kept, 'element', 'elements')}?`,
-  trimDetail: (removed: number, count: number, from: number, to: number): string =>
-    `${groupThousands(removed)} of ${counted(count, 'element', 'elements')} are removed: those before index ${String(from)} and after index ${String(to)}.`,
-  trimTitle: (key: string, from: string, to: string): string => `Trim ${key} to ${from}…${to}`,
-  trimmed: (key: string, kept: number): string => `Trimmed ${key} to ${counted(kept, 'element', 'elements')}.`,
-  keepsAll: 'This range keeps every element: there is nothing to trim.',
-  keepsNone: 'This range keeps no element: the key would be deleted. Use Delete key instead.',
-};
-
 /** The texts of the writes to sets and sorted sets. */
 export const memberText = {
   addForm: (key: string): string => `Add a member to ${key}`,
@@ -138,46 +97,6 @@ export const memberText = {
     `The score of ${member} in ${key} was changed to ${now} in the database after it was loaded. Overwrite it?`,
   memberGone: (member: string, key: string): string => `${member} is no longer a member of ${key}.`,
   notSavedScore: 'Not saved: the score changed in the database.',
-};
-
-/** The texts of the writes to streams. */
-export const streamText = {
-  addForm: (key: string): string => `Add an entry to ${key}`,
-  addTitle: (key: string): string => `Add entry to ${key}`,
-  added: (id: string, key: string): string => `Added the entry ${id} to ${key}.`,
-  /** Before the server answers with the ID it gave (Q58): the notification knows no ID. */
-  addedNew: (key: string): string => `Added an entry to ${key}.`,
-  idNotGreater: (last: string): string => `The ID must be greater than the last one, ${last}.`,
-  noPair: 'An entry needs at least one field with a name.',
-  badId: 'Enter *, or an ID such as 1700000000000-0.',
-  needsFullId: 'This server needs * or a full ID.',
-  deleteOne: (id: string, key: string): string => `Delete the entry ${id} from ${key}?`,
-  deleteMany: (count: number, key: string): string => `Delete ${groupThousands(count)} entries from ${key}?`,
-  deleteDetail: 'Consumer groups keep an entry they have pending in their lists, without its fields.',
-  deleteButton: 'Delete',
-  deleteTitleOne: (id: string, key: string): string => `Delete entry ${id} from ${key}`,
-  deleteTitleMany: (count: number, key: string): string => `Delete ${groupThousands(count)} entries from ${key}`,
-  deletedOne: (id: string, key: string): string => `Deleted the entry ${id} from ${key}.`,
-  deletedMany: (count: number, key: string): string => `Deleted ${groupThousands(count)} entries from ${key}.`,
-  deletedSome: (deleted: number, asked: number, key: string): string =>
-    `Deleted ${groupThousands(deleted)} of ${groupThousands(asked)} entries from ${key}: the others were already gone.`,
-  trimForm: (key: string): string => `Trim ${key}`,
-  keepNewest: 'Keep the newest',
-  keepFrom: 'Keep the entries from',
-  trimButton: 'Trim',
-  trimNewestQuestion: (key: string, count: number): string =>
-    `Trim ${key} to its newest ${counted(count, 'entry', 'entries')}?`,
-  trimNewestDetail: (deleted: number, count: number): string =>
-    `${groupThousands(deleted)} of ${counted(count, 'entry', 'entries')} are deleted.`,
-  trimFromQuestion: (key: string, id: string): string => `Trim ${key} to the entries from ${id}?`,
-  trimFromDetail: 'Every older entry is deleted.',
-  trimNewestTitle: (key: string, count: number): string => `Trim ${key} to ${counted(count, 'entry', 'entries')}`,
-  trimFromTitle: (key: string, id: string): string => `Trim ${key} from ${id}`,
-  trimmed: (deleted: number, key: string): string => `Deleted ${counted(deleted, 'entry', 'entries')} from ${key}.`,
-  trimmedFrom: (key: string, id: string): string => `Trimmed ${key} to the entries from ${id}.`,
-  nothingToTrim: (key: string, count: number): string =>
-    `${key} has ${counted(count, 'entry', 'entries')}: there is nothing to trim.`,
-  badCount: 'Enter a whole number of entries, 0 or more.',
 };
 
 /** The texts of the views: `value.show`, `value.item-editor`, `value.stream-groups`. */
@@ -207,15 +126,4 @@ export const viewText = {
   groupsReadOnly: 'Groups are read-only in this release: use the console to create, acknowledge or claim.',
   noGroups: 'No consumer groups.',
   nothingPending: 'Nothing pending.',
-};
-
-/** The texts of copying and refreshing. */
-export const copyText = {
-  tooLarge: 'Too large to copy: export the key to a file instead.',
-  copied: 'Copied',
-  copyTitle: 'Copy value',
-  refreshTitle: 'Refresh value',
-  discard: (key: string): string => `Discard your changes to ${key}?`,
-  discardButton: 'Discard',
-  nothingToUndo: 'There is nothing to undo.',
 };

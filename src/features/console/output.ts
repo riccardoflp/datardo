@@ -7,7 +7,6 @@
  * last 500 commands, shows the first 1,000 elements of an array and the first 10,000 characters of a line, and follows
  * the newest reply unless the user scrolled up.
  */
-import { entriesWith } from '../../shared/state/consoles';
 import { groupThousands } from '../../shared/text-units';
 import { replyLines, type ReplyLine } from './reply';
 import { commandArguments } from './parse-line';
@@ -15,21 +14,11 @@ import { holdsSecret } from './secret-arguments';
 import { text } from './text';
 import type { ConsoleState, OutputEntry, Reply } from './types';
 
-export { outputKeeps } from '../../shared/state/consoles';
-
 /** An array, a map or a set shows its first 1,000 elements, then **Show 1,000 more** (Datardo's choice). */
 export const elementsShown = 1000;
 
 /** A line longer than 10,000 characters shows its first 10,000, then `…` and **Show all** (Datardo's choice). */
 export const charactersShown = 10_000;
-
-/** A reply is kept up to 16 MB (Datardo's choice). */
-export const replyKeptBytes = 16 * 1024 * 1024;
-
-/** The output once an entry is added: the oldest dropped from the top beyond 500. */
-export function entriesAfter(entries: readonly OutputEntry[], entry: OutputEntry): readonly OutputEntry[] {
-  return entriesWith(entries, entry);
-}
 
 /** How long a reply took: `0.4 ms`, `12 ms`, `1.24 s`, `12.4 s`. */
 export function durationText(milliseconds: number): string {
@@ -65,11 +54,6 @@ export function sizeText(bytes: number): string {
     unit += 1;
   }
   return `${size.toFixed(1)} ${units[unit] ?? 'GB'}`;
-}
-
-/** The note of a reply cut at 16 MB: *Cut at 16 MB of 512.0 MB.* */
-export function cutNote(totalBytes: number): string {
-  return text.output.cutAt('16 MB', sizeText(totalBytes));
 }
 
 /** An entry of a context menu: the feature it starts, where, and with what. */

@@ -1,13 +1,11 @@
 /**
  * What the cards of the Pub/Sub area share: a subscription, a message as it arrived (its bytes kept, R5.5), the rows
- * of the list of messages, the redis-oplog event a message may be, the Pub/Sub page as the main process keeps it, and
+ * of the list of messages, the redis-oplog event a message may be, the Pub/Sub page as the app's state holds it, and
  * how bytes are shown on one line (the rules of `value.format`, until that card is built).
  */
-import type { Context } from '../../shared/feature';
 import type { ConnectionId } from '../../shared/ids';
-import { connectionId } from '../../shared/ids';
 import type { AppState } from '../../shared/state';
-import type { Gap, Kept, Message, PubSubPage, Row, SubscriptionKind } from '../../shared/state/pubsub';
+import type { Kept, Message, PubSubPage, Row, SubscriptionKind } from '../../shared/state/pubsub';
 import { groupThousands } from '../../shared/text-units';
 import { hexText } from '../console/copy-reply';
 import { quotedString, utf8Text } from '../console/reply';
@@ -21,80 +19,14 @@ export type {
   NameKind,
   OplogEvent,
   OplogLink,
-  PageConnection,
   PubSubPage,
-  PubSubPages,
   Row,
   Subscription,
-  SubscriptionKind,
 } from '../../shared/state/pubsub';
-
-/** What arrives to the list, before `pubsub.keep` numbers it. */
-export type Arrived =
-  | {
-      readonly kind: 'message';
-      readonly receivedAt: number;
-      readonly channel: Uint8Array;
-      readonly pattern?: Uint8Array;
-      readonly message: Uint8Array;
-    }
-  | { readonly kind: 'gap'; readonly from: number; readonly to: number };
-
-/** A Pub/Sub page just opened: nothing subscribed, nothing listed. */
-export function openedPage(connection: ConnectionId, offsetMinutes: number): PubSubPage {
-  return {
-    connection,
-    pageConnection: 'closed',
-    subscriptions: [],
-    kept: { listed: [], held: [], paused: false, dropped: 0, next: 1 },
-    filter: { text: '' },
-    nameKind: 'auto',
-    tries: 0,
-    selected: [],
-    offsetMinutes,
-  };
-}
 
 /** The Pub/Sub page of a connection in the app's state, when one is open (the part of the state named `pubsubPages`). */
 export function pubsubPageOf(state: AppState, connection: ConnectionId): PubSubPage | undefined {
   return state.pubsubPages[connection];
-}
-
-/** What ends the id of a page's own client among the clients of the engines. */
-const pubsubSuffix = '#pubsub';
-
-/** The name the server sees for the page's connection (`CLIENT LIST` shows `name=datardo-pubsub`). */
-export const pubsubClientName = 'datardo-pubsub';
-
-/**
- * The client of the page's own connection, as the engines know it: apart from the connection's ordinary client and
- * from the console's, since a connection that subscribes runs no other command on RESP2 and a flood of messages must
- * not delay the keys tabs.
- */
-export function pubsubClient(connection: ConnectionId): ConnectionId {
-  return connectionId(`${connection}${pubsubSuffix}`);
-}
-
-/** The connection whose Pub/Sub page a client of the engines is, or none when it is another client. */
-export function pubsubOwner(client: ConnectionId): ConnectionId | undefined {
-  return client.endsWith(pubsubSuffix) ? connectionId(client.slice(0, -pubsubSuffix.length)) : undefined;
-}
-
-/** The Redis connection a feature of the page was started on. */
-export function pageConnectionOf(context: Context): ConnectionId | undefined {
-  const target = context.target;
-  return target.kind === 'app' || target.kind === 'tab' ? (context.state.nav.current ?? undefined) : target.connection;
-}
-
-/** The arguments an Operation was started with (`Intent.args`), as an object; empty when there are none. */
-export function startArgs(answers: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
-  const args = answers['args'];
-  return typeof args === 'object' && args !== null && !Array.isArray(args) ? (args as Record<string, unknown>) : {};
-}
-
-/** Text as the bytes Redis receives, in UTF-8. */
-export function bytesOf(text: string): Uint8Array {
-  return new TextEncoder().encode(text);
 }
 
 /** Whether two byte strings are equal, byte for byte. */
@@ -189,13 +121,6 @@ export function searchedText(bytes: Uint8Array): string {
   return shownFormat(bytes) === 'hex' ? hexOf(bytes) : (textOf(bytes) ?? '');
 }
 
-/** The messages of the rows, in the order they arrived; a gap stays a row of its own. */
-export function messagesOf(rows: readonly Row[]): readonly (Message | Gap)[] {
-  return rows
-    .flatMap((row): readonly (Message | Gap)[] => (row.kind === 'event' ? row.messages : [row]))
-    .sort((first, second) => first.number - second.number);
-}
-
 /** The rows the list keeps, the held ones last: what is selected, copied and exported is found among them. */
 export function keptRows(kept: Kept): readonly Row[] {
   return [...kept.listed, ...kept.held];
@@ -230,12 +155,6 @@ export function isThrough(message: Pick<Message, 'channel' | 'pattern'>, subscri
   return subscription.kind === 'pattern'
     ? message.pattern !== undefined && sameBytes(message.pattern, subscription.name)
     : message.pattern === undefined && sameBytes(message.channel, subscription.name);
-}
-
-/** The rows whose numbers are given, in the order of the list. */
-export function rowsNumbered(rows: readonly Row[], numbers: readonly number[]): readonly Row[] {
-  const wanted = new Set(numbers);
-  return rows.filter((row) => wanted.has(row.number));
 }
 
 /** A moment as the computer's clock shows it, in the time zone `offsetMinutes` east of UTC, each part as written. */

@@ -2,22 +2,10 @@
  * Feature: index.show
  *
  * The Indexes section of a collection tab: the indexes of the collection, then its search indexes, and everything that
- * changes them. `view` says what the section shows from its state, including how often it reads the lists again;
- * `plan` is what Go to starts: the active collection tab shows its Indexes section.
+ * changes them. `view` says what the section shows from its state, including how often it reads the lists again. The
+ * core runs what Go to starts (`core/features/src/index/show.rs`): the active collection tab shows its Indexes section.
  */
 import { mongoshValue } from '../../shared/mongosh-value';
-import {
-  noDanger,
-  run,
-  type After,
-  type Answers,
-  type Context,
-  type OperationFeature,
-  type Outcome,
-} from '../../shared/feature';
-import { connectionId, featureId } from '../../shared/ids';
-import { startArgs } from '../nav/types';
-import { activeTabOf } from '../../shared/state/tabs';
 import { groupThousands } from '../../shared/text-units';
 import { editableDefinition } from './change-plan';
 import { idIndex } from './hide';
@@ -389,38 +377,3 @@ export function view(state: IndexSectionState): IndexSectionView {
     ...(state.readOnly ? { statusLine: text.show.readOnly } : {}),
   };
 }
-
-/**
- * Feature: index.show — Go to's **Indexes**: the active collection tab shows its Indexes section; **Indexes** in the
- * menu of a collection of the tree (`{ connection, database, collection }`) opens its tab on that section.
- */
-export function plan(context: Context, answers: Answers): Outcome {
-  const tab = activeTabOf(context.state.tabs);
-  const empty = { danger: noDanger, undo: { cannot: text.nothingRecorded }, publishes: false, after: [] };
-  const { connection, database, collection: named } = startArgs(answers);
-  if (typeof connection === 'string' && typeof database === 'string' && typeof named === 'string') {
-    const shows = { kind: 'collection', connection, database, collection: named };
-    const target = { kind: 'connection', connection: connectionId(connection) } as const;
-    const open = { kind: 'start', feature: featureId('tab.open'), target, args: { shows, section: indexSection } };
-    return run({ title: text.show.plan(named), steps: [], ...empty, after: [open as After] });
-  }
-  if (tab?.shows.kind !== 'collection' || tab.shows.view === true) {
-    return run({ title: text.section, steps: [], ...empty });
-  }
-  const { collection } = tab.shows;
-  return run({
-    title: text.show.plan(collection),
-    steps: [
-      {
-        kind: 'app',
-        text: text.show.step(collection),
-        action: 'tab.activate',
-        args: { tab: tab.id, section: indexSection },
-      },
-    ],
-    ...empty,
-  });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('index.show'), plan };

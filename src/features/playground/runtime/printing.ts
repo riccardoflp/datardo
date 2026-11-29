@@ -21,17 +21,6 @@ export type Printed =
 /** How a call prints its values: `print`, `console.log` on one line; `printjson`, `console.dir` indented. */
 export type PrintLayout = 'line' | 'pretty';
 
-/** The functions of printing a script has, and the layout of each. */
-export const printers: Readonly<Record<string, PrintLayout>> = {
-  print: 'line',
-  printjson: 'pretty',
-  'console.log': 'line',
-  'console.info': 'line',
-  'console.warn': 'line',
-  'console.error': 'line',
-  'console.dir': 'pretty',
-};
-
 function printedText(value: Printed, layout: PrintLayout): string {
   switch (value.kind) {
     case 'string':

@@ -1,107 +1,15 @@
 /**
- * The derivations of the document area: the numeric type an edited value keeps, the documents of the insert dialog's
- * text, and the template of the insert dialog.
+ * The derivations of the document area the window runs: the documents of the insert dialog's text, and the template
+ * of the insert dialog.
  */
 import { describe, expect, it } from 'vitest';
 import { formattedValue } from '../../../src/features/aggregate/mongosh/format';
 import type { Makers } from '../../../src/features/aggregate/mongosh/helpers';
 import { templateText, type SampledField } from '../../../src/features/document/insert-template';
-import { editedValueOf, withKeptTypes } from '../../../src/features/document/keep-numeric-types';
 import { documentsOfText } from '../../../src/features/document/parse-insert-text';
-import type { Json } from '../../../src/shared/engine-request';
 import { double, int, long, objectId } from './context';
 
 const makers: Makers = { now: Date.UTC(2026, 10, 18, 9), newId: () => '6afe48bc6ece4e0d19cc4293' };
-
-/** The value to write when `typed` is typed where `prev` is stored. */
-function kept(prev: Json | undefined, typed: string): Json {
-  const read = editedValueOf(typed, makers);
-  if (!read.ok) {
-    throw new Error(read.message);
-  }
-  return withKeptTypes(read.edited, prev);
-}
-
-/** A document of every BSON type, as canonical Extended JSON. */
-const everyType: Json = {
-  _id: objectId('65f1c0de9a7b4e00012f3a2c'),
-  int: int(42),
-  whole: double('5.0'),
-  fraction: double('0.1'),
-  negative: double('-2.5'),
-  long: long('9007199254740993'),
-  smallLong: long('7'),
-  decimal: { $numberDecimal: '1.10' },
-  text: 'line one\nline "two"',
-  yes: true,
-  nothing: null,
-  date: { $date: { $numberLong: '1710496800000' } },
-  pattern: { $regularExpression: { pattern: '^a/b', options: 'i' } },
-  bytes: { $binary: { base64: 'aGVsbG8=', subType: '00' } },
-  uuid: { $binary: { base64: 'D4+tW9nLRp+hZXCGdyiVDg==', subType: '04' } },
-  stamp: { $timestamp: { t: 1700000000, i: 1 } },
-  least: { $minKey: 1 },
-  most: { $maxKey: 1 },
-  code: { $code: 'function () { return 1 }' },
-  symbol: { $symbol: 'x' },
-  gone: { $undefined: true },
-  items: [{ qty: int(1) }, { qty: long('2') }, double('3.0')],
-  address: { city: 'Rome', zip: int(100), geo: { lat: double('41.9'), lng: double('12.5') } },
-};
-
-describe('document.keep-numeric-types', () => {
-  const rows: readonly (readonly [Json, string, Json])[] = [
-    [double('5.5'), '6', double('6.0')],
-    [long('5'), '7', long('7')],
-    [int(1), '1.5', double('1.5')],
-    [int(1), 'NumberLong(2)', long('2')],
-    [int(1), '5000000000', long('5000000000')],
-    [double('5.5'), '5000000000', double('5000000000.0')],
-    [double('5.5'), 'NumberInt(5)', int(5)],
-    [long('5'), '7.5', double('7.5')],
-    ['5', '5', int(5)],
-    [{ a: double('1.0'), b: [long('2')] }, '{ a: 2, b: [3], c: 4 }', { a: double('2.0'), b: [long('3')], c: int(4) }],
-  ];
-
-  it.each(rows)('gives each row of the table its result: %j and %s', (prev, typed, result) => {
-    expect(kept(prev, typed)).toEqual(result);
-  });
-
-  it('keeps the exact BSON value of a value that is not changed, whatever its type', () => {
-    const text = formattedValue(everyType, { kind: 'pretty', width: 76 });
-    expect(kept(everyType, text)).toEqual(everyType);
-  });
-
-  it('keeps a number typed as it reads in the database: 5 in Double(5) stays that Double', () => {
-    expect(kept(double('5.0'), '5')).toEqual(double('5.0'));
-    expect(kept(long('9007199254740993'), '9007199254740993')).toEqual(long('9007199254740993'));
-  });
-
-  it('gives Double(5000000000), not a Long, for 5000000000 typed in a Double field', () => {
-    expect(kept(double('5.5'), '5000000000')).toEqual(double('5000000000.0'));
-  });
-
-  it('gives Int32(5) for NumberInt(5) typed in a Double field', () => {
-    expect(kept(double('5.5'), 'NumberInt(5)')).toEqual(int(5));
-  });
-
-  it('makes a Decimal128 edited to 1.5 a Double, and keeps one edited to NumberDecimal("1.5")', () => {
-    expect(kept({ $numberDecimal: '1.10' }, '1.5')).toEqual(double('1.5'));
-    expect(kept({ $numberDecimal: '1.10' }, 'NumberDecimal("1.5")')).toEqual({ $numberDecimal: '1.5' });
-  });
-
-  it('reads a number with its type when there is no value stored at its place', () => {
-    expect(kept(undefined, '{ a: 1, b: 1.5, c: 5000000000 }')).toEqual({
-      a: int(1),
-      b: double('1.5'),
-      c: long('5000000000'),
-    });
-  });
-
-  it('takes Extended JSON written by hand as explicit', () => {
-    expect(kept(double('5.5'), '{ "$numberInt": "7" }')).toEqual(int(7));
-  });
-});
 
 describe('document.parse-insert-text', () => {
   const documents = (text: string): unknown => {

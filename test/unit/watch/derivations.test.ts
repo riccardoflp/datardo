@@ -1,162 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { eventDiff } from '../../../src/features/watch/event-diff';
-import { eventSummary } from '../../../src/features/watch/event-summary';
-import { watchPipeline } from '../../../src/features/watch/pipeline';
 import type { WatchEvent } from '../../../src/features/watch/types';
-import { keepNewest, visibleEvents } from '../../../src/features/watch/visible-events';
+import { visibleEvents } from '../../../src/features/watch/visible-events';
 import type { Json } from '../../../src/shared/engine-request';
-import { recorded } from '../history/recorded';
+import { eventOf } from './page';
 
 const int = (value: number): Json => ({ $numberInt: String(value) });
 const ns = { db: 'shop', coll: 'orders' };
 
 function summary(change: Json, number = 1): WatchEvent {
-  return eventSummary(change, number, 5000);
+  return eventOf(change, number, { time: 5000 });
 }
-
-/** The change events recorded from a collection that records pre-images. */
-function recordedEvents(): readonly WatchEvent[] {
-  return (recorded('watch-change-events') as readonly Json[]).map((change, index) => summary(change, index + 1));
-}
-
-describe('watch.pipeline', () => {
-  it('gives the pipeline of each row of the card', () => {
-    expect(watchPipeline('')).toEqual({ ok: true, stages: [] });
-    expect(watchPipeline('   ')).toEqual({ ok: true, stages: [] });
-    expect(watchPipeline('{ "fullDocument.status": "active" }')).toEqual({
-      ok: true,
-      stages: [{ $match: { 'fullDocument.status': 'active' } }],
-    });
-    expect(watchPipeline('{ operationType: { $in: ["insert", "delete"] } }')).toEqual({
-      ok: true,
-      stages: [{ $match: { operationType: { $in: ['insert', 'delete'] } } }],
-    });
-    expect(watchPipeline('{ "documentKey._id": ObjectId("65f0c1a2b3c4d5e6f7a8b9c0") }')).toEqual({
-      ok: true,
-      stages: [{ $match: { 'documentKey._id': { $oid: '65f0c1a2b3c4d5e6f7a8b9c0' } } }],
-    });
-    expect(
-      watchPipeline('[ { $match: { operationType: "update" } }, { $project: { "fullDocument.card": 0 } } ]'),
-    ).toEqual({
-      ok: true,
-      stages: [{ $match: { operationType: 'update' } }, { $project: { 'fullDocument.card': int(0) } }],
-    });
-    expect(watchPipeline('[ { $group: { _id: "$operationType" } } ]')).toEqual({
-      ok: false,
-      message: "A change stream doesn't accept the stage $group.",
-    });
-    expect(watchPipeline('"active"')).toEqual({
-      ok: false,
-      message: 'The filter must be a document { … } or a list of stages [ … ].',
-    });
-    const invalid = watchPipeline('{ status: ');
-    expect(invalid.ok).toBe(false);
-    expect(invalid.ok ? '' : invalid.message).toMatch(/^Invalid filter: /u);
-  });
-
-  it('refuses a stage that is a document of two keys', () => {
-    expect(watchPipeline('[ { $match: {}, $project: {} } ]')).toEqual({
-      ok: false,
-      message: "A change stream doesn't accept the stage $match, $project.",
-    });
-  });
-});
-
-describe('watch.event-summary', () => {
-  it('gives the line of each row of the card', () => {
-    const insert = summary({
-      operationType: 'insert',
-      ns,
-      documentKey: { _id: int(7) },
-      fullDocument: { _id: int(7), status: 'new' },
-    });
-    expect([insert.type, insert.id, insert.changes, insert.namespace]).toEqual([
-      'insert',
-      '7',
-      '{ _id: 7, status: "new" }',
-      'shop.orders',
-    ]);
-    const update = summary({
-      operationType: 'update',
-      ns,
-      documentKey: { _id: int(7) },
-      updateDescription: {
-        updatedFields: { status: 'paid', 'items.1.qty': int(5) },
-        removedFields: ['note'],
-        truncatedArrays: [],
-      },
-    });
-    expect(update.changes).toBe('set status, items.1.qty · unset note');
-    const truncated = summary({
-      operationType: 'update',
-      ns,
-      documentKey: { _id: int(7) },
-      updateDescription: {
-        updatedFields: {},
-        removedFields: [],
-        truncatedArrays: [{ field: 'tags', newSize: int(2) }],
-      },
-    });
-    expect(truncated.changes).toBe('truncated tags');
-    const replace = summary({
-      operationType: 'replace',
-      ns,
-      documentKey: { _id: { $oid: '65f0c1a2b3c4d5e6f7a8b9c0' } },
-      fullDocument: { a: int(1) },
-    });
-    expect([replace.id, replace.changes]).toEqual(['ObjectId("65f0c1a2b3c4d5e6f7a8b9c0")', '{ a: 1 }']);
-    expect(summary({ operationType: 'delete', ns, documentKey: { _id: int(7) } }).changes).toBe('');
-    const rename = summary({ operationType: 'rename', ns, to: { db: 'shop', coll: 'orders_old' } });
-    expect([rename.id, rename.changes]).toEqual(['', '→ shop.orders_old']);
-    expect(summary({ operationType: 'drop', ns }).changes).toBe('');
-  });
-
-  it('cuts a long document after 200 characters', () => {
-    const insert = summary({
-      operationType: 'insert',
-      ns,
-      documentKey: { _id: int(1) },
-      fullDocument: { text: 'x'.repeat(5000) },
-    });
-    expect(insert.changes).toHaveLength(201);
-    expect(insert.changes.endsWith('…')).toBe(true);
-    expect(insert.after?.['text']).toHaveLength(5000);
-  });
-
-  it('takes the time from wallTime, then clusterTime, then the moment it was received', () => {
-    expect(summary({ operationType: 'drop', wallTime: { $date: { $numberLong: '1700000000123' } } }).time).toBe(
-      1_700_000_000_123,
-    );
-    expect(summary({ operationType: 'drop', clusterTime: { $timestamp: { t: 1_700_000_000, i: 3 } } }).time).toBe(
-      1_700_000_000_000,
-    );
-    expect(summary({ operationType: 'drop' }).time).toBe(5000);
-  });
-
-  it('writes an _id that is a Long or a sub-document in mongosh syntax', () => {
-    expect(summary({ operationType: 'delete', documentKey: { _id: { $numberLong: '9007199254740993' } } }).id).toBe(
-      'NumberLong("9007199254740993")',
-    );
-    expect(summary({ operationType: 'delete', documentKey: { _id: { a: int(1) } } }).id).toBe('{ a: 1 }');
-  });
-
-  it('reads the recorded change events, with their documents before and after and their resume tokens', () => {
-    const events = recordedEvents();
-    expect(events.map((event) => event.type)).toEqual([
-      'insert',
-      'update',
-      'replace',
-      'delete',
-      'rename',
-      'invalidate',
-    ]);
-    expect(events[1]?.changes).toBe('set status, total · unset note');
-    expect(events[1]?.before).toMatchObject({ status: 'new', note: 'gift' });
-    expect(events[1]?.updated?.['total']).toEqual({ $numberLong: '5' });
-    expect(events.every((event) => event.token !== undefined)).toBe(true);
-    expect(events[4]?.changes).toBe('→ history-record.orders_old');
-  });
-});
 
 describe('watch.visible-events', () => {
   const events = [
@@ -207,15 +61,6 @@ describe('watch.visible-events', () => {
     expect([onlyOther.shown.map((event) => event.type), onlyOther.count]).toEqual([['drop'], '1 of 6 change events']);
     expect(visibleEvents(events, [], 'PAID').shown.map((event) => event.number)).toEqual([4]);
     expect(visibleEvents(events, [], 'drop').count).toBe('1 of 6 change events');
-  });
-
-  it('keeps the newest 1,000 and counts those dropped', () => {
-    const many = Array.from({ length: 1000 }, (_, index) => summary({ operationType: 'drop' }, index + 1));
-    const added = Array.from({ length: 5 }, (_, index) => summary({ operationType: 'drop' }, 1001 + index));
-    const kept = keepNewest(many, added);
-    expect(kept.events).toHaveLength(1000);
-    expect(kept.events[0]?.number).toBe(6);
-    expect(kept.dropped).toBe(5);
   });
 
   it('finds a value that only the document after has, and counts hidden types', () => {

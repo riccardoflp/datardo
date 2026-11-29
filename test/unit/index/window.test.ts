@@ -9,31 +9,30 @@ import { indexCommand } from '../../../src/features/index/command';
 import {
   dialogAboutOf,
   dialogOfQuestion,
-  dialogQuestion,
   searchDialogAboutOf,
 } from '../../../src/features/index/parts/dialog-question';
 import { dialogOutcome, failuresSince, type EditedIndex } from '../../../src/features/index/parts/dialog-outcome';
 import { typedInput } from '../../../src/features/index/parts/typed-input';
-import { searchDialogQuestion } from '../../../src/features/index/search-dialog';
-import { plan, view } from '../../../src/features/index/show';
+import { view } from '../../../src/features/index/show';
 import { text } from '../../../src/features/index/text';
 import { isOffered as isOfferedInGoTo } from '../../../src/features/palette/run-command';
+import type { Json } from '../../../src/shared/engine-request';
 import { tabId } from '../../../src/shared/ids';
+import type { Question } from '../../../src/shared/question';
 import type { AppState } from '../../../src/shared/state';
 import { mongoConnection, stateWith } from '../connection/context';
-import { contextOn, planOf, started } from './harness';
 
 const where = { connection: 'c-local', database: 'shop', collection: 'orders' };
 
+/** A question of the core for the dialog `element`, with what the window draws it from. */
+function asked(element: string, about?: Json): Question {
+  return { title: 't', button: 'b', element, fields: [], ...(about === undefined ? {} : { about }) };
+}
+
 describe('index.dialog', () => {
-  it('is asked with the collection, the definition and the indexes the window draws it from', () => {
+  it('draws the dialog from the collection and the definition the question of the core gives', () => {
     const definition = { keys: { status: 1 }, options: { unique: true } };
-    const question = dialogQuestion(text.create.title('orders'), text.create.button, definition, {
-      ...where,
-      definition,
-    });
-    expect(question.element).toBe('index.dialog@dialog');
-    const about = dialogAboutOf(question);
+    const about = dialogAboutOf(asked('index.dialog@dialog', { ...where, definition }));
     expect(about).toEqual({ ...where, definition });
     const opened = dialogOfQuestion(about ?? where);
     expect(opened.mode).toBe('form');
@@ -50,9 +49,8 @@ describe('index.dialog', () => {
   });
 
   it('is not drawn for a question of another dialog', () => {
-    const other = { ...dialogQuestion('t', 'b', undefined, where), element: 'runner.ask@dialog' };
-    expect(dialogAboutOf(other)).toBeUndefined();
-    expect(dialogAboutOf(dialogQuestion('t', 'b'))).toBeUndefined();
+    expect(dialogAboutOf(asked('runner.ask@dialog', where))).toBeUndefined();
+    expect(dialogAboutOf(asked('index.dialog@dialog'))).toBeUndefined();
   });
 
   it('reads a text typed in mongosh syntax with its numbers written plainly', () => {
@@ -63,12 +61,11 @@ describe('index.dialog', () => {
 });
 
 describe('index.search-dialog', () => {
-  it('is asked with the collection and the index being changed', () => {
-    const editing = { name: 'titles', type: 'search' as const, definition: { mappings: { dynamic: true } } };
-    const question = searchDialogQuestion('t', 'b', editing, where);
-    expect(question.element).toBe('index.search-dialog@dialog');
+  it('draws the dialog from the collection and the index being changed the question of the core gives', () => {
+    const editing = { name: 'titles', type: 'search', definition: { mappings: { dynamic: true } } };
+    const question = asked('index.search-dialog@dialog', { ...where, editing });
     expect(searchDialogAboutOf(question)).toEqual({ ...where, editing });
-    expect(searchDialogAboutOf(searchDialogQuestion('t', 'b'))).toBeUndefined();
+    expect(searchDialogAboutOf(asked('index.search-dialog@dialog'))).toBeUndefined();
   });
 });
 
@@ -186,22 +183,6 @@ describe('index.show', () => {
     expect(isOffered(readOnly, 'index.create')).toBe(false);
     expect(isOffered(readOnly, 'index.drop')).toBe(false);
     expect(isOffered(stateOn(false, undefined, true), 'index.show')).toBe(false);
-  });
-
-  it("opens the collection's tab on its Indexes section from the tree's menu", () => {
-    const shown = planOf(plan(contextOn(false, 'index.show'), started()));
-    expect(shown.steps).toEqual([]);
-    expect(shown.after).toEqual([
-      {
-        kind: 'start',
-        feature: 'tab.open',
-        target: { kind: 'connection', connection: 'c-local' },
-        args: {
-          shows: { kind: 'collection', connection: 'c-local', database: 'shop', collection: 'orders' },
-          section: 'indexes',
-        },
-      },
-    ]);
   });
 
   it('gives each line of the summary of a search index for its tooltip', () => {

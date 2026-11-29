@@ -1,30 +1,14 @@
 /**
- * What the window gives the features of values: the arguments of an intent under `answers.args`, the undo that keeps
- * the key, the order of the rows of a table, and the commands of values offered in a key tab.
+ * What the window gives the features of values: the order of the rows of a table, and the commands of values offered
+ * in a key tab.
  */
 import { describe, expect, it } from 'vitest';
 import { offeredCommands, targetNow } from '../../../src/features/palette/run-command';
-import { keyNameOf } from '../../../src/features/undo/types';
 import { commands } from '../../../src/features/value/commands';
 import { rowName, sortedRows, type ValueRow } from '../../../src/features/value/show';
-import { hexOf, keyKept, withArgs } from '../../../src/features/value/types';
+import { hexOf } from '../../../src/features/value/types';
 import { initialState, type AppState } from '../../../src/shared/state';
 import { keyContext, utf8 } from './context';
-
-describe('value.save-string', () => {
-  it('keeps the key for its undo, as the undo history keeps keys of Redis', () => {
-    expect(
-      keyKept({ connection: keyContext('x').state.connections.saved[0]!.id, database: 3, key: utf8('a') }),
-    ).toEqual({
-      keeps: { kind: 'keys', database: 3, keys: [keyNameOf(utf8('a'))] },
-    });
-  });
-
-  it('lets the answers of the runner win over the arguments of the intent', () => {
-    expect(withArgs({ args: { value: 'typed', check: 'x' }, value: 'answered' })).toMatchObject({ value: 'answered' });
-    expect(withArgs({ args: { value: 'typed', check: 'x' } })).not.toHaveProperty('check');
-  });
-});
 
 describe('value.show', () => {
   const rows: readonly ValueRow[] = [

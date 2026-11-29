@@ -148,8 +148,6 @@ export const text = {
     splitterTip: 'Drag to resize the query (double-click: default width)',
     splitterName: 'Width of the query',
     resize: 'Resize the query pane',
-    setPosition: (position: string) => `set datardo.query.position to ${position}`,
-    setWidth: (width: number) => `set the width of the query pane to ${String(width)} px`,
     nothingRecorded: 'Nothing is written to a deployment, so nothing is recorded.',
   },
   commands: {

@@ -5,60 +5,29 @@
 import { describe, expect, it } from 'vitest';
 import { view as columnMenu } from '../../../src/features/table/column-menu';
 import { columnByKey, columnsOfDocuments } from '../../../src/features/table/detect-columns';
-import { plan as editPlan } from '../../../src/features/table/edit-format-rule';
-import {
-  rulesByScope,
-  rulesInOrder,
-  rulesOn,
-  withPlaceRules,
-  withScopesOff,
-} from '../../../src/features/table/format-scopes';
+import { rulesByScope, rulesInOrder, rulesOn } from '../../../src/features/table/format-scopes';
 import { view as formattingView, type FormattingState } from '../../../src/features/table/formatting';
 import { view as show, type ShowState } from '../../../src/features/table/show';
 import { emptyTexts } from '../../../src/features/query/types';
 import type { MenuEntry } from '../../../src/features/table/types';
-import type { ConnectionView } from '../../../src/shared/connection';
-import type { AppStep, Outcome } from '../../../src/shared/feature';
 import {
   noFormatting,
   type FormatRule,
   type FormatScope,
   type KeptFormatting,
 } from '../../../src/shared/formatting-rules';
-import { initialState, type AppState } from '../../../src/shared/state';
-import { contextOf, now } from '../query/context';
-import { byField, condition, documents } from './formatting';
+import { now } from '../query/context';
+import { byField, condition, documents, keptFor } from './formatting';
 import { people } from './people';
 
 const where = { connection: 'c-local', database: 'shop', collection: 'orders' };
-const local = { id: 'c-local', name: 'Local', engine: 'mongodb' } as unknown as ConnectionView;
 
 /** The rules kept, with these rules in each scope of `shop.orders` on Local. */
 function keptWith(
   scopes: Partial<Record<FormatScope, readonly FormatRule[]>>,
   off: readonly FormatScope[] = [],
 ): KeptFormatting {
-  let kept: KeptFormatting = noFormatting;
-  kept = withPlaceRules(kept, { scope: 'global' }, scopes.global ?? []);
-  kept = withPlaceRules(kept, { scope: 'connection', connection: 'c-local' }, scopes.connection ?? []);
-  kept = withPlaceRules(kept, { scope: 'database', connection: 'c-local', database: 'shop' }, scopes.database ?? []);
-  kept = withPlaceRules(kept, { scope: 'collection', ...where }, scopes.collection ?? []);
-  return off.length === 0 ? kept : withScopesOff(kept, where, off);
-}
-
-function stateOf(kept: KeptFormatting): AppState {
-  return {
-    ...initialState,
-    connections: { ...initialState.connections, saved: [local] },
-    table: { ...initialState.table, formatting: { hidden: false, ...kept } },
-  };
-}
-
-function stepsOf(outcome: Outcome): readonly AppStep[] {
-  if (outcome.kind !== 'run') {
-    throw new Error(`expected a plan, got ${outcome.kind}`);
-  }
-  return outcome.plan.steps as readonly AppStep[];
+  return keptFor(where, scopes, off);
 }
 
 describe('table.formatting', () => {
@@ -87,16 +56,10 @@ describe('table.formatting', () => {
     expect(shown.lines.map((line) => line.id)).toEqual(['o', 'g']);
   });
 
-  it("a section's checkbox leaves its rules out of this collection, saved by table.edit-format-rule", () => {
+  it("a section's checkbox leaves its rules out of this collection", () => {
     const kept = keptWith({ global: [condition('g', '{}', 'gray')] });
     const everywhere = formattingView(state(kept)).sections[3];
     expect(everywhere?.check).toMatchObject({ checked: true, change: { kind: 'off', scope: 'global', leftOut: true } });
-    const steps = stepsOf(
-      editPlan(contextOf('table.edit-format-rule', stateOf(kept)), {
-        args: { change: everywhere?.check.change ?? null },
-      }),
-    );
-    expect(steps[0]).toMatchObject({ action: 'table.set-formatting-off', args: { off: ['global'] } });
   });
 
   it('a rule about a field the table does not have is dimmed, with No <field> in this table.', () => {

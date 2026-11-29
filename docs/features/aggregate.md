@@ -775,7 +775,7 @@ values that fit where the cursor is.
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `src/features/aggregate/autocomplete.ts › stageSuggestions(text, cursor, stage, fields)`
+- **Function**: `src/features/query/suggestions.ts › suggestions(text, cursor, kind, known)`, with the kind of the stage
 - **Entry points**: typing in the body of a stage or in the text (`@editor`); `Ctrl+Space` opens the suggestions where
   the cursor is.
 - **Reads**: the fields of the collection from a random sample of 500 documents, `db.orders.aggregate([ { $sample: {

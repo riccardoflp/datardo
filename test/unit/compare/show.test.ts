@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { fieldDiff } from '../../../src/features/compare/field-diff';
 import type { ShownResult } from '../../../src/features/compare/page/rows';
 import type { DetailEntry } from '../../../src/features/compare/read-details';
-import { pageShows, plan, tabTitle, view, type ComparePageState } from '../../../src/features/compare/show';
-import { otherSide, type CompareCounts, type SideInfo } from '../../../src/features/compare/types';
+import { tabTitle, view, type ComparePageState } from '../../../src/features/compare/show';
+import type { CompareCounts, SideInfo } from '../../../src/features/compare/types';
 import type { Json } from '../../../src/shared/engine-request';
-import { connectionId } from '../../../src/shared/ids';
-import { contextWith, int, leftSide, local, planOf, production, productionReadOnly, rightSide } from './context';
+import { int, leftSide, local, production, productionReadOnly, rightSide } from './context';
 
 const left: SideInfo = { ...leftSide, connection: local.id, connectionName: 'Local' };
 const right: SideInfo = { ...rightSide, connection: production.id, connectionName: 'Production' };
@@ -36,10 +34,7 @@ const found = result({ identical: 1180, different: 12, onlyLeft: 3, onlyRight: 9
 ]);
 
 describe('compare.show', () => {
-  it('opens on shop.orders of Local a tab titled Compare: orders with Connection at Local, same connection', () => {
-    const outcome = plan(contextWith('compare.show'), {});
-    expect(JSON.stringify(planOf(outcome))).toContain(JSON.stringify(pageShows(left)));
-    expect(pageShows(left)).toMatchObject({ kind: 'page', page: 'compare', title: 'Compare: orders' });
+  it('titles the tab of shop.orders of Local Compare: orders, with Connection at Local, same connection', () => {
     const shown = view({ left, choosing: { saved: [production, local], connection: local.id }, options });
     expect(shown.title).toBe('Compare: orders');
     expect(shown.left).toEqual({ label: 'Left', namespace: 'shop.orders', connectionName: 'Local' });
@@ -165,12 +160,12 @@ describe('compare.show', () => {
   });
 
   it('shows the fields of a row Different and the document of a row Only left in the inspector island', () => {
-    const difference = fieldDiff(
-      { _id: int(1), status: 'new' },
-      { _id: int(1), status: 'paid' },
-      { ...options, ignore: [] },
-    );
-    const different: DetailEntry = { kind: 'different', id: int(1), ...difference };
+    const different: DetailEntry = {
+      kind: 'different',
+      id: int(1),
+      rows: [{ path: 'status', left: 'new', right: 'paid' }],
+      summary: 'status',
+    };
     const onlyLeft: DetailEntry = { kind: 'only-left', id: int(4), preview: '{ _id: 4 }' };
     const counts = { identical: 0, different: 1, onlyLeft: 1, onlyRight: 0 };
     const shown = result(counts, [different, onlyLeft]);
@@ -205,12 +200,5 @@ describe('compare.show', () => {
   it('puts shop.orders of Local on the right after ⇄', () => {
     const swapped = view(state({ left: right, right: left }));
     expect(swapped.right.side).toMatchObject({ namespace: 'shop.orders', connectionName: 'Local' });
-    expect(otherSide('left')).toBe('right');
-  });
-
-  it('opens nothing without a collection', () => {
-    const context = contextWith('compare.show');
-    const none = plan({ ...context, target: { kind: 'connection', connection: connectionId('c-local') } }, {});
-    expect(planOf(none).steps).toEqual([]);
   });
 });

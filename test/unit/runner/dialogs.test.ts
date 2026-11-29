@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dialogBehavior, dialogWidthPx, isDialogOpen, view as dialogView } from '../../../src/features/nav/dialog';
+import { dialogBehavior, view as dialogView } from '../../../src/features/nav/dialog';
 import { answersOf, initialValues, view as askView } from '../../../src/features/runner/ask';
 import { view as confirmView } from '../../../src/features/runner/confirm';
 import { featureId, type QuestionId } from '../../../src/shared/ids';
@@ -55,8 +55,6 @@ describe('nav.dialog', () => {
     const second = dialog({ kind: 'question', question: pickQuestion });
     expect(dialogView({ dialogs: [first, second] })).toMatchObject({ shown: first, waiting: 1 });
     expect(dialogView({ dialogs: [] })).toEqual({ waiting: 0 });
-    expect(isDialogOpen({ dialogs: [first] })).toBe(true);
-    expect(isDialogOpen({ dialogs: [] })).toBe(false);
   });
 
   it('puts the focus on the first field of a form, on Cancel of a confirmation, on the name of a destructive one', () => {
@@ -82,10 +80,6 @@ describe('nav.dialog', () => {
     });
     expect(dialogBehavior('form').closesOnClickOutside).toBe(false);
     expect(dialogBehavior('confirm').closesOnClickOutside).toBe(false);
-  });
-
-  it('is 560 pixels wide at most', () => {
-    expect(dialogWidthPx).toBe(560);
   });
 });
 

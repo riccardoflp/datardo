@@ -3,16 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
   characterOfByte,
   generatePassword,
-  generatedField,
   passwordAlphabet,
   passwordField,
 } from '../../../src/features/user/generate-password';
-import { privilegeSummary, resourceText } from '../../../src/features/user/privilege-summary';
+import { privilegeSummary } from '../../../src/features/user/privilege-summary';
 import {
   builtInRoleNames,
   databaseForRole,
   existsOnlyInAdmin,
-  roleArgument,
   roleLabel,
   roleName,
   suggestedRoles,
@@ -21,14 +19,13 @@ import type { Privilege } from '../../../src/features/user/types';
 
 describe('user.role-reference', () => {
   it.each([
-    [{ role: 'readWrite', db: 'shop' }, 'shop', 'readWrite', 'readWrite'],
-    [{ role: 'read', db: 'reporting' }, 'shop', 'read@reporting', { role: 'read', db: 'reporting' }],
-    [{ role: 'clusterMonitor', db: 'admin' }, 'shop', 'clusterMonitor@admin', { role: 'clusterMonitor', db: 'admin' }],
-    [{ role: 'clusterMonitor', db: 'admin' }, 'admin', 'clusterMonitor', 'clusterMonitor'],
-    [{ role: 'read', db: 'shop' }, 'shop', 'read', 'read'],
-  ])('gives %j beside a user or a role of %s the label and the argument shown', (role, beside, label, argument) => {
+    [{ role: 'readWrite', db: 'shop' }, 'shop', 'readWrite'],
+    [{ role: 'read', db: 'reporting' }, 'shop', 'read@reporting'],
+    [{ role: 'clusterMonitor', db: 'admin' }, 'shop', 'clusterMonitor@admin'],
+    [{ role: 'clusterMonitor', db: 'admin' }, 'admin', 'clusterMonitor'],
+    [{ role: 'read', db: 'shop' }, 'shop', 'read'],
+  ])('gives %j beside a user or a role of %s the label shown', (role, beside, label) => {
     expect(roleLabel(role, beside)).toBe(label);
-    expect(roleArgument(role, beside)).toEqual(argument);
   });
 
   it('writes the whole name as role@database', () => {
@@ -58,18 +55,6 @@ function privilege(resource: string, actions: readonly string[]): Privilege {
 }
 
 describe('user.privilege-summary', () => {
-  it.each([
-    [{ db: 'shop', collection: 'orders' }, 'shop.orders'],
-    [{ db: 'shop', collection: '' }, 'shop.*'],
-    [{ db: '', collection: 'users' }, '*.users'],
-    [{ db: '', collection: '' }, '*.*'],
-    [{ cluster: true }, 'cluster'],
-    [{ anyResource: true }, 'any resource'],
-    [{ system_buckets: 'metrics' }, '{"system_buckets":"metrics"}'],
-  ])('writes the resource %j as %s', (resource, shown) => {
-    expect(resourceText(resource)).toBe(shown);
-  });
-
   it('gives the summaries of the examples', () => {
     const orders = privilege('shop.orders', ['find', 'insert']);
     const seven = privilege('shop.*', [
@@ -140,7 +125,7 @@ describe('user.generate-password', () => {
   });
 
   it('shows the generated password, its button saying Hide', () => {
-    expect(generatedField).toEqual({ visible: true, toggle: 'Hide' });
+    expect(passwordField(true)).toEqual({ visible: true, toggle: 'Hide' });
     expect(passwordField(false).toggle).toBe('Show');
   });
 });

@@ -3,8 +3,8 @@
  * selection of rows. Values are canonical Extended JSON, so that every BSON type is kept (D32).
  */
 import type { Json } from '../../shared/engine-request';
-import { noDanger, type After, type Answers, type AppStep, type Context, type Plan } from '../../shared/feature';
-import { isJsonObject, type JsonObject } from '../query/mongosh/ejson';
+import type { Context } from '../../shared/feature';
+import type { JsonObject } from '../query/mongosh/ejson';
 
 /** A document as the table has it. */
 export type Document = JsonObject;
@@ -77,17 +77,6 @@ export function canWrite(target: TableTarget): boolean {
 /** Why the plans of the table cannot be undone: they write nothing to a deployment. */
 export const nothingRecorded = 'Nothing is written to a deployment, so nothing is recorded.';
 
-/** A plan of the table: no danger, nothing to undo, nothing published. */
-export function tablePlan(title: string, steps: readonly AppStep[], after: readonly After[] = []): Plan {
-  return { title, steps, danger: noDanger, undo: { cannot: nothingRecorded }, publishes: false, after };
-}
-
-/** The arguments an Operation was started with (`Intent.args`), as an object; empty when there are none. */
-export function startArgs(answers: Answers): JsonObject {
-  const args = answers['args'] as Json | undefined;
-  return isJsonObject(args) ? args : {};
-}
-
 /** A text of the arguments, empty when absent. */
 export function textOf(args: JsonObject, name: string): string {
   const value = args[name];
@@ -115,21 +104,6 @@ export function collectionOf(context: Context, args: JsonObject): TableCollectio
     database: textOf(args, 'database') || (target?.database ?? ''),
     collection: textOf(args, 'collection') || (target?.collection ?? ''),
   };
-}
-
-/** How a step names a collection: `Local / shop / people`, with the name of the connection. */
-export function collectionLabel(context: Context, where: TableCollection): string {
-  const saved = context.state.connections.saved.find((connection) => connection.id === where.connection);
-  return `${saved?.name ?? where.connection} / ${where.database} / ${where.collection}`;
-}
-
-/** The step that remembers what is kept of the columns of a collection: the expanded paths, or the layout. */
-export function saveColumnsStep(
-  stepText: string,
-  where: TableCollection,
-  saved: { readonly expanded: readonly string[] } | { readonly layout: ColumnLayout },
-): AppStep {
-  return { kind: 'app', text: stepText, action: 'table.save-columns', args: { ...where, ...saved } as unknown as Json };
 }
 
 /** An entry of a context menu of the table: what it says, the feature it starts, a submenu; or a separator. */

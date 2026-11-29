@@ -11,23 +11,11 @@ import type {
   ServerInfo,
 } from '../../shared/connection';
 import type { Json } from '../../shared/engine-request';
-import type { Answers, Context, Outcome } from '../../shared/feature';
-import { noDanger, run } from '../../shared/feature';
 import type { ConnectionId } from '../../shared/ids';
 import { connectionState, savedConnection, type ConnectionsState } from '../../shared/state/connections';
-import type { TabShows } from '../../shared/state/tabs';
 import { groupThousands } from '../../shared/text-units';
 import { latencyText } from '../nav/ping';
-import { overviewText as text, planText, stateText } from './text';
-import { appStep, nothingToDo, targetConnection } from './types';
-
-/** The page of a connection that is its Overview. */
-export const overviewPage = 'overview';
-
-/** What the Overview tab of a connection shows (`tab.same-target`). */
-export function overviewShows(connection: ConnectionId): TabShows {
-  return { kind: 'page', connection, page: overviewPage, title: text.title };
-}
+import { overviewText as text, stateText } from './text';
 
 /** What the page has of a read: nothing yet, reading, its result, or the server's error. */
 export type Loaded<T> =
@@ -254,28 +242,4 @@ export function view(state: OverviewState): OverviewView | undefined {
         }
       : {}),
   };
-}
-
-/**
- * Feature: connection.overview — **Open overview** and Go to (**Overview**): `open Overview of <name>`, the tab of the
- * page, or the open one made active. Opening it does not connect.
- */
-export function plan(context: Context, _answers: Answers): Outcome {
-  const connection = targetConnection(context) ?? currentConnection(context);
-  if (connection === undefined) {
-    return nothingToDo(text.title, planText.nothingToUndo);
-  }
-  return run({
-    title: text.title,
-    steps: [appStep('connection.overview', { connection: connection.id }, planText.openOverview(connection.name))],
-    danger: noDanger,
-    undo: { cannot: planText.nothingToUndo },
-    publishes: false,
-    after: [],
-  });
-}
-
-function currentConnection(context: Context): ConnectionView | undefined {
-  const current = context.state.nav.current;
-  return current === undefined ? undefined : savedConnection(context.state.connections, current);
 }

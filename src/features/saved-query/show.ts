@@ -11,9 +11,6 @@ import type { CollectionQueries } from './list';
 import { text } from './text';
 import { pinOfSaved, queryJson, savedRef, type QueryText, type RecentQuery, type SavedQuery } from './types';
 
-/** **Queries**, in the query bar and in the toolbar of the pipeline editor, which opens the list. */
-export const queriesButton = { label: text.commands.show, element: 'saved-query.show@query-bar' } as const;
-
 /** What the list is drawn from. */
 export interface ShowState {
   /** The collection: its connection, database and collection, as the controls send them. */

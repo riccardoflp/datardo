@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { isOffered } from '../../../src/features/monitor/commands';
-import { openedQueryText } from '../../../src/features/monitor/open-slow-query';
 import {
   initialMonitorChoices,
-  monitorChoicesAsked,
   monitorChoicesOf,
   monitorChoicesRecord,
 } from '../../../src/features/monitor/parts/choices';
-import { builtSections, plan, readsOf } from '../../../src/features/monitor/show';
-import { contextOn, local, monitorState, planOf } from './context';
-
-const monitorShows = { kind: 'page', connection: local.id, page: 'monitor', title: 'Monitor' } as const;
+import { builtSections, readsOf } from '../../../src/features/monitor/show';
+import { local, monitorState } from './context';
 
 describe('monitor.show', () => {
   it('keeps Auto, the filters, the choices of the toolbars and the sort with the tab, and restores them', () => {
@@ -29,12 +25,6 @@ describe('monitor.show', () => {
     const kept = monitorChoicesRecord(choices);
     expect(kept).toMatchObject({ auto: '15', idle: 'true', sort: 'average ascending', database: '' });
     expect(monitorChoicesOf(kept)).toEqual(choices);
-    expect(planOf(plan(contextOn('monitor.show'), { args: { choices: kept } })).steps).toEqual([
-      expect.objectContaining({
-        action: 'tab.open',
-        args: { shows: monitorShows, background: false, memory: { choices: kept } },
-      }),
-    ]);
   });
 
   it('keeps the database, the sorts, the oplog filter and the events filter of Stats, Replication and Sharding', () => {
@@ -67,7 +57,6 @@ describe('monitor.show', () => {
     expect(monitorChoicesOf({ auto: '7', since: 'soon', runningAtLeast: '-3', sort: 'nothing up' })).toEqual(
       initialMonitorChoices(),
     );
-    expect(monitorChoicesAsked({ section: 'operations' })).toBeUndefined();
   });
 
   it('reads currentOp with $all when Idle connections is on', () => {
@@ -90,32 +79,5 @@ describe('monitor.show', () => {
       ].map((id) => isOffered(state, id)),
     ).toEqual([true, true, true, true, true, true]);
     expect(isOffered({ ...state, nav: { ...state.nav, current: undefined } }, 'monitor.show')).toBe(false);
-  });
-});
-
-describe('monitor.open-slow-query', () => {
-  it('gives the collection tab the filter, the sort and the projection as one-line texts in mongosh syntax', () => {
-    const opened = openedQueryText({
-      filter: { status: 'paid' },
-      sort: { createdAt: { $numberInt: '-1' } },
-      projection: { total: 1 },
-    });
-    expect(opened).toEqual({
-      kind: 'find',
-      filter: '{ status: "paid" }',
-      sort: '{ createdAt: -1 }',
-      projection: '{ total: 1 }',
-    });
-  });
-
-  it('gives the pipeline editor one enabled stage per stage of the pipeline', () => {
-    const opened = openedQueryText({
-      pipeline: [{ $match: { status: 'paid' } }, { $limit: 5 }],
-    }) as { kind: string; stages: { name: string; enabled: boolean }[] };
-    expect(opened.kind).toBe('pipeline');
-    expect(opened.stages.map((stage) => [stage.name, stage.enabled])).toEqual([
-      ['$match', true],
-      ['$limit', true],
-    ]);
   });
 });

@@ -73,16 +73,6 @@ export function collectionChoices(
   return firstThenByName(kept, (each) => each.name, left.collection);
 }
 
-/** The database chosen by itself: the one with the left database's name. */
-export function databaseChosenByItself(choices: readonly string[], left: SideRef): string | undefined {
-  return choices.find((name) => name === left.database);
-}
-
-/** The collection chosen by itself: the one with the left collection's name. */
-export function collectionChosenByItself(choices: readonly CollectionChoice[], left: SideRef): string | undefined {
-  return choices.find((each) => each.name === left.collection)?.name;
-}
-
 /** What the page says when **Collection** has nothing to list. */
 export function nothingToCompare(connectionName: string, database: string): string {
   return text.sides.nothingToCompare(connectionName, database);

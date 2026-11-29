@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { matches } from '../../../src/features/search/match';
 import { wanted, type Wanted } from '../../../src/features/search/text';
 import type { SearchMode } from '../../../src/features/search/types';
 
@@ -13,11 +12,11 @@ function looking(typed: string, mode: SearchMode = 'contains', matchCase = false
   return result;
 }
 
+/** Whether the pattern of what is typed is found in a string value. */
+
 function finds(typed: string, value: string, mode: SearchMode = 'contains', matchCase = false): boolean {
-  return (
-    matches({ _id: 1, value }, looking(typed, mode, matchCase), false)?.matches.some((each) => each.path === 'value') ??
-    false
-  );
+  const { pattern } = looking(typed, mode, matchCase);
+  return new RegExp(pattern.source, pattern.flags.replace('g', '')).test(value);
 }
 
 describe('search.text', () => {

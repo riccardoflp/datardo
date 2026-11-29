@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { schemaSummary } from '../../../src/features/schema/analyze';
 import { share } from '../../../src/features/schema/share';
 import { view } from '../../../src/features/schema/show';
-import { int } from './context';
+import { int, summaryOf } from './context';
 
 describe('schema.share', () => {
   it.each([
@@ -44,23 +43,8 @@ describe('schema.share', () => {
       invalidFilter: false,
       cancelled: false,
       view: false,
-      result: { summary: schemaSummary(documents), outOf: 1000, milliseconds: 5 },
+      result: { summary: summaryOf(documents), outOf: 1000, milliseconds: 5 },
     }).rows;
     expect(row?.present).toMatchObject({ share: '100%', hint: 'In 995 of 1,000, missing in 5' });
-  });
-
-  it('gives the types of a field their shares of its values, not of the documents', () => {
-    const summary = schemaSummary([{ qty: int(2) }, { qty: { $numberLong: '5' } }, {}, {}]);
-    const [row] = view({
-      size: 1000,
-      expanded: [],
-      running: false,
-      invalidFilter: false,
-      cancelled: false,
-      view: false,
-      result: { summary, outOf: 4, milliseconds: 5 },
-    }).rows;
-    expect(row?.present.share).toBe('50%');
-    expect(row?.types.chips.map((chip) => chip.label)).toEqual(['int 50%', 'long 50%']);
   });
 });

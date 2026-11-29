@@ -4,7 +4,7 @@
  * runs, a `runCommand` of the right database (`{ createIndexes: "orders", indexes: [ … ] }`). `structure.apply`
  * sends the second with the first as its text, so that the confirmation and the Log show what the script shows.
  */
-import type { Json, MongoRequest } from '../../../shared/engine-request';
+import type { Json } from '../../../shared/engine-request';
 import { formattedValue } from '../../query/format';
 import type { JsonObject, StructureOperation } from '../types';
 import { createOptions, defaultIndexName } from './index-change';
@@ -12,9 +12,6 @@ import { without } from './values';
 
 /** The width a value of a command keeps on one line before it is laid out on several (Mongoster's). */
 const commandWidth = 70;
-
-/** How long a step of `structure.apply` may take on the server, in milliseconds (Datardo's choice, R9.2). */
-export const applyTimeLimitMs = 600_000;
 
 function shell(value: Json): string {
   return formattedValue(value, 'pretty', commandWidth);
@@ -88,48 +85,4 @@ export function commandText(operation: StructureOperation, database: string): st
     case 'shardCollection':
       return `db.adminCommand(${oneLine(shardKeyCommand(operation, database))})`;
   }
-}
-
-/** The command the engine runs for an operation, as the document of a `runCommand`. */
-function commandDocument(operation: StructureOperation, database: string): Json {
-  switch (operation.type) {
-    case 'createCollection':
-      return { create: operation.collection, ...operation.options };
-    case 'collMod':
-      return { collMod: operation.collection, ...operation.changes };
-    case 'convertToCapped':
-      return { convertToCapped: operation.collection, size: operation.size };
-    case 'drop':
-      return { drop: operation.collection };
-    case 'createIndex':
-      // `createIndexes` needs the name that `createIndex` of mongosh generates.
-      return {
-        createIndexes: operation.collection,
-        indexes: [{ key: operation.keys, name: defaultIndexName(operation.keys), ...operation.options }],
-      };
-    case 'dropIndex':
-      return { dropIndexes: operation.collection, index: operation.name };
-    case 'createSearchIndex':
-      return {
-        createSearchIndexes: operation.collection,
-        indexes: [{ name: operation.name, type: operation.searchType, definition: operation.definition }],
-      };
-    case 'updateSearchIndex':
-      return { updateSearchIndex: operation.collection, name: operation.name, definition: operation.definition };
-    case 'dropSearchIndex':
-      return { dropSearchIndex: operation.collection, name: operation.name };
-    case 'shardCollection':
-      return shardKeyCommand(operation, database);
-  }
-}
-
-/** The request of an operation on the right database: a `runCommand`, on `admin` for `shardCollection`. */
-export function commandRequest(operation: StructureOperation, database: string): MongoRequest {
-  return {
-    engine: 'mongodb',
-    database: operation.type === 'shardCollection' ? 'admin' : database,
-    method: 'runCommand',
-    arguments: [commandDocument(operation, database)],
-    timeLimitMs: applyTimeLimitMs,
-  };
 }

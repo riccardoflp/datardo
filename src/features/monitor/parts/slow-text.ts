@@ -90,11 +90,6 @@ export const slowText = {
     apply: 'Apply',
     clear: 'Clear',
     title: (database: string) => `Set the profiler of ${database}`,
-    isOff: (database: string) => `The profiler of ${database} is off.`,
-    recordsSlower: (database: string, ms: string) =>
-      `The profiler of ${database} records operations slower than ${ms} ms.`,
-    recordsEvery: (database: string) => `The profiler of ${database} records every operation.`,
-    notChanged: (message: string) => `Profiler not changed: ${message}`,
     readOnly: (connection: string) => `The connection ${connection} is read-only: the profiler can't be changed.`,
     cannotUndo: 'It changes a server setting, not documents. Setting the former values puts it back.',
   },
@@ -121,7 +116,6 @@ export const slowText = {
     button: 'Create index',
     cannotUndo: 'An index is not a document. Dropping the index in the Indexes section removes it.',
     created: (name: string, namespace: string) => `Created the index ${name} on ${namespace}.`,
-    notCreated: (message: string) => `Index not created: ${message}`,
     exists: (namespace: string, name: string, keys: string) => `${namespace} already has the index ${name} on ${keys}.`,
     view: (namespace: string) => `${namespace} is a view: it has no indexes of its own.`,
   },
@@ -130,6 +124,5 @@ export const slowText = {
     filter: (namespace: string, filter: string) => `open ${namespace} with the filter ${filter}`,
     pipeline: (namespace: string) => `open ${namespace} with the pipeline`,
     cannotUndo: 'Nothing is written; closing the tab is enough.',
-    cannotOpen: 'This operation cannot be opened in its collection.',
   },
 } as const;

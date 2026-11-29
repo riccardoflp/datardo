@@ -1,8 +1,50 @@
 import { describe, expect, it } from 'vitest';
-import { goCode } from '../../../src/features/codegen/go';
-import { codeLanguages, written, type CodeLanguage } from '../../../src/features/codegen/types';
+import { csharpValue } from '../../../src/features/codegen/csharp';
+import { goCode, goValue, type GoNeeds } from '../../../src/features/codegen/go';
+import { javaValue } from '../../../src/features/codegen/java';
+import { mongoshValue } from '../../../src/features/codegen/mongosh';
+import { nodejsValue } from '../../../src/features/codegen/nodejs';
+import { pythonValue } from '../../../src/features/codegen/python';
+import { codeLanguages, type CodeLanguage } from '../../../src/features/codegen/types';
 import type { Json } from '../../../src/shared/engine-request';
 import { date, int, lines } from './queries';
+
+/**
+ * A value as written at the first level, and what a full program adds for it: the BSON classes of Node.js, the import
+ * lines of Python, the imports of Java, the packages and functions of Go; nothing for mongosh and C#.
+ */
+interface Written {
+  readonly text: string;
+  readonly needs: readonly string[];
+}
+
+function goWritten(value: Json): Written {
+  const needs: GoNeeds = { imports: new Set(), functions: new Set() };
+  const text = goValue(value, 0, needs);
+  return {
+    text,
+    needs: [...[...needs.imports].sort().map((name) => `import "${name}"`), ...[...needs.functions].sort()],
+  };
+}
+
+/** A value written in a language by the writer of its code. */
+function written(value: Json, language: CodeLanguage): Written {
+  const needs = new Set<string>();
+  switch (language) {
+    case 'mongosh':
+      return { text: mongoshValue(value), needs: [] };
+    case 'nodejs':
+      return { text: nodejsValue(value, 0, needs), needs: [...needs].sort() };
+    case 'python':
+      return { text: pythonValue(value, 0, needs), needs: [...needs].sort() };
+    case 'java':
+      return { text: javaValue(value, 0, needs), needs: [...needs].sort() };
+    case 'csharp':
+      return { text: csharpValue(value, 0), needs: [] };
+    case 'go':
+      return goWritten(value);
+  }
+}
 
 const objectId: Json = { $oid: '65f1c0de9a1b2c3d4e5f6a7b' };
 const long: Json = { $numberLong: '9007199254740993' };

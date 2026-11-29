@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { startsWith } from '../../../src/features/advisor/prefix';
-import { indexKeyOf } from '../../../src/features/monitor/types';
+import { indexKeyOf } from './context';
 
 type Key = Readonly<Record<string, number | string>>;
 

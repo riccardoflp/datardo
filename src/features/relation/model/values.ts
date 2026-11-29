@@ -66,23 +66,6 @@ function numberText(value: JsonObject): string | undefined {
   return key === undefined ? undefined : String(Number(value[key]));
 }
 
-/** The key of a value as MongoDB compares it: `NumberInt(7)` and `NumberLong(7)` have the same key. */
-export function referenceKey(value: Json): string {
-  if (typeof value === 'number') {
-    return `number:${String(value)}`;
-  }
-  if (isJsonObject(value)) {
-    if (typeof value['$oid'] === 'string') {
-      return `objectId:${value['$oid']}`;
-    }
-    const number = numberText(value);
-    if (number !== undefined) {
-      return `number:${number}`;
-    }
-  }
-  return `json:${JSON.stringify(value)}`;
-}
-
 /** Whether a value can be a reference: a non-empty string, a finite number of any BSON type, an ObjectId, a UUID. */
 export function isReferenceValue(value: Json | undefined): value is Json {
   if (value === undefined || value === null) {

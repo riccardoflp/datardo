@@ -1,15 +1,24 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parse, type ExplainResult } from '../../../src/features/explain/run';
-import { noteOf, plan, view, type ExplainSectionState } from '../../../src/features/explain/show';
-import { explainSummary } from '../../../src/features/explain/summary';
-import type { Json } from '../../../src/shared/engine-request';
-import type { Context } from '../../../src/shared/feature';
-import { connectionId, featureId, tabId } from '../../../src/shared/ids';
-import { initialState } from '../../../src/shared/state';
-import { findSortedInMemory, findWithoutIndex } from './examples';
-import { explainReply } from './replies';
+import type { ExplainResult } from '../../../src/features/explain/run';
+import { noteOf, view, type ExplainSectionState } from '../../../src/features/explain/show';
 
-const findArgs = { mode: 'find', query: { filter: '{ status: "paid" }' } };
+/** The results the core reads of the explains of these tests, by name (those of `explain.run`'s Rust tests). */
+const results = JSON.parse(
+  readFileSync(
+    join(import.meta.dirname, '..', '..', '..', 'core', 'features', 'tests', 'fixtures', 'explain', 'results.json'),
+    'utf8',
+  ),
+) as readonly { readonly name: string; readonly result: ExplainResult }[];
+
+function resultOf(name: string): ExplainResult {
+  const found = results.find((each) => each.name === name);
+  if (found === undefined) {
+    throw new Error(`No explain result named ${name}.`);
+  }
+  return found.result;
+}
 
 function stateOf(result: ExplainResult | undefined, overrides: Partial<ExplainSectionState> = {}): ExplainSectionState {
   return {
@@ -25,31 +34,13 @@ function stateOf(result: ExplainResult | undefined, overrides: Partial<ExplainSe
   };
 }
 
-function shownOf(output: Json, args: Json = findArgs, overrides: Partial<ExplainSectionState> = {}) {
-  return view(stateOf(parse([output], args), overrides));
-}
-
-function contextOf(withTab: boolean): Context {
-  const tab = {
-    id: tabId('t1'),
-    shows: { kind: 'collection' as const, connection: connectionId('c-local'), database: 'shop', collection: 'orders' },
-    lastActive: 0,
-    loaded: true,
-  };
-  const tabs = withTab ? { ...initialState.tabs, tabs: [tab], active: tab.id } : initialState.tabs;
-  return {
-    feature: featureId('explain.show'),
-    now: 0,
-    platform: 'windows',
-    startedBy: 'user',
-    target: { kind: 'app' },
-    state: { ...initialState, tabs },
-  };
+function shownOf(name: string, overrides: Partial<ExplainSectionState> = {}) {
+  return view(stateOf(resultOf(name), overrides));
 }
 
 describe('explain.show', () => {
   it('shows COLLSCAN, the four numbers, the note, the suggested index and a plan of one row on a find without an index', () => {
-    const shown = shownOf(explainReply('find-collscan'));
+    const shown = shownOf('find-collscan');
     expect(shown.title).toBe('Explain · find');
     expect(shown.summary?.verdict).toEqual([
       {
@@ -71,7 +62,7 @@ describe('explain.show', () => {
   });
 
   it('shows index status_1, no note and no suggestion, and FETCH with IXSCAN under it once the index exists', () => {
-    const shown = shownOf(explainReply('find-ixscan'));
+    const shown = shownOf('find-ixscan');
     expect(shown.summary?.verdict).toEqual([{ text: 'index status_1', tone: 'good', icon: 'check' }]);
     expect(shown.summary?.note).toBeUndefined();
     expect(shown.summary?.suggestion).toBeUndefined();
@@ -85,7 +76,7 @@ describe('explain.show', () => {
   });
 
   it('shows the numbers 3, 0, 1,000 and 7 ms and the note of the first worked example', () => {
-    const shown = shownOf(findWithoutIndex);
+    const shown = shownOf('find without index');
     expect(shown.summary?.numbers).toEqual([
       { value: '3', name: 'returned' },
       { value: '0', name: 'keys examined' },
@@ -96,10 +87,7 @@ describe('explain.show', () => {
   });
 
   it('shows the marks of the second worked example in order, and its three rows indented', () => {
-    const shown = shownOf(findSortedInMemory, {
-      mode: 'find',
-      query: { filter: '{ status: "paid" }', sort: '{ createdAt: -1 }' },
-    });
+    const shown = shownOf('find sorted in memory');
     expect(shown.summary?.verdict.map((mark) => mark.text)).toEqual([
       'index status_1',
       'in-memory sort',
@@ -114,10 +102,7 @@ describe('explain.show', () => {
   });
 
   it('gives Create… the suggested keys in their order and directions, to start index.create', () => {
-    const shown = shownOf(findSortedInMemory, {
-      mode: 'find',
-      query: { filter: '{ status: "paid" }', sort: '{ createdAt: -1 }' },
-    });
+    const shown = shownOf('find sorted in memory');
     expect(shown.summary?.suggestion?.create).toEqual({
       label: 'Create…',
       hint: 'Open the index dialog with this index ready to create',
@@ -130,15 +115,15 @@ describe('explain.show', () => {
   });
 
   it('shows the suggestion without Create… on a read-only connection and on a view', () => {
-    const readOnly = shownOf(explainReply('find-collscan'), findArgs, { readOnly: true });
+    const readOnly = shownOf('find-collscan', { readOnly: true });
     expect(readOnly.summary?.suggestion).toMatchObject({ keys: '{ status: 1 }' });
     expect(readOnly.summary?.suggestion?.create).toBeUndefined();
-    const onView = shownOf(explainReply('find-collscan'), findArgs, { view: true });
+    const onView = shownOf('find-collscan', { view: true });
     expect(onView.summary?.suggestion?.create).toBeUndefined();
   });
 
   it('shows a pipeline with the plan of its query and the stages after it', () => {
-    const shown = shownOf(explainReply('aggregate-cursor'), { mode: 'aggregate' });
+    const shown = shownOf('aggregate-cursor');
     expect(shown.title).toBe('Explain · pipeline');
     expect(shown.summary?.winningPlan?.rows.map((row) => row.stage)).toEqual(['COLLSCAN']);
     expect(shown.summary?.stagesAfterQuery?.title).toBe('Pipeline stages after the query');
@@ -147,7 +132,7 @@ describe('explain.show', () => {
   });
 
   it('marks each warning and each good one by an icon as well as by its tone', () => {
-    const shown = shownOf(findSortedInMemory);
+    const shown = shownOf('find sorted in memory');
     const marks = shown.summary?.verdict ?? [];
     const rows = shown.summary?.winningPlan?.rows ?? [];
     for (const each of [...marks, ...rows]) {
@@ -157,12 +142,14 @@ describe('explain.show', () => {
   });
 
   it('shows the first stage plainly when there is neither a COLLSCAN nor an index', () => {
-    const output: Json = { queryPlanner: { winningPlan: { stage: 'EOF' } } };
-    expect(shownOf(output).summary?.verdict).toEqual([{ text: 'EOF', tone: 'plain' }]);
+    const nothing = resultOf('nothing recognized');
+    const eof = { stage: 'EOF', details: [], children: [] };
+    const result = { ...nothing, summary: { ...nothing.summary, tree: eof } };
+    expect(view(stateOf(result)).summary?.verdict).toEqual([{ text: 'EOF', tone: 'plain' }]);
   });
 
   it('writes the note of an explain with none returned, and none under ten times', () => {
-    const summary = explainSummary(findWithoutIndex);
+    const { summary } = resultOf('find without index');
     expect(noteOf({ ...summary, numbers: { returned: 0, docsExamined: 1000 } })).toBe(
       '1,000 documents examined, none returned.',
     );
@@ -180,7 +167,7 @@ describe('explain.show', () => {
   });
 
   it('shows the error in place of the summary, with Raw disabled', () => {
-    const result = parse([explainReply('find-collscan')], findArgs);
+    const result = resultOf('find-collscan');
     const shown = view(stateOf(result, { error: 'unknown operator: $foo' }));
     expect(shown.message).toBe('unknown operator: $foo');
     expect(shown.summary).toBeUndefined();
@@ -193,35 +180,20 @@ describe('explain.show', () => {
   });
 
   it('shows no verdict and no winning plan for an explain where nothing is recognized, and Raw shows it', () => {
-    const output: Json = { something: 'else', ok: 1 };
-    const shown = shownOf(output);
+    const shown = shownOf('nothing recognized');
     expect(shown.summary?.verdict).toEqual([]);
     expect(shown.summary?.winningPlan).toBeUndefined();
     expect(shown.raw).toEqual({ label: 'Raw', enabled: true, element: 'explain.raw@toolbar' });
-    const raw = shownOf(output, findArgs, { raw: true });
+    const raw = shownOf('nothing recognized', { raw: true });
     expect(raw.raw.label).toBe('Summary');
     expect(raw.summary).toBeUndefined();
     expect(raw.output?.rows.length).toBe(4);
   });
 
   it('shows the summary again, the same as before, after Raw and Summary', () => {
-    const result = parse([explainReply('find-ixscan-sort')], findArgs);
+    const result = resultOf('find-ixscan-sort');
     const before = view(stateOf(result));
     expect(view(stateOf(result, { raw: true })).summary).toBeUndefined();
     expect(view(stateOf(result, { raw: false }))).toEqual(before);
-  });
-
-  it('shows the Explain section of the active collection tab', () => {
-    const outcome = plan(contextOf(true), {});
-    expect(outcome.kind === 'run' && outcome.plan.steps).toEqual([
-      {
-        kind: 'app',
-        text: 'show the Explain section of orders',
-        action: 'tab.activate',
-        args: { tab: 't1', section: 'explain' },
-      },
-    ]);
-    const none = plan(contextOf(false), {});
-    expect(none.kind === 'run' && none.plan.steps).toEqual([]);
   });
 });

@@ -5,15 +5,11 @@
  * never show one. Names and option words are compared without case; a script is not read, so a password written
  * inside the text of `EVAL` is not found.
  */
-import { commandArguments } from './parse-line';
 import type { CommandArguments } from './types';
 import { upperWords } from './types';
 
-/** What a secret argument is written as. */
-export const maskedArgument = '***';
-
 /** The parameters of `CONFIG SET` whose value is a secret: `requirepass`, and names ending as a password's do. */
-export function isSecretParameter(parameter: string): boolean {
+function isSecretParameter(parameter: string): boolean {
   return /(pass|password|auth|secret)$/u.test(parameter.toLowerCase());
 }
 
@@ -98,33 +94,6 @@ export function secretArguments(command: CommandArguments): readonly number[] {
     default:
       return [];
   }
-}
-
-/** The arguments with each secret replaced by the bytes of `***`, as the step's text and the Log write them. */
-export function maskedArguments(command: CommandArguments): CommandArguments {
-  const secrets = new Set(secretArguments(command));
-  const masked = new TextEncoder().encode(maskedArgument);
-  return command.map((argument, index) => (secrets.has(index) ? masked : argument));
-}
-
-/**
- * A line as typed, each secret argument replaced by `***`, as the output and **Copy command** show it. A line that
- * cannot be read has no argument to mask and is given back as it is.
- */
-export function maskedLine(line: string): string {
-  const read = commandArguments(line);
-  if (read.kind === 'invalid') {
-    return line;
-  }
-  const secrets = secretArguments(read.arguments);
-  let masked = line;
-  for (const position of [...secrets].sort((first, second) => second - first)) {
-    const span = read.spans[position];
-    if (span !== undefined) {
-      masked = `${masked.slice(0, span.start)}${maskedArgument}${masked.slice(span.end)}`;
-    }
-  }
-  return masked;
 }
 
 /** Whether a line holds a secret argument, or is an `AUTH`, or a `HELLO` with the word `AUTH`: never kept. */

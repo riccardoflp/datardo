@@ -282,6 +282,19 @@ mod tests {
         }
 
         #[test]
+        fn cuts_a_command_of_more_than_300_characters_in_the_row_and_keeps_it_whole_in_the_inspector_island() {
+            let note = "x".repeat(400);
+            let shown = server_operation_of(&operation(&json!({
+                "opid": int(9),
+                "client": "10.0.0.5:1",
+                "command": { "find": "orders", "filter": { "note": note } },
+            })));
+            assert_eq!(shown.command.chars().count(), 301);
+            assert!(shown.command.ends_with('…'));
+            assert!(shown.record.to_string().contains(&note));
+        }
+
+        #[test]
         fn keeps_the_opid_of_a_mongos_as_text_and_says_that_an_operation_without_a_client_is_a_system_one() {
             let mut without_client = operation(&json!({ "opid": "shard01:4721" }));
             without_client.remove("client");

@@ -1,12 +1,10 @@
 import { BSON } from 'mongodb';
 import { describe, expect, it } from 'vitest';
 import { parsedValue } from '../../../src/features/query/parse';
-import { plan as copyAsPlan } from '../../../src/features/table/copy-as';
 import { copyText } from '../../../src/features/table/copy-text';
-import { plan as copyValuePlan } from '../../../src/features/table/copy-value';
+import { copiedValue } from '../../../src/features/table/copy-value';
 import { columnsOfDocuments } from '../../../src/features/table/detect-columns';
 import type { Json } from '../../../src/shared/engine-request';
-import { contextOf } from '../query/context';
 import { canonical, everyType } from '../query/values';
 import { documentOf } from './people';
 
@@ -115,47 +113,14 @@ describe('table.copy-text', () => {
   });
 });
 
-describe('table.copy-as', () => {
-  it('asks the format from Go to, with the five formats for one document and the seven for several', () => {
-    const one = copyAsPlan(contextOf('table.copy-as'), { args: { documents: [order] } });
-    expect(one).toMatchObject({ kind: 'ask', question: { title: 'Copy as' } });
-    const several = copyAsPlan(contextOf('table.copy-as'), { args: { documents: two } });
-    const choices = (several as unknown as { question: { fields: { choices: unknown[] }[] } }).question.fields[0]!
-      .choices;
-    expect(choices).toHaveLength(7);
-  });
-
-  it('copies the text of table.copy-text and writes nothing', () => {
-    const outcome = copyAsPlan(contextOf('table.copy-as'), {
-      args: { documents: [order], format: 'mongosh', collection: 'orders' },
-    });
-    expect(outcome).toMatchObject({ kind: 'run', plan: { steps: [], after: [{ kind: 'copy', text: mongosh }] } });
-  });
-});
-
 describe('table.copy-value', () => {
   it('copies the value in mongosh syntax with its type, never the short form of the cell', () => {
-    const copied = (value: Json): unknown => copyValuePlan(contextOf('table.copy-value'), { args: { value } });
-    expect(copied('paid')).toMatchObject({ plan: { after: [{ kind: 'copy', text: '"paid"' }] } });
-    expect(copied(canonical(new Date('2024-03-15T10:30:00.000Z')))).toMatchObject({
-      plan: { after: [{ text: 'ISODate("2024-03-15T10:30:00.000Z")' }] },
-    });
-    expect(copied(['a', 'b'])).toMatchObject({ plan: { after: [{ text: '["a", "b"]' }] } });
-    expect(copied(canonical(BSON.Long.fromNumber(1204)))).toMatchObject({
-      plan: { after: [{ text: 'NumberLong(1204)' }] },
-    });
-    expect(copied(canonical(new BSON.Double(5)))).toMatchObject({ plan: { after: [{ text: 'Double(5)' }] } });
-    expect(copied(canonical(new BSON.Int32(42)))).toMatchObject({ plan: { after: [{ text: '42' }] } });
-  });
-
-  it('copies the whole value of a cut cell, and nothing from an empty cell', () => {
-    const long = 'x'.repeat(400);
-    expect(copyValuePlan(contextOf('table.copy-value'), { args: { value: long } })).toMatchObject({
-      plan: { after: [{ text: `"${long}"` }] },
-    });
-    expect(copyValuePlan(contextOf('table.copy-value'), { args: {} })).toMatchObject({
-      kind: 'run',
-      plan: { after: [] },
-    });
+    expect(copiedValue('paid')).toBe('"paid"');
+    expect(copiedValue(canonical(new Date('2024-03-15T10:30:00.000Z')))).toBe('ISODate("2024-03-15T10:30:00.000Z")');
+    expect(copiedValue(['a', 'b'])).toBe('["a", "b"]');
+    expect(copiedValue(canonical(BSON.Long.fromNumber(1204)))).toBe('NumberLong(1204)');
+    expect(copiedValue(canonical(new BSON.Double(5)))).toBe('Double(5)');
+    expect(copiedValue(canonical(new BSON.Int32(42)))).toBe('42');
+    expect(copiedValue('x'.repeat(400))).toBe(`"${'x'.repeat(400)}"`);
   });
 });

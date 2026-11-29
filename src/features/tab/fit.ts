@@ -11,9 +11,6 @@ export const widestTab = 200;
 /** The narrowest a tab is narrowed to, in px, unless its whole title needs less (Datardo's choice). */
 export const narrowestTab = 96;
 
-/** The px kept at the right end of the strip for **All tabs** while it is shown (Datardo's choice). */
-export const allTabsWidth = 40;
-
 /** How the tabs share the strip. */
 export interface Fit {
   /** The width of each tab, in the order given, in whole px. */

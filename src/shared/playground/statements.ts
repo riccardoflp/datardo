@@ -72,15 +72,6 @@ export function scriptStatements(source: string): readonly Statement[] {
   return items;
 }
 
-/** The statement at the caret's line: the one whose lines hold it, else the first that starts after it, else the last. */
-export function statementAtLine(statements: readonly Statement[], line: number): Statement | undefined {
-  return (
-    statements.find((each) => each.firstLine <= line && line <= each.lastLine) ??
-    statements.find((each) => each.firstLine > line) ??
-    statements[statements.length - 1]
-  );
-}
-
 /** A `use("…")` with a name in quotes, at the start of a line or after a space or a `;`. */
 const useCall = /(?:^|[;\s])use\(\s*(["'`])([^"'`\n]+)\1\s*\)/gu;
 

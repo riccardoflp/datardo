@@ -3,17 +3,13 @@
  *
  * The comparison page of two collections: the left and the right side, the options, the counts of what was found and
  * the list of the differences, with the difference of the selected row in the inspector island. `view` says what the
- * page shows from its state; `plan` is what **Compare with…** and Go to start: the page tab with the collection on the
- * left. The page reads with `compare.read` and then `compare.read-details`, and writes with `compare.copy-document`
- * and `compare.make-like`.
+ * page shows from its state; the tab **Compare with…** and Go to open is the core's
+ * (`core/features/src/compare/show.rs`). The page reads with `compare.read` and then `compare.read-details`, and writes
+ * with `compare.copy-document` and `compare.make-like`.
  */
 import type { ConnectionView } from '../../shared/connection';
 import type { Json } from '../../shared/engine-request';
-import { run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
-import { connectionId, featureId, type ConnectionId } from '../../shared/ids';
-import { activeTabOf, type TabShows } from '../../shared/state/tabs';
-import { appPlan, startArgs } from '../nav/types';
-import { planOf } from '../tab/open';
+import type { ConnectionId } from '../../shared/ids';
 import {
   collectionChoices,
   connectionChoices,
@@ -23,7 +19,6 @@ import {
   type ConnectionChoice,
 } from './page/choices';
 import { inspectorView, type InspectorView } from './page/inspector';
-import { keepPlan } from './page/keep';
 import {
   bulkButtons,
   chips,
@@ -40,9 +35,6 @@ import {
 import type { SelectedDocument } from './read-details';
 import { text } from './text';
 import { idKey, type ComparisonOptions, type DifferenceKind, type SideInfo, type SideRef } from './types';
-
-/** The page's name in a tab. */
-export const comparePage = 'compare';
 
 /** The right side as it is being chosen: the lists read so far and what each has chosen. */
 export interface RightChoosing {
@@ -246,69 +238,3 @@ export function view(state: ComparePageState): ComparePageView {
     ...(state.right === undefined ? {} : resultParts(state, state.right, running)),
   };
 }
-
-/** The tab of the comparison of a collection, before its right side is chosen. */
-export function pageShows(left: SideRef): TabShows {
-  return {
-    kind: 'page',
-    connection: left.connection,
-    page: comparePage,
-    title: tabTitle(left, undefined),
-    database: left.database,
-    of: [`${left.database}.${left.collection}`],
-  };
-}
-
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
-/** The collection of the node of the tree **Compare with…** was chosen on: `{ connection, database, collection }`. */
-function leftOfArgs(args: Readonly<Record<string, unknown>>): SideRef | undefined {
-  const [connection, database, collection] = [args['connection'], args['database'], args['collection']].map(textOf);
-  return connection === undefined || database === undefined || collection === undefined
-    ? undefined
-    : { connection: connectionId(connection), database, collection, view: args['view'] === true };
-}
-
-/** The collection the page compares: the node of the tree it was started on, or the collection of the active tab. */
-function leftOf(context: Context, answers: Answers): SideRef | undefined {
-  const { target } = context;
-  if (target.kind === 'collection') {
-    return { connection: target.connection, database: target.database, collection: target.collection, view: false };
-  }
-  const fromTree = leftOfArgs(startArgs(answers));
-  if (fromTree !== undefined) {
-    return fromTree;
-  }
-  const shows = activeTabOf(context.state.tabs)?.shows;
-  return shows?.kind === 'collection'
-    ? {
-        connection: shows.connection,
-        database: shows.database,
-        collection: shows.collection,
-        view: shows.view === true,
-      }
-    : undefined;
-}
-
-/**
- * Feature: compare.show — **Compare with…**: the page tab with the collection on the left; nothing without one. The
- * page starts it with `{ keep }` to keep its sides and options with its tab (`./page/keep.ts`).
- */
-export function plan(context: Context, answers: Answers): Outcome {
-  const args = startArgs(answers);
-  if ('keep' in args) {
-    return keepPlan(context, args['keep']);
-  }
-  const left = leftOf(context, answers);
-  const saved =
-    left === undefined ? undefined : context.state.connections.saved.find((each) => each.id === left.connection);
-  if (left === undefined || saved?.engine !== 'mongodb') {
-    return run(appPlan(text.openPlan, []));
-  }
-  return planOf(context.state, { shows: pageShows(left), background: false });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('compare.show'), plan };

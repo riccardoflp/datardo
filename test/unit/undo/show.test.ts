@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { reduceUndo, type UndoState } from '../../../src/features/undo/state/history';
 import { changesText, view, whenText } from '../../../src/features/undo/show';
-import { megabyte, operationId, type UndoEntry } from '../../../src/features/undo/types';
+import { megabyte, type OperationId, type UndoEntry } from '../../../src/features/undo/types';
 import { appStateWith, at, cacheConnection, entry, keyEntry, localConnection, undoWith } from './harness';
 
 const now = at(2026, 11, 19, 15);
@@ -15,9 +15,9 @@ function twelve(): UndoEntry[] {
   const size = Math.round((3.4 * megabyte) / 12);
   return Array.from({ length: 12 }, (_, index) =>
     index === 0
-      ? keyEntry({ id: operationId('op-0'), size })
+      ? keyEntry({ id: 'op-0' as OperationId, size })
       : entry({
-          id: operationId(`op-${String(index)}`),
+          id: `op-${String(index)}` as OperationId,
           size,
           title: index === 1 ? 'Delete many in shop.orders' : 'Edit',
         }),
@@ -57,7 +57,7 @@ describe('undo.show', () => {
     const entries = [
       entry(),
       keyEntry(),
-      entry({ id: operationId('op-9'), title: 'Import people.csv', collection: 'people' }),
+      entry({ id: 'op-9' as OperationId, title: 'Import people.csv', collection: 'people' }),
     ];
     const ids = (filter: string): readonly string[] => page(undoWith(entries, { filter })).rows.map((row) => row.id);
     expect(ids('cache')).toEqual(['op-k']);
@@ -69,7 +69,7 @@ describe('undo.show', () => {
   });
 
   it('has Undo and ✕ on each row, and Undoing… disabled while its undo runs', () => {
-    const [documents, keys] = page(undoWith([entry(), keyEntry()], { undoing: [operationId('op-1')] })).rows;
+    const [documents, keys] = page(undoWith([entry(), keyEntry()], { undoing: ['op-1' as OperationId] })).rows;
     expect(documents?.undo).toEqual({
       label: 'Undoing…',
       element: 'undo.revert@table',
@@ -86,7 +86,7 @@ describe('undo.show', () => {
 
   it('shows an undone operation as undone, with when in its tooltip, no size, and no details', () => {
     const [row] = page(
-      undoWith([entry({ undone: at(2026, 11, 19, 14, 30), size: 0 })], { expanded: operationId('op-1') }),
+      undoWith([entry({ undone: at(2026, 11, 19, 14, 30), size: 0 })], { expanded: 'op-1' as OperationId }),
     ).rows;
     expect(row).toMatchObject({ changes: 'undone', changesTooltip: 'Undone 2026-11-19 14:30:00', expanded: false });
     expect(row?.size).toBeUndefined();
@@ -96,7 +96,11 @@ describe('undo.show', () => {
   it('expands a row that is not undone with what undoing does', () => {
     const [row] = page(undoWith([entry()])).rows;
     expect(row?.expand).toBe('undo.details@table');
-    const opened = reduceUndo(undoWith([entry()]), { slice: 'undo', type: 'expanded', operation: operationId('op-1') });
+    const opened = reduceUndo(undoWith([entry()]), {
+      slice: 'undo',
+      type: 'expanded',
+      operation: 'op-1' as OperationId,
+    });
     expect(page(opened).rows[0]?.expanded).toBe(true);
   });
 

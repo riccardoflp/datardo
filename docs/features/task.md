@@ -571,7 +571,7 @@ Failed and skipped runs are told at once; successful ones only when the task ask
 
 - **Kind**: View
 - **Engine**: Any
-- **Function**: `src/features/task/notify.ts › view(state)`
+- **Function**: `core/features/src/task/notify.rs › view(state)`
 - **Entry points**: none of its own: the end of every run (`task.run`); the form's option **Notify after successful
   runs too**, with the tooltip *Failed and skipped runs always notify* (`task.edit`).
 - **Uses**: `runner.notify`, `task.show` (**Show scheduled tasks**), `window.tray`.

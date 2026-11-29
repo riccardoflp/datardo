@@ -6,11 +6,8 @@
  * order of `palette.rank`, then the keys of `palette.find-keys` under their own heading. Opening Go to connects
  * nothing and, until something is typed, sends nothing to a deployment.
  */
-import { run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
 import type { AppState } from '../../shared/state';
 import type { TabShows } from '../../shared/state/tabs';
-import { appPlan, appStep, startArgs } from '../nav/types';
 import { lookedAt, keyText, type KeysPlace, type KeysWanted, type ScanProgress } from './find-keys';
 import { rank, type MatchedLetters } from './rank';
 import { recentInGoToOf, type RecentEntry } from './recent';
@@ -267,28 +264,3 @@ export function view(input: GoToInput): GoToView {
     announcement: text.results(rows.length + (keys?.rows.length ?? 0)),
   };
 }
-
-/** The prefix Go to opens with: `>` for **Show all commands**, `=` for **Show open tabs**, or `args.prefix`. */
-export function prefixAsked(answers: Answers): string {
-  const args = answers['args'];
-  if (args === 'commands') {
-    return '>';
-  }
-  if (args === 'tabs') {
-    return '=';
-  }
-  const prefix = startArgs(answers)['prefix'];
-  return typeof prefix === 'string' ? prefix : '';
-}
-
-/**
- * Opens Go to from the main process, with a prefix typed when asked: the menu bar on macOS. The window opens it by
- * itself for its own keys and controls.
- */
-export function plan(_context: Context, answers: Answers): Outcome {
-  const prefix = prefixAsked(answers);
-  return run(appPlan(text.plans.open, [appStep(text.steps.openGoTo, 'palette.show', { prefix })]));
-}
-
-/** Opening Go to from the main process, as the runner starts it. */
-export const open: OperationFeature = { kind: 'operation', id: featureId('palette.open'), plan };

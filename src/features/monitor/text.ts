@@ -82,7 +82,6 @@ export const text = {
     warning: 'The operation is interrupted and its client receives an error. Writes already done are not undone.',
     button: 'Kill',
     cannotUndo: 'A killed operation cannot be started again, and what it wrote stays written.',
-    killed: (opid: string) => `Killed operation ${opid}.`,
   },
   slow: slowText,
   statistics: statisticsText,

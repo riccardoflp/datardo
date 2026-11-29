@@ -2,8 +2,7 @@
  * What the nav area decides from: the app's state, with the saved connections and their states (connection.md) and the
  * open tabs (tab.md) as the nav area shows them. The features and their tests take a {@link NavInput}.
  */
-import type { EngineName, Json } from '../../shared/engine-request';
-import { noDanger, type After, type Answers, type AppStep, type Plan } from '../../shared/feature';
+import type { EngineName } from '../../shared/engine-request';
 import type { ConnectionId, TabId } from '../../shared/ids';
 import type { AppState } from '../../shared/state';
 import type { ConnectionColor, ServerInfo } from '../../shared/connection';
@@ -163,34 +162,6 @@ export function navInput(state: AppState): NavInput {
     zoom: setting(state.settings, 'datardo.window.zoom'),
     tasksRunning: Object.keys(state.tasks.running).length,
   };
-}
-
-/** Why the plans of this area cannot be undone, as their cards say. */
-export const nothingRecorded = 'Nothing is written to a deployment, so nothing is recorded.';
-
-/** A plan of app steps that runs at once and writes nothing to a deployment, as every Operation of this area. */
-export function appPlan(title: string, steps: readonly AppStep[], after: readonly After[] = []): Plan {
-  return { title, steps, danger: noDanger, undo: { cannot: nothingRecorded }, publishes: false, after };
-}
-
-/** One app step: its text, as the plan shows it, the action the main process carries out, and its arguments. */
-export function appStep(stepText: string, action: string, args: Json): AppStep {
-  return { kind: 'app', text: stepText, action, args };
-}
-
-/** The arguments an Operation was started with (`Intent.args`), as an object; empty when there are none. */
-export function startArgs(answers: Answers): Readonly<Record<string, unknown>> {
-  const args = answers['args'];
-  return typeof args === 'object' && args !== null && !Array.isArray(args) ? (args as Record<string, unknown>) : {};
-}
-
-/** The text a field of a Read's arguments holds, when the arguments are an object and the field a text. */
-export function textArg(args: Json, name: string): string | undefined {
-  if (typeof args !== 'object' || args === null || Array.isArray(args)) {
-    return undefined;
-  }
-  const value = (args as { readonly [key: string]: Json })[name];
-  return typeof value === 'string' ? value : undefined;
 }
 
 /** The connection a tab belongs to, or none for a tab of the app. */

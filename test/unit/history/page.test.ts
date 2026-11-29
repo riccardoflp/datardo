@@ -1,26 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ownWrites } from '../../../src/features/history/own-writes';
-import {
-  lastOpened,
-  plan as showPlan,
-  view as showView,
-  type HistoryPageInput,
-} from '../../../src/features/history/show';
+import { lastOpened, view as showView, type HistoryPageInput } from '../../../src/features/history/show';
 import type { DocumentWrite } from '../../../src/features/history/types';
 import { view as detailView, type VersionDetailInput } from '../../../src/features/history/version-detail';
 import { documentHistory } from '../../../src/features/history/versions';
 import type { Json } from '../../../src/shared/engine-request';
-import type { Outcome, Plan } from '../../../src/shared/feature';
-import { tabId } from '../../../src/shared/ids';
-import { contextOf } from '../connection/context';
-import { local, mongoState, recordedId, recordedWrites } from './recorded';
-
-function planOf(outcome: Outcome): Plan {
-  if (outcome.kind !== 'run') {
-    throw new Error(`Expected a plan, got ${JSON.stringify(outcome)}`);
-  }
-  return outcome.plan;
-}
+import { local, recordedId, recordedWrites } from './recorded';
 
 const int = (value: number): Json => ({ $numberInt: String(value) });
 const oplog = { first: { t: 1000, i: 1, time: 1_000_000 }, last: { t: 12_520, i: 1, time: 12_520_000 } };
@@ -199,11 +184,7 @@ describe('history.show', () => {
     expect(rows[1]?.restore?.label).toBe('Insert again…');
   });
 
-  it('opens one tab for the document, and refuses Go to with no document', () => {
-    const state = mongoState();
-    const target = { kind: 'collection', connection: local.id, database: 'shop', collection: 'orders' } as const;
-    const context = contextOf('history.show', state, target);
-    const opened = planOf(showPlan(context, { args: { id: int(7), idText: '7' } }));
+  it('reads the page opened last, and when, from what history.show remembered', () => {
     const shows = {
       kind: 'page',
       connection: local.id,
@@ -212,19 +193,9 @@ describe('history.show', () => {
       database: 'shop',
       of: ['orders', '{"$numberInt":"7"}'],
     };
-    expect(opened.after).toEqual([
-      { kind: 'remember', key: 'history.show', value: { shows, at: context.now } },
-      { kind: 'start', feature: 'tab.open', target, args: { shows } },
-    ]);
-    expect(lastOpened(opened.after[0]?.kind === 'remember' ? opened.after[0].value : null)).toEqual({
-      shows,
-      at: context.now,
-    });
-    expect(showPlan(contextOf('history.show', state, { kind: 'tab', tab: tabId('t1') }), {})).toEqual({
-      kind: 'refuse',
-      code: 'history.show/no-document',
-      message: 'Open a document of a collection first: a new document has no history yet.',
-    });
+    expect(lastOpened({ shows, at: 1000 })).toEqual({ shows, at: 1000 });
+    expect(lastOpened({ shows })).toBeUndefined();
+    expect(lastOpened(undefined)).toBeUndefined();
   });
 });
 

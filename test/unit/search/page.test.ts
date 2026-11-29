@@ -1,21 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
-  headOf,
   inputAfterAsk,
   inputChoices,
   inputJson,
   inputOf,
   keptInput,
   runOfTab,
-  scanJson,
 } from '../../../src/features/search/model/page';
-import { runAfter, startRun } from '../../../src/features/search/model/run';
-import { plan } from '../../../src/features/search/show';
 import { firstInput, type SearchInput } from '../../../src/features/search/types';
-import type { AppStep } from '../../../src/shared/feature';
+import type { Json } from '../../../src/shared/engine-request';
 import { tabId } from '../../../src/shared/ids';
 import { initialSearchState, reduceSearch } from '../../../src/shared/state/search';
-import { contextOn, local, planOf } from './context';
 
 const mario: SearchInput = { ...firstInput, text: 'mario', database: 'shop', collections: ['orders'], read: 1000 };
 
@@ -30,28 +25,6 @@ describe('search.show', () => {
       ...firstInput,
       text: 'x',
     });
-  });
-
-  it('starts a search of the tab in the main process with what the page shows, and stops it', () => {
-    const context = contextOn('search.show');
-    const started = planOf(plan(context, { args: { tab: 't1', run: inputJson(mario) } }));
-    expect(started.steps).toEqual([
-      {
-        kind: 'app',
-        text: 'search “mario”',
-        action: 'search.run',
-        args: { tab: 't1', connection: local.id, input: inputJson(mario), fallback: 'app' },
-      },
-    ]);
-    const stopped = planOf(plan(context, { args: { tab: 't1', stop: true } }));
-    expect(stopped.steps).toEqual([
-      { kind: 'app', text: 'stop the search', action: 'search.stop', args: { tab: 't1' } },
-    ]);
-  });
-
-  it('keeps the choices with the tab of the page, which is opened or made active', () => {
-    const steps = planOf(plan(contextOn('search.show'), { args: { choices: inputJson(mario) } })).steps as AppStep[];
-    expect(steps.at(-1)?.args).toMatchObject({ memory: { choices: inputChoices(mario) } });
   });
 
   it('sets the scope from a node of the tree without searching; an input from open_search searches', () => {
@@ -70,29 +43,28 @@ describe('search.show', () => {
 
   it('keeps the search of a tab in the app state, a collection apart, until the tab closes', () => {
     const tab = tabId('t1');
-    const run = runAfter(startRun(1, mario, 1000), {
-      kind: 'listed',
-      search: 1,
-      collections: [{ database: 'shop', collection: 'orders', view: false }],
-      at: 1100,
-    });
-    const [scan] = run.scans;
-    if (scan === undefined) {
-      throw new Error('The run has a collection.');
-    }
+    const scan: Json = {
+      collection: { database: 'shop', collection: 'orders', view: false },
+      state: { kind: 'waiting' },
+      read: 0,
+      found: 0,
+      results: [],
+      ids: [],
+    };
+    const head: Json = { id: 1, text: 'mario', everyDatabase: false, state: 'searching', startedAt: 1000 };
     let state = reduceSearch(initialSearchState, {
       slice: 'search',
       type: 'run',
       tab,
-      run: headOf(run),
-      scans: run.scans.map(scanJson),
+      run: head,
+      scans: [scan],
     });
     state = reduceSearch(state, {
       slice: 'search',
       type: 'scan',
       tab,
       index: 0,
-      scan: scanJson({ ...scan, read: 300, found: 2 }),
+      scan: { ...(scan as Readonly<Record<string, Json>>), read: 300, found: 2 },
     });
     expect(runOfTab(state.tabs[tab])?.scans[0]).toMatchObject({ read: 300, found: 2 });
     expect(runOfTab(state.tabs[tab])?.text).toBe('mario');

@@ -1,17 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { versionDiff } from '../../../src/features/history/diff';
-import { documentWrites, idKey } from '../../../src/features/history/document-writes';
-import { ownWrites, recordedSpan } from '../../../src/features/history/own-writes';
+import { ownWrites } from '../../../src/features/history/own-writes';
 import type { DocumentWrite, JsonObject } from '../../../src/features/history/types';
-import { unknownValue, writeKind } from '../../../src/features/history/types';
+import { unknownValue } from '../../../src/features/history/types';
 import { updateChanges, updateChangesText } from '../../../src/features/history/update-changes';
 import { documentHistory } from '../../../src/features/history/versions';
 import type { Json } from '../../../src/shared/engine-request';
-import { recordedCollection, recordedEntries, recordedId, recordedWrites } from './recorded';
+import { recordedId, recordedWrites } from './recorded';
 
 const int = (value: number): Json => ({ $numberInt: String(value) });
-const ts = (t: number, i = 1): Json => ({ $timestamp: { t, i } });
-const key = idKey(int(7));
 
 function write(overrides: Partial<DocumentWrite> & Pick<DocumentWrite, 'op' | 'o'>): DocumentWrite {
   return { t: 100, i: 1, position: -1, ...overrides };
@@ -21,65 +18,6 @@ function changesOf(o: JsonObject): string {
   const changes = updateChanges(o);
   return changes === undefined ? '' : updateChangesText(changes);
 }
-
-describe('history.document-writes', () => {
-  it('reads the writes of the recorded document, in every way it was written', () => {
-    const writes = recordedWrites();
-    expect(writes.map(writeKind)).toEqual(['delete', 'update', 'replace', 'update', 'update', 'update', 'insert']);
-    expect(writes.every((each) => each.wall !== undefined)).toBe(true);
-  });
-
-  it('marks the update made inside a transaction with its session and its transaction number', () => {
-    const inTransaction = recordedWrites()[1];
-    expect(inTransaction?.group).toBe('transaction');
-    expect(inTransaction?.position).toBe(0);
-    expect(inTransaction?.session).toMatch(/^UUID\("/u);
-    expect(inTransaction?.transactionNumber).toBe('NumberLong(6)');
-    expect(inTransaction?.partial).toBeUndefined();
-  });
-
-  it('leaves out the other document written by the same transaction', () => {
-    const transaction = recordedEntries()[1] as Json;
-    expect(documentWrites(transaction, recordedCollection, idKey(recordedId))).toHaveLength(1);
-  });
-
-  it('tells a batch, a large and a prepared transaction, and a chunk migration', () => {
-    const operation = { op: 'u', ns: 'shop.orders', o: { $v: int(2), diff: { u: { a: 1 } } }, o2: { _id: int(7) } };
-    const batch = {
-      op: 'c',
-      ns: 'admin.$cmd',
-      ts: ts(5),
-      o: { applyOps: [{ ...operation, stmtId: int(0) }] },
-      lsid: { id: 1 },
-    };
-    expect(documentWrites(batch, 'shop.orders', key)[0]?.group).toBe('batch');
-    const large = { ...batch, o: { applyOps: [operation] }, partialTxn: true, txnNumber: { $numberLong: '3' } };
-    expect(documentWrites(large, 'shop.orders', key)[0]).toMatchObject({ group: 'transaction', partial: true });
-    const prepared = { ...batch, o: { applyOps: [operation], prepare: true } };
-    expect(documentWrites(prepared, 'shop.orders', key)[0]?.prepared).toBe(true);
-    const migration = { ...operation, ts: ts(6), fromMigrate: true };
-    expect(documentWrites(migration, 'shop.orders', key)[0]?.migration).toBe(true);
-  });
-
-  it('reads a drop and the renames of the collection, and nothing of another collection', () => {
-    expect(
-      documentWrites({ op: 'c', ns: 'shop.$cmd', ts: ts(1), o: { drop: 'orders' } }, 'shop.orders', key)[0]?.command,
-    ).toEqual({ kind: 'collection-dropped' });
-    const renamedAway = { op: 'c', ns: 'shop.$cmd', ts: ts(2), o: { renameCollection: 'shop.orders', to: 'shop.old' } };
-    expect(documentWrites(renamedAway, 'shop.orders', key)[0]?.command).toEqual({ kind: 'renamed-to', to: 'shop.old' });
-    const renamedInto = { op: 'c', ns: 'shop.$cmd', ts: ts(3), o: { renameCollection: 'shop.new', to: 'shop.orders' } };
-    const into = documentWrites(renamedInto, 'shop.orders', key)[0];
-    expect(into === undefined ? undefined : writeKind(into)).toBe('renamed');
-    expect(documentWrites({ op: 'c', ns: 'shop.$cmd', ts: ts(4), o: { drop: 'others' } }, 'shop.orders', key)).toEqual(
-      [],
-    );
-  });
-
-  it('tells the _id apart by value, not by the type of a number', () => {
-    expect(idKey(int(7))).toBe(idKey({ $numberLong: '7' }));
-    expect(idKey(int(7))).not.toBe(idKey('7'));
-  });
-});
 
 describe('history.update-changes', () => {
   it('reads the fields an update set and unset, and the arrays it resized', () => {
@@ -209,15 +147,5 @@ describe('history.own-writes', () => {
     ]);
     expect(titles.get(update?.key ?? '')).toBe('Edit status of 65f1c0de');
     expect([...titles.values()]).toEqual(['Edit status of 65f1c0de']);
-  });
-
-  it('asks the undo history for the times around the writes', () => {
-    const history = documentHistory(recordedWrites(), undefined);
-    const walls = history.versions.map((each) => each.write.wall ?? 0);
-    expect(recordedSpan(history.versions)).toEqual({
-      from: Math.min(...walls) - 60_000,
-      to: Math.max(...walls) + 300_000,
-    });
-    expect(recordedSpan([])).toBeUndefined();
   });
 });

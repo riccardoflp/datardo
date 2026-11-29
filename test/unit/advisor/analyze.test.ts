@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { advice } from '../../../src/features/advisor/analyze';
-import { readIndexesOf } from '../../../src/features/advisor/parts/index-replies';
-import { parse as parseSlow } from '../../../src/features/advisor/read-slow-operations';
 import { summaryText } from '../../../src/features/advisor/parts/sources';
 import { int } from '../monitor/context';
-import { collectionOf, day, idIndex, index, megabyte, operation, recorded } from './context';
+import { collectionOf, day, idIndex, index, megabyte, operation } from './context';
 
 const now = Date.UTC(2026, 10, 18, 12, 0, 0);
 
@@ -74,32 +72,5 @@ describe('advisor.analyze', () => {
       'unused:shop.orders:b_1',
       'unused:shop.orders:a_1',
     ]);
-  });
-
-  it('the replies recorded from MongoDB 8.2, two days later, give the advice of each kind', () => {
-    const replies = ['list-indexes', 'index-stats', 'coll-stats', 'estimated-document-count'].map(recorded);
-    const orders = readIndexesOf({ database: 'shop', collection: 'orders' }, replies);
-    const slow = parseSlow([recorded('profile-status'), recorded('system-profile'), recorded('get-log')], {
-      databases: ['shop'],
-      profiled: ['shop'],
-      collections: ['shop.orders'],
-    });
-    const since = Math.max(...orders.indexes.map((each) => each.since ?? 0));
-    const ids = advice([orders], slow.operations, since + 2 * day).advices.map((each) => each.id);
-    expect(ids.filter((id) => id.startsWith('create:')).sort()).toEqual([
-      'create:shop.orders:{ customerId: 1, createdAt: -1 }',
-      'create:shop.orders:{ customerId: 1, total: -1 }',
-      'create:shop.orders:{ total: 1 }',
-    ]);
-    expect(ids.filter((id) => !id.startsWith('create:'))).toEqual(
-      expect.arrayContaining([
-        'redundant:shop.orders:status_1',
-        'hidden:shop.orders:total_1',
-        'unused:shop.orders:customerId_1',
-        'unused:shop.orders:note_1',
-        'unused:shop.orders:name_1',
-      ]),
-    );
-    expect(ids).toHaveLength(8);
   });
 });

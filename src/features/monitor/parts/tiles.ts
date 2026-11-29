@@ -4,7 +4,6 @@
  * sorts a table.
  */
 import type { Json } from '../../../shared/engine-request';
-import type { Failure } from './failure';
 
 /** The color a value takes: the theme's ordinary, warning or danger color. */
 export type Tone = 'ordinary' | 'warning' | 'danger';
@@ -79,9 +78,4 @@ export function sortedBy<Row>(
     }
     return descending ? compareValues(second, first) : compareValues(first, second);
   });
-}
-
-/** An error line of a part of a section: the server's message. */
-export function errorLine(failure: Failure | undefined): string | undefined {
-  return failure?.message;
 }

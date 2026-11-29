@@ -6,33 +6,17 @@ import {
   keysOfRun,
   loadingMore,
   loadMore,
-  parse,
-  request,
   scanningAfter,
   scanStopped,
   type ScanPage,
 } from '../../../src/features/tree/scan-namespaces';
-import { bytes, contextOf, recordedRedis } from './context';
-
-const decoder = new TextDecoder();
+import { bytes } from './context';
 
 function page(cursor: string, count: number, from = 0): ScanPage {
   return { cursor, keys: bytes(...Array.from({ length: count }, (_, index) => `k:${String(from + index)}`)) };
 }
 
 describe('tree.scan-namespaces', () => {
-  it('expanding db1 sends SCAN 0 COUNT 1000 in database 1, then each cursor the server returned; never KEYS, MATCH or TYPE', () => {
-    const first = request(contextOf('tree.scan-namespaces'), { connection: 'c-cache', database: 1 });
-    const next = request(contextOf('tree.scan-namespaces'), { connection: 'c-cache', database: 1, cursor: '1792' });
-    const words = [first, next].map((read) => {
-      const sent = read.kind === 'engine' ? read.requests[0]?.request : undefined;
-      return sent?.engine === 'redis'
-        ? `${String(sent.database)} ${sent.command.map((word) => decoder.decode(word)).join(' ')}`
-        : '';
-    });
-    expect(words).toEqual(['1 SCAN 0 COUNT 1000', '1 SCAN 1792 COUNT 1000']);
-  });
-
   it('the scan stops after the call that brings the keys returned to 10,000, or when the cursor is 0', () => {
     let scan = freshScan;
     for (let call = 0; call < 9; call += 1) {
@@ -68,18 +52,6 @@ describe('tree.scan-namespaces', () => {
     const scan = cancelled(afterPage(freshScan, page('8', 300)));
     expect(scan.keys).toHaveLength(300);
     expect(scan.ended).toBe('paused');
-  });
-
-  it('keeps key names as bytes: a name that is not UTF-8 is scanned and counted (recorded from Redis 7.4)', () => {
-    const scanned = parse([recordedRedis('redis-7.4-tree-scan.json')]);
-    expect(scanned.cursor).toBe('0');
-    expect(scanned.keys).toHaveLength(3);
-    expect(scanned.keys.some((key) => key.includes(0xff))).toBe(true);
-    expect(afterPage(freshScan, scanned).keys).toHaveLength(3);
-  });
-
-  it('a call that fails fails the scan with the message of the server', () => {
-    expect(() => parse([{ kind: 'error', message: 'NOPERM' }])).toThrow('NOPERM');
   });
 
   it('the island keeps scanning while the run goes on, Load more scans again, and a stop keeps what was seen', () => {

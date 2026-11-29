@@ -82,13 +82,6 @@ describe('query.bar', () => {
     expect(bar.filterMostHeight).toBe(240);
   });
 
-  it('runs on Enter in Sort, Project, Skip and Limit, adds a line in Filter, inserts a suggestion when the list is open', () => {
-    expect(bar.enterIn('sort', false)).toBe('run');
-    expect(bar.enterIn('limit', false)).toBe('run');
-    expect(bar.enterIn('filter', false)).toBe('new-line');
-    expect(bar.enterIn('sort', true)).toBe('insert-suggestion');
-  });
-
   it('reads Cancel on the run button while a query runs, in its place, with the icon debug-stop', () => {
     const run = (running: boolean) => shownBar({ running }).run[0];
     expect(run(true)).toMatchObject({ label: 'Cancel', element: 'runner.cancel@list', icon: 'debug-stop' });

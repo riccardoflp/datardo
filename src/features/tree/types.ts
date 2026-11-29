@@ -22,15 +22,6 @@ export type Loadable<T> =
 /** Nothing read yet. */
 export const idle = { kind: 'idle' } as const;
 
-/**
- * A request of a read that failed, given to `parse` in place of its reply: the error of the server, without secrets.
- * The tree's reads say what such a reply means (`tree.list-databases`, `tree.count`, `tree.redis-databases`).
- */
-export interface FailedReply {
-  readonly kind: 'error';
-  readonly message: string;
-}
-
 /** The kinds of the entries of a MongoDB database, from the `type` of `listCollections`. */
 export type CollectionKind = 'collection' | 'view' | 'timeseries';
 
@@ -292,47 +283,6 @@ export function isObject(value: unknown): value is Readonly<Record<string, unkno
   return typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Uint8Array);
 }
 
-const numberWrappers = ['$numberInt', '$numberLong', '$numberDouble', '$numberDecimal'];
-
-/** A number of canonical Extended JSON (`{ "$numberLong": "8192" }`) or of plain JSON; `undefined` otherwise. */
-export function numberOf(value: unknown): number | undefined {
-  if (typeof value === 'number') {
-    return value;
-  }
-  if (!isObject(value)) {
-    return undefined;
-  }
-  const wrapper = numberWrappers.find((name) => typeof value[name] === 'string');
-  const number = wrapper === undefined ? Number.NaN : Number(value[wrapper]);
-  return Number.isNaN(number) ? undefined : number;
-}
-
-/**
- * The message of a request that failed: a {@link FailedReply}, an `Error`, or a MongoDB reply with `ok: 0`;
- * `undefined` for a reply.
- */
-export function failureOf(reply: unknown): string | undefined {
-  if (reply instanceof Error) {
-    return reply.message;
-  }
-  if (!isObject(reply)) {
-    return undefined;
-  }
-  if (reply['kind'] === 'error' && typeof reply['message'] === 'string') {
-    return reply['message'];
-  }
-  const message = reply['errmsg'];
-  if (numberOf(reply['ok']) !== 0) {
-    return undefined;
-  }
-  return typeof message === 'string' ? message : 'The server refused the command.';
-}
-
-/** Names in the order of the tree: by name as English sorts them, then by their code units. */
-export function compareNames(one: string, other: string): number {
-  return one.localeCompare(other, 'en') || (one < other ? -1 : one > other ? 1 : 0);
-}
-
 /** The fields of the arguments of a read. */
 export function argsOf(args: Json): Readonly<Record<string, Json>> {
   return isObject(args) ? args : {};
@@ -348,12 +298,6 @@ export function textArg(args: Json, name: string, otherwise = ''): string {
 export function wholeArg(args: Json, name: string, otherwise = 0): number {
   const value = argsOf(args)[name];
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : otherwise;
-}
-
-/** The text fields of a list in the arguments. */
-export function textsArg(args: Json, name: string): readonly string[] {
-  const value = argsOf(args)[name];
-  return Array.isArray(value) ? value.filter((each): each is string => typeof each === 'string') : [];
 }
 
 /** The hexadecimal of bytes. */

@@ -20,21 +20,6 @@ export function sizeText(bytes: number): string {
   return `${size < 10 && unit > 0 ? size.toFixed(1) : String(Math.round(size))} ${units[unit] ?? 'B'}`;
 }
 
-/** What reading an archive or a `.bson` file says when it cannot (`backup.archive-read`). */
-export const archiveText = {
-  notAnArchive: (file: string): string =>
-    `${file} is not a mongodump archive (mongodump --archive, with or without --gzip).`,
-  invalidDocument: (file: string, what: 'archive' | 'bson', byte: string): string =>
-    `${file} is not ${what === 'archive' ? 'a mongodump archive' : 'a BSON file'} (invalid document at byte ${byte}).`,
-  endsInList: (file: string): string => `${file} is truncated: it ends in its list of collections.`,
-  incomplete: (file: string, namespace: string): string => `${file} is truncated: ${namespace} is incomplete.`,
-  lastDocumentIncomplete: (file: string): string => `${file} is truncated: its last document is incomplete.`,
-  damaged: (file: string, namespace: string): string =>
-    `${file} is damaged: the checksum of ${namespace} doesn't match its documents.`,
-  invalidMetadata: (file: string, namespace: string): string =>
-    `${file} is damaged: the metadata of ${namespace} can't be read.`,
-} as const;
-
 /** The text of **Back up…** (`backup.create`). */
 export const createText = {
   command: 'Back up…',

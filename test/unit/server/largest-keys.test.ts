@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { keyName, searchLine, type LargestKeysSearch } from '../../../src/features/server/largest-keys';
 import { largestKeysView } from '../../../src/features/server/memory';
 import type { Ranking } from '../../../src/features/server/rank-keys';
-import { parse as parseInfo } from '../../../src/features/server/read-info';
 import { hexOf } from '../../../src/features/server/types';
 import { unavailableSentence } from '../../../src/features/server/unavailable';
-import { bytes, cacheLocal, cacheProduction } from './context';
+import { bytes, cacheLocal, cacheProduction, infoOf } from './context';
 
 // The calls of the search and what they give are the core's (`mod server_largest_keys` of
 // `core/features/src/server/largest_keys.rs`); here, what the page draws from what it was sent.
@@ -109,8 +108,8 @@ describe('server.largest-keys', () => {
   });
 
   it('the Database menu lists the databases of INFO and starts on the one with the most keys', () => {
-    const info = parseInfo([bytes('# Keyspace\r\ndb0:keys=12,expires=0\r\ndb3:keys=1204311,expires=0\r\n')]);
-    const databases = info.kind === 'read' ? info.value.databases : [];
+    const info = infoOf('# Keyspace\r\ndb0:keys=12,expires=0\r\ndb3:keys=1204311,expires=0\r\n');
+    const databases = info.value.databases;
     const shown = largestKeysView({ connection: cacheLocal, databases });
     expect(shown.database).toEqual({
       label: 'Database',

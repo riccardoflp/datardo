@@ -39,9 +39,6 @@ export interface ChangedSince {
   readonly line?: string;
 }
 
-/** The answer to **Undo all** or **Undo unchanged only**. */
-export type UndoChoice = 'all' | 'unchanged';
-
 /** What names a record of an operation: its `_id` with its type, or its key's name. */
 export function recordKey(record: { readonly id: Json } | { readonly key: KeyName }): string {
   return 'id' in record ? sameValueKey(record.id) : `key:${record.key}`;
@@ -93,20 +90,4 @@ export function changedSince(records: OperationRecords, current: Current): Chang
     question: changed.length > 0 && changed.length < total ? 'all-or-unchanged' : 'none',
     ...(line === undefined ? {} : { line }),
   };
-}
-
-/**
- * The confirmation's button: **Undo** when nothing taken changed since (none changed, or **Undo unchanged only**), and
- * **Undo anyway** otherwise.
- */
-export function undoButton(found: ChangedSince, choice: UndoChoice | undefined): string {
-  if (found.changed.length === 0 || choice === 'unchanged') {
-    return revertText.undo;
-  }
-  return revertText.undoAnyway;
-}
-
-/** The line the confirmation shows about what changed since; none after **Undo unchanged only**. */
-export function changedLine(found: ChangedSince, choice: UndoChoice | undefined): string | undefined {
-  return choice === 'unchanged' ? undefined : found.line;
 }

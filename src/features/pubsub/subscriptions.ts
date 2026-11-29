@@ -7,8 +7,8 @@
  */
 import type { Json } from '../../shared/engine-request';
 import { text } from './text';
-import type { Message, Subscription } from './types';
-import { isThrough, nameText, subscriptionArgs } from './types';
+import type { Subscription } from './types';
+import { nameText, subscriptionArgs } from './types';
 
 /** An entry of a context menu, with the feature it starts, or the text it copies. */
 export interface MenuEntry {
@@ -110,15 +110,4 @@ export function view(input: SubscriptionsInput): SubscriptionsView {
     items: input.subscriptions.map((each) => itemOf(each, input.readOnly)),
     ...(count === 0 ? { empty: text.subscriptions.none } : {}),
   };
-}
-
-/** The subscriptions once messages arrived: each counts those that came through it. */
-export function subscriptionsAfter(
-  subscriptions: readonly Subscription[],
-  arrived: readonly Pick<Message, 'channel' | 'pattern'>[],
-): readonly Subscription[] {
-  return subscriptions.map((each) => {
-    const more = arrived.filter((message) => isThrough(message, each)).length;
-    return more === 0 ? each : { ...each, received: each.received + more };
-  });
 }

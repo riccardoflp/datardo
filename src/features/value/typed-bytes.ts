@@ -110,16 +110,3 @@ export function typedBytes(text: string, format: Format, original?: Uint8Array):
       return fromHex(text);
   }
 }
-
-/** What an answer holds of a text typed in a format: `{ text, format }`; a bare text is **Text**. */
-export function typedTextOf(value: unknown): TypedText | undefined {
-  if (typeof value === 'string') {
-    return { text: value, format: 'text' };
-  }
-  if (typeof value !== 'object' || value === null) {
-    return undefined;
-  }
-  const { text, format } = value as { readonly text?: unknown; readonly format?: unknown };
-  const known = format === 'json' || format === 'hex' ? format : 'text';
-  return typeof text === 'string' ? { text, format: known } : undefined;
-}

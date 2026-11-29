@@ -2,13 +2,10 @@
  * Feature: chart.show
  *
  * The Chart section of a collection tab: the type, its fields and options, **Draw**, the line of the chart and the
- * chart. `view` says what the section shows from its state; `plan` is what Go to starts: the active collection tab
- * shows its Chart section.
+ * chart. `view` says what the section shows from its state; what Go to starts is the core's
+ * (`core/features/src/chart/show.rs`).
  */
-import { noDanger, run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
 import type { Json } from '../../shared/engine-request';
-import { featureId } from '../../shared/ids';
-import { activeTabOf, type TabMemory } from '../../shared/state/tabs';
 import { chartLine, typedKey, type ChartData } from './data';
 import { isClickable } from './filter-from-mark';
 import { chartOptions, firstInput } from './options';
@@ -289,24 +286,6 @@ export function view(state: ChartSectionState): ChartSectionView {
   };
 }
 
-/** The choices of the section as the tab keeps them (`TabMemory.choices`), by name. */
-export function chartChoices(input: ChartInput): Readonly<Record<string, string>> {
-  return {
-    chartType: input.type,
-    chartFirst: input.first,
-    chartSecond: input.second,
-    chartValue: input.value,
-    chartSeries: input.series,
-    chartUnit: input.unit ?? '',
-    chartLimit: String(input.limit),
-  };
-}
-
-/** What the tab keeps once a chart is drawn: its other memory, with the choices of the section. */
-export function keptChartMemory(memory: TabMemory | undefined, input: ChartInput): TabMemory {
-  return { ...memory, choices: { ...memory?.choices, ...chartChoices(input) } };
-}
-
 /** The input the tab kept, each choice that is missing or not valid as the section shows it at first. */
 export function inputOfChoices(choices: Readonly<Record<string, string>> | undefined): ChartInput {
   if (choices?.['chartType'] === undefined) {
@@ -368,28 +347,3 @@ export function suggestedFields(
   });
   return [...seen].filter(([, onlyObjects]) => !onlyObjects).map(([path]) => path);
 }
-
-/** Feature: chart.show — Go to's **Chart**: the active collection tab shows its Chart section. */
-export function plan(context: Context, _answers: Answers): Outcome {
-  const tab = activeTabOf(context.state.tabs);
-  const empty = { danger: noDanger, undo: { cannot: text.nothingRecorded }, publishes: false, after: [] };
-  if (tab?.shows.kind !== 'collection') {
-    return run({ title: text.section, steps: [], ...empty });
-  }
-  const { collection } = tab.shows;
-  return run({
-    title: text.show.plan(collection),
-    steps: [
-      {
-        kind: 'app',
-        text: text.show.step(collection),
-        action: 'tab.activate',
-        args: { tab: tab.id, section: chartSection },
-      },
-    ],
-    ...empty,
-  });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('chart.show'), plan };

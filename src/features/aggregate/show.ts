@@ -92,9 +92,6 @@ export interface PipelineEditorInput {
   readonly side?: boolean;
 }
 
-/** The entry **Aggregate** of the mode menu of the query bar, which shows the editor. */
-export const aggregateMode = { label: 'Aggregate', element: 'aggregate.show@query-bar' } as const;
-
 /** The sizes of a card (Mongoster's). */
 export const cardSizes = { cardWidth: [280, 640] as const, bodyHeight: 220 };
 

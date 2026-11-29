@@ -4,29 +4,15 @@
  * The page of a bucket, in a tab of its own, one per bucket: the toolbar (the filter, the summary of the files that
  * match, **Upload…**, **Refresh**), the table of a page of 100 files sorted by the server, and the pager. `view` says
  * what is shown; the page reads `gridfs.list` when it opens, 300 ms after the filter was last typed in, when the sort
- * or the page changes, on **Refresh** and after every change, and drops a reply older than its last request. `plan` is
- * what the tree, **Open** of an upload's notification and Go to start: the tab of the bucket. Ported from
- * Mongoster's `GridFSPanel` and its view.
+ * or the page changes, on **Refresh** and after every change, and drops a reply older than its last request. The core
+ * opens the tab of the bucket (`core/features/src/gridfs/show.rs`). Ported from Mongoster's `GridFSPanel` and its view.
  */
 import type { Json } from '../../shared/engine-request';
-import { run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
 import { localDateText } from '../key/format-expiry';
-import { appPlan } from '../nav/types';
-import { planOf } from '../tab/open';
 import { pageFiles, type FilesPage, type FilesSort, type SortField } from './list';
 import { sizeText } from './size-text';
 import { text } from './text';
-import {
-  bucketPlace,
-  fileArgs,
-  isRecord,
-  oneLine,
-  startControl,
-  type BucketPlace,
-  type GridControl,
-  type GridFile,
-} from './types';
+import { fileArgs, isRecord, oneLine, startControl, type BucketPlace, type GridControl, type GridFile } from './types';
 
 /** How long the page waits after the filter was last typed in before it reads, in milliseconds. */
 export const filterWaitMs = 300;
@@ -242,25 +228,3 @@ export function view(state: GridFsPageState): GridFsPageView {
     ...(place.readOnly ? { readOnly: { label: text.page.readOnly, tooltip: text.page.readOnlyTooltip } } : {}),
   };
 }
-
-/** Feature: gridfs.show — the tab of the bucket: made active when it is open, opened otherwise. */
-export function plan(context: Context, answers: Answers): Outcome {
-  const place = bucketPlace(context, answers);
-  if (!context.state.connections.saved.some((each) => each.id === place.connection && each.engine === 'mongodb')) {
-    return run(appPlan(text.page.openPlan, []));
-  }
-  return planOf(context.state, {
-    shows: {
-      kind: 'page',
-      connection: place.connection,
-      page: 'gridfs',
-      title: place.bucket,
-      database: place.database,
-      of: [place.bucket],
-    },
-    background: false,
-  });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('gridfs.show'), plan };

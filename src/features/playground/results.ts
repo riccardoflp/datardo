@@ -7,18 +7,16 @@
  * `src/playground/resultPanel.ts` and `src/playground/shell.ts` (`result`, `serialize`, `toPlaygroundError`).
  */
 import type { Json } from '../../shared/engine-request';
-import type { Context, ReadFeature, ReadRequest } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
 import { formattedValue, prettyWidth } from '../aggregate/mongosh/format';
 import { relaxedText } from './results/relaxed';
 import { resultTable, type ResultTable } from './results/table';
 import { text } from './text';
 import type { PlaygroundRun, ResultLayout, RunResult, RunValue } from './types';
 
-export { isDocument, isDocuments, resultCell, resultTable } from './results/table';
-export type { ResultCell, ResultRow, ResultTable } from './results/table';
-export { relaxedText, relaxedValue } from './results/relaxed';
-export { resultValue, type LastValue } from './results/value';
+export { resultCell, resultTable } from './results/table';
+export type { ResultCell, ResultTable } from './results/table';
+export { relaxedText } from './results/relaxed';
+export { resultValue } from './results/value';
 
 /** What the results are drawn from: the last result of the tab, the run in progress of it, and the connection. */
 export interface ResultsInput {
@@ -214,11 +212,3 @@ export function view(input: ResultsInput): ResultsView {
 
 /** The read **Table** and **JSON** send: `{ tab, layout }`, kept for the next runs of every playground. */
 export const layoutReadId = 'playground.results:layout';
-
-/** `playground.results:layout`: the layout chosen; it answers nothing. */
-export const layoutRead: ReadFeature = {
-  kind: 'read',
-  id: featureId(layoutReadId),
-  request: (_context: Context, args: Json): ReadRequest => ({ kind: 'app', action: 'playground.layout', args }),
-  parse: () => null,
-};

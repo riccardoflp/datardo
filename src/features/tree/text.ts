@@ -141,11 +141,8 @@ export const text = {
   colors: {
     title: (name: string) => `Color of ${name}`,
     collectionPlaceholder: 'Shown on its icon in the tree and on its tabs',
-    collectionInsteadOf: (database: string) =>
-      `Shown on its icon in the tree and on its tabs, instead of the color of the database ${database}`,
     databasePlaceholder:
       'Shown on its icon in the tree, and on its collections without a color of their own and their tabs',
-    redisDatabasePlaceholder: 'Shown on its icon in the tree, and on its namespaces and its tabs',
     bucket: (database: string, bucket: string) => `the GridFS bucket ${database}.${bucket}`,
     database: (database: string) => `the database ${database}`,
     set: (what: string, connection: string, color: string) => `set the color of ${what} on ${connection} to ${color}`,
@@ -154,12 +151,6 @@ export const text = {
     /** What a drop forgets of what Datardo keeps: `forget the color of shop.orders`. */
     forget: (kept: readonly string[], what: string) =>
       `forget ${kept.length < 2 ? kept.join('') : `${kept.slice(0, -1).join(', ')} and ${kept.at(-1) ?? ''}`} of ${what}`,
-    theColor: 'the color',
-    theColors: 'the colors',
-    theExclusion: 'the exclusion from searches',
-    theExclusions: 'the exclusions from searches',
-    theFormattingRules: 'the formatting rules',
-    databaseAndCollections: (database: string) => `${database} and its collections`,
   },
   /** What a node excluded from searches shows (`tree.mongodb`), and the steps of `tree.exclude-from-searches`. */
   exclusions: {
@@ -176,8 +167,6 @@ export const text = {
       `exclude from searches on ${connection}: ${what.join(', ')}`,
     include: (connection: string, what: readonly string[]) =>
       `include in searches on ${connection}: ${what.join(', ')}`,
-    excludeConnection: (connection: string) => `exclude the connection ${connection} from searches`,
-    includeConnection: (connection: string) => `include the connection ${connection} in searches`,
     cannotUndo: { exclude: 'Include in searches puts it back.', include: 'Exclude from searches puts it back.' },
   },
 } as const;

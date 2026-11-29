@@ -163,8 +163,3 @@ export interface StructureSide {
   readonly connection: string;
   readonly database: string;
 }
-
-/** `Production › shop`: the connection's name (its identifier when it is no longer saved) and the database. */
-export function sideText(connectionName: string, database: string): string {
-  return `${connectionName} › ${database}`;
-}

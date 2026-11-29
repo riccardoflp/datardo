@@ -1,21 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { eventSummary } from '../../../src/features/watch/event-summary';
 import { view as detailView } from '../../../src/features/watch/event-detail';
 import { reduceWatchPages } from '../../../src/features/watch/page/state';
-import { plan as showPlan, view as showView, type WatchShowInput } from '../../../src/features/watch/show';
+import { view as showView, type WatchShowInput } from '../../../src/features/watch/show';
 import type { WatchEvent } from '../../../src/features/watch/types';
 import type { Json } from '../../../src/shared/engine-request';
-import type { Outcome, Plan } from '../../../src/shared/feature';
-import { contextOf } from '../connection/context';
-import { local, mongoState, recorded } from '../history/recorded';
-import { changeEvent, orders, pageOf, tab } from './page';
-
-function planOf(outcome: Outcome): Plan {
-  if (outcome.kind !== 'run') {
-    throw new Error(`Expected a plan, got ${JSON.stringify(outcome)}`);
-  }
-  return outcome.plan;
-}
+import { local, recorded } from '../history/recorded';
+import { changeEvent, eventOf, orders, pageOf, recordedShown, tab } from './page';
 
 const int = (value: number): Json => ({ $numberInt: String(value) });
 
@@ -36,36 +26,11 @@ function recordedEvent(index: number): WatchEvent {
   if (change === undefined) {
     throw new Error(`No recorded change event ${String(index)}.`);
   }
-  return eventSummary(change, index + 1, 0);
+  return eventOf(change, index + 1, recordedShown[index]);
 }
 
 describe('watch.show', () => {
-  it('opens the tab Watch: orders, which says Watching and waits for changes', () => {
-    const target = { kind: 'collection', connection: local.id, database: 'shop', collection: 'orders' } as const;
-    const opened = planOf(showPlan(contextOf('watch.show', mongoState(), target), {}));
-    expect(opened.after).toEqual([
-      {
-        kind: 'start',
-        feature: 'tab.open',
-        target: { kind: 'connection', connection: local.id },
-        args: {
-          shows: {
-            kind: 'page',
-            connection: local.id,
-            page: 'watch',
-            title: 'Watch: orders',
-            database: 'shop',
-            of: ['orders'],
-          },
-        },
-      },
-    ]);
-    const notConnected = planOf(showPlan(contextOf('watch.show', mongoState('unknown'), target), {}));
-    expect(notConnected.after[0]).toEqual({
-      kind: 'start',
-      feature: 'connection.connect',
-      target: { kind: 'connection', connection: local.id },
-    });
+  it('says Watching and waits for changes on the tab Watch: orders', () => {
     const page = showView(input());
     expect(page.toolbar).toMatchObject({ watched: 'shop.orders', state: 'Watching' });
     expect(page.body).toEqual({
@@ -88,10 +53,6 @@ describe('watch.show', () => {
     const page = showView(input({ page: pageOf({ status: 'watching', events: [changeEvent(1)] }, database) }));
     expect(page.body.kind === 'list' ? page.body.rows[0]?.collection : undefined).toBe('shop.orders');
     expect(showView(input({ page: pageOf({}, { connection: local.id }) })).toolbar.watched).toBe('all databases');
-    const deployment = planOf(
-      showPlan(contextOf('watch.show', mongoState(), { kind: 'connection', connection: local.id }), {}),
-    );
-    expect(deployment.after.at(-1)).toMatchObject({ args: { shows: { title: 'Watch: Local', page: 'watch' } } });
   });
 
   it('says the message of a standalone server above an empty list', () => {
@@ -160,26 +121,6 @@ describe('watch.show', () => {
     const database = pageOf({ preImages: false }, { connection: local.id, database: 'shop' });
     expect(showView(input({ page: database })).filters.preImages).toBeUndefined();
   });
-
-  it('opens nothing on a view: Go to on its tab watches its database', () => {
-    const state = {
-      ...mongoState(),
-      tabs: {
-        ...mongoState().tabs,
-        tabs: [
-          {
-            id: tab,
-            shows: { kind: 'collection', connection: local.id, database: 'shop', collection: 'big_orders', view: true },
-            lastActive: 1,
-            loaded: true,
-          },
-        ],
-        active: tab,
-      },
-    } as unknown as ReturnType<typeof mongoState>;
-    const opened = planOf(showPlan(contextOf('watch.show', state, { kind: 'app' }), {}));
-    expect(opened.after.at(-1)).toMatchObject({ args: { shows: { title: 'Watch: shop', database: 'shop' } } });
-  });
 });
 
 describe('watch.event-detail', () => {
@@ -204,7 +145,7 @@ describe('watch.event-detail', () => {
   });
 
   it('says the values before are not recorded, with the field and its new value', () => {
-    const update = eventSummary(
+    const update = eventOf(
       {
         operationType: 'update',
         ns: { db: 'shop', coll: 'orders' },
@@ -212,7 +153,6 @@ describe('watch.event-detail', () => {
         updateDescription: { updatedFields: { status: 'paid' } },
       },
       1,
-      0,
     );
     const detail = detailView({ event: update, offsetMinutes: 0 });
     const sections = detail.kind === 'event' ? detail.sections : [];
@@ -281,7 +221,7 @@ describe('watch.event-detail', () => {
   });
 
   it('says no field changed for a replacement with the same document', () => {
-    const same = eventSummary(
+    const same = eventOf(
       {
         operationType: 'replace',
         documentKey: { _id: int(1) },
@@ -289,7 +229,6 @@ describe('watch.event-detail', () => {
         fullDocumentBeforeChange: { a: int(1) },
       },
       1,
-      0,
     );
     const detail = detailView({ event: same, offsetMinutes: 0 });
     expect(detail.kind === 'event' ? detail.sections[0] : undefined).toEqual({

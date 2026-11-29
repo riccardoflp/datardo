@@ -432,7 +432,7 @@ While Datardo runs without its window, an icon in the system's tray says so and 
 
 - **Kind**: View
 - **Engine**: Any
-- **Function**: `src/features/window/tray.ts › view(state)`
+- **Function**: `core/features/src/window/tray.rs › view(state)`
 - **Entry points**: the tray of the system (the notification area on Windows, the right of the menu bar on macOS,
   the tray of the desktop on Linux).
 - **Offered when**: only while the window is hidden because closing it kept Datardo running (`window.close`,
@@ -739,7 +739,7 @@ back, without losing the connections or the work in progress, which live in the 
 
 - **Kind**: View
 - **Engine**: Any
-- **Function**: `src/features/window/recover.ts › view(state)`
+- **Function**: `core/features/src/window/recover.rs › view(trouble)`
 - **Entry points**: none: it is shown by the main process, as a dialog of the system, since the window can draw
   nothing.
 - **Shows**:

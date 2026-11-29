@@ -80,8 +80,6 @@ export const replicationText = {
     'Connected to a mongos (sharded cluster): add a connection to a shard to see its replica set and oplog. The Sharding section shows the cluster.',
   needsClusterMonitor: (message: string) => `Member details need the clusterMonitor role: ${message}`,
   oplogFailed: (message: string) => `Oplog: ${message}`,
-  oplogTooSlow: (message: string) =>
-    `Few entries match and the oplog is long: reading it took more than 10 s. ${message}`,
   stepDown: {
     title: (primary: string, set: string) => `Step down the primary ${primary} of ${set}`,
     question: (primary: string, set: string) => `Step down the primary ${primary} of ${set}?`,

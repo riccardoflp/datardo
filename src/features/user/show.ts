@@ -4,33 +4,16 @@
  * The Users and roles page of a MongoDB connection, in a tab of its own, one per connection: the section bar
  * (**Users**, **Roles**), the toolbar (**Database**, the filter, **Refresh**), who the connection is signed in as, and
  * the table of each section with its count, its empty state and its error. The filter narrows both tables as it is
- * typed, without reading again. `view` says what is shown; `page/reads.ts` says what is read and when; `plan` is what
- * the tree's database menu and Go to start: the tab of the page, with the database asked for as its section (a tab of
- * the page is one per connection, and its section is what each request gives an open tab). Ported from Mongoster's
- * `UsersPanel`, `load`, `renderUsers` and `renderRoles`.
+ * typed, without reading again. `view` says what is shown; `page/reads.ts` says what is read and when; the core opens
+ * the tab of the page (`core/features/src/user/show.rs`), with the database asked for as its section. Ported from
+ * Mongoster's `UsersPanel`, `load`, `renderUsers` and `renderRoles`.
  */
-import { run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
-import { connectionId, featureId, type ConnectionId } from '../../shared/ids';
-import { savedConnection } from '../../shared/state/connections';
-import { targetConnection } from '../../shared/target';
-import { appPlan } from '../nav/types';
-import { connectionPageShows } from '../palette/sources';
-import { planOf } from '../tab/open';
+import { type ConnectionId } from '../../shared/ids';
 import { privilegeSummary } from './privilege-summary';
 import { roleLabel } from './role-reference';
 import { signedInText, type SignedInRead } from './signed-in';
 import { text } from './text';
-import {
-  isSignedInAs,
-  roleKey,
-  startArgs,
-  startControl,
-  textOf,
-  userKey,
-  type Role,
-  type User,
-  type UserControl,
-} from './types';
+import { isSignedInAs, roleKey, startControl, userKey, type Role, type User, type UserControl } from './types';
 
 /** The page's name in a tab and in its path. */
 export const usersPage = 'users';
@@ -320,22 +303,3 @@ export function view(state: UsersPageState): UsersPageView {
 export function databaseOfSection(section: string | undefined): string | undefined {
   return section === undefined || section === '' ? undefined : section;
 }
-
-/** Feature: user.show — the tab of the page of the connection, on the database asked for (`args.database`). */
-export function plan(context: Context, answers: Answers): Outcome {
-  const args = startArgs(answers);
-  const id = textOf(args, 'connection') ?? targetConnection(context.target) ?? context.state.nav.current;
-  const connection = id === undefined ? undefined : savedConnection(context.state.connections, connectionId(id));
-  if (connection?.engine !== 'mongodb') {
-    return run(appPlan(text.openPlan, []));
-  }
-  const database = textOf(args, 'database') ?? (context.target.kind === 'database' ? context.target.database : '');
-  return planOf(context.state, {
-    shows: connectionPageShows(connection.id, usersPage),
-    background: false,
-    section: database,
-  });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('user.show'), plan };

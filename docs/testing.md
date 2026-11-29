@@ -46,7 +46,8 @@ ported to Rust is tested on the cases of its TypeScript:
   touches every event, each with the part of the state TypeScript's `reduce` left (`core/shared/tests/state_json.rs`).
 
 The scripts that needed the deleted TypeScript core (those of `backup`'s restore, `transfer`'s summary, `home`,
-`palette` and `tab`'s plans) are deleted with it; the fixtures they wrote stay, as recorded files, and a change of
+`palette` and `tab`'s plans, and in M43 those of `aggregate`, `codegen`, `explain`, `schema`, `search`, `structure`
+and `user`, whose TypeScript copies went) are deleted with it; the fixtures they wrote stay, as recorded files, and a change of
 behavior changes them by hand, with its card. The scripts that remain write from the window's TypeScript.
 
 ## Throwaway servers

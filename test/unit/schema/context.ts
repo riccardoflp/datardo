@@ -1,12 +1,13 @@
 /**
  * What the tests of the schema area read: the replies recorded from MongoDB 8.2 (`test/fixtures/replies/`, R11.3) for
- * the samples of `test/integration/schema/record-replies.test.ts`, and the contexts of `shop.orders` on Local, on the
- * read-only Production, or in a collection tab of a view.
+ * the samples of `test/integration/schema/record-replies.test.ts`, the summaries the analysis gives of the documents of
+ * the tests (`summaries.json`), and values as canonical Extended JSON.
  */
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { SchemaSummary } from '../../../src/features/schema/types';
 import type { Json } from '../../../src/shared/engine-request';
-import type { Context } from '../../../src/shared/feature';
-import { featureId, tabId } from '../../../src/shared/ids';
-import { mongoConnection, stateWith } from '../connection/context';
 import { mongoReply } from '../connection/replies';
 
 /** A recorded reply of the schema area: `worked-example-documents`, `paid-count`, `every-type-documents`, … */
@@ -23,50 +24,27 @@ export function schemaDocuments(name: string): readonly Json[] {
   return reply as readonly Json[];
 }
 
+/**
+ * The summaries `schema.analyze` gives of the documents of the tests, by the SHA-1 of the JSON of the documents. The
+ * analysis runs in the core (`core/features/src/schema/analyze.rs`); these are what it gave when it ran here too.
+ */
+const summaries = JSON.parse(readFileSync(join(import.meta.dirname, 'summaries.json'), 'utf8')) as readonly {
+  readonly test: string;
+  readonly documents: string;
+  readonly summary: SchemaSummary;
+}[];
+
+/** The summary of the analysis of `documents`, as `schema.analyze` gives it. */
+export function summaryOf(documents: readonly Json[]): SchemaSummary {
+  const key = createHash('sha1').update(JSON.stringify(documents)).digest('hex');
+  const found = summaries.find((each) => each.documents === key);
+  if (found === undefined) {
+    throw new Error(`No summary of the documents ${key} in summaries.json.`);
+  }
+  return found.summary;
+}
+
 /** An Int32 of canonical Extended JSON. */
 export function int(value: number): Json {
   return { $numberInt: String(value) };
-}
-
-/** A Double of canonical Extended JSON. */
-export function double(value: number): Json {
-  return { $numberDouble: String(value) };
-}
-
-/** Local, a MongoDB connection that writes. */
-export const local = mongoConnection();
-
-/** Production, a read-only MongoDB connection. */
-export const production = mongoConnection({ name: 'Production', readOnly: true });
-
-/** A context of the feature on `shop.orders` of Local, or of Production when `readOnly`, without a tab. */
-export function contextOn(feature: string, readOnly = false): Context {
-  const saved = readOnly ? production : local;
-  return {
-    feature: featureId(feature),
-    now: Date.UTC(2026, 10, 18, 9),
-    platform: 'windows',
-    startedBy: 'user',
-    target: { kind: 'collection', connection: saved.id, database: 'shop', collection: 'orders' },
-    state: stateWith([saved]),
-  };
-}
-
-/** A context of the feature with the collection tab `t1` active, of `shop.orders`, or of a view when `view`. */
-export function contextInTab(feature: string, view = false): Context {
-  const tab = {
-    id: tabId('t1'),
-    shows: { kind: 'collection' as const, connection: local.id, database: 'shop', collection: 'orders', view },
-    lastActive: 0,
-    loaded: true,
-  };
-  const state = stateWith([local]);
-  return {
-    feature: featureId(feature),
-    now: Date.UTC(2026, 10, 18, 9),
-    platform: 'windows',
-    startedBy: 'user',
-    target: { kind: 'app' },
-    state: { ...state, tabs: { ...state.tabs, tabs: [tab], active: tab.id } },
-  };
 }

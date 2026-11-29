@@ -1,6 +1,6 @@
 import { at, cacheConnection, localConnection, task, tasksWith } from './harness';
 import { describe, expect, it } from 'vitest';
-import { durationText, runningText, sizeText, view, type ShowState } from '../../../src/features/task/show';
+import { durationText, sizeText, view, type ShowState } from '../../../src/features/task/show';
 import type { ScheduledTask, TaskState, TasksState } from '../../../src/features/task/types';
 import { reduceTasks, taskId } from '../../../src/features/task/types';
 import { initialSettingsState, type SettingsState } from '../../../src/shared/state/settings';
@@ -209,15 +209,6 @@ describe('task.show', () => {
   it('says that the connection of a task was removed, in the error color', () => {
     const orphan = task({ connection: 'c-gone' as typeof localConnection.id, collection: 'orders' });
     expect(only(orphan)?.source).toEqual({ text: 'The connection was removed › shop.orders', removed: true });
-  });
-
-  it('counts the tasks running for the status line', () => {
-    const one = tasksWith([task()], {}, { [task().id]: { start: 1, trigger: 'manual' } });
-    expect(runningText(one)).toBe('1 task running');
-    expect(runningText({ ...one, running: { ...one.running, 't-2': { start: 1, trigger: 'manual' } } })).toBe(
-      '2 tasks running',
-    );
-    expect(runningText(tasksWith([task()]))).toBe('');
   });
 
   it('writes sizes and durations as the cards do', () => {

@@ -6,10 +6,7 @@
  * `0`, 20 keys were found or 5 calls were made. Each call is one read; the window makes the next one with the cursor
  * the last gave, and abandons the scan when the text changes.
  */
-import type { Json } from '../../shared/engine-request';
-import { redisCommand } from '../../shared/engine-request';
-import type { Context, ReadRequest } from '../../shared/feature';
-import { connectionId, type ConnectionId } from '../../shared/ids';
+import { type ConnectionId } from '../../shared/ids';
 import type { AppState } from '../../shared/state';
 import { connectionState, savedConnection } from '../../shared/state/connections';
 import { activeTabOf } from '../../shared/state/tabs';
@@ -26,9 +23,6 @@ export const mostKeys = 20;
 
 /** How long after the last character typed the scan starts, in ms (Datardo's choice). */
 export const scanDelayMs = 200;
-
-/** How long each call may take, in ms (R9.2). */
-export const timeLimitMs = 5000;
 
 /** What the scan looks for: the pattern sent, and the other terms checked on the names that come back. */
 export interface KeysWanted {
@@ -86,65 +80,10 @@ export function keysPlace(state: AppState): KeysPlace | undefined {
   return { connection: saved.id, name: saved.name, database };
 }
 
-/** What one call is started with. */
-export interface ScanArgs {
-  readonly connection: string;
-  readonly database: number;
-  readonly pattern: string;
-  /** The cursor the last reply gave; `0` for the first call. */
-  readonly cursor: string;
-}
-
-function readArgs(args: Json): ScanArgs {
-  const object = typeof args === 'object' && args !== null && !Array.isArray(args) ? args : {};
-  const text = (name: string, otherwise: string): string => {
-    const value = (object as Readonly<Record<string, Json>>)[name];
-    return typeof value === 'string' ? value : otherwise;
-  };
-  const database = (object as Readonly<Record<string, Json>>)['database'];
-  return {
-    connection: text('connection', ''),
-    database: typeof database === 'number' ? database : 0,
-    pattern: text('pattern', '*'),
-    cursor: text('cursor', '0'),
-  };
-}
-
-/** `SCAN <cursor> MATCH <pattern> COUNT 1000`, in the database of the scan. */
-export function request(_context: Context, args: Json): ReadRequest {
-  const asked = readArgs(args);
-  const command = redisCommand(
-    asked.database,
-    'SCAN',
-    asked.cursor,
-    'MATCH',
-    asked.pattern,
-    'COUNT',
-    String(scanCount),
-  );
-  return {
-    kind: 'engine',
-    requests: [{ connection: connectionId(asked.connection), request: { ...command, timeLimitMs } }],
-  };
-}
-
 /** What one call gives: the next cursor, and the names found, as bytes. */
 export interface ScanPage {
   readonly cursor: string;
   readonly keys: readonly Uint8Array[];
-}
-
-const decoder = new TextDecoder();
-
-/** The cursor and the names of a `SCAN` reply. */
-export function parse(replies: readonly unknown[]): ScanPage {
-  const [reply] = replies;
-  if (!Array.isArray(reply)) {
-    throw new Error('SCAN did not give a cursor and a list of keys.');
-  }
-  const [cursor, keys] = reply as readonly unknown[];
-  const names = Array.isArray(keys) ? keys.filter((each): each is Uint8Array => each instanceof Uint8Array) : [];
-  return { cursor: cursor instanceof Uint8Array ? decoder.decode(cursor) : String(cursor), keys: names };
 }
 
 /** A scan in progress for one text. */

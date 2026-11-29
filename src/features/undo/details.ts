@@ -3,20 +3,15 @@
  * operation, how it is now and how it will be after the undo.
  */
 import type { Json } from '../../shared/engine-request';
-import type { Context, Outcome, ReadRequest } from '../../shared/feature';
-import { refuse } from '../../shared/feature';
 import { mongoshValue } from '../../shared/mongosh-value';
-import { savedConnection } from '../../shared/state/connections';
 import type { DetailItem, DetailsBox, FieldRow, KeyCell } from '../../shared/state/undo';
 import { sizeText } from '../task/show';
 import type { DocumentNow, KeyNow } from './changed-since';
 import { changedSince, nowByRecord, recordKey } from './changed-since';
 import type { OperationRead } from './reads/operation';
-import { operationArgs, operationRead, operationReadOf } from './reads/operation';
-import { entryById, undoOf } from './state/history';
 import { detailsText, revertText } from './text';
 import type { DocumentRecord, KeyImage, KeyRecord, UndoEntry } from './types';
-import { base64Bytes, fieldsOf, keyNameText, operationId, sameValueKey, unitOf } from './types';
+import { base64Bytes, keyNameText, sameValueKey, unitOf } from './types';
 
 /** At most 100 documents or keys are shown. */
 export const detailsShown = 100;
@@ -25,27 +20,6 @@ export type { DetailItem, DetailsBox, FieldRow, KeyCell } from '../../shared/sta
 
 /** The box while the reads run. */
 export const loadingBox: DetailsBox = { kind: 'loading', text: detailsText.loading };
-
-/** Feature: undo.details. `args.operation` is the operation; the refusals are shown in the box. */
-export function request(context: Context, args: Json): ReadRequest | Outcome {
-  const id = fieldsOf(args)['operation'];
-  const entry = typeof id === 'string' ? entryById(undoOf(context.state), operationId(id)) : undefined;
-  if (entry === undefined) {
-    return refuse('undo.details/gone', revertText.gone);
-  }
-  if (entry.undone !== undefined) {
-    return refuse('undo.details/already-undone', revertText.alreadyUndone);
-  }
-  if (savedConnection(context.state.connections, entry.connection) === undefined) {
-    return refuse('undo.details/no-connection', revertText.noConnection(entry.connectionName));
-  }
-  return { kind: 'app', action: operationRead, args: operationArgs(entry.id, detailsShown) };
-}
-
-/** Feature: undo.details. The file's first 100 records and how they are now. */
-export function parse(replies: readonly unknown[]): OperationRead | undefined {
-  return operationReadOf(replies[0]);
-}
 
 function isPlainDocument(value: unknown): value is Readonly<Record<string, Json>> {
   return (

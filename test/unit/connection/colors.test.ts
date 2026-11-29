@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { colorLabel, nearestPreset, presetColors, readColor } from '../../../src/features/connection/color-presets';
+import { colorLabel, presetColors } from '../../../src/features/connection/color-presets';
 import { startState, view, withPicked, withSwatch } from '../../../src/features/connection/custom-color';
 
 const tokens = readFileSync(join(import.meta.dirname, '..', '..', '..', 'src', 'ui', 'theme', 'tokens.css'), 'utf8');
@@ -26,34 +26,6 @@ describe('connection.color-presets', () => {
       'brown',
       'gray',
     ]);
-  });
-
-  it('reads a color from a text as the examples say', () => {
-    expect(readColor(' Teal ')).toBe('teal');
-    expect(readColor('#1E90FF')).toBe('#1e90ff');
-    expect(readColor('abc')).toBe('#aabbcc');
-    expect(readColor('#12345')).toBeUndefined();
-    expect(readColor('chartreuse')).toBeUndefined();
-    expect(readColor(7)).toBeUndefined();
-  });
-
-  it('gives the nearest preset of each example', () => {
-    const examples = {
-      '#ff0000': 'red',
-      '#ffa500': 'orange',
-      '#20b2aa': 'teal',
-      '#1e90ff': 'blue',
-      '#5c6bc0': 'indigo',
-      '#4b0082': 'purple',
-      '#ff69b4': 'pink',
-      '#8b4513': 'brown',
-      '#808080': 'gray',
-      '#12abef': 'blue',
-    } as const;
-    for (const [color, preset] of Object.entries(examples)) {
-      expect(nearestPreset(color as `#${string}`), color).toBe(preset);
-    }
-    expect(nearestPreset('pink')).toBe('pink');
   });
 
   it('labels a preset by its name and a custom color as it is kept', () => {

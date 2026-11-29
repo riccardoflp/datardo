@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { oplogRow } from '../../../src/features/monitor/oplog-summary';
+import type { OplogRow } from '../../../src/features/monitor/oplog-summary';
 import type { ReplicaSetRead } from '../../../src/features/monitor/read-replication';
 import type { ReplicaMember } from '../../../src/features/monitor/replication-lag';
 import { lagTone, memberRow, view, type ReplicationState } from '../../../src/features/monitor/replication';
 import type { MonitorConnection } from '../../../src/features/monitor/types';
 import { connectionId } from '../../../src/shared/ids';
-import { int, now, timestamp } from './context';
+import { now } from './context';
 
 const connection: MonitorConnection = { id: connectionId('c-local'), name: 'Local', readOnly: false, mongos: false };
 
@@ -137,9 +137,15 @@ describe('monitor.replication', () => {
   });
 
   it('counts the 50 most recent entries when there are more, and says when the oplog is empty', () => {
-    const rows = Array.from({ length: 50 }, (_, index) =>
-      oplogRow({ ts: timestamp(1763388000, index + 1), op: 'i', ns: 'shop.users', o: { _id: int(index) } }),
-    );
+    const rows: OplogRow[] = Array.from({ length: 50 }, (_, index) => ({
+      key: `1763388000:${String(index + 1)}`,
+      time: 1763388000_000,
+      kind: 'insert',
+      namespace: 'shop.users',
+      id: String(index),
+      summary: `{ _id: ${String(index)} }`,
+      entry: {},
+    }));
     const many = view(state(set(healthy), { oplog: { kind: 'read', value: { rows, more: true } } }));
     expect(many.kind === 'replica-set' ? many.oplog.count : '').toBe('the 50 most recent entries, newest first');
     const few = view(state(set(healthy), { oplog: { kind: 'read', value: { rows: rows.slice(0, 12), more: false } } }));

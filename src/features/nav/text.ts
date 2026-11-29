@@ -104,10 +104,6 @@ export const text = {
     question: 'Open on which connection?',
     button: 'Open',
     noOther: (engine: string) => `No other ${engine} connection.`,
-    noDatabase: (connection: string, database: string) => `${connection} has no database ${database}.`,
-    noCollection: (connection: string, collection: string, database: string) =>
-      `${connection} has no collection ${collection} in ${database}.`,
-    noKey: (connection: string, key: string, database: string) => `${connection} has no key ${key} in ${database}.`,
   },
   inspector: {
     hide: 'Hide inspector',

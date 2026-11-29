@@ -1,15 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Json } from '../../../src/shared/engine-request';
 import type { Current } from '../../../src/features/undo/changed-since';
-import { detailsBox, fieldRows, keyCell, loadingBox, request } from '../../../src/features/undo/details';
-import { operationRead, type OperationRead } from '../../../src/features/undo/reads/operation';
-import {
-  fingerprint,
-  type DocumentRecord,
-  type KeyName,
-  type OperationRecords,
-} from '../../../src/features/undo/types';
-import { appStateWith, cacheConnection, contextOf, entry, keyEntry, undoWith } from './harness';
+import { detailsBox, fieldRows, keyCell, loadingBox } from '../../../src/features/undo/details';
+import type { OperationRead } from '../../../src/features/undo/reads/operation';
+import type { DocumentRecord, Fingerprint, KeyName, OperationRecords } from '../../../src/features/undo/types';
+import { entry, keyEntry } from './harness';
 
 function read(records: OperationRecords, current: Current, total?: number): OperationRead {
   const count = records.kind === 'documents' ? records.docs.length : records.keys.length;
@@ -21,6 +16,11 @@ function doc(id: number, before: Json | null, after: string | null): DocumentRec
 }
 
 const key = 'b3JkZXJzOjQy' as KeyName;
+
+/** A SHA-1 as the core gives it. */
+function fingerprint(text: string): Fingerprint {
+  return text as Fingerprint;
+}
 
 describe('undo.details', () => {
   it('shows at most 100, and says how many there are', () => {
@@ -119,23 +119,8 @@ describe('undo.details', () => {
     ]);
   });
 
-  it('says Loading… while the reads run, and shows a refusal in the box', () => {
+  it('says Loading… while the reads run', () => {
     expect(detailsBox(entry(), undefined)).toEqual(loadingBox);
     expect(loadingBox).toMatchObject({ text: 'Loading…' });
-    const gone = request(contextOf('undo.details', appStateWith()), { operation: 'op-1' });
-    expect(gone).toMatchObject({ kind: 'refuse', code: 'undo.details/gone' });
-    const undone = request(contextOf('undo.details', appStateWith(undoWith([entry({ undone: 1 })]))), {
-      operation: 'op-1',
-    });
-    expect(undone).toMatchObject({ kind: 'refuse', code: 'undo.details/already-undone' });
-    const orphan = request(contextOf('undo.details', appStateWith(undoWith([entry()]), [cacheConnection])), {
-      operation: 'op-1',
-    });
-    expect(orphan).toMatchObject({ kind: 'refuse', code: 'undo.details/no-connection' });
-    expect(request(contextOf('undo.details', appStateWith(undoWith([entry()]))), { operation: 'op-1' })).toEqual({
-      kind: 'app',
-      action: operationRead,
-      args: { operation: 'op-1', first: 100 },
-    });
   });
 });

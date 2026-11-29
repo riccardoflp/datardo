@@ -182,6 +182,306 @@
 		return 0;
 	}
 
+// src/features/playground/runtime/methods.ts
+	const databaseWords = [
+		["getCollection", "getCollection(\"|\")"],
+		["getCollectionNames", "getCollectionNames(|)"],
+		["getCollectionInfos", "getCollectionInfos({ |})"],
+		["getName", "getName(|)"],
+		["getSiblingDB", "getSiblingDB(\"|\")"],
+		["getMongo", "getMongo(|)"],
+		["aggregate", "aggregate([|])"],
+		["runCommand", "runCommand({ |})"],
+		["adminCommand", "adminCommand({ |})"],
+		["stats", "stats(|)"],
+		["serverStatus", "serverStatus(|)"],
+		["version", "version(|)"],
+		["currentOp", "currentOp(|)"],
+		["createCollection", "createCollection(\"|\")"],
+		["createView", "createView(\"|\", \"\", [])"],
+		["dropDatabase", "dropDatabase(|)"]
+	];
+	const databaseMethods = [...databaseWords.map(([name]) => name), "hostInfo"];
+	const collectionWords = [
+		["getName", "getName(|)"],
+		["getFullName", "getFullName(|)"],
+		["find", "find({ |})"],
+		["findOne", "findOne({ |})"],
+		["aggregate", "aggregate([|])"],
+		["countDocuments", "countDocuments({ |})"],
+		["count", "count({ |})"],
+		["estimatedDocumentCount", "estimatedDocumentCount(|)"],
+		["distinct", "distinct(\"|\")"],
+		["getIndexes", "getIndexes(|)"],
+		["getSearchIndexes", "getSearchIndexes(|)"],
+		["stats", "stats(|)"],
+		["explain", "explain(|)"],
+		["insertOne", "insertOne({ |})"],
+		["insertMany", "insertMany([|])"],
+		["insert", "insert({ |})"],
+		["updateOne", "updateOne({ |}, { $set: { } })"],
+		["updateMany", "updateMany({ |}, { $set: { } })"],
+		["replaceOne", "replaceOne({ |}, { })"],
+		["deleteOne", "deleteOne({ |})"],
+		["deleteMany", "deleteMany({ |})"],
+		["findOneAndUpdate", "findOneAndUpdate({ |}, { $set: { } })"],
+		["findOneAndReplace", "findOneAndReplace({ |}, { })"],
+		["findOneAndDelete", "findOneAndDelete({ |})"],
+		["bulkWrite", "bulkWrite([|])"],
+		["createIndex", "createIndex({ |})"],
+		["createIndexes", "createIndexes([|])"],
+		["dropIndex", "dropIndex(\"|\")"],
+		["dropIndexes", "dropIndexes(|)"],
+		["createSearchIndex", "createSearchIndex(\"|\", { })"],
+		["updateSearchIndex", "updateSearchIndex(\"|\", { })"],
+		["dropSearchIndex", "dropSearchIndex(\"|\")"],
+		["drop", "drop(|)"],
+		["renameCollection", "renameCollection(\"|\")"]
+	];
+	const collectionMethods = collectionWords.map(([name]) => name);
+	const cursorShapes = [
+		"sort",
+		"limit",
+		"skip",
+		"project",
+		"projection",
+		"hint",
+		"collation",
+		"comment",
+		"maxTimeMS",
+		"batchSize",
+		"allowDiskUse",
+		"pretty",
+		"map"
+	];
+	const cursorReads = [
+		"toArray",
+		"forEach",
+		"hasNext",
+		"next",
+		"count",
+		"itcount",
+		"size",
+		"explain"
+	];
+	const missingOnAggregation = /* @__PURE__ */ new Set([
+		"hint",
+		"collation",
+		"comment",
+		"allowDiskUse"
+	]);
+
+// src/features/aggregate/mongosh/format.ts
+	const filterWidth = 70;
+	function isObject$1(value) {
+		return typeof value === "object" && value !== null && !Array.isArray(value);
+	}
+	function keyText(key) {
+		return /^[A-Za-z_$][\w$]*$/u.test(key) ? key : JSON.stringify(key);
+	}
+	function hexOfBase64(base64) {
+		return Array.from(atob(base64), (character) => character.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+	}
+	function doubleValueText(digits) {
+		const number = Number(digits);
+		if (Number.isNaN(number) || !Number.isFinite(number)) return String(number);
+		if (Object.is(number, -0)) return "Double(-0)";
+		return Number.isInteger(number) ? `Double(${String(number)})` : String(number);
+	}
+	function longText(digits) {
+		return Number.isSafeInteger(Number(digits)) ? `NumberLong(${digits})` : `NumberLong(${JSON.stringify(digits)})`;
+	}
+	function dateText(inner) {
+		const milliseconds = isObject$1(inner) ? inner["$numberLong"] : void 0;
+		if (typeof milliseconds !== "string") return;
+		const date = new Date(Number(milliseconds));
+		return Number.isNaN(date.getTime()) ? `new Date(${milliseconds})` : `ISODate(${JSON.stringify(date.toISOString())})`;
+	}
+	function binaryText(inner) {
+		if (!isObject$1(inner) || typeof inner["base64"] !== "string" || typeof inner["subType"] !== "string") return;
+		const subType = parseInt(inner["subType"], 16);
+		const hex = subType === 3 || subType === 4 ? hexOfBase64(inner["base64"]) : "";
+		if (hex.length === 32) return `UUID("${[
+			hex.slice(0, 8),
+			hex.slice(8, 12),
+			hex.slice(12, 16),
+			hex.slice(16, 20),
+			hex.slice(20)
+		].join("-")}")`;
+		return `BinData(${String(subType)}, ${JSON.stringify(inner["base64"])})`;
+	}
+	function regexText(inner) {
+		if (!isObject$1(inner) || typeof inner["pattern"] !== "string") return;
+		return `/${inner["pattern"].replace(/\\[\s\S]|\//gu, (part) => part === "/" ? "\\/" : part)}/${typeof inner["options"] === "string" ? inner["options"] : ""}`;
+	}
+	function timestampText(inner) {
+		return isObject$1(inner) ? `Timestamp({ t: ${JSON.stringify(inner["t"])}, i: ${JSON.stringify(inner["i"])} })` : void 0;
+	}
+	function typedText(value) {
+		const keys = Object.keys(value);
+		if (keys.length === 2 && typeof value["$code"] === "string" && "$scope" in value) return `Code(${JSON.stringify(value["$code"])}, ${oneLine(value["$scope"] ?? null)})`;
+		const [key] = keys;
+		const inner = key === void 0 ? void 0 : value[key];
+		if (keys.length !== 1 || key === void 0 || inner === void 0) return;
+		const string = typeof inner === "string" ? inner : void 0;
+		return {
+			$oid: () => string === void 0 ? void 0 : `ObjectId(${JSON.stringify(string)})`,
+			$numberInt: () => string,
+			$numberDouble: () => string === void 0 ? void 0 : doubleValueText(string),
+			$numberLong: () => string === void 0 ? void 0 : longText(string),
+			$numberDecimal: () => string === void 0 ? void 0 : `NumberDecimal(${JSON.stringify(string)})`,
+			$date: () => dateText(inner),
+			$binary: () => binaryText(inner),
+			$regularExpression: () => regexText(inner),
+			$timestamp: () => timestampText(inner),
+			$minKey: () => "MinKey()",
+			$maxKey: () => "MaxKey()",
+			$undefined: () => "undefined",
+			$symbol: () => string === void 0 ? void 0 : `BSONSymbol(${JSON.stringify(string)})`,
+			$code: () => string === void 0 ? void 0 : `Code(${JSON.stringify(string)})`
+		}[key]?.();
+	}
+	function isTypedValue(value) {
+		return isObject$1(value) && typedText(value) !== void 0;
+	}
+	function isContainer(value) {
+		return Array.isArray(value) ? value.length > 0 : isObject$1(value) && Object.keys(value).length > 0 && !typedText(value);
+	}
+	function oneLine(value) {
+		if (value === null || typeof value === "boolean" || typeof value === "number") return String(value);
+		if (typeof value === "string") return JSON.stringify(value);
+		if (Array.isArray(value)) return `[${value.map(oneLine).join(", ")}]`;
+		const object = value;
+		const typed = typedText(object);
+		if (typed !== void 0) return typed;
+		const entries = Object.entries(object);
+		return entries.length === 0 ? "{}" : `{ ${entries.map(([key, item]) => `${keyText(key)}: ${oneLine(item)}`).join(", ")} }`;
+	}
+	function pretty(value, level, width) {
+		const single = oneLine(value);
+		const pad = "  ".repeat(level);
+		if (pad.length + single.length <= width || !isContainer(value)) return single;
+		const lines = Array.isArray(value) ? value.map((item) => `${pad}  ${pretty(item, level + 1, width)}`) : Object.entries(value).map(([key, item]) => `${pad}  ${keyText(key)}: ${pretty(item, level + 1, width)}`);
+		const [open, close] = Array.isArray(value) ? ["[", "]"] : ["{", "}"];
+		return `${open}\n${lines.join(",\n")}\n${pad}${close}`;
+	}
+	function filter(value) {
+		const single = oneLine(value);
+		if (single.length <= 70 || !isObject$1(value) || !isContainer(value)) return single;
+		return `{\n${Object.entries(value).map(([key, item]) => `  ${keyText(key)}: ${oneLine(item)}`).join(",\n")}\n}`;
+	}
+	function formattedValue(value, layout) {
+		switch (layout.kind) {
+			case "one-line": return oneLine(value);
+			case "filter": return filter(value);
+			case "pretty": return pretty(value, layout.level ?? 0, layout.width);
+		}
+	}
+
+// src/features/playground/runtime/printing.ts
+	function printedText(value, layout) {
+		switch (value.kind) {
+			case "string":
+			case "text": return value.text;
+			case "cursor": return text$1.runtime.cursor;
+			case "mongo": return text$1.runtime.mongo;
+			case "function": return text$1.runtime.functionNamed(value.name);
+			case "value": return formattedValue(value.value, layout === "line" ? { kind: "one-line" } : {
+				kind: "pretty",
+				width: 76
+			});
+		}
+	}
+	function printedLine(values, layout) {
+		return values.map((value) => printedText(value, layout)).join(" ");
+	}
+
+// src/features/playground/runtime.ts
+	const bsonTypes = [
+		"ObjectId",
+		"ISODate",
+		"NumberLong",
+		"NumberInt",
+		"Int32",
+		"Double",
+		"NumberDecimal",
+		"Decimal128",
+		"UUID",
+		"BinData",
+		"Timestamp",
+		"MinKey",
+		"MaxKey",
+		"Code",
+		"EJSON"
+	];
+	const absentNames = [
+		"require",
+		"module",
+		"exports",
+		"process",
+		"global",
+		"Buffer",
+		"fetch",
+		"XMLHttpRequest",
+		"WebSocket",
+		"setTimeout",
+		"setInterval",
+		"setImmediate",
+		"clearTimeout",
+		"clearInterval",
+		"clearImmediate",
+		"queueMicrotask",
+		"importScripts"
+	];
+	function useDatabase(name) {
+		return typeof name === "string" && name !== "" ? {
+			kind: "switched",
+			database: name,
+			reply: text$1.runtime.switched(name)
+		} : {
+			kind: "error",
+			message: text$1.runtime.useName
+		};
+	}
+	function cursorMethodProblem(cursor, method) {
+		const known = cursorShapes.includes(method) || cursorReads.includes(method);
+		const missing = cursor.of === "aggregate" && missingOnAggregation.has(method);
+		return known && !missing ? void 0 : text$1.runtime.notOnCursor(method);
+	}
+	function isDatabaseMethod(name, inSession) {
+		return databaseMethods.includes(name) || inSession && name === "getSession";
+	}
+	function isCollectionMethod(name) {
+		return collectionMethods.includes(name);
+	}
+	function dottedCollection(collection, name) {
+		return `${collection}.${name}`;
+	}
+
+// core/playground/js/vm.ts
+	const quickJsOnly = [
+		"performance",
+		"navigator",
+		"gc",
+		"os",
+		"std",
+		"scriptArgs"
+	];
+	function createContext(context) {
+		return context;
+	}
+	function runInContext(code, context) {
+		for (const name of [...absentNames, ...quickJsOnly]) Reflect.deleteProperty(globalThis, name);
+		for (const key of Reflect.ownKeys(context)) {
+			const descriptor = Object.getOwnPropertyDescriptor(context, key);
+			if (descriptor !== void 0) Object.defineProperty(globalThis, key, {
+				...descriptor,
+				configurable: true
+			});
+		}
+		return host.evaluate(code);
+	}
+
 // node_modules/acorn/dist/acorn.mjs
 	var astralIdentifierCodes = [
 		509,
@@ -5672,342 +5972,6 @@
 			return true;
 		}
 	};
-
-// src/features/playground/runtime/methods.ts
-	const databaseWords = [
-		["getCollection", "getCollection(\"|\")"],
-		["getCollectionNames", "getCollectionNames(|)"],
-		["getCollectionInfos", "getCollectionInfos({ |})"],
-		["getName", "getName(|)"],
-		["getSiblingDB", "getSiblingDB(\"|\")"],
-		["getMongo", "getMongo(|)"],
-		["aggregate", "aggregate([|])"],
-		["runCommand", "runCommand({ |})"],
-		["adminCommand", "adminCommand({ |})"],
-		["stats", "stats(|)"],
-		["serverStatus", "serverStatus(|)"],
-		["version", "version(|)"],
-		["currentOp", "currentOp(|)"],
-		["createCollection", "createCollection(\"|\")"],
-		["createView", "createView(\"|\", \"\", [])"],
-		["dropDatabase", "dropDatabase(|)"]
-	];
-	const databaseMethods = [...databaseWords.map(([name]) => name), "hostInfo"];
-	const collectionWords = [
-		["getName", "getName(|)"],
-		["getFullName", "getFullName(|)"],
-		["find", "find({ |})"],
-		["findOne", "findOne({ |})"],
-		["aggregate", "aggregate([|])"],
-		["countDocuments", "countDocuments({ |})"],
-		["count", "count({ |})"],
-		["estimatedDocumentCount", "estimatedDocumentCount(|)"],
-		["distinct", "distinct(\"|\")"],
-		["getIndexes", "getIndexes(|)"],
-		["getSearchIndexes", "getSearchIndexes(|)"],
-		["stats", "stats(|)"],
-		["explain", "explain(|)"],
-		["insertOne", "insertOne({ |})"],
-		["insertMany", "insertMany([|])"],
-		["insert", "insert({ |})"],
-		["updateOne", "updateOne({ |}, { $set: { } })"],
-		["updateMany", "updateMany({ |}, { $set: { } })"],
-		["replaceOne", "replaceOne({ |}, { })"],
-		["deleteOne", "deleteOne({ |})"],
-		["deleteMany", "deleteMany({ |})"],
-		["findOneAndUpdate", "findOneAndUpdate({ |}, { $set: { } })"],
-		["findOneAndReplace", "findOneAndReplace({ |}, { })"],
-		["findOneAndDelete", "findOneAndDelete({ |})"],
-		["bulkWrite", "bulkWrite([|])"],
-		["createIndex", "createIndex({ |})"],
-		["createIndexes", "createIndexes([|])"],
-		["dropIndex", "dropIndex(\"|\")"],
-		["dropIndexes", "dropIndexes(|)"],
-		["createSearchIndex", "createSearchIndex(\"|\", { })"],
-		["updateSearchIndex", "updateSearchIndex(\"|\", { })"],
-		["dropSearchIndex", "dropSearchIndex(\"|\")"],
-		["drop", "drop(|)"],
-		["renameCollection", "renameCollection(\"|\")"]
-	];
-	const collectionMethods = collectionWords.map(([name]) => name);
-	const cursorShapes = [
-		"sort",
-		"limit",
-		"skip",
-		"project",
-		"projection",
-		"hint",
-		"collation",
-		"comment",
-		"maxTimeMS",
-		"batchSize",
-		"allowDiskUse",
-		"pretty",
-		"map"
-	];
-	const cursorReads = [
-		"toArray",
-		"forEach",
-		"hasNext",
-		"next",
-		"count",
-		"itcount",
-		"size",
-		"explain"
-	];
-	const missingOnAggregation = /* @__PURE__ */ new Set([
-		"hint",
-		"collation",
-		"comment",
-		"allowDiskUse"
-	]);
-	const documentWrites = /* @__PURE__ */ new Set([
-		"insertOne",
-		"insertMany",
-		"insert",
-		"updateOne",
-		"updateMany",
-		"replaceOne",
-		"deleteOne",
-		"deleteMany",
-		"findOneAndUpdate",
-		"findOneAndReplace",
-		"findOneAndDelete",
-		"bulkWrite"
-	]);
-	const collectionWrites = /* @__PURE__ */ new Set([
-		...documentWrites,
-		"createIndex",
-		"createIndexes",
-		"dropIndex",
-		"dropIndexes",
-		"createSearchIndex",
-		"updateSearchIndex",
-		"dropSearchIndex",
-		"drop",
-		"renameCollection"
-	]);
-
-// src/features/aggregate/mongosh/format.ts
-	const filterWidth = 70;
-	function isObject$1(value) {
-		return typeof value === "object" && value !== null && !Array.isArray(value);
-	}
-	function keyText(key) {
-		return /^[A-Za-z_$][\w$]*$/u.test(key) ? key : JSON.stringify(key);
-	}
-	function hexOfBase64(base64) {
-		return Array.from(atob(base64), (character) => character.charCodeAt(0).toString(16).padStart(2, "0")).join("");
-	}
-	function doubleValueText(digits) {
-		const number = Number(digits);
-		if (Number.isNaN(number) || !Number.isFinite(number)) return String(number);
-		if (Object.is(number, -0)) return "Double(-0)";
-		return Number.isInteger(number) ? `Double(${String(number)})` : String(number);
-	}
-	function longText(digits) {
-		return Number.isSafeInteger(Number(digits)) ? `NumberLong(${digits})` : `NumberLong(${JSON.stringify(digits)})`;
-	}
-	function dateText(inner) {
-		const milliseconds = isObject$1(inner) ? inner["$numberLong"] : void 0;
-		if (typeof milliseconds !== "string") return;
-		const date = new Date(Number(milliseconds));
-		return Number.isNaN(date.getTime()) ? `new Date(${milliseconds})` : `ISODate(${JSON.stringify(date.toISOString())})`;
-	}
-	function binaryText(inner) {
-		if (!isObject$1(inner) || typeof inner["base64"] !== "string" || typeof inner["subType"] !== "string") return;
-		const subType = parseInt(inner["subType"], 16);
-		const hex = subType === 3 || subType === 4 ? hexOfBase64(inner["base64"]) : "";
-		if (hex.length === 32) return `UUID("${[
-			hex.slice(0, 8),
-			hex.slice(8, 12),
-			hex.slice(12, 16),
-			hex.slice(16, 20),
-			hex.slice(20)
-		].join("-")}")`;
-		return `BinData(${String(subType)}, ${JSON.stringify(inner["base64"])})`;
-	}
-	function regexText(inner) {
-		if (!isObject$1(inner) || typeof inner["pattern"] !== "string") return;
-		return `/${inner["pattern"].replace(/\\[\s\S]|\//gu, (part) => part === "/" ? "\\/" : part)}/${typeof inner["options"] === "string" ? inner["options"] : ""}`;
-	}
-	function timestampText(inner) {
-		return isObject$1(inner) ? `Timestamp({ t: ${JSON.stringify(inner["t"])}, i: ${JSON.stringify(inner["i"])} })` : void 0;
-	}
-	function typedText(value) {
-		const keys = Object.keys(value);
-		if (keys.length === 2 && typeof value["$code"] === "string" && "$scope" in value) return `Code(${JSON.stringify(value["$code"])}, ${oneLine(value["$scope"] ?? null)})`;
-		const [key] = keys;
-		const inner = key === void 0 ? void 0 : value[key];
-		if (keys.length !== 1 || key === void 0 || inner === void 0) return;
-		const string = typeof inner === "string" ? inner : void 0;
-		return {
-			$oid: () => string === void 0 ? void 0 : `ObjectId(${JSON.stringify(string)})`,
-			$numberInt: () => string,
-			$numberDouble: () => string === void 0 ? void 0 : doubleValueText(string),
-			$numberLong: () => string === void 0 ? void 0 : longText(string),
-			$numberDecimal: () => string === void 0 ? void 0 : `NumberDecimal(${JSON.stringify(string)})`,
-			$date: () => dateText(inner),
-			$binary: () => binaryText(inner),
-			$regularExpression: () => regexText(inner),
-			$timestamp: () => timestampText(inner),
-			$minKey: () => "MinKey()",
-			$maxKey: () => "MaxKey()",
-			$undefined: () => "undefined",
-			$symbol: () => string === void 0 ? void 0 : `BSONSymbol(${JSON.stringify(string)})`,
-			$code: () => string === void 0 ? void 0 : `Code(${JSON.stringify(string)})`
-		}[key]?.();
-	}
-	function isTypedValue(value) {
-		return isObject$1(value) && typedText(value) !== void 0;
-	}
-	function isContainer(value) {
-		return Array.isArray(value) ? value.length > 0 : isObject$1(value) && Object.keys(value).length > 0 && !typedText(value);
-	}
-	function oneLine(value) {
-		if (value === null || typeof value === "boolean" || typeof value === "number") return String(value);
-		if (typeof value === "string") return JSON.stringify(value);
-		if (Array.isArray(value)) return `[${value.map(oneLine).join(", ")}]`;
-		const object = value;
-		const typed = typedText(object);
-		if (typed !== void 0) return typed;
-		const entries = Object.entries(object);
-		return entries.length === 0 ? "{}" : `{ ${entries.map(([key, item]) => `${keyText(key)}: ${oneLine(item)}`).join(", ")} }`;
-	}
-	function pretty(value, level, width) {
-		const single = oneLine(value);
-		const pad = "  ".repeat(level);
-		if (pad.length + single.length <= width || !isContainer(value)) return single;
-		const lines = Array.isArray(value) ? value.map((item) => `${pad}  ${pretty(item, level + 1, width)}`) : Object.entries(value).map(([key, item]) => `${pad}  ${keyText(key)}: ${pretty(item, level + 1, width)}`);
-		const [open, close] = Array.isArray(value) ? ["[", "]"] : ["{", "}"];
-		return `${open}\n${lines.join(",\n")}\n${pad}${close}`;
-	}
-	function filter(value) {
-		const single = oneLine(value);
-		if (single.length <= 70 || !isObject$1(value) || !isContainer(value)) return single;
-		return `{\n${Object.entries(value).map(([key, item]) => `  ${keyText(key)}: ${oneLine(item)}`).join(",\n")}\n}`;
-	}
-	function formattedValue(value, layout) {
-		switch (layout.kind) {
-			case "one-line": return oneLine(value);
-			case "filter": return filter(value);
-			case "pretty": return pretty(value, layout.level ?? 0, layout.width);
-		}
-	}
-
-// src/features/playground/runtime/printing.ts
-	const printers = {
-		print: "line",
-		printjson: "pretty",
-		"console.log": "line",
-		"console.info": "line",
-		"console.warn": "line",
-		"console.error": "line",
-		"console.dir": "pretty"
-	};
-	function printedText(value, layout) {
-		switch (value.kind) {
-			case "string":
-			case "text": return value.text;
-			case "cursor": return text$1.runtime.cursor;
-			case "mongo": return text$1.runtime.mongo;
-			case "function": return text$1.runtime.functionNamed(value.name);
-			case "value": return formattedValue(value.value, layout === "line" ? { kind: "one-line" } : {
-				kind: "pretty",
-				width: 76
-			});
-		}
-	}
-	function printedLine(values, layout) {
-		return values.map((value) => printedText(value, layout)).join(" ");
-	}
-
-// src/features/playground/runtime.ts
-	const bsonTypes = [
-		"ObjectId",
-		"ISODate",
-		"NumberLong",
-		"NumberInt",
-		"Int32",
-		"Double",
-		"NumberDecimal",
-		"Decimal128",
-		"UUID",
-		"BinData",
-		"Timestamp",
-		"MinKey",
-		"MaxKey",
-		"Code",
-		"EJSON"
-	];
-	const absentNames = [
-		"require",
-		"module",
-		"exports",
-		"process",
-		"global",
-		"Buffer",
-		"fetch",
-		"XMLHttpRequest",
-		"WebSocket",
-		"setTimeout",
-		"setInterval",
-		"setImmediate",
-		"clearTimeout",
-		"clearInterval",
-		"clearImmediate",
-		"queueMicrotask",
-		"importScripts"
-	];
-	const printingNames = Object.keys(printers);
-	function useDatabase(name) {
-		return typeof name === "string" && name !== "" ? {
-			kind: "switched",
-			database: name,
-			reply: text$1.runtime.switched(name)
-		} : {
-			kind: "error",
-			message: text$1.runtime.useName
-		};
-	}
-	function cursorMethodProblem(cursor, method) {
-		const known = cursorShapes.includes(method) || cursorReads.includes(method);
-		const missing = cursor.of === "aggregate" && missingOnAggregation.has(method);
-		return known && !missing ? void 0 : text$1.runtime.notOnCursor(method);
-	}
-	function isDatabaseMethod(name, inSession) {
-		return databaseMethods.includes(name) || inSession && name === "getSession";
-	}
-	function isCollectionMethod(name) {
-		return collectionMethods.includes(name);
-	}
-	function dottedCollection(collection, name) {
-		return `${collection}.${name}`;
-	}
-
-// core/playground/js/vm.ts
-	const quickJsOnly = [
-		"performance",
-		"navigator",
-		"gc",
-		"os",
-		"std",
-		"scriptArgs"
-	];
-	function createContext(context) {
-		return context;
-	}
-	function runInContext(code, context) {
-		for (const name of [...absentNames, ...quickJsOnly]) Reflect.deleteProperty(globalThis, name);
-		for (const key of Reflect.ownKeys(context)) {
-			const descriptor = Object.getOwnPropertyDescriptor(context, key);
-			if (descriptor !== void 0) Object.defineProperty(globalThis, key, {
-				...descriptor,
-				configurable: true
-			});
-		}
-		return host.evaluate(code);
-	}
 
 // src/features/playground/results/ending.ts
 	function scriptLine(lineInText, firstLine) {

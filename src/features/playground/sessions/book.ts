@@ -1,7 +1,7 @@
 /**
- * The sessions of one run, as the main process keeps them (`playground.sessions`): which are open, which have a
+ * The sessions of one run, as the core keeps them (`playground.sessions`): which are open, which have a
  * transaction, and the writes of each transaction that wait for its commit before they are published for redis-oplog
- * (`oplog.playground-writes`). Each change gives a new book; the main process carries out on the driver what each
+ * (`oplog.playground-writes`). Each change gives a new book; the core carries out on the driver what each
  * says. Ported from Mongoster's `ShellSession.pending`, `sink`, `publish` and `Shell.closeSessions`.
  */
 import { text } from '../text';

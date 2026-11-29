@@ -21,32 +21,6 @@ export interface InsertTotals {
   readonly overflow?: string;
 }
 
-/** The lines of `undo.note` a confirmation shows when the write will not be recorded. */
-export const undoText = {
-  off: "The undo history is off for this connection: this can't be undone.",
-  overLimit: (most: number): string =>
-    `This can't be undone: the undo history keeps operations of up to ${counted(most, 'document')}.`,
-} as const;
-
-/** The questions of a destination: a connection, a database (or a new one), a collection. */
-export const destinationText = {
-  notConnected: (connection: string, error: string): string => `Could not connect to ${connection}: ${error}`,
-  notConnectedError: 'not connected',
-  sameConnection: 'same connection',
-  readOnly: 'read-only',
-  newDatabase: 'New database…',
-  newDatabaseStep: 'new database',
-  newDatabasePrompt: (connection: string): string => `Database name on ${connection}`,
-  databaseExists: 'This database already exists',
-  databaseNeeded: 'Enter a database name',
-  collectionNeeded: 'Enter a collection name',
-  databaseStep: (connection: string): string => `database on ${connection}`,
-  connectionStep: 'destination connection',
-  collectionStep: 'destination collection',
-  choose: 'Choose',
-  next: 'Next',
-} as const;
-
 /** The text of **Copy collection to…** (`transfer.copy-collection`). */
 export const copyText = {
   command: 'Copy collection to…',
@@ -177,13 +151,6 @@ export const importText = {
   line: (line: number, error: string): string => `Line ${groupThousands(line)}: ${error}`,
   tooLarge: (most: string): string => `The file is larger than ${most}`,
   tooDeep: (most: number): string => `A document is nested deeper than ${String(most)} levels`,
-} as const;
-
-/** What reading CSV says when it cannot (`transfer.csv-read`). */
-export const csvText = {
-  unterminated: 'Unterminated quoted field',
-  rowFields: (row: number, fields: number, header: number): string =>
-    `Row ${groupThousands(row)} has ${groupThousands(fields)} fields, the header has ${groupThousands(header)}`,
 } as const;
 
 /** The text of **Generate test documents…** (`transfer.generate`). */

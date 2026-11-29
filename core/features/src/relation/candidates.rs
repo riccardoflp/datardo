@@ -202,6 +202,27 @@ mod tests {
         }
 
         #[test]
+        fn gives_no_target_for_a_unique_index_of_two_fields_a_partial_unique_index_or_the_id_index() {
+            let unique = crate::relation::read::parse_unique(Some(&json!([
+                { "v": 2, "key": { "_id": 1 }, "name": "_id_" },
+                { "v": 2, "key": { "code": 1, "shop": 1 }, "name": "code_1_shop_1", "unique": true },
+                {
+                    "v": 2,
+                    "key": { "code": 1 },
+                    "name": "code_1",
+                    "unique": true,
+                    "partialFilterExpression": { "code": { "$exists": true } }
+                }
+            ])));
+            assert!(unique.is_empty());
+            let (mut samples, _) = scenario("shopCode");
+            for each in &mut samples {
+                each.unique.clone_from(&unique);
+            }
+            assert!(targets_of(&found_in(&samples), "code", None).is_empty());
+        }
+
+        #[test]
         fn never_makes_the_id_of_orders_a_candidate_also_when_its_objectids_are_ids_of_another_collection() {
             let (samples, _) = scenario("twoIdOnly");
             assert!(found_in(&samples).is_empty());

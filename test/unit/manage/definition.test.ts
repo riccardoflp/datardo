@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { definitionText, plan, view, type DefinitionState } from '../../../src/features/manage/definition';
-import { parse } from '../../../src/features/manage/read-options';
-import { collectionTab, manageContext, planOf, questionOf, readOf, recordedOptions, started } from './harness';
+import { definitionText, view, type DefinitionState } from '../../../src/features/manage/definition';
+import { readOptions } from './harness';
 
-const read = { kind: 'read', options: parse([recordedOptions('view')]) } as const;
+const read = { kind: 'read', options: readOptions('view') } as const;
 const shown = '{\n  viewOn: "orders",\n  pipeline: [\n    { $match: { status: "paid" } }\n  ]\n}';
 const state: DefinitionState = { database: 'shop', view: 'recent', readOnly: false, read };
 
@@ -73,37 +72,7 @@ describe('manage.definition', () => {
       message: 'not authorized',
       toolbar: { reload: { label: 'Reload' } },
     });
-    const gone = view({ ...state, read: { kind: 'read', options: parse([recordedOptions('missing')]) } });
+    const gone = view({ ...state, read: { kind: 'read', options: readOptions('missing') } });
     expect(gone).toMatchObject({ state: 'gone', message: 'The view shop.recent no longer exists.' });
-  });
-
-  it('opens the view tab on its Definition section', () => {
-    const context = manageContext('manage.definition');
-    const opened = planOf(plan(context, started({ database: 'shop', collection: 'recent' })));
-    expect(opened.after).toEqual([
-      {
-        kind: 'start',
-        feature: 'tab.open',
-        target: { kind: 'connection', connection: 'c-local' },
-        args: {
-          shows: { kind: 'collection', connection: 'c-local', database: 'shop', collection: 'recent', view: true },
-          section: 'definition',
-        },
-      },
-    ]);
-  });
-
-  it('from Go to on a collection tab, asks to pick a view: a collection has no Definition section', () => {
-    const context = manageContext('manage.definition', [collectionTab(1, 'orders')], { kind: 'app' });
-    expect(readOf(plan(context, {}))).toMatchObject({ key: 'collections', read: 'tree.list-collections' });
-    const collections = {
-      buckets: [],
-      entries: [
-        { name: 'orders', kind: 'collection', system: false },
-        { name: 'recent', kind: 'view', system: false },
-      ],
-    };
-    const pick = questionOf(plan(context, { collections }));
-    expect(pick.fields[0]).toMatchObject({ key: 'collection', choices: [{ value: 'recent' }] });
   });
 });

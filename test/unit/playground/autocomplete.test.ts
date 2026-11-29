@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  collectionsRequest,
-  completions,
-  sampleRequest,
-  type CompletionHints,
-} from '../../../src/features/playground/autocomplete';
+import { completions, type CompletionHints } from '../../../src/features/playground/autocomplete';
 
 const hints: CompletionHints = {
   defaultDatabase: 'shop',
@@ -144,17 +139,5 @@ describe('playground.autocomplete', () => {
     expect(at('db.|', offline)).toMatchObject({ needs: [] });
     expect(labels('db.|', offline)).toEqual(databaseMethods);
     expect(at('db.orders.find({ | })', offline).needs).toEqual([]);
-  });
-
-  it('reads only listCollections and the $sample aggregation', () => {
-    expect(collectionsRequest('shop')).toMatchObject({
-      method: 'listCollections',
-      arguments: [{}, { nameOnly: true }],
-    });
-    expect(sampleRequest('shop', 'orders')).toMatchObject({
-      method: 'aggregate',
-      collection: 'orders',
-      arguments: [[{ $sample: { size: { $numberInt: '300' } } }], { maxTimeMS: { $numberInt: '10000' } }],
-    });
   });
 });

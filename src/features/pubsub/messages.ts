@@ -15,9 +15,6 @@ import { text } from './text';
 import type { EventRow, Message, PubSubPage, Row } from './types';
 import { hexOf, lineText, localTime, nameText, textOf } from './types';
 
-/** The table adds what arrived at most this many times a second (Datardo's choice). */
-export const additionsPerSecond = 10;
-
 /** A screen reader is told of new messages at most this often, in milliseconds (Datardo's choice). */
 export const announceEveryMs = 5000;
 

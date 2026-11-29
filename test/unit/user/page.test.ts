@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as inspect from '../../../src/features/user/inspect';
-import * as list from '../../../src/features/user/list';
-import * as listRoles from '../../../src/features/user/list-roles';
 import * as show from '../../../src/features/user/show';
 import type { Role, RoleRef, User, UserControl } from '../../../src/features/user/types';
-import { connectionId } from '../../../src/shared/ids';
-import { contextOn, local, planOf, recorded } from './context';
+import { local } from './context';
 
 function user(name: string, db: string, roles: readonly RoleRef[] = []): User {
   return { user: name, db, roles, mechanisms: ['SCRAM-SHA-256'], document: { user: name, db } };
@@ -14,6 +11,32 @@ function user(name: string, db: string, roles: readonly RoleRef[] = []): User {
 function role(name: string, db: string, more: Partial<Role> = {}): Role {
   return { role: name, db, isBuiltin: false, privileges: [], roles: [], document: { role: name, db }, ...more };
 }
+
+/** The user `app` of `shop`, as `user.list` gives it from the recorded `usersInfo` reply of MongoDB 8.2. */
+const recordedApp: User = {
+  user: 'app',
+  db: 'shop',
+  roles: [
+    { role: 'reader', db: 'shop' },
+    { role: 'readWrite', db: 'shop' },
+    { role: 'read', db: 'reporting' },
+  ],
+  mechanisms: ['SCRAM-SHA-1', 'SCRAM-SHA-256'],
+  customData: { team: 'billing', since: { $date: { $numberLong: '1768003200000' } } },
+  document: {
+    _id: 'shop.app',
+    userId: { $binary: { base64: 'zOVgobCZTCKNj2/E8ZAXvA==', subType: '04' } },
+    user: 'app',
+    db: 'shop',
+    customData: { team: 'billing', since: { $date: { $numberLong: '1768003200000' } } },
+    roles: [
+      { role: 'reader', db: 'shop' },
+      { role: 'readWrite', db: 'shop' },
+      { role: 'read', db: 'reporting' },
+    ],
+    mechanisms: ['SCRAM-SHA-1', 'SCRAM-SHA-256'],
+  },
+};
 
 const app = user('app', 'shop', [
   { role: 'readWrite', db: 'shop' },
@@ -87,10 +110,6 @@ describe('user.inspect', () => {
   });
 
   it('copies the document in mongosh syntax, with its UUID as a UUID', () => {
-    const [recordedApp] = list.parse([recorded('usersInfo-shop')]);
-    if (recordedApp === undefined) {
-      throw new Error('Expected a user');
-    }
     const view = inspect.view(inspectState({ kind: 'user', user: recordedApp }));
     const copy = view.raw.copy as Extract<UserControl, { kind: 'copy' }>;
     expect(copy.text).toContain('userId: UUID("cce560a1-b099-4c22-8d8f-6fc4f19017bc")');
@@ -99,10 +118,6 @@ describe('user.inspect', () => {
   });
 
   it('shows on a read-only connection the roles, the custom data and Raw, and nothing that writes', () => {
-    const [recordedApp] = list.parse([recorded('usersInfo-shop')]);
-    if (recordedApp === undefined) {
-      throw new Error('Expected a user');
-    }
     const view = inspect.view(inspectState({ kind: 'user', user: recordedApp }, { readOnly: true }));
     expect(controlsOf(view)).toEqual([]);
     expect(view).toMatchObject({ buttons: [], roles: { chips: [{}, {}, {}] }, customData: {}, raw: {} });
@@ -146,9 +161,7 @@ const twelve: readonly User[] = Array.from({ length: 12 }, (_, index) =>
 );
 
 describe('user.show', () => {
-  it('opens the page on the database it is started from, and on All databases from the Pages', () => {
-    const fromShop = planOf(show.plan(contextOn('user.show'), { args: { connection: local.id, database: 'shop' } }));
-    expect(JSON.stringify(fromShop)).toContain('"section":"shop"');
+  it('gives the database of a section, and none for All databases', () => {
     expect(show.databaseOfSection('shop')).toBe('shop');
     expect(show.databaseOfSection('')).toBeUndefined();
     expect(show.databaseOfSection(undefined)).toBeUndefined();
@@ -193,15 +206,12 @@ describe('user.show', () => {
   });
 
   it('lists the built-in roles of shop after its custom roles, and says 2 custom roles, 6 built-in', () => {
-    const read = listRoles.parse(
-      [recorded('rolesInfo-shop-builtin'), { roles: [{ role: 'auditor', db: 'shop', isBuiltin: false }] }],
-      {
-        connection: local.id,
-        database: 'shop',
-        builtIn: true,
-      },
-    );
-    const roles = read.kind === 'roles' ? read.roles : [];
+    const builtIn = ['dbAdmin', 'dbOwner', 'enableSharding', 'read', 'readWrite', 'userAdmin'];
+    const roles = [
+      role('auditor', 'shop'),
+      role('reader', 'shop'),
+      ...builtIn.map((name) => role(name, 'shop', { isBuiltin: true })),
+    ];
     const view = show.view(pageState({ builtIn: true, roles: { items: roles, loading: false } }));
     expect(view.roles.count).toBe('2 custom roles, 6 built-in');
     expect(view.roles.rows.slice(0, 3).map((row) => [row.role, row.builtIn])).toEqual([
@@ -269,10 +279,5 @@ describe('user.show', () => {
     );
     expect(view.users.rows[0]?.roles).toBe('readWrite, read@reporting');
     expect(view.roles.rows[0]?.privilegesTooltip).toBe(view.roles.rows[0]?.privileges);
-  });
-
-  it('opens nothing on a connection that is not MongoDB', () => {
-    const plan = planOf(show.plan(contextOn('user.show'), { args: { connection: connectionId('c-missing') } }));
-    expect(plan.steps).toEqual([]);
   });
 });

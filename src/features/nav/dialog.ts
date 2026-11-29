@@ -7,12 +7,6 @@
 import type { Question } from '../../shared/question';
 import type { OpenDialog } from '../../shared/state/runner';
 
-/** At most 560 px wide (Datardo's choice). */
-export const dialogWidthPx = 560;
-
-/** At most 80% of the window's height (Datardo's choice). */
-export const dialogHeightShare = 0.8;
-
 /**
  * The kinds of dialog, which decide their behavior: a form (several fields, or a View such as About), a list to pick
  * from, a confirmation, and a destructive confirmation where a name is typed.
@@ -75,11 +69,6 @@ export function dialogBehavior(kind: DialogKind): DialogBehavior {
     case 'destructive':
       return { kind, focus: 'name-field', closesOnClickOutside: false, enterInFieldConfirms: false };
   }
-}
-
-/** Whether a dialog is open, so that the window behind takes no key of a command and no `F6`. */
-export function isDialogOpen(state: DialogState): boolean {
-  return state.dialogs.length > 0;
 }
 
 /** A question that is one list to pick from. */

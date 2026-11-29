@@ -48,21 +48,6 @@ export const text = {
     goTo: 'Go to',
     menu: (name: string) => `Menu of ${name}`,
   },
-  plans: {
-    show: 'Home',
-    forget: 'Remove from Jump back in',
-    clear: 'Clear Jump back in',
-    engine: 'Filter connections by engine',
-    collapse: (folder: string) => `Collapse ${folder}`,
-    expand: (folder: string) => `Expand ${folder}`,
-  },
-  steps: {
-    forget: (name: string) => `forget ${name} as a recent place`,
-    forgetAll: 'forget every recent place',
-    engine: (engine: string) => `show the connections of ${engine} on Home`,
-    collapse: (folder: string) => `collapse the folder ${folder} on Home`,
-    expand: (folder: string) => `expand the folder ${folder} on Home`,
-  },
   commands: {
     show: 'Home',
   },

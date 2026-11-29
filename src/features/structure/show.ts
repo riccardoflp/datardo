@@ -4,21 +4,12 @@
  * The structure comparison page of two databases: the left database (the model) and the right one with its two
  * lists, the counts of what differs, the notes on what was not compared, the toolbar, and the differences grouped by
  * collection; the inspector island shows the selected difference. `view` says what the page shows from its state;
- * `plan` is what the tree's **Compare structure with…** and Go to start: the page tab on the database.
+ * the page tab the tree's **Compare structure with…** and Go to open is the core's
+ * (`core/features/src/structure/show.rs`).
  */
-import type { Answers, Context, OperationFeature, Outcome } from '../../shared/feature';
-import { run } from '../../shared/feature';
-import { connectionId, featureId, type ConnectionId } from '../../shared/ids';
-import { activeTabOf } from '../../shared/state/tabs';
-import { appPlan, startArgs } from '../nav/types';
-import { planOf } from '../tab/open';
 import { text } from './text';
 import { differenceKinds, type DifferenceKind, type StructureComparison, type StructureSide } from './types';
-import { keepPlan } from './model/memory';
 import { detailOf, groupsOf, isApplicable, type CollectionGroup, type DifferenceDetail } from './model/page';
-
-/** The page's name in its tab. */
-export const structurePage = 'structure';
 
 /** The databases a structure comparison never offers on the right. */
 const internalDatabases = ['admin', 'local', 'config'];
@@ -288,52 +279,3 @@ export function view(state: StructurePageState): StructurePageView {
     ...listPart(state),
   };
 }
-
-/** The database the page is opened on: the target's, the tree node's (`{ connection, database }`), or the active tab's. */
-function databaseOf(
-  context: Context,
-  args: Readonly<Record<string, unknown>>,
-): { readonly connection: ConnectionId; readonly database: string } | undefined {
-  const target = context.target;
-  if (target.kind === 'database' || target.kind === 'collection') {
-    return { connection: target.connection, database: target.database };
-  }
-  const [connection, database] = [args['connection'], args['database']];
-  if (typeof connection === 'string' && typeof database === 'string' && database !== '') {
-    return { connection: connectionId(connection), database };
-  }
-  const shows = activeTabOf(context.state.tabs)?.shows;
-  if (shows?.kind === 'collection' || (shows?.kind === 'page' && shows.database !== undefined)) {
-    return { connection: shows.connection, database: shows.database ?? '' };
-  }
-  return undefined;
-}
-
-/**
- * Feature: structure.show — **Compare structure with…**: the page tab of the database, on the left. The page starts
- * it with `{ keep }` to keep its sides and choices with its tab (`./model/memory.ts`).
- */
-export function plan(context: Context, answers: Answers): Outcome {
-  const args = startArgs(answers);
-  if ('keep' in args) {
-    return keepPlan(context, args['keep']);
-  }
-  const where = databaseOf(context, args);
-  const saved = context.state.connections.saved.find((each) => each.id === where?.connection);
-  if (where === undefined || saved?.engine !== 'mongodb') {
-    return run(appPlan(text.show.openPlan, []));
-  }
-  return planOf(context.state, {
-    shows: {
-      kind: 'page',
-      connection: where.connection,
-      page: structurePage,
-      title: structureTitle(where.database, undefined),
-      database: where.database,
-    },
-    background: false,
-  });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('structure.show'), plan };

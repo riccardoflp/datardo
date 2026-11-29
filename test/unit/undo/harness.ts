@@ -6,15 +6,13 @@
 import { afterAll } from 'vitest';
 import type { ConnectionView } from '../../../src/shared/connection';
 import { noSecretsSaved } from '../../../src/shared/connection';
-import type { Answers, Context, Outcome, Step } from '../../../src/shared/feature';
-import { connectionId, featureId } from '../../../src/shared/ids';
+import { connectionId } from '../../../src/shared/ids';
 import { initialState, type AppState } from '../../../src/shared/state';
 import { initialConnectionsState } from '../../../src/shared/state/connections';
-import type { Target } from '../../../src/shared/target';
 import type { UndoState } from '../../../src/features/undo/state/history';
 import { initialUndoState } from '../../../src/features/undo/state/history';
 import type { UndoEntry } from '../../../src/features/undo/types';
-import { operationId } from '../../../src/features/undo/types';
+import type { OperationId } from '../../../src/features/undo/types';
 
 const zone = process.env['TZ'];
 process.env['TZ'] = 'Europe/Rome';
@@ -52,7 +50,7 @@ export const cacheConnection = connection('c-cache', 'Cache local', { engine: 'r
 /** An operation of the undo history on `shop.orders` of Local, recorded at noon on 19 November 2026. */
 export function entry(overrides: Partial<UndoEntry> = {}): UndoEntry {
   return {
-    id: operationId('op-1'),
+    id: 'op-1' as OperationId,
     time: at(2026, 11, 19, 12),
     connection: localConnection.id,
     connectionName: 'Local',
@@ -71,7 +69,7 @@ export function entry(overrides: Partial<UndoEntry> = {}): UndoEntry {
 /** An operation on the keys of `db0` of Cache local. */
 export function keyEntry(overrides: Partial<UndoEntry> = {}): UndoEntry {
   return {
-    id: operationId('op-k'),
+    id: 'op-k' as OperationId,
     time: at(2026, 11, 19, 12),
     connection: cacheConnection.id,
     connectionName: 'Cache local',
@@ -103,24 +101,4 @@ export function appStateWith(
     undo,
     ...more,
   };
-}
-
-/** A context of the feature at `now`. */
-export function contextOf(
-  feature: string,
-  state: AppState,
-  now: number = at(2026, 11, 19, 14),
-  target: Target = { kind: 'app' },
-): Context {
-  return { feature: featureId(feature), now, platform: 'windows', startedBy: 'user', target, state };
-}
-
-/** The steps of a plan, or none when the outcome is not a plan. */
-export function stepsOf(outcome: Outcome): readonly Step[] {
-  return outcome.kind === 'run' ? outcome.plan.steps : [];
-}
-
-/** Answers with these arguments. */
-export function withArgs(args: unknown, more: Answers = {}): Answers {
-  return { args, ...more };
 }

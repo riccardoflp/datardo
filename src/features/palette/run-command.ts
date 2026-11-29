@@ -9,21 +9,13 @@
 import type { Intent } from '../../shared/bridge';
 import type { ConnectionView } from '../../shared/connection';
 import type { Json } from '../../shared/engine-request';
-import {
-  run,
-  type Answers,
-  type Context,
-  type OperationFeature,
-  type Outcome,
-  type Platform,
-} from '../../shared/feature';
+import { type Platform } from '../../shared/feature';
 import { featureId, type ConnectionId } from '../../shared/ids';
 import type { AppState } from '../../shared/state';
 import { savedConnection } from '../../shared/state/connections';
 import { activeTabOf, type TabShows } from '../../shared/state/tabs';
 import type { Target } from '../../shared/target';
 import type { Command } from '../command';
-import { commands as registeredCommands } from '../commands';
 import { isOffered as isFieldOffered } from '../field/commands';
 import { isOffered as isIndexOffered } from '../index/commands';
 import { isOffered as isSchemaOffered } from '../schema/commands';
@@ -41,7 +33,7 @@ import { canGo } from '../nav/back';
 import { isOffered as isCopyPathOffered } from '../nav/copy-path';
 import { pinOfTab } from '../nav/pin';
 import { isOffered as isInspectorOffered, isViewOffered } from '../nav/toggle-inspector';
-import { appPlan, appStep, navInput, startArgs } from '../nav/types';
+import { navInput } from '../nav/types';
 import { isOffered as isResetOffered } from '../settings/reset';
 import { isOffered as isCloseOffered } from '../tab/close';
 import { isOffered as isReopenOffered } from '../tab/reopen';
@@ -49,7 +41,6 @@ import { isVariantOffered } from '../undo/per-connection';
 import { bytesOfHex, nameOfText } from '../key/types';
 import { isWindowCommandOffered } from '../window/app-menu';
 import { activePin, commands, engineOf, type CommandEntry } from './commands';
-import { text } from './text';
 
 /** The commands whose key keeps acting while it is held down; every other ignores the keyboard's repeats. */
 export const repeatedCommands: ReadonlySet<string> = new Set([
@@ -357,28 +348,3 @@ export function intentOf(state: AppState, id: string): Intent | undefined {
     onConnection && current !== undefined ? { kind: 'connection', connection: current } : targetNow(state, feature);
   return { feature: featureId(feature), target, ...(args === undefined ? {} : { args }) };
 }
-
-/** The command asked for: `args.command`. */
-function commandAsked(answers: Answers): string | undefined {
-  const asked = startArgs(answers)['command'];
-  return typeof asked === 'string' ? asked : undefined;
-}
-
-/**
- * Runs the command `args.command`: one app step that starts its feature, as its key would; nothing when it is not
- * offered now.
- */
-export function plan(context: Context, answers: Answers): Outcome {
-  const id = commandAsked(answers);
-  const intent = id === undefined ? undefined : intentOf(context.state, id);
-  if (id === undefined || intent === undefined) {
-    return run(appPlan(text.plans.openResult, []));
-  }
-  const registered = registeredCommands.filter((each) => each.id === id);
-  const title = commands(registered, context.platform, context.state)[0]?.title ?? id;
-  const step = appStep(text.steps.runCommand(title), 'palette.run-command', JSON.parse(JSON.stringify(intent)) as Json);
-  return run(appPlan(text.plans.runCommand(title), [step]));
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('palette.run-command'), plan };

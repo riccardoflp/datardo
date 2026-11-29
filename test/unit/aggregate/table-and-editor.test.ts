@@ -1,115 +1,29 @@
 /**
- * The cards between the table and the editor (a condition dropped, a column sorted), the marks of a card, what the
- * editor shows, and the suggestions while typing.
+ * What the window draws between the table and the editor (where a condition is dropped), the marks of a card, what
+ * the editor shows, and the suggestions while typing (those of `query.suggestions`, read with the kind of the stage).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  fieldSampleRequest,
-  fieldsForStage,
-  fieldsOfDocuments,
-  stageSuggestions,
-  type Known,
-  type SearchIndexHint,
-} from '../../../src/features/aggregate/autocomplete';
-import { dropTarget, plan as dropCondition } from '../../../src/features/aggregate/drop-condition';
-import { aggregateMode, view } from '../../../src/features/aggregate/show';
-import { plan as sortColumn, sortField } from '../../../src/features/aggregate/sort-column';
+import { fieldsForStage, fieldsOfDocuments } from '../../../src/features/aggregate/autocomplete';
+import { dropTarget } from '../../../src/features/aggregate/drop-condition';
+import { view } from '../../../src/features/aggregate/show';
 import { errorMark, isValidBody, view as marks } from '../../../src/features/aggregate/stage-marks';
-import type { PipelineEditor } from '../../../src/features/aggregate/types';
+import type { FieldHint } from '../../../src/features/query/field-hints';
+import {
+  suggestions,
+  type SearchIndexHint,
+  type Suggestions,
+  type TextKind,
+} from '../../../src/features/query/suggestions';
 import type { Json } from '../../../src/shared/engine-request';
-import { contextOn, editorAfter, editorOf, planOf, withPipeline } from './context';
-import { off, stage, value } from './stages';
-
-function dropped(editor: PipelineEditor, field: string, condition: string, within?: string): PipelineEditor {
-  const args: Record<string, Json> = {
-    field,
-    condition: value(condition),
-    ...(within === undefined ? {} : { within }),
-  };
-  return editorAfter(planOf(dropCondition(contextOn('aggregate.drop-condition'), withPipeline(editor, args))));
-}
+import { editorOf } from './context';
+import { off, stage } from './stages';
 
 describe('aggregate.drop-condition', () => {
-  it('creates stage 1 on an empty pipeline, and leaves the run to the window', () => {
-    const plan = planOf(
-      dropCondition(
-        contextOn('aggregate.drop-condition'),
-        withPipeline(editorOf([]), { field: 'status', condition: 'paid' }),
-      ),
-    );
-    expect(editorAfter(plan).stages).toEqual([stage('$match', '{ status: "paid" }')]);
-    expect(plan.steps[0]?.text).toBe('add the stage $match { status: "paid" } to the pipeline of orders');
-    expect(plan.after).toEqual([]);
-  });
-
-  it('joins operators on the same field into one range', () => {
-    const editor = editorOf([stage('$match', '{ total: { $gte: 10 } }')]);
-    expect(dropped(editor, 'total', '{ $lte: 50 }').stages[0]?.body).toBe('{ total: { $gte: 10, $lte: 50 } }');
-  });
-
-  it('adds a $match after a stage that is not one', () => {
+  it('says where a drop adds the condition', () => {
     const editor = editorOf([stage('$match', '{}'), stage('$group', '{ _id: "$customer" }')]);
-    const after = dropped(editor, '_id', 'ObjectId("65f1c0de9a1b2c3d4e5f6a7b")');
-    expect(after.stages[2]).toEqual(stage('$match', '{ _id: ObjectId("65f1c0de9a1b2c3d4e5f6a7b") }'));
     expect(dropTarget(editor)).toBe('Drop to add the condition as a new $match after stage 2');
-  });
-
-  it('inserts the $match after the stage shown, and shows it', () => {
-    const editor = editorOf([stage('$group', '{ _id: "$a" }'), stage('$sort', '{ _id: 1 }')], 0);
-    const after = dropped(editor, 'n', '1');
-    expect(after.stages.map((each) => each.name)).toEqual(['$group', '$match', '$sort']);
-    expect(after.shown).toBe(1);
-  });
-
-  it('puts a field of an expanded array into the $elemMatch of the array', () => {
-    const after = dropped(editorOf([]), 'items.sku', '"A1"', 'items');
-    expect(after.stages[0]?.body).toBe('{ items: { $elemMatch: { sku: "A1" } } }');
-  });
-
-  it('changes nothing in a stage whose body does not parse', () => {
-    const outcome = dropCondition(
-      contextOn('aggregate.drop-condition'),
-      withPipeline(editorOf([stage('$match', '{ a: ')]), { field: 'b', condition: 1 }),
-    );
-    expect(outcome).toMatchObject({ kind: 'refuse', code: 'aggregate.drop-condition/invalid-stage' });
-    expect((outcome as { message: string }).message).toMatch(
-      /^Fix stage 1 before adding conditions by drag & drop: JSON5/u,
-    );
-  });
-});
-
-function sorted(editor: PipelineEditor, field: string): PipelineEditor {
-  return editorAfter(planOf(sortColumn(contextOn('aggregate.sort-column'), withPipeline(editor, { field }))));
-}
-
-describe('aggregate.sort-column', () => {
-  const two = [stage('$match', '{}'), stage('$group', '{ _id: "$customer", total: { $sum: "$total" } }')];
-
-  it('adds a $sort, makes it descending, then removes it', () => {
-    const once = sorted(editorOf(two), 'total');
-    expect(once.stages[2]).toEqual(stage('$sort', '{ total: 1 }'));
-    const twice = sorted(once, 'total');
-    expect(twice.stages[2]?.body).toBe('{ total: -1 }');
-    expect(sorted(twice, 'total').stages).toHaveLength(2);
-  });
-
-  it('sorts by another field one field at a time', () => {
-    const editor = editorOf([...two, stage('$sort', '{ total: 1 }')]);
-    expect(sorted(editor, '_id').stages[2]?.body).toBe('{ _id: 1 }');
-  });
-
-  it('inserts the $sort after the stage shown and shows it', () => {
-    const editor = editorOf([...two, stage('$limit', '5')], 0);
-    const after = sorted(editor, 'total');
-    expect(after.shown).toBe(1);
-    expect(marks(after)[2]?.dimmed).toBe(true);
-  });
-
-  it('sorts a column of an expanded array by its dotted path', () => {
-    expect(sortField('items[].sku')).toBe('items.sku');
-    expect(sorted(editorOf([]), 'items[].sku').stages[0]?.body).toBe('{ "items.sku": 1 }');
   });
 });
 
@@ -156,7 +70,6 @@ describe('aggregate.show', () => {
       'No stages: the pipeline returns the documents unchanged. Add a stage, paste a pipeline with "Edit as text", or drag a cell here.',
     );
     expect(drawn.empty?.add.element).toBe('aggregate.add-stage@empty-state');
-    expect(aggregateMode.element).toBe('aggregate.show@query-bar');
   });
 
   it('marks the stage shown and dims the stages after it', () => {
@@ -229,13 +142,18 @@ const indexes: readonly SearchIndexHint[] = [
   { name: 'vec', type: 'vectorSearch' },
 ];
 
-function suggested(
-  text: string,
-  stageName: string | undefined,
-  known: Partial<Known> = {},
-): ReturnType<typeof stageSuggestions> {
+/** What the suggestions know of the collection: the fields to suggest, and its search indexes. */
+interface Known {
+  readonly fields: readonly FieldHint[];
+  readonly searchIndexes: readonly SearchIndexHint[];
+}
+
+/** The suggestions at `|` in the body of the stage `stageName`, or in the whole pipeline; none when the list is empty. */
+function suggested(text: string, stageName: string | undefined, known: Partial<Known> = {}): Suggestions | undefined {
   const cursor = text.indexOf('|');
-  return stageSuggestions(text.replace('|', ''), cursor, stageName, { fields: [], searchIndexes: indexes, ...known });
+  const kind: TextKind = stageName === undefined ? 'pipeline' : { stage: stageName };
+  const found = suggestions(text.replace('|', ''), cursor, kind, { fields: [], searchIndexes: indexes, ...known });
+  return found === undefined || found.items.length === 0 ? undefined : found;
 }
 
 function labels(text: string, stageName: string | undefined, known: Partial<Known> = {}): string[] {
@@ -309,18 +227,6 @@ describe('aggregate.autocomplete', () => {
     expect(labels('{ total: { $| } }', '$project')).toContain('$add');
     expect(labels('{ total: | }', '$project')).toContain('$$ROOT');
     expect(labels('[ { | } ]', undefined)).toHaveLength(28);
-  });
-
-  it('reads the fields from a sample of 500 documents', () => {
-    expect(fieldSampleRequest({ database: 'shop', collection: 'orders' })).toEqual({
-      engine: 'mongodb',
-      database: 'shop',
-      collection: 'orders',
-      method: 'aggregate',
-      arguments: [[{ $sample: { size: 500 } }], { maxTimeMS: 20000 }],
-      limit: 500,
-      timeLimitMs: 20000,
-    });
   });
 
   it('suggests nothing inside a comment', () => {

@@ -1,27 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { clearedPage } from '../../../src/features/pubsub/clear';
 import { view as inspect } from '../../../src/features/pubsub/inspect';
-import { keptWithLink, messagesAfter } from '../../../src/features/pubsub/keep';
 import { announceEveryMs, announceText, newRowsText, view as messages } from '../../../src/features/pubsub/messages';
-import { pausedPage } from '../../../src/features/pubsub/pause';
-import { isOffered, plan as show, pubsubTab, view as showView } from '../../../src/features/pubsub/show';
+import { view as showView } from '../../../src/features/pubsub/show';
 import type { ShowInput } from '../../../src/features/pubsub/show';
-import { subscriptionsAfter, view as subscriptions } from '../../../src/features/pubsub/subscriptions';
+import { view as subscriptions } from '../../../src/features/pubsub/subscriptions';
 import type { PubSubPage, Subscription } from '../../../src/features/pubsub/types';
 import {
   appLink,
   arrived,
   bytes,
-  cacheLocal,
   cacheProduction,
+  emptyKept,
+  eventRowOf,
   keptWith,
   local,
+  messageOf,
   now,
   pageOf,
-  planOf,
-  pubsubContext,
-  pubsubState,
 } from './context';
+
+const update = {
+  operation: 'update',
+  collection: 'orders',
+  document: '"abc"',
+  fields: ['qty'],
+  channelKind: 'collection',
+} as const;
 
 function subscribed(kind: Subscription['kind'], name: string, received = 0): Subscription {
   return { kind, name: bytes(name), answered: true, received };
@@ -35,60 +39,24 @@ function shown(page: PubSubPage, overrides: Partial<ShowInput> = {}): ReturnType
 }
 
 describe('pubsub.show', () => {
-  it('opens one tab titled Pub/Sub in Cache local’s group, which tab.open makes active when it is open already', () => {
-    const planned = planOf(show(pubsubContext('pubsub.show', pubsubState()), {}));
-    expect(planned.steps).toEqual([]);
-    expect(planned.after).toEqual([
-      {
-        kind: 'start',
-        feature: 'tab.open',
-        target: { kind: 'connection', connection: cacheLocal.id },
-        args: { shows: pubsubTab(cacheLocal.id) },
-      },
-    ]);
-    expect(pubsubTab(cacheLocal.id)).toEqual({
-      kind: 'page',
-      connection: cacheLocal.id,
-      page: 'pubsub',
-      title: 'Pub/Sub',
-    });
-  });
-
-  it('connects Cache local first when it is not connected', () => {
-    const state = pubsubState([], [cacheLocal], [cacheLocal.id]);
-    expect(
-      planOf(show(pubsubContext('pubsub.show', state), {})).after.map(
-        (after) => after.kind === 'start' && after.feature,
-      ),
-    ).toEqual(['connection.connect', 'tab.open']);
-  });
-
-  it('is not offered with a MongoDB connection current, and opens nothing there', () => {
-    const context = pubsubContext('pubsub.show', pubsubState(), local);
-    expect(isOffered(context, local.id)).toBe(false);
-    expect(isOffered(context, cacheLocal.id)).toBe(true);
-    expect(planOf(show(context, {})).after).toEqual([]);
-  });
-
   it('shows ■ Not subscribed and the empty state with no subscription, and sends neither SUBSCRIBE nor PSUBSCRIBE', () => {
     const page = pageOf();
     expect(shown(page).state).toBe('■ Not subscribed');
     expect(messages({ page, now }).empty).toBe(
       'Subscribe to a channel or to a pattern to see its messages. A message published before you subscribe is not shown: Redis does not keep it.',
     );
-    expect(planOf(show(pubsubContext('pubsub.show', pubsubState([page])), {})).steps).toEqual([]);
   });
 
   it('shows the state on one line: Listening, Paused with the messages held, Disconnected with the next try', () => {
     const listening = pageOf({ pageConnection: 'open', subscriptions: [orders] });
     expect(shown(listening).state).toBe('● Listening');
-    const paused = pausedPage(listening);
+    const paused = { ...listening, kept: { ...emptyKept, paused: true } };
     expect(shown(paused).state).toBe('❚❚ Paused');
     const held = {
       ...paused,
-      kept: messagesAfter(
-        paused.kept,
+      kept: keptWith(
         Array.from({ length: 42 }, () => arrived('orders', 'x')),
+        paused.kept,
       ),
     };
     expect(shown(held).state).toBe('❚❚ Paused · 42 new');
@@ -141,16 +109,6 @@ describe('pubsub.subscriptions', () => {
       ['news:*', 'pattern'],
     ]);
     expect(view.unsubscribeAll?.args).toBe('all');
-  });
-
-  it('counts 3 for three messages of orders, and 0 again after pubsub.clear', () => {
-    const after = subscriptionsAfter(
-      [orders, news],
-      [arrived('orders', 'a'), arrived('orders', 'b'), arrived('orders', 'c')],
-    );
-    expect(subscriptions({ subscriptions: after }).items.map((each) => each.received)).toEqual([3, 0]);
-    const cleared = clearedPage(pageOf({ subscriptions: after }));
-    expect(cleared.subscriptions.map((each) => each.received)).toEqual([0, 0]);
   });
 
   it('shows a subscription not answered yet as Subscribing…', () => {
@@ -215,11 +173,16 @@ describe('pubsub.messages', () => {
 
   it('shows the columns of events with Events of on, and puts back Time, Channel, Message with Off', () => {
     const event = '{"e":"u","d":{"_id":"abc"},"f":["qty"]}';
-    const kept = messagesAfter(keptWithLink(keptWith([]), appLink), [arrived('app:orders', event)]);
+    const kept = {
+      ...emptyKept,
+      link: appLink,
+      listed: [eventRowOf(update, [messageOf(1, 'app:orders', event)])],
+      next: 2,
+    };
     const view = messages({ page: pageOf({ kept }), now });
     expect(view.columns).toEqual(['Time', 'Operation', 'Collection', 'Document', 'Fields']);
     expect(view.rows[0]?.cells).toEqual(['18:20:00.000', 'update', 'orders', '"abc"', 'qty']);
-    const off = messages({ page: pageOf({ kept: keptWithLink(kept, undefined) }), now });
+    const off = messages({ page: pageOf({ kept: keptWith([arrived('app:orders', event)]) }), now });
     expect(off.columns).toEqual(['Time', 'Channel', 'Message']);
     expect(off.rows[0]?.cells.slice(1)).toEqual(['app:orders', event]);
   });
@@ -257,10 +220,8 @@ describe('pubsub.inspect', () => {
   });
 
   it('shows the operation and the channels of an event row', () => {
-    const kept = messagesAfter(keptWithLink(keptWith([]), appLink), [
-      arrived('app:orders', event, now),
-      arrived('app:orders::abc', event, now + 1),
-    ]);
+    const both = [messageOf(1, 'app:orders', event, now), messageOf(2, 'app:orders::abc', event, now + 1)];
+    const kept = { ...emptyKept, link: appLink, listed: [eventRowOf(update, both)], next: 3 };
     const view = inspect({ page: pageOf({ kept, inspected: 1 }) });
     expect(view?.kind === 'message' ? view.channels?.items.map((each) => each.channel) : []).toEqual([
       'app:orders',
@@ -270,9 +231,15 @@ describe('pubsub.inspect', () => {
   });
 
   it('empties the island when the message is dropped by the limit or by Clear', () => {
-    const page = pageOf({ kept: keptWith([arrived('orders', 'a'), arrived('orders', 'b')], undefined), inspected: 1 });
-    expect(inspect({ page: { ...page, kept: messagesAfter(page.kept, [arrived('orders', 'c')], 2) } })).toBeUndefined();
-    expect(inspect({ page: clearedPage(page) })).toBeUndefined();
+    const page = pageOf({ kept: keptWith([arrived('orders', 'a'), arrived('orders', 'b')]), inspected: 1 });
+    const limited = {
+      ...page.kept,
+      listed: [messageOf(2, 'orders', 'b'), messageOf(3, 'orders', 'c')],
+      dropped: 1,
+      next: 4,
+    };
+    expect(inspect({ page: { ...page, kept: limited } })).toBeUndefined();
+    expect(inspect({ page: { ...page, kept: { ...emptyKept, next: 3 } } })).toBeUndefined();
   });
 
   it('shows nothing with no row selected', () => {

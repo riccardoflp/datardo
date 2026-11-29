@@ -63,29 +63,3 @@ export function colorOfText(value: unknown): ConnectionColor | undefined {
   }
   return `#${hex.length === 3 ? hex.replace(/./gu, '$&$&') : hex}`;
 }
-
-/** An own color read from a text: `none`, or what {@link colorOfText} reads. */
-export function ownColorOfText(value: unknown): OwnColor | undefined {
-  return typeof value === 'string' && value.trim().toLowerCase() === 'none' ? 'none' : colorOfText(value);
-}
-
-/** The keys of the two maps: a database's name has no `.`; a collection's is `<database>.<collection>`. */
-const mapKeys = {
-  databases: /^[^.]+$/u,
-  collections: /^[^.]+\..+$/u,
-} as const;
-
-/**
- * The valid entries of a map of colors read from a file: a key that names a database or a collection, and an own
- * color; `undefined` when none is left, or when the value is not an object.
- */
-export function colorMapOf(value: unknown, keys: keyof typeof mapKeys): ColorMap | undefined {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return undefined;
-  }
-  const entries = Object.entries(value as Readonly<Record<string, unknown>>).flatMap(([key, color]) => {
-    const own = ownColorOfText(color);
-    return mapKeys[keys].test(key) && own !== undefined ? [[key, own] as const] : [];
-  });
-  return entries.length === 0 ? undefined : Object.fromEntries(entries);
-}

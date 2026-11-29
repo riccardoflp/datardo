@@ -2,15 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   buildPollMs,
   nextSort,
-  plan,
   searchPollMs,
   usageRate,
   view,
   type IndexSectionState,
 } from '../../../src/features/index/show';
 import type { IndexInfo, IndexList } from '../../../src/features/index/types';
-import { tabId, connectionId } from '../../../src/shared/ids';
-import { contextOn, planOf } from './harness';
 
 const now = Date.parse('2026-11-19T12:00:00Z');
 const hour = 3_600_000;
@@ -138,33 +135,5 @@ describe('index.show', () => {
     expect(shown.rows.every((row) => row.usage === undefined)).toBe(true);
     expect(shown.error).toBeUndefined();
     expect(shown.summary).toBe('3 indexes');
-  });
-
-  it('shows the Indexes section of the active collection tab from Go to', () => {
-    const context = contextOn(false, 'index.show');
-    const tab = {
-      id: tabId('t1'),
-      shows: {
-        kind: 'collection' as const,
-        connection: connectionId('c-local'),
-        database: 'shop',
-        collection: 'orders',
-      },
-      lastActive: 0,
-      loaded: true,
-    };
-    const withTab = {
-      ...context,
-      state: { ...context.state, tabs: { ...context.state.tabs, tabs: [tab], active: tab.id } },
-    };
-    const shown = planOf(plan(withTab, {}));
-    expect(shown.steps).toEqual([
-      {
-        kind: 'app',
-        text: 'Show the Indexes section of orders',
-        action: 'tab.activate',
-        args: { tab: 't1', section: 'indexes' },
-      },
-    ]);
   });
 });

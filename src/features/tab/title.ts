@@ -129,15 +129,3 @@ export function titledTabs(tabs: readonly Tab[], names: ConnectionNames = noName
     }),
   );
 }
-
-/** The title of a new playground never saved: **Playground** and the lowest number free in its group. */
-export function newPlaygroundTitle(siblings: readonly TabShows[]): string {
-  const taken = new Set(
-    siblings.flatMap((shows) => (shows.kind === 'playground' && shows.file === undefined ? [shows.title] : [])),
-  );
-  let number = 1;
-  while (taken.has(text.titles.playground(number))) {
-    number += 1;
-  }
-  return text.titles.playground(number);
-}

@@ -1,20 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   callRequest,
-  collectionNames,
   cursorMethodProblem,
-  cursorRead,
   dottedCollection,
   isCollectionMethod,
   isDatabaseMethod,
   printedLine,
   resultDocuments,
-  runtime,
   useDatabase,
-  type CursorCall,
   type PlaygroundCall,
 } from '../../../src/features/playground/runtime';
-import { pipelineOf } from '../../../src/features/playground/runtime/calls';
 
 function call(overrides: Partial<PlaygroundCall>): PlaygroundCall {
   return {
@@ -28,40 +23,10 @@ function call(overrides: Partial<PlaygroundCall>): PlaygroundCall {
   };
 }
 
-const findCursor: CursorCall = {
-  id: 1,
-  of: 'find',
-  database: 'shop',
-  collection: 'orders',
-  arguments: [{ status: 'paid' }],
-  shape: [
-    { method: 'sort', arguments: [{ total: { $numberInt: '-1' } }] },
-    { method: 'limit', arguments: [{ $numberInt: '3' }] },
-  ],
-};
-
 describe('playground.runtime', () => {
-  it('has db and the BSON types, and no require, process, timers or fetch', () => {
-    const names = runtime({ database: 'shop' });
-    expect(names.database).toBe('shop');
-    expect(names.names).toEqual(expect.arrayContaining(['db', 'use', 'print', 'printjson', 'console', 'sleep']));
-    expect(names.types).toEqual(expect.arrayContaining(['ObjectId', 'ISODate', 'NumberDecimal', 'Timestamp', 'EJSON']));
-    for (const absent of ['setTimeout', 'require', 'process', 'fetch']) {
-      expect(names.absent).toContain(absent);
-      expect(names.names).not.toContain(absent);
-    }
-  });
-
   it('answers use("shop") with switched to db shop, and refuses a name that is not a string', () => {
     expect(useDatabase('shop')).toEqual({ kind: 'switched', database: 'shop', reply: 'switched to db shop' });
     expect(useDatabase(3)).toEqual({ kind: 'error', message: 'use(): the database name is a string' });
-  });
-
-  it('reads a shaped find cursor with one find', () => {
-    const read = cursorRead(findCursor, 'toArray', 'shop');
-    expect(read).toMatchObject({ on: 'cursor', database: 'shop', collection: 'orders', method: 'toArray' });
-    expect(read.cursor?.shape.map((each) => each.method)).toEqual(['sort', 'limit']);
-    expect(cursorRead(findCursor, 'size', 'shop').method).toBe('count');
   });
 
   it('refuses hint on an aggregation cursor, and knows the methods of a find cursor', () => {
@@ -69,12 +34,6 @@ describe('playground.runtime', () => {
     expect(cursorMethodProblem({ of: 'find' }, 'hint')).toBeUndefined();
     expect(cursorMethodProblem({ of: 'find' }, 'itcount')).toBeUndefined();
     expect(cursorMethodProblem({ of: 'find' }, 'nope')).toBe('cursor.nope() is not available on this cursor');
-  });
-
-  it('takes the stages of aggregate as separate arguments', () => {
-    const stages = [{ $match: { status: 'paid' } }, { $count: 'n' }];
-    expect(pipelineOf(call({ method: 'aggregate', arguments: stages }))).toEqual(stages);
-    expect(pipelineOf(call({ method: 'aggregate', arguments: [stages] }))).toEqual(stages);
   });
 
   it('counts with countDocuments, and inserts with one of the two inserts', () => {
@@ -148,10 +107,6 @@ describe('playground.runtime', () => {
   it('prints printjson on several lines', () => {
     const long = Object.fromEntries(Array.from({ length: 12 }, (_, index) => [`field${String(index)}`, 'value']));
     expect(printedLine([{ kind: 'value', value: long }], 'pretty').split('\n').length).toBeGreaterThan(1);
-  });
-
-  it('answers getCollectionNames sorted', () => {
-    expect(collectionNames([{ name: 'stock' }, { name: 'orders' }, { type: 'view' }])).toEqual(['orders', 'stock']);
   });
 
   it('shows 200 documents of a cursor', () => {

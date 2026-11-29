@@ -1,19 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { FormatScope, KeptFormatting } from '../../../src/shared/formatting-rules';
-import {
-  rulesInOrder,
-  scopeReaches,
-  withoutCollection,
-  withoutConnection,
-  withoutDatabase,
-  withRenamedCollection,
-} from '../../../src/features/table/format-scopes';
+import { rulesInOrder } from '../../../src/features/table/format-scopes';
 import { tableFormat } from '../../../src/features/table/format-table';
 import { condition, documents } from './formatting';
 
 const orders = { connection: 'local', database: 'shop', collection: 'orders' };
 const customers = { ...orders, collection: 'customers' };
-const leads = { connection: 'local', database: 'crm', collection: 'leads' };
 
 /** A row rule `{}` of each color in each scope: the collection's red, the database's orange, the connection's yellow, everywhere's green. */
 function kept(off: readonly FormatScope[] = []): KeptFormatting {
@@ -61,43 +53,5 @@ describe('table.format-scopes', () => {
   it('leaves out a rule whose id was seen in a nearer scope', () => {
     const twice: KeptFormatting = { ...kept(), global: [condition('o', '{}', 'blue'), condition('g', '{}', 'green')] };
     expect(ids(twice, orders)).toEqual(['collection:o', 'database:d', 'connection:c', 'global:g']);
-  });
-
-  it("reaches the tabs of a database's collections with a change to its rules, and every tab with everywhere's", () => {
-    const database = { scope: 'database', connection: 'local', database: 'shop' } as const;
-    expect(scopeReaches(database, customers)).toBe(true);
-    expect(scopeReaches(database, leads)).toBe(false);
-    expect([orders, customers, leads].every((where) => scopeReaches({ scope: 'global' }, where))).toBe(true);
-    expect(scopeReaches({ scope: 'connection', connection: 'local' }, { ...orders, connection: 'other' })).toBe(false);
-    expect(scopeReaches({ scope: 'collection', ...orders }, customers)).toBe(false);
-  });
-
-  it("removes the rules of a removed connection, its databases' and its collections', and keeps everywhere's", () => {
-    const left = withoutConnection(kept(), 'local');
-    expect(left.connections).toEqual({});
-    expect(ids(left, orders)).toEqual(['global:g']);
-  });
-
-  it('removes with a dropped database its rules and its collections, and with a dropped collection its own', () => {
-    expect(ids(withoutDatabase(kept(), { connection: 'local', database: 'shop' }), orders)).toEqual([
-      'connection:c',
-      'global:g',
-    ]);
-    expect(ids(withoutCollection(kept(['global']), orders), orders)).toEqual([
-      'database:d',
-      'connection:c',
-      'global:g',
-    ]);
-    expect(withoutCollection(kept(), leads)).toEqual(kept());
-  });
-
-  it('moves the rules of a renamed collection, and what it leaves out, to the new name', () => {
-    const renamed = withRenamedCollection(kept(['global']), orders, 'orders_2024');
-    expect(ids(renamed, { ...orders, collection: 'orders_2024' })).toEqual([
-      'collection:o',
-      'database:d',
-      'connection:c',
-    ]);
-    expect(ids(renamed, orders)).toEqual(['database:d', 'connection:c', 'global:g']);
   });
 });

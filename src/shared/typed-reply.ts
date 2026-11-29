@@ -21,33 +21,6 @@ export type TypedReply =
   | { readonly kind: 'push'; readonly items: readonly TypedReply[] }
   | { readonly kind: 'map'; readonly entries: readonly (readonly [TypedReply, TypedReply])[] };
 
-/** What the console's own connection answers to a command: the reply, and how many bytes the server sent for it. */
-export interface ConsoleAnswer {
-  readonly reply: TypedReply;
-  /** More than 16 MB means that the strings of the reply were cut at 16 MB (`console.output`). */
-  readonly bytes: number;
-}
-
-/** Whether a value received from the engine is a {@link ConsoleAnswer}. */
-export function isConsoleAnswer(value: unknown): value is ConsoleAnswer {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as { bytes?: unknown }).bytes === 'number' &&
-    typeof (value as { reply?: unknown }).reply === 'object'
-  );
-}
-
-/** Whether a value received from the engine is a {@link TypedReply} of the kind error. */
-export function isErrorReply(value: unknown): value is Extract<TypedReply, { kind: 'error' }> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    (value as { kind?: unknown }).kind === 'error' &&
-    typeof (value as { message?: unknown }).message === 'string'
-  );
-}
-
 /**
  * A reply of the console's connection in the shape the ordinary clients give (`RedisReply`), for what reads through
  * it without showing the reply (`console.command-flags`): strings as bytes, integers and doubles as numbers, an error

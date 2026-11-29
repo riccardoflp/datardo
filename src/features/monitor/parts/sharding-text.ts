@@ -110,12 +110,9 @@ export const shardingText = {
     columns: { time: 'Time', event: 'Event', namespace: 'Namespace', shard: 'Shard', details: 'Details' },
     empty: 'No events recorded.',
     nothingForNamespace: 'No event for this namespace.',
-    documentsCopied: (count: string) => `${count} documents copied`,
     at: (point: string) => `at ${point}`,
     of: (number: string, of: string) => `${number} of ${of}`,
     milliseconds: (count: string) => `${count} ms`,
-    chunkMoved: 'chunk moved',
-    chunksMoved: 'chunks moved',
     candidate: 'candidate',
     candidates: 'candidates',
     failed: (collection: string, message: string) => `${collection}: ${message}`,
@@ -148,14 +145,7 @@ export const shardingText = {
   setBalancer: {
     stopTitle: 'Stop the balancer',
     startTitle: 'Start the balancer',
-    stopQuestion: 'Stop the balancer?',
-    stopWarning:
-      'No more chunks are moved between the shards until it is started again: the data can become uneven and ranges can stay on shards outside their zone. A migration in progress is completed first (balancerStop waits for it).',
     stopButton: 'Stop balancer',
-    startQuestion: 'Start the balancer?',
-    startWarning:
-      'The balancer moves chunks between the shards to even out the data and to respect the zones (within its active window, if one is set). Migrations load the shards involved.',
-    startButton: 'Start balancer',
     cannotUndo:
       'It changes a setting of the cluster: the other button puts it back; the chunks already moved stay where they are.',
     stopped: 'The balancer is stopped.',
@@ -163,23 +153,10 @@ export const shardingText = {
     unsupported: 'The balancer can be stopped or started only through a mongos.',
   },
   setCollectionBalancing: {
-    disableTitle: (namespace: string) => `Disable balancing for ${namespace}`,
-    enableTitle: (namespace: string) => `Enable balancing for ${namespace}`,
-    disableQuestion: (namespace: string) => `Disable balancing for ${namespace}?`,
-    disableWarning:
-      'The balancer no longer moves the chunks of this collection (a migration in progress is completed): its data can become uneven across the shards.',
-    disableButton: 'Disable balancing',
-    enableQuestion: (namespace: string) => `Enable balancing for ${namespace}?`,
-    enableWarning: 'The balancer can move the chunks of this collection again.',
-    enableButton: 'Enable balancing',
-    whichWay: (first: string, second: string) =>
-      `A server that knows enableBalancing runs ${first}; an older one runs ${second} instead.`,
     cannotUndo: 'It changes a setting of the cluster: the other button puts it back.',
     disabled: (namespace: string, way: string) => `Balancing disabled for ${namespace} (${way}).`,
     enabled: (namespace: string, way: string) => `Balancing enabled for ${namespace} (${way}).`,
     byCommand: 'configureCollectionBalancing',
-    byDocument: 'config.collections (noBalance)',
-    notSharded: (namespace: string) => `${namespace} is not a sharded collection.`,
     unsupported: 'The balancing of a collection can be set only through a mongos.',
   },
 } as const;

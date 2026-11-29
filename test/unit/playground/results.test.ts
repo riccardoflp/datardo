@@ -10,7 +10,7 @@ import {
   view,
   type ResultsView,
 } from '../../../src/features/playground/results';
-import { endedResult, errorMessage, scriptLine } from '../../../src/features/playground/results/ending';
+import { errorMessage, scriptLine } from '../../../src/features/playground/results/ending';
 import { printedLine } from '../../../src/features/playground/runtime';
 import type { PlaygroundRun, RunResult } from '../../../src/features/playground/types';
 
@@ -187,29 +187,5 @@ describe('playground.results', () => {
     const shown = view({ run, result: result({}), readOnly: false, layout: 'table' });
     expect(shown).toMatchObject({ state: 'running', running: 'Running Playground 1 on Local › shop…' });
     expect(shown.state === 'running' ? shown.before?.summary : '').toBe('Playground 1 · Local › shop · 38 ms');
-  });
-
-  it('ends a run with the database current at the end, and the notes after the output', () => {
-    const ended = endedResult({
-      run,
-      endedAt: 1038,
-      output: ['a'],
-      notes: ['Note: a session left open was ended.'],
-      end: { kind: 'done', value: { kind: 'value', value: 3 }, database: 'archive' },
-    });
-    expect(ended).toEqual(
-      result({
-        database: 'archive',
-        value: { kind: 'value', value: 3 },
-        output: ['a', 'Note: a session left open was ended.'],
-      }),
-    );
-  });
-
-  it('says the process ended before the script when it is gone', () => {
-    const ended = endedResult({ run, endedAt: 2000, output: [], notes: [], end: { kind: 'process-ended' } });
-    expect(ended.error?.message).toBe(
-      "The playground's process ended before the script did: it may have run out of memory.",
-    );
   });
 });

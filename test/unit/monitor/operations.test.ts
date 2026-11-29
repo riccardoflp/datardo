@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { view, type OperationsState } from '../../../src/features/monitor/operations';
-import { parse, request, type ServerOperation } from '../../../src/features/monitor/read-operations';
-import { contextOn, int, local, now, recorded, requestsOf } from './context';
+import { type ServerOperation } from '../../../src/features/monitor/read-operations';
+import { local, now } from './context';
 
 function operation(fields: Partial<ServerOperation> = {}): ServerOperation {
   return {
@@ -76,30 +76,15 @@ describe('monitor.operations', () => {
     expect(view(stateWith([system], { system: true })).rows).toHaveLength(1);
   });
 
-  it('sends $all: true with Idle connections and lists them as idle', () => {
-    const read = request(contextOn('monitor.read-operations'), { connection: local.id, idle: true });
-    expect(requestsOf(read)[0]?.arguments).toEqual([{ currentOp: int(1), $all: true }]);
-    const shown = view({ ...stateWith([]), read: parse([recorded('current-op-idle')]), idle: true, system: true });
-    expect(shown.rows.some((row) => row.running.text === 'idle')).toBe(true);
+  it('lists an idle connection as idle with Idle connections', () => {
+    const shown = view(stateWith([operation({ active: false })], { idle: true }));
+    expect(shown.toolbar.idle.on).toBe(true);
+    expect(shown.rows.map((row) => row.running.text)).toEqual(['idle']);
   });
 
-  it('cuts a command of more than 300 characters in the row and keeps it whole in the inspector island', () => {
-    const read = parse([
-      {
-        inprog: [
-          {
-            opid: int(9),
-            op: 'query',
-            ns: 'shop.orders',
-            active: true,
-            client: '10.0.0.5:1',
-            command: { find: 'orders', filter: { note: 'x'.repeat(400) } },
-          },
-        ],
-      },
-    ]);
-    const shown = view({ ...stateWith([]), read, selected: 9 });
-    expect(Array.from(shown.rows[0]?.command ?? '')).toHaveLength(301);
+  it('keeps a command of more than 300 characters whole in the inspector island', () => {
+    const record = { command: { find: 'orders', filter: { note: 'x'.repeat(400) } } };
+    const shown = view(stateWith([operation({ opid: 9, command: `${'x'.repeat(300)}…`, record })], { selected: 9 }));
     expect(shown.rows[0]?.command.endsWith('…')).toBe(true);
     expect(JSON.stringify(shown.inspector?.record)).toContain('x'.repeat(400));
   });

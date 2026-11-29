@@ -7,7 +7,6 @@
  */
 import type { Json } from '../../shared/engine-request';
 import { mongoshValue } from '../../shared/mongosh-value';
-import type { Question } from '../../shared/question';
 import { stable } from './change-plan';
 import { searchIndexCommand } from './command';
 import { defaultSearchNames } from './search-checks';
@@ -247,50 +246,6 @@ export function searchDialogNotes(state: SearchDialogState): readonly string[] {
     notes.push(hasChanges(state) ? text.searchDialog.rebuilt : text.searchDialog.noChanges);
   }
   return notes;
-}
-
-/**
- * The question `index.create-search` and `index.edit-search` ask, drawn by the window from `about` (the collection and
- * the index being edited, `index.search-dialog@dialog`); a generic form shows its fields.
- */
-export function searchDialogQuestion(
-  title: string,
-  button: string,
-  editing?: EditedSearchIndex,
-  about?: Readonly<Record<string, Json>>,
-): Question {
-  const types = (['search', 'vectorSearch'] as const).map((value) => ({
-    value,
-    label: text.searchDialog.typeLabels[value],
-  }));
-  return {
-    title,
-    button,
-    element: 'index.search-dialog@dialog',
-    about: { ...about, ...(editing === undefined ? {} : { editing: editing as unknown as Json }) },
-    fields: [
-      {
-        kind: 'text',
-        key: 'name',
-        label: text.searchDialog.name,
-        default: editing?.name ?? '',
-        placeholder: defaultSearchNames.search,
-      },
-      {
-        kind: 'pick-one',
-        key: 'type',
-        label: text.searchDialog.type,
-        choices: types,
-        default: editing?.type ?? 'search',
-      },
-      {
-        kind: 'text',
-        key: 'definition',
-        label: text.searchDialog.definition,
-        default: mongoshValue(editing?.definition ?? dynamicDefinition()),
-      },
-    ],
-  };
 }
 
 /** What the dialog answers when its main button is pressed: the name, the type and the definition read. */

@@ -1,20 +1,52 @@
 /**
  * What the unit tests of the Pub/Sub area build their inputs from: the Redis connections Cache local (allows writes)
  * and Cache production (read-only), the MongoDB connection Local linked to Cache local with the channel prefix `app:`
- * and the namespace `tenant1`, Pub/Sub pages, messages, and the replies and messages recorded from Redis 7.4.
+ * and the namespace `tenant1`, Pub/Sub pages, messages, and the replies recorded from Redis 7.4. The core keeps the
+ * list of a page (`core/features/src/pubsub/keep.rs`); here, the lists it sends are written whole.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { emptyKept, messagesAfter } from '../../../src/features/pubsub/keep';
-import type { Arrived, Kept, Message, OplogLink, PubSubPage } from '../../../src/features/pubsub/types';
-import { openedPage } from '../../../src/features/pubsub/types';
+import type {
+  EventRow,
+  Kept,
+  Message,
+  OplogEvent,
+  OplogLink,
+  PubSubPage,
+  Row,
+} from '../../../src/features/pubsub/types';
 import type { ConnectionView } from '../../../src/shared/connection';
-import type { Context, Outcome, Plan } from '../../../src/shared/feature';
 import { connectionId } from '../../../src/shared/ids';
-import type { AppState } from '../../../src/shared/state';
-import { contextOf, mongoConnection, redisConnection, stateWith } from '../connection/context';
+import { mongoConnection, redisConnection } from '../connection/context';
 
 export { recordedReply } from '../console/context';
+
+/** A message as it arrived, before the list numbers it; or the gap of a closed connection. */
+export type Arrived =
+  | {
+      readonly kind: 'message';
+      readonly receivedAt: number;
+      readonly channel: Uint8Array;
+      readonly pattern?: Uint8Array;
+      readonly message: Uint8Array;
+    }
+  | { readonly kind: 'gap'; readonly from: number; readonly to: number };
+
+/** The list of a page just opened. */
+export const emptyKept: Kept = { listed: [], held: [], paused: false, dropped: 0, next: 1 };
+
+/** A Pub/Sub page just opened: nothing subscribed, nothing listed. */
+export function openedPage(connection: ConnectionView['id'], offsetMinutes: number): PubSubPage {
+  return {
+    connection,
+    pageConnection: 'closed',
+    subscriptions: [],
+    kept: emptyKept,
+    filter: { text: '' },
+    nameKind: 'auto',
+    tries: 0,
+    selected: [],
+    offsetMinutes,
+  };
+}
 
 /** Cache local, which allows writes. */
 export const cacheLocal: ConnectionView = redisConnection();
@@ -51,44 +83,6 @@ export function pageOf(overrides: Partial<PubSubPage> = {}, connection: Connecti
   return { ...openedPage(connection.id, offset), ...overrides };
 }
 
-/** The app's state with the connections connected, these pages, and what Datardo remembers. */
-export function pubsubState(
-  pages: readonly PubSubPage[] = [],
-  saved: readonly ConnectionView[] = [cacheLocal, cacheProduction, local],
-  notConnected: readonly string[] = [],
-): AppState {
-  const base = stateWith(saved);
-  const server = { engine: 'redis', product: 'Redis', version: '7.4.1', redisVersion: '7.4.1' } as const;
-  const live = Object.fromEntries(
-    saved
-      .filter((each) => !notConnected.includes(each.id))
-      .map((each) => [each.id, { state: 'connected' as const, ...(each.engine === 'redis' ? { server } : {}) }]),
-  );
-  return {
-    ...base,
-    connections: { ...base.connections, live },
-    pubsubPages: Object.fromEntries(pages.map((each) => [each.connection, each])),
-  };
-}
-
-/** A context of a feature of the area started on a connection. */
-export function pubsubContext(feature: string, state: AppState, connection: ConnectionView = cacheLocal): Context {
-  return { ...contextOf(feature, state, { kind: 'connection', connection: connection.id }), now };
-}
-
-/** The plan of an outcome, or the test fails. */
-export function planOf(outcome: Outcome): Plan {
-  if (outcome.kind !== 'run') {
-    throw new Error(`Expected a plan, got ${JSON.stringify(outcome)}`);
-  }
-  return outcome.plan;
-}
-
-/** The texts of the steps of an outcome's plan, as the Log writes them. */
-export function stepTexts(outcome: Outcome): readonly string[] {
-  return planOf(outcome).steps.map((step) => step.text);
-}
-
 /** A message that arrived on `channel`, at `receivedAt`, maybe through a pattern. */
 export function arrived(
   channel: string,
@@ -110,25 +104,17 @@ export function messageOf(number: number, channel: string, message: string | Uin
   return { ...arrived(channel, message, receivedAt), number };
 }
 
-/** The list after these messages arrived, from an empty one. */
+/** The list after these messages arrived, numbered on from `kept`, held while it is paused; no row is dropped. */
 export function keptWith(messages: readonly Arrived[], kept: Kept = emptyKept): Kept {
-  return messagesAfter(kept, messages);
+  const rows = messages.map((each, index): Row => ({ ...each, number: kept.next + index }));
+  return {
+    ...kept,
+    ...(kept.paused ? { held: [...kept.held, ...rows] } : { listed: [...kept.listed, ...rows] }),
+    next: kept.next + messages.length,
+  };
 }
 
-/** The messages a subscriber of `datardo-record:*` received from Redis 7.4 (`test/integration/pubsub`). */
-export function recordedMessages(receivedAt = now): readonly Extract<Arrived, { kind: 'message' }>[] {
-  const file = join(import.meta.dirname, '..', '..', 'fixtures', 'replies', 'redis-7.4-pubsub-messages.json');
-  const records = JSON.parse(readFileSync(file, 'utf8')) as readonly {
-    readonly channel: string;
-    readonly pattern: string;
-    readonly message: string | { readonly $hex: string };
-  }[];
-  return records.map((each, index) =>
-    arrived(
-      each.channel,
-      typeof each.message === 'string' ? each.message : Uint8Array.from(Buffer.from(each.message.$hex, 'hex')),
-      receivedAt + index,
-      each.pattern,
-    ),
-  );
+/** The row of an event of redis-oplog, with the messages that brought it. */
+export function eventRowOf(event: OplogEvent, messages: readonly Message[]): EventRow {
+  return { kind: 'event', number: messages[0]?.number ?? 0, event, messages };
 }

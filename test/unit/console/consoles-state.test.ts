@@ -3,7 +3,6 @@
  * `console.session`): entries added and replaced, the 500 kept, a clear that keeps the command waiting.
  */
 import { describe, expect, it } from 'vitest';
-import { consoleClient, consoleOwner } from '../../../src/features/console/types';
 import { connectionId } from '../../../src/shared/ids';
 import { reduceConsoles, type ConsoleState, type OutputEntry } from '../../../src/shared/state/consoles';
 
@@ -77,12 +76,6 @@ describe('console.clear', () => {
 });
 
 describe('console.connect', () => {
-  it('names the console client apart from the ordinary client, and finds its connection back', () => {
-    expect(consoleClient(cache)).not.toBe(cache);
-    expect(consoleOwner(consoleClient(cache))).toBe(cache);
-    expect(consoleOwner(cache)).toBeUndefined();
-  });
-
   it('forgets the console when its tab is closed, and says nothing runs once a reply arrived', () => {
     const running = reduceConsoles(withEntries([]), {
       slice: 'consoles',

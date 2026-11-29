@@ -7,60 +7,15 @@
  * `TYPE` is used. The calls go on in the core (`next` of `core/features/src/tree/scan_namespaces.rs`); {@link afterPage} keeps each page. The names are kept as bytes,
  * in memory, for the tree only.
  */
-import type { Json, RedisRequest } from '../../shared/engine-request';
-import { redisCommand } from '../../shared/engine-request';
-import type { Context, ReadRequest } from '../../shared/feature';
-import { connectionId } from '../../shared/ids';
-import { failureOf, hexOf, textArg, wholeArg, type KeyScan, type ScanState } from './types';
-
-/** What each `SCAN` asks the server to look at (Datardo's choice). */
-export const scanCount = 1000;
+import { hexOf, type KeyScan, type ScanState } from './types';
 
 /** How many keys a run of calls returns before it stops, until **Load more** (Datardo's choice). */
 export const keysOfRun = 10_000;
-
-/** How long each call may take, in ms (R9.2; Datardo's choice). */
-export const scanTimeLimitMs = 5000;
-
-/** `SCAN <cursor> COUNT 1000` in a database. */
-export function scanRequest(database: number, cursor: string): RedisRequest {
-  return { ...redisCommand(database, 'SCAN', cursor, 'COUNT', String(scanCount)), timeLimitMs: scanTimeLimitMs };
-}
-
-/** Feature: tree.scan-namespaces — one call, `{ connection, database, cursor }`, from the cursor `0` by default. */
-export function request(_context: Context, args: Json): ReadRequest {
-  return {
-    kind: 'engine',
-    requests: [
-      {
-        connection: connectionId(textArg(args, 'connection')),
-        request: scanRequest(wholeArg(args, 'database'), textArg(args, 'cursor', '0')),
-      },
-    ],
-  };
-}
 
 /** What one call gives: the next cursor, and the names returned, as bytes. */
 export interface ScanPage {
   readonly cursor: string;
   readonly keys: readonly Uint8Array[];
-}
-
-const decoder = new TextDecoder();
-
-/** Feature: tree.scan-namespaces — the cursor and the names of a `SCAN` reply. */
-export function parse(replies: readonly unknown[]): ScanPage {
-  const [reply] = replies;
-  const failure = failureOf(reply);
-  if (failure !== undefined) {
-    throw new Error(failure);
-  }
-  if (!Array.isArray(reply)) {
-    throw new Error('SCAN did not give a cursor and a list of keys.');
-  }
-  const [cursor, keys] = reply as readonly unknown[];
-  const names = Array.isArray(keys) ? keys.filter((each): each is Uint8Array => each instanceof Uint8Array) : [];
-  return { cursor: cursor instanceof Uint8Array ? decoder.decode(cursor) : String(cursor), keys: names };
 }
 
 /** A scan with nothing seen: what expanding a database, and refreshing it, start from. */

@@ -1,19 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { schemaSummary } from '../../../src/features/schema/analyze';
 import type { SampleResult } from '../../../src/features/schema/sample';
-import {
-  plan,
-  view,
-  type SchemaRow,
-  type SchemaSectionState,
-  type ValuesContent,
-} from '../../../src/features/schema/show';
+import { view, type SchemaRow, type SchemaSectionState, type ValuesContent } from '../../../src/features/schema/show';
 import { dateText, valueText } from '../../../src/features/schema/view/cells';
+import type { FieldSummary, SchemaSummary } from '../../../src/features/schema/types';
 import type { Json } from '../../../src/shared/engine-request';
-import { contextInTab, contextOn, int, schemaDocuments } from './context';
+import { int, schemaDocuments, summaryOf } from './context';
 
 function resultOf(documents: readonly Json[], outOf = documents.length, milliseconds = 12): SampleResult {
-  return { summary: schemaSummary(documents), outOf, milliseconds };
+  return { summary: summaryOf(documents), outOf, milliseconds };
+}
+
+/** The first 500 of 600 fields `f0`, `f1`… of one document, each an Int32 of its number, under `parent` if given. */
+function wideFields(parent?: string): readonly FieldSummary[] {
+  return Array.from({ length: 500 }, (_, index) => {
+    const name = `f${String(index)}`;
+    const path = parent === undefined ? name : `${parent}.${name}`;
+    const value = int(index);
+    return {
+      name,
+      path,
+      label: path,
+      of: 1,
+      count: 1,
+      types: [{ type: 'int', count: 1, distinct: 1, smallest: value, largest: value, values: [{ value, count: 1 }] }],
+    };
+  });
+}
+
+function summaryResult(summary: SchemaSummary): SampleResult {
+  return { summary, outOf: 1, milliseconds: 12 };
 }
 
 const workedExample = resultOf(schemaDocuments('worked-example'));
@@ -252,13 +267,21 @@ describe('schema.show', () => {
   });
 
   it('writes the mark of a field with more than 500 names, and the note of a sample with more', () => {
-    const wide = Object.fromEntries(Array.from({ length: 600 }, (_, index) => [`f${String(index)}`, int(index)]));
-    const nested = view(stateOf({ result: resultOf([{ inner: wide }]) }));
+    const inner: FieldSummary = {
+      name: 'inner',
+      path: 'inner',
+      label: 'inner',
+      of: 1,
+      count: 1,
+      types: [{ type: 'object', count: 1 }],
+      fields: wideFields('inner'),
+      moreFields: true,
+    };
+    const nested = view(stateOf({ result: summaryResult({ analyzed: 1, fields: [inner] }) }));
     expect(rowOf(nested.rows, 'inner').moreFields).toBe('(500+ fields)');
     expect(nested.note).toBeUndefined();
-    expect(view(stateOf({ result: resultOf([wide]) })).note).toBe(
-      'Too many different fields: only the first 500 were analyzed.',
-    );
+    const wide = summaryResult({ analyzed: 1, fields: wideFields(), moreFields: true });
+    expect(view(stateOf({ result: wide })).note).toBe('Too many different fields: only the first 500 were analyzed.');
   });
 
   it('writes values in mongosh syntax, numbers as numbers and dates short', () => {
@@ -269,19 +292,5 @@ describe('schema.show', () => {
     expect(dateText(Date.UTC(2024, 2, 1, 10, 20))).toBe('2024-03-01 10:20');
     expect(dateText(Date.UTC(2024, 2, 1, 10, 20, 30))).toBe('2024-03-01 10:20:30');
     expect(valueText({ $date: { $numberLong: String(Date.UTC(2024, 2, 1)) } }, 'date')).toBe('2024-03-01');
-  });
-
-  it('shows the Schema section of the active collection tab', () => {
-    const outcome = plan(contextInTab('schema.show'), {});
-    expect(outcome.kind === 'run' && outcome.plan.steps).toEqual([
-      {
-        kind: 'app',
-        text: 'show the Schema section of orders',
-        action: 'tab.activate',
-        args: { tab: 't1', section: 'schema' },
-      },
-    ]);
-    const none = plan(contextOn('schema.show'), {});
-    expect(none.kind === 'run' && none.plan.steps).toEqual([]);
   });
 });

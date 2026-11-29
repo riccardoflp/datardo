@@ -161,35 +161,6 @@ export type PubSubEvent =
 /** No Pub/Sub page open. */
 export const initialPubSubPages: PubSubPages = {};
 
-/** Every row of `after`, as a change from `before`. */
-function wholly(before: readonly Row[], after: readonly Row[]): RowsChange {
-  return { drop: before.length, replaced: [], added: after };
-}
-
-/**
- * How `before` became `after`: the rows dropped from its start, those of the same number that changed (an event that
- * joined a message), and those added at its end; every row again when it changed otherwise (a resume, **Events of**).
- */
-export function rowsChange(before: readonly Row[], after: readonly Row[]): RowsChange {
-  const first = after[0];
-  const start = first === undefined ? before.length : before.findIndex((row) => row.number === first.number);
-  if (start < 0 || before.length - start > after.length) {
-    return wholly(before, after);
-  }
-  const replaced: Row[] = [];
-  for (let index = 0; index < before.length - start; index += 1) {
-    const was = before[start + index];
-    const now = after[index];
-    if (was === undefined || now === undefined || was.number !== now.number) {
-      return wholly(before, after);
-    }
-    if (was !== now) {
-      replaced.push(now);
-    }
-  }
-  return { drop: start, replaced, added: after.slice(before.length - start) };
-}
-
 /** The rows after a change. */
 export function rowsAfter(rows: readonly Row[], change: RowsChange): readonly Row[] {
   const rest = rows.slice(change.drop);
@@ -198,18 +169,6 @@ export function rowsAfter(rows: readonly Row[], change: RowsChange): readonly Ro
   }
   const replacing = new Map(change.replaced.map((row) => [row.number, row]));
   return [...rest.map((row) => replacing.get(row.number) ?? row), ...change.added];
-}
-
-/** How a page's list changed, from what it was to what it is. */
-export function keptChange(before: Kept, after: Kept): KeptChange {
-  return {
-    listed: rowsChange(before.listed, after.listed),
-    held: rowsChange(before.held, after.held),
-    paused: after.paused,
-    dropped: after.dropped,
-    next: after.next,
-    link: after.link ?? null,
-  };
 }
 
 /** The list after a change. */

@@ -17,14 +17,7 @@ export const windowText = {
   close: 'Close',
   exitFullScreen: 'Exit full screen',
   enterFullScreen: 'Enter full screen',
-  trayTooltip: 'Datardo: scheduled tasks keep running',
-  trayOpen: 'Open Datardo',
-  trayTasks: 'Scheduled tasks',
-  trayQuit: 'Quit',
   quitTitle: 'Quit Datardo',
-  quitQuestion: 'Quit Datardo?',
-  quitConfirmText: 'Work that is cancelled stops where it is: what it has already written stays.',
-  quitButton: 'Quit',
   aboutTitle: 'About Datardo',
   aboutClient: 'MongoDB and Redis client.',
   aboutDataFolder: 'Data folder',
@@ -36,8 +29,6 @@ export const windowText = {
   aboutCopy: 'Copy',
   aboutCopied: 'Copied',
   aboutClose: 'Close',
-  onlyWebLinks: 'Datardo opens only web links.',
-  nothingRecorded: 'Nothing is written to a deployment, so nothing is recorded.',
 } as const;
 
 /** One program of the runtime: `Tauri 2.12.7`, or its name alone when it does not say its version. */
@@ -48,9 +39,4 @@ function partLine(part: RuntimePart): string {
 /** The line of the runtime About shows: `Tauri 2.12.7, WebKitGTK 2.48.3.` */
 export function runtimeLine(runtime: Runtime): string {
   return `${partLine(runtime.shell)}, ${partLine(runtime.webView)}.`;
-}
-
-/** The message when the data folder cannot be opened, with its path so that it can be copied. */
-export function folderNotOpened(path: string): string {
-  return `The data folder could not be opened: ${path}.`;
 }

@@ -1,22 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  countText,
-  diagramShows,
-  fitScale,
-  plan,
-  selectBoxAction,
-  view,
-  zoomed,
-  type DiagramState,
-} from '../../../src/features/relation/diagram';
+import { countText, fitScale, view, zoomed, type DiagramState } from '../../../src/features/relation/diagram';
 import { layout } from '../../../src/features/relation/layout';
 import type { ReferenceGraph, SampledCollection } from '../../../src/features/relation/types';
-import type { Context } from '../../../src/shared/feature';
-import { tabId } from '../../../src/shared/ids';
-import type { AppState } from '../../../src/shared/state';
-import type { Tab } from '../../../src/shared/state/tabs';
-import { contextOf, redisConnection, stateWith } from '../connection/context';
-import { contextOn, local, planOf, relation, shopGraph, view as viewOf, withFields } from './context';
+import { relation, shopGraph, view as viewOf, withFields } from './context';
 
 function state(graph: ReferenceGraph | undefined, more: Partial<DiagramState> = {}): DiagramState {
   return {
@@ -52,42 +38,7 @@ function twentyFields(): ReferenceGraph {
   };
 }
 
-function withDiagramTab(): AppState {
-  const base = stateWith([local]);
-  const shows = diagramShows({ connection: local.id, database: 'shop' });
-  const tab: Tab = { id: tabId('t-diagram'), shows, lastActive: 0, loaded: true };
-  return { ...base, tabs: { ...base.tabs, tabs: [tab], active: tab.id } };
-}
-
 describe('relation.diagram', () => {
-  it('opens one tab titled Diagram: shop', () => {
-    const opened = planOf(plan(contextOn('relation.diagram'), {}));
-    expect(opened.steps).toHaveLength(1);
-    expect(opened.steps[0]).toMatchObject({ kind: 'app', action: 'tab.open' });
-    expect(JSON.stringify(opened.steps[0])).toContain('"title":"Diagram: shop"');
-  });
-
-  it('makes the open tab active from the collection orders, with its box selected', () => {
-    const target = { kind: 'collection' as const, connection: local.id, database: 'shop', collection: 'orders' };
-    const context: Context = { ...contextOn('relation.diagram', target), state: withDiagramTab() };
-    const opened = planOf(plan(context, {}));
-    expect(opened.steps.map((step) => step.kind === 'app' && step.action)).toEqual(['tab.activate', selectBoxAction]);
-    expect(opened.steps[1]).toMatchObject({
-      text: 'select orders in the diagram of shop',
-      args: { connection: local.id, database: 'shop', collection: 'orders' },
-    });
-  });
-
-  it('is not offered without a MongoDB database', () => {
-    const redis = redisConnection();
-    const context = contextOf('relation.diagram', stateWith([redis]), {
-      kind: 'database',
-      connection: redis.id,
-      database: '0',
-    });
-    expect(planOf(plan(context, {})).steps).toEqual([]);
-  });
-
   it('counts 13 collections, 9 relations and 1 view, and lists Relations (10)', () => {
     const graph = twelveAndAView();
     expect(countText(graph)).toBe('13 collections · 9 relations · 1 view · 100 documents sampled per collection');

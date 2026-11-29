@@ -1,14 +1,11 @@
 /**
- * The cards that change the pipeline of a tab: remove, move, show a stage, the text, and the templates of the stage
- * names.
+ * What the editor shows of the cards that change the pipeline of a tab (move, show a stage, the text), and the
+ * templates of the stage names.
  */
 import { describe, expect, it } from 'vitest';
-import { plan as editAsText } from '../../../src/features/aggregate/edit-as-text';
-import { canMove, plan as moveStage } from '../../../src/features/aggregate/move-stage';
+import { canMove } from '../../../src/features/aggregate/move-stage';
 import { valueOf } from '../../../src/features/aggregate/mongosh/parse';
-import { plan as removeStage } from '../../../src/features/aggregate/remove-stage';
 import { lineOf, view } from '../../../src/features/aggregate/show';
-import { plan as showStage } from '../../../src/features/aggregate/show-stage';
 import { view as marks } from '../../../src/features/aggregate/stage-marks';
 import {
   bodyAfterRename,
@@ -17,8 +14,7 @@ import {
   stageTemplates,
 } from '../../../src/features/aggregate/stage-template';
 import { text } from '../../../src/features/aggregate/text';
-import type { PipelineEditor } from '../../../src/features/aggregate/types';
-import { contextOn, editorAfter, editorOf, planOf, stepTextOf, withPipeline } from './context';
+import { editorOf } from './context';
 import { off, stage } from './stages';
 
 const three = [
@@ -26,15 +22,6 @@ const three = [
   stage('$group', '{ _id: "$customer" }'),
   stage('$sort', '{ _id: 1 }'),
 ];
-const paidAndTen = [stage('$match', '{ status: "paid" }'), stage('$limit', '10')];
-
-function after(feature: typeof removeStage, editor: PipelineEditor, more = {}): PipelineEditor {
-  return editorAfter(planOf(feature(contextOn('aggregate.test'), withPipeline(editor, more))));
-}
-
-function names(editor: PipelineEditor): string[] {
-  return editor.stages.map((each) => each.name);
-}
 
 describe('aggregate.stage-template', () => {
   it('suggests the 22 names, $match first and $merge last', () => {
@@ -68,48 +55,14 @@ describe('aggregate.stage-template', () => {
   });
 });
 
-describe('aggregate.remove-stage', () => {
-  it('renumbers the stages after the one removed', () => {
-    expect(names(after(removeStage, editorOf(three), { stage: 1 }))).toEqual(['$match', '$sort']);
-  });
-
-  it('keeps the same stage shown when a stage before it is removed', () => {
-    const four = [...three, stage('$limit', '5')];
-    const removed = after(removeStage, editorOf(four, 1), { stage: 0 });
-    expect(removed.shown).toBe(0);
-    expect(removed.stages[0]?.name).toBe('$group');
-  });
-
-  it('shows the whole pipeline when the stage shown is removed', () => {
-    const removed = after(removeStage, editorOf(three.slice(0, 2), 0), { stage: 0 });
-    expect(removed.shown).toBeUndefined();
-    expect(lineOf(removed).text).toBe('1 of 1 stage enabled');
-  });
-
-  it('shows the empty pipeline once the only stage is removed', () => {
-    const removed = after(removeStage, editorOf(three.slice(0, 1)), { stage: 0 });
-    expect(view({ editor: removed, readOnly: false }).empty?.text).toBe(text.editor.empty);
-  });
-
-  it('removes the mark of error with the stage', () => {
-    const removed = after(removeStage, { stages: three, error: { stage: 1, message: 'bad' } }, { stage: 1 });
-    expect(removed.error).toBeUndefined();
-  });
-
-  it('asks nothing and runs nothing', () => {
-    const plan = planOf(removeStage(contextOn('aggregate.remove-stage'), withPipeline(editorOf(three), { stage: 1 })));
-    expect(plan.danger).toEqual({ kind: 'none' });
-    expect(plan.after).toEqual([]);
+describe('aggregate.show', () => {
+  it('shows the empty pipeline when there is no stage', () => {
+    expect(view({ editor: editorOf([]), readOnly: false }).empty?.text).toBe(text.editor.empty);
   });
 });
 
 describe('aggregate.move-stage', () => {
   const list = [stage('$match', '{}'), stage('$sort', '{ a: 1 }'), stage('$limit', '10')];
-
-  it('moves stage 1 to the right', () => {
-    const moved = after(moveStage, editorOf(list), { stage: 0, to: 'right' });
-    expect(names(moved)).toEqual(['$sort', '$match', '$limit']);
-  });
 
   it('cannot move the first stage left nor the last right', () => {
     expect(canMove(editorOf(list), 0, 'left')).toBe(false);
@@ -120,22 +73,9 @@ describe('aggregate.move-stage', () => {
     expect(card[1]?.moveLeft.disabled).toBeUndefined();
   });
 
-  it('ends the stage shown', () => {
-    const moved = after(moveStage, editorOf(list, 1), { stage: 0, to: 'right' });
-    expect(lineOf(moved).text).toBe('3 of 3 stages enabled');
-  });
-
-  it('marks $search as must be first once moved to place 2, and not once moved back', () => {
-    const search = [stage('$search', '{}'), stage('$limit', '10')];
-    const moved = after(moveStage, editorOf(search), { stage: 0, to: 'right' });
-    expect(marks(moved)[1]?.mustBeFirst).toBe(true);
-    const back = after(moveStage, moved, { stage: 1, to: 'left' });
-    expect(marks(back)[0]?.mustBeFirst).toBe(false);
-  });
-
-  it('keeps a disabled stage disabled', () => {
-    const moved = after(moveStage, editorOf([off('$match', '{}'), stage('$limit', '1')]), { stage: 0, to: 'right' });
-    expect(moved.stages[1]?.enabled).toBe(false);
+  it('marks $search as must be first in place 2, and not in place 1', () => {
+    expect(marks(editorOf([stage('$limit', '10'), stage('$search', '{}')]))[1]?.mustBeFirst).toBe(true);
+    expect(marks(editorOf([stage('$search', '{}'), stage('$limit', '10')]))[0]?.mustBeFirst).toBe(false);
   });
 
   it('reads Move up and Move down in the query pane, on the card and in its menu, and moves the same way', () => {
@@ -145,39 +85,17 @@ describe('aggregate.move-stage', () => {
     expect([shown?.moveLeft.icon, shown?.moveRight.icon]).toEqual(['arrow-up', 'arrow-down']);
     const above = view({ editor: editorOf(list), readOnly: false }).cards[0];
     expect([above?.moveLeft.label, above?.moveRight.label]).toEqual(['Move left', 'Move right']);
-    // Move down sends what Move right sends, and the commands left and right move the stage the same way.
+    // Move down sends what Move right sends.
     expect(shown?.moveRight.args).toEqual(above?.moveRight.args);
-    const moved = after(moveStage, editorOf(list), shown?.moveRight.args ?? {});
-    expect(names(moved)).toEqual(['$sort', '$match', '$limit']);
-  });
-
-  it('says the move in its step', () => {
-    const plan = planOf(
-      moveStage(contextOn('aggregate.move-stage'), withPipeline(editorOf(three), { stage: 1, to: 'left' })),
-    );
-    expect(stepTextOf(plan)).toBe('move stage 2 ($group) of the pipeline of orders to place 1');
   });
 });
 
 describe('aggregate.show-stage', () => {
-  it('shows stage 1, and the whole pipeline when clicked again', () => {
-    const shown = after(showStage, editorOf(three), { stage: 0 });
-    expect(shown.shown).toBe(0);
+  it('reads the output of stage 1 while it is shown, and the stages enabled for the whole pipeline', () => {
+    const shown = editorOf(three, 0);
     expect(lineOf(shown).text).toBe('Output of stage 1 ($match) · ');
     expect(lineOf(shown).showFull?.element).toBe('aggregate.show-stage@toolbar');
-    const again = after(showStage, shown, { stage: 0 });
-    expect(again.shown).toBeUndefined();
-    expect(lineOf(again).text).toBe('3 of 3 stages enabled');
-  });
-
-  it('shows the whole pipeline for the last stage', () => {
-    expect(after(showStage, editorOf(three), { stage: 2 }).shown).toBeUndefined();
-  });
-
-  it('leaves the run to the window that started it', () => {
-    const plan = planOf(showStage(contextOn('aggregate.show-stage'), withPipeline(editorOf(three), { stage: 0 })));
-    expect(plan.after).toEqual([]);
-    expect(plan.steps[0]?.text).toBe('show the output of stage 1 ($match) of the pipeline of orders');
+    expect(lineOf(editorOf(three)).text).toBe('3 of 3 stages enabled');
   });
 
   it('names the number of the stage shown and the others', () => {
@@ -188,43 +106,10 @@ describe('aggregate.show-stage', () => {
 });
 
 describe('aggregate.edit-as-text', () => {
-  it('shows the stages as a text of four lines', () => {
-    const shown = after(editAsText, editorOf(paidAndTen), { to: 'text' });
-    expect(shown.text?.value).toBe('[\n  { $match: { status: "paid" } },\n  { $limit: 10 }\n]');
-  });
-
-  it('shows [] for an empty pipeline, and the hint', () => {
-    expect(after(editAsText, editorOf([]), { to: 'text' }).text?.value).toBe('[]');
+  it('gives the text the hint of a pipeline', () => {
     expect(text.editor.textHint).toBe(
       '[ { $match: { field: "value" } }, { $group: { _id: "$field", n: { $sum: 1 } } } ]',
     );
-  });
-
-  it('reads a pasted text into enabled cards', () => {
-    const editor = { stages: [], text: { value: '[ { $match: { a: 1 } }, { $sort: { a: -1 } } ]' } };
-    const stages = after(editAsText, editor, { to: 'stages' });
-    expect(stages.text).toBeUndefined();
-    expect(stages.stages).toEqual([stage('$match', '{ a: 1 }'), stage('$sort', '{ a: -1 }')]);
-  });
-
-  it('keeps a disabled stage when the text is not changed, and drops it otherwise', () => {
-    const withOff = [stage('$match', '{ a: 1 }'), off('$limit', '5')];
-    const shown = after(editAsText, editorOf(withOff), { to: 'text' });
-    expect(after(editAsText, shown, { to: 'stages' }).stages).toEqual(withOff);
-    const changed = { ...shown, text: { value: '[ { $match: { a: 2 } } ]' } };
-    expect(after(editAsText, changed, { to: 'stages' }).stages).toEqual([stage('$match', '{ a: 2 }')]);
-  });
-
-  it('stays on a text whose item is not a stage', () => {
-    const outcome = editAsText(
-      contextOn('aggregate.edit-as-text'),
-      withPipeline({ stages: [], text: { value: '[ { a: 1 } ]' } }, { to: 'stages' }),
-    );
-    expect(outcome).toEqual({
-      kind: 'refuse',
-      code: 'aggregate.edit-as-text/invalid-text',
-      message: 'Invalid pipeline: Stage 1 must be an object with a single $operator key',
-    });
   });
 
   it('shows the hint and the line of disabled stages while the text is shown', () => {

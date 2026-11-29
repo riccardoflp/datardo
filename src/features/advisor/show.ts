@@ -3,17 +3,11 @@
  *
  * The Index advisor page: for a scope (a connection, a database or a collection), the indexes to create, the
  * redundant ones and the unused ones, with what they were computed from, and the buttons that act on an advice.
- * `view` says what the page shows from its state; `plan` is what the tree and Go to start: the tab of the scope, one
- * per scope; `parts/reading.ts` says which reads follow each other. Nothing is read on a timer. Ported from
- * Mongoster's `src/webview/advisor.ts`.
+ * `view` says what the page shows from its state; the tab the tree and Go to open is the core's
+ * (`core/features/src/advisor/show.rs`); `parts/reading.ts` says which reads follow each other. Nothing is read on a
+ * timer. Ported from Mongoster's `src/webview/advisor.ts`.
  */
-import type { Answers, Context, OperationFeature, Outcome } from '../../shared/feature';
-import { run } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
-import { savedConnection } from '../../shared/state/connections';
-import { appPlan } from '../nav/types';
 import { clockText } from '../monitor/parts/units';
-import { planOf } from '../tab/open';
 import { advice } from './analyze';
 import { createItem, redundantItem, unusedItem, type CreateItem, type IndexItem } from './parts/advice-items';
 import type { AnalysisRead } from './parts/reading';
@@ -22,9 +16,6 @@ import type { ScopeIndexes } from './read-indexes';
 import type { ScopeSlowOperations } from './read-slow-operations';
 import { text } from './text';
 import {
-  advisorConnection,
-  scopeOf,
-  startArgs,
   type AdvisorConnection,
   type CreateAdvice,
   type RedundantAdvice,
@@ -169,28 +160,3 @@ export function view(state: AdvisorPageState): AdvisorPageView {
     ...(state.connection.readOnly ? { status: text.readOnlyStatus } : {}),
   };
 }
-
-/** Feature: advisor.show — the tree's **Index advisor** and Go to's: the tab of the scope, opened or made active. */
-export function plan(context: Context, answers: Answers): Outcome {
-  const args = startArgs(answers);
-  const connection = advisorConnection(context, args);
-  const saved = connection === undefined ? undefined : savedConnection(context.state.connections, connection.id);
-  if (connection === undefined || saved?.engine !== 'mongodb') {
-    return run(appPlan(text.openPlan, []));
-  }
-  const scope = scopeOf(context, args);
-  return planOf(context.state, {
-    shows: {
-      kind: 'page',
-      connection: connection.id,
-      page: advisorPage,
-      title: tabTitle(scope),
-      ...(scope.kind === 'connection' ? {} : { database: scope.database }),
-      ...(scope.kind === 'collection' ? { of: [scope.collection] } : {}),
-    },
-    background: false,
-  });
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('advisor.show'), plan };

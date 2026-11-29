@@ -9,8 +9,7 @@ import type { ConnectionForm, ConnectionView, FormField } from '../../shared/con
 import { isHexColor, presetColors, type ConnectionColor } from '../../shared/color';
 import { customValue } from './parts/color-question';
 import { colorText, presetLabels } from './parts/color-text';
-import type { EngineName, Json } from '../../shared/engine-request';
-import type { Context, ReadRequest } from '../../shared/feature';
+import type { EngineName } from '../../shared/engine-request';
 import type { ConnectionId } from '../../shared/ids';
 import { savedConnection, type ConnectionsState } from '../../shared/state/connections';
 import type { TabShows } from '../../shared/state/tabs';
@@ -20,7 +19,7 @@ import { connectionFromForm, identityOf } from './read-form';
 import { isRedisStringProblem, redisFromString, redisStringOfFields, redisToString } from './redis-string';
 import { decoded, withoutSecrets } from './string-secrets';
 import { formText, formViewText as text, noKeychainText } from './text';
-import { jsonFields, noFileMissing } from './types';
+import { noFileMissing } from './types';
 
 /** What a form tab is for: a saved connection, or a new one of an engine, in a folder. */
 export interface FormOpened {
@@ -88,15 +87,6 @@ export function refusedField(
   ];
   return files.find(([said]) => message.includes(said('')))?.[1];
 }
-
-/** The button of the system's file dialog (connection.form, After). */
-export const chooseButton = text.choose;
-
-/** The filters of the dialog that chooses a certificate: the certificates, or all files. */
-export const certificateFilters: { name: string; extensions: string[] }[] = [
-  { name: text.certificates, extensions: ['pem', 'crt', 'cer', 'key'] },
-  { name: text.allFiles, extensions: ['*'] },
-];
 
 /** Every field of the form, by the name the view and the window give it. */
 export type FieldName =
@@ -407,23 +397,4 @@ export function view(state: FormState): FormView {
     ...(connections.keychain ? {} : { noKeychain: noKeychainText }),
     buttons: buttons(state.busy),
   };
-}
-
-/**
- * Feature: connection.form — **Browse…** beside a file: `args` is `{ title, kind }`; the main process opens the
- * system's file dialog and answers the path chosen, or null.
- */
-export function request(_context: Context, args: Json): ReadRequest {
-  const fields = jsonFields(args);
-  return {
-    kind: 'app',
-    action: 'connection.choose-file',
-    args: { title: fields['title'] ?? '', kind: fields['kind'] ?? 'file' },
-  };
-}
-
-/** Feature: connection.form — the path chosen, or null when the dialog was dismissed. */
-export function parse(replies: readonly unknown[]): string | null {
-  const chosen = replies[0];
-  return typeof chosen === 'string' ? chosen : null;
 }

@@ -226,14 +226,6 @@ export function edited(query: QueryState, field: QueryField, written: string): Q
   };
 }
 
-/** What `Enter` does in a field: run the query, or add a line in **Filter**; the list of suggestions takes it when open. */
-export function enterIn(field: QueryField, suggestionsOpen: boolean): 'insert-suggestion' | 'run' | 'new-line' {
-  if (suggestionsOpen) {
-    return 'insert-suggestion';
-  }
-  return field === 'filter' ? 'new-line' : 'run';
-}
-
 /** What a field keeps of a text typed or pasted: **Skip** and **Limit** keep its digits only. */
 export function typedIn(field: QueryField, written: string): string {
   return field === 'skip' || field === 'limit' ? written.replace(/\D/g, '') : written;

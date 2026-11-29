@@ -503,7 +503,7 @@ mod tests {
             assert_eq!(result.failure.as_deref(), Some("operation exceeded time limit"));
         }
 
-        /// The results are those the TypeScript gives (`scripts/fixtures/explain-results.ts`).
+        /// The results are those the TypeScript gave, recorded once (`tests/fixtures/explain/results.json`).
         #[test]
         fn reads_the_recorded_explains_as_the_typescript_does() {
             let cases: Json = serde_json::from_str(include_str!("../../tests/fixtures/explain/results.json")).unwrap();

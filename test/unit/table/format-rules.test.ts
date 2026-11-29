@@ -3,43 +3,20 @@
  * hiding formatting, and how the table, its toolbar and its column menu show them.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  isFull,
-  newConditionRule,
-  plan as addPlan,
-  proposedCondition,
-  unusedColor,
-} from '../../../src/features/table/add-format-rule';
+import { isFull, newConditionRule, proposedCondition, unusedColor } from '../../../src/features/table/add-format-rule';
 import { view as columnMenu } from '../../../src/features/table/column-menu';
 import { columnByKey, columnsOfDocuments } from '../../../src/features/table/detect-columns';
-import { editedRules, fieldProblem, plan as editPlan } from '../../../src/features/table/edit-format-rule';
-import { withCollectionRules } from '../../../src/features/table/format-scopes';
+import { fieldProblem } from '../../../src/features/table/edit-format-rule';
 import { tableFormat } from '../../../src/features/table/format-table';
 import { view as formattingView, type FormattingState } from '../../../src/features/table/formatting';
 import { rowsOfDocuments } from '../../../src/features/table/rows';
 import { view as show, type ShowState } from '../../../src/features/table/show';
-import { plan as togglePlan, toggleTitle } from '../../../src/features/table/toggle-formatting';
+import { toggleTitle } from '../../../src/features/table/toggle-formatting';
 import { emptyTexts } from '../../../src/features/query/types';
 import type { MenuEntry } from '../../../src/features/table/types';
-import type { ConnectionView } from '../../../src/shared/connection';
-import { noFormatting, writtenRules, type FormatRule } from '../../../src/shared/formatting-rules';
-import { initialState, type AppState } from '../../../src/shared/state';
-import { connectionId } from '../../../src/shared/ids';
-import { contextOf } from '../query/context';
+import { type FormatRule } from '../../../src/shared/formatting-rules';
 import { condition, documents, value } from './formatting';
 import { documentOf, people } from './people';
-
-const where = { connection: 'c-local', database: 'shop', collection: 'orders' };
-const local = { id: 'c-local', name: 'Local', engine: 'mongodb' } as unknown as ConnectionView;
-
-/** The app's state with the rules of `shop.orders` given. */
-function stateWith(rules: readonly FormatRule[], hidden = false): AppState {
-  return {
-    ...initialState,
-    connections: { ...initialState.connections, saved: [local] },
-    table: { ...initialState.table, formatting: { hidden, ...withCollectionRules(noFormatting, where, rules) } },
-  };
-}
 
 const failed = condition('r1', '{ status: "failed" }', 'red');
 const big = condition('r2', '{ amount: { $gt: 1000 } }', 'orange', 'amount');
@@ -75,117 +52,20 @@ describe('table.add-format-rule', () => {
     expect(unusedColor([])).toBe('red');
   });
 
-  it('saves a rule only once its condition can be used, last in the collection rules', () => {
-    const context = contextOf('table.add-format-rule', stateWith([failed]));
-    const empty = writtenRules([{ id: 'n', condition: '', color: 'yellow' }])[0] ?? null;
-    expect(addPlan(context, { args: { ...where, rule: empty } })).toMatchObject({
-      kind: 'refuse',
-      code: 'table.add-format-rule/condition',
-      message: 'Type a condition, such as { status: "failed" }.',
-    });
-    const typed = writtenRules([{ id: 'n', condition: '{ a: 1 }', color: 'yellow' }])[0] ?? null;
-    expect(addPlan(context, { args: { ...where, rule: typed } })).toMatchObject({
-      kind: 'run',
-      plan: {
-        steps: [
-          {
-            text: 'save the formatting rules of Local / shop / orders',
-            action: 'table.save-formatting',
-            args: { ...where, rules: [{ id: 'r1' }, { id: 'n', condition: '{ a: 1 }' }] },
-          },
-        ],
-      },
-    });
-  });
-
-  it('with 100 rules in shop.orders adds none: A collection keeps at most 100 formatting rules.', () => {
+  it('with 100 rules in shop.orders is full', () => {
     const hundred = Array.from({ length: 100 }, (_each, index) => condition(`r${String(index)}`, '{ a: 1 }', 'red'));
     expect(isFull(hundred)).toBe(true);
-    const rule = writtenRules([condition('n', '{ a: 2 }', 'red')])[0] ?? null;
-    expect(addPlan(contextOf('table.add-format-rule', stateWith(hundred)), { args: { rule } })).toMatchObject({
-      kind: 'refuse',
-      code: 'table.add-format-rule/too-many',
-      message: 'A collection keeps at most 100 formatting rules.',
-    });
-  });
-
-  it('works through a read-only connection: its plan writes nothing to the deployment', () => {
-    const rule = writtenRules([condition('n', '{ a: 1 }', 'red')])[0] ?? null;
-    const outcome = addPlan(contextOf('table.add-format-rule', stateWith([])), { args: { rule } });
-    expect(outcome).toMatchObject({ kind: 'run', plan: { steps: [{ kind: 'app' }] } });
   });
 });
 
 describe('table.edit-format-rule', () => {
-  const third = condition('r3', '{ a: 1 }', 'teal');
-
-  it('dragging the third rule above the first makes it the first; Alt+Up on the first changes nothing', () => {
-    expect(editedRules([failed, big, third], { kind: 'move', id: 'r3', to: 0 })?.map((rule) => rule.id)).toEqual([
-      'r3',
-      'r1',
-      'r2',
-    ]);
-    expect(editedRules([failed, big], { kind: 'step', id: 'r1', by: -1 })).toBeUndefined();
-  });
-
-  it('unticking a rule keeps it in the list, turned off', () => {
-    expect(editedRules([failed], { kind: 'enable', id: 'r1', enabled: false })).toEqual([
-      { ...failed, enabled: false },
-    ]);
-  });
-
-  it('Remove rule removes the rule at once without asking', () => {
-    const outcome = editPlan(contextOf('table.edit-format-rule', stateWith([failed, big])), {
-      args: { change: { kind: 'remove', id: 'r1' } },
-    });
-    expect(outcome).toMatchObject({ kind: 'run', plan: { steps: [{ args: { rules: [{ id: 'r2' }] } }] } });
-  });
-
-  it('the condition { a: { $where: 1 } } reads $where is not supported in a formatting rule.', () => {
-    const rule = writtenRules([{ ...failed, condition: '{ a: { $where: 1 } }' }])[0] ?? null;
-    expect(
-      editPlan(contextOf('table.edit-format-rule', stateWith([failed])), { args: { change: { kind: 'set', rule } } }),
-    ).toMatchObject({
-      kind: 'refuse',
-      code: 'table.edit-format-rule/condition',
-      message: '$where is not supported in a formatting rule.',
-    });
-  });
-
-  it('Color the cell of $a is refused and the rule left as it was', () => {
+  it('Color the cell of $a is refused', () => {
     expect(fieldProblem('$a')).toBe('A field can not start with $.');
-    const rule = writtenRules([{ ...failed, field: '$a' }])[0] ?? null;
-    expect(
-      editPlan(contextOf('table.edit-format-rule', stateWith([failed])), { args: { change: { kind: 'set', rule } } }),
-    ).toMatchObject({ kind: 'refuse', code: 'table.edit-format-rule/field' });
-  });
-
-  it('changing the color to Teal saves it', () => {
-    const rule = writtenRules([{ ...failed, color: 'teal' }])[0] ?? null;
-    expect(
-      editPlan(contextOf('table.edit-format-rule', stateWith([failed])), { args: { change: { kind: 'set', rule } } }),
-    ).toMatchObject({ plan: { steps: [{ args: { rules: [{ id: 'r1', color: 'teal' }] } }] } });
-  });
-
-  it('the rules of shop.orders on Local are not those of shop.orders on another connection', () => {
-    const other = contextOf('table.edit-format-rule', stateWith([failed]), {
-      kind: 'collection',
-      connection: connectionId('c-other'),
-      database: 'shop',
-      collection: 'orders',
-    });
-    expect(editPlan(other, { args: { change: { kind: 'remove', id: 'r1' } } })).toMatchObject({
-      kind: 'run',
-      plan: { steps: [] },
-    });
   });
 });
 
 describe('table.toggle-formatting', () => {
   it('Hide formatting takes every color off the table; the head then reads Show formatting', () => {
-    expect(togglePlan(contextOf('table.toggle-formatting', stateWith([failed])), {})).toMatchObject({
-      plan: { steps: [{ text: 'hide formatting', action: 'table.set-formatting-hidden', args: { hidden: true } }] },
-    });
     expect(toggleTitle(true)).toBe('Show formatting');
     const page = documents('{ status: "failed" }');
     expect(tableFormat([failed], page, true, 0).documents[0]?.row).toBeUndefined();

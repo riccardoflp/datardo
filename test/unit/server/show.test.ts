@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { commands } from '../../../src/features/server/commands';
-import { plan as slowLogPlan } from '../../../src/features/server/slow-log';
 import {
   choicesOf,
-  choicesRecord,
-  clientIdRead,
   defaultAuto,
   initialChoices,
   firstSection,
@@ -12,53 +9,14 @@ import {
   isLatestReply,
   isWaiting,
   noRequests,
-  plan,
   readsOf,
   replyArrived,
   sendRequest,
   view,
 } from '../../../src/features/server/show';
-import { partOf } from '../../../src/features/server/unavailable';
-import type { Context } from '../../../src/shared/feature';
-import { tabId } from '../../../src/shared/ids';
-import { mongoConnection, stateWith } from '../connection/context';
-import { at, cacheLocal, cacheProduction, commandsOf, contextOn, failed, planOf, serverState } from './context';
-import type { ReadRequest } from '../../../src/shared/feature';
-
-const serverShows = { kind: 'page', connection: cacheLocal.id, page: 'server', title: 'Server' } as const;
-
-function withServerTab(): Context {
-  const state = serverState();
-  const tab = { id: tabId('t-server'), shows: serverShows, lastActive: 0, loaded: true };
-  return contextOn('server.show', cacheLocal, { ...state, tabs: { ...state.tabs, tabs: [tab], active: tab.id } });
-}
+import { at, cacheLocal, cacheProduction, refusedPart } from './context';
 
 describe('server.show', () => {
-  it('opening Server on Cache local opens one tab titled Server; opening it again makes that tab active', () => {
-    const opened = planOf(plan(contextOn('server.show'), { args: null }));
-    expect(opened.steps).toEqual([
-      expect.objectContaining({ kind: 'app', action: 'tab.open', args: { shows: serverShows, background: false } }),
-    ]);
-    const again = planOf(plan(withServerTab(), { args: null }));
-    expect(again.steps).toEqual([
-      expect.objectContaining({ kind: 'app', action: 'tab.activate', args: { tab: 't-server' } }),
-    ]);
-  });
-
-  it('Go to, Server: Slow log, opens the page on Slow log, also when the tab is open on another section', () => {
-    expect(planOf(plan(contextOn('server.show'), { args: 'slow-log' })).steps[0]).toMatchObject({
-      action: 'tab.open',
-      args: { shows: serverShows, section: 'slow-log' },
-    });
-    expect(planOf(plan(withServerTab(), { args: 'slow-log' })).steps[0]).toMatchObject({
-      action: 'tab.activate',
-      args: { tab: 't-server', section: 'slow-log' },
-    });
-    expect(planOf(slowLogPlan(withServerTab(), { args: null })).steps[0]).toMatchObject({
-      args: { tab: 't-server', section: 'slow-log' },
-    });
-  });
-
   it('Go to has Server and a command per section', () => {
     expect(commands.map((command) => [command.id, command.title])).toEqual(
       expect.arrayContaining([
@@ -68,12 +26,6 @@ describe('server.show', () => {
         ['server.show:configuration', 'Server: Configuration'],
       ]),
     );
-  });
-
-  it('with a MongoDB connection current, Server opens nothing', () => {
-    const local = mongoConnection();
-    const context = contextOn('server.show', local, stateWith([cacheLocal, local], { [local.id]: 'connected' }));
-    expect(planOf(plan(context, { args: null })).steps).toEqual([]);
   });
 
   it('with Auto at 5 s, INFO is due every 5 seconds while the tab is active, and not while another tab is or the window is minimized', () => {
@@ -134,8 +86,8 @@ describe('server.show', () => {
 
   it('a server that refuses CONFIG is not asked again by the automatic refresh; the other parts are', () => {
     const last = {
-      'slow-log': partOf('SLOWLOG GET', [], () => null),
-      config: partOf('CONFIG GET', failed('ERR unknown command'), () => null),
+      'slow-log': { kind: 'read' as const, value: null },
+      config: refusedPart('CONFIG GET', 'ERR unknown command'),
     };
     expect(readsOf('slow-log', 'auto', { connection: cacheLocal.id, last }).map((each) => each.key)).toEqual([
       'slow-log',
@@ -174,38 +126,10 @@ describe('server.show', () => {
     );
   });
 
-  it('after a restart the restored tab shows the section, Auto and the filters it had: they travel with tab.activate', () => {
-    const choices = choicesRecord({
-      ...initialChoices,
-      auto: 2,
-      clientsFilter: 'blpop',
-      slowerThan: '100',
-      clientsSort: { column: 'memory', direction: 'descending' },
-    });
-    const kept = planOf(plan(withServerTab(), { args: { choices } }));
-    expect(kept.steps).toEqual([
-      expect.objectContaining({ action: 'tab.activate', args: { tab: 't-server', memory: { choices } } }),
-    ]);
-    const restored = choicesOf(choices);
-    expect(restored).toMatchObject({ auto: 2, clientsFilter: 'blpop', slowerThan: '100' });
-    expect(restored.clientsSort).toEqual({ column: 'memory', direction: 'descending' });
-    const section = planOf(plan(withServerTab(), { args: { section: 'memory' } }));
-    expect(section.steps).toEqual([
-      expect.objectContaining({ action: 'tab.activate', args: { tab: 't-server', section: 'memory' } }),
-    ]);
-  });
-
   it('choices kept that are missing or not valid start as a page never shown: Auto at 5 s, the clients by ID', () => {
     expect(choicesOf(undefined)).toEqual(initialChoices);
     expect(choicesOf({ auto: '7', clientsSort: 'nothing up', slowLogOrder: 'other', configFilter: 3 })).toEqual(
       initialChoices,
     );
-  });
-
-  it('CLIENT ID is read once on the ordinary client and gives the id of the page’s own client', () => {
-    const request = clientIdRead.request(contextOn('server.show'), { connection: cacheLocal.id });
-    expect(commandsOf(request as ReadRequest)).toEqual(['CLIENT ID']);
-    expect(clientIdRead.parse([42], null)).toBe('42');
-    expect(clientIdRead.parse([failed('NOPERM no CLIENT')], null)).toBeNull();
   });
 });

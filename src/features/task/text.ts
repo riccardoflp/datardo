@@ -126,68 +126,9 @@ export const problemText = {
   keep: 'Enter how many to keep (0: all)',
 } as const;
 
-/** The steps, titles and messages of the plans of the area. */
-export const planText = {
-  save: (name: string): string => `save the scheduled task "${name}"`,
-  openForm: 'Open the form of a scheduled task',
-  saved: (name: string, schedule: string, next: string): string => `Saved "${name}" (${schedule}). Next run: ${next}.`,
-  savedDisabled: (name: string, schedule: string): string => `Saved "${name}" (${schedule}). It is disabled.`,
-  cannotUndoEdit: 'A scheduled task is not in the undo history: edit it again.',
-  saveFailed: (error: string): string => `Could not save the task: ${error}`,
-  newerFile: 'the tasks were written by a newer version of Datardo',
-  notSaved: (error: string): string => `The scheduled tasks could not be saved: ${error}`,
-  damagedTasks: (file: string): string =>
-    `The scheduled tasks could not be read and were set aside as ${file.split(/[\\/]/u).at(-1) ?? file}.`,
-  openDataFolder: 'Open data folder',
-  notConnected: 'the connection did not open',
-  newerTasks:
-    'These tasks were written by a newer version of Datardo. Changes to the tasks are not saved until Datardo is updated.',
-  runTitle: (name: string): string => `Run the scheduled task "${name}"`,
-  startRun: (name: string): string => `start the run of "${name}"`,
-  write: (path: string): string => `write ${path}`,
-  recordRun: (name: string): string => `record the run of "${name}"`,
-  delete: (path: string): string => `delete ${path}`,
-  forgetOutputs: (name: string): string => `save the outputs of "${name}" without those deleted`,
-  cannotUndoRun: 'A run writes files, not a deployment; its outputs are kept or deleted by retention.',
-  alreadyRunning: (name: string): string => `"${name}" is already running.`,
-  noFolder: (folder: string): string => `The folder ${folder} doesn't exist (is the drive connected?)`,
-  nothingTimeSeries: "Nothing to back up: time series collections aren't supported (use mongodump).",
-  nothingAtAll: 'Nothing to back up: there are no collections.',
-  noCollection: (database: string, collection: string): string =>
-    `The collection ${database}.${collection} doesn't exist.`,
-  exportNeedsCollection: 'An export needs a database and a collection.',
-  connectionRemoved: 'The connection was removed',
-  connectionUnavailable: (error: string): string => `Connection unavailable: ${error}`,
-  timeSeriesLeftOut: (names: string): string => `Time series collections left out (use mongodump): ${names}`,
-  skippedMeanwhile: (time: string): string => `The run due at ${time} was skipped: this one was still going`,
-  interrupted: 'Interrupted: Datardo was closed during the run',
-  couldNotDelete: (path: string, error: string): string => `Could not delete ${path}: ${error}`,
-  retentionTitle: (name: string): string => `Delete the older outputs of "${name}"`,
-  cannotUndoRetention: 'The files are deleted, not moved to the recycle bin.',
-  missedTitle: (name: string): string => `Record the missed run of "${name}"`,
-  recordMissed: (name: string): string => `record the missed run of "${name}"`,
-  missed: "Datardo wasn't running (or the computer was asleep) at that time",
-  cannotUndoMissed: 'It records a run in the log.',
-  cancelTitle: (name: string): string => `Cancel the run of "${name}"`,
-  cancelRun: (name: string): string => `cancel the run of "${name}"`,
-  cancelled: 'Cancelled: the incomplete output was deleted',
-  cannotUndoCancel: 'Run the task again with Run now.',
-  deleteQuestion: (name: string): string => `Delete the scheduled task "${name}"?`,
-  deleteText: 'Its run log is deleted too. The backups and exports it wrote stay where they are.',
-  deleteButton: 'Delete',
-  deleteTask: (name: string): string => `delete the scheduled task "${name}" and its run log`,
-  cannotUndoDelete: 'The run log of the task is deleted.',
-  enable: (name: string): string => `enable the scheduled task "${name}"`,
-  disable: (name: string): string => `disable the scheduled task "${name}"`,
-  enableTitle: (name: string): string => `Enable the scheduled task "${name}"`,
-  disableTitle: (name: string): string => `Disable the scheduled task "${name}"`,
-  cannotUndoEnable: 'Click the switch again.',
-} as const;
-
 /** The Scheduled tasks page (`task.show`). */
 export const pageText = {
   title: 'Scheduled tasks',
-  opensNothing: 'Opening a page changes nothing.',
   summary: (tasks: number, enabled: number): string => `${counted(tasks, 'task')}, ${groupThousands(enabled)} enabled`,
   newTask: 'New task…',
   empty:
@@ -223,19 +164,8 @@ export const pageText = {
   noRuns: 'No runs yet.',
   oldOutputs: (count: number): string => `${counted(count, 'old output')} deleted`,
   deletedByRetention: 'Deleted by retention',
-  tasksRunning: (count: number): string => `${counted(count, 'task')} running`,
   statuses: { done: 'done', failed: 'failed', skipped: 'skipped', cancelled: 'cancelled', missed: 'missed' },
   triggers: { schedule: 'scheduled', manual: 'Run now', missed: 'missed, run late' },
-} as const;
-
-/** The notifications of runs (`task.notify`). */
-export const notifyText = {
-  failed: (name: string, error: string): string => `Scheduled task "${name}" failed: ${error}`,
-  skipped: (name: string, error: string): string => `Scheduled task "${name}" was skipped: ${error}`,
-  done: (name: string, what: string, seconds: string, file: string): string =>
-    `Scheduled task "${name}" done (${what}) in ${seconds} s: ${file}`,
-  show: 'Show scheduled tasks',
-  reveal: 'Reveal',
 } as const;
 
 /** The entries other areas show for this one. */

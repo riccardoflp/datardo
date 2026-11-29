@@ -2,14 +2,9 @@
  * Feature: settings.page
  *
  * One page lists every setting by group, with what it does, its value and its default; a change takes effect at once.
- * `view` says what the page shows for the settings and the filter typed; `open` is what `Ctrl+,`, **Settings** of the
- * rail and Go to start, which shows the page, at a group when asked.
+ * `view` says what the page shows for the settings and the filter typed.
  */
-import type { Json } from '../../shared/engine-request';
-import { featureId } from '../../shared/ids';
-import { run, type OperationFeature } from '../../shared/feature';
 import type { SettingsState } from '../../shared/state/settings';
-import { settingsPlan } from './change';
 import { settingValue, settingsSchema } from './read';
 import { isOffered } from './reset';
 import { settingsText } from './text';
@@ -135,25 +130,3 @@ function groupOf(schema: SettingsSchema, name: string): string {
 function matchText(setting: SettingRow): string {
   return `${setting.title} ${setting.description} ${setting.name}`.toLowerCase();
 }
-
-/** What opening the page is started with: the group to show, when one is asked (`{ group: 'Undo history' }`). */
-function groupAsked(args: Json | undefined): string | undefined {
-  if (typeof args !== 'object' || args === null || Array.isArray(args)) {
-    return undefined;
-  }
-  const group = (args as { readonly group?: Json }).group;
-  return typeof group === 'string' ? group : undefined;
-}
-
-/** Feature: settings.page. Opening the page: no step; what follows shows it, at a group when one is asked. */
-export const open: OperationFeature = {
-  kind: 'operation',
-  id: featureId('settings.page'),
-  plan: (_context, answers) => {
-    const group = groupAsked(answers['args'] as Json | undefined);
-    return run({
-      ...settingsPlan(settingsText.title, []),
-      after: [{ kind: 'open', page: 'settings', ...(group === undefined ? {} : { at: group }) }],
-    });
-  },
-};

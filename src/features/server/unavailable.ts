@@ -8,7 +8,7 @@
  * section is chosen again.
  */
 import { text } from './text';
-import { failureOf, readPart, type PartRead, type Unavailable, type UnavailableKind } from './types';
+import { type PartRead, type Unavailable, type UnavailableKind } from './types';
 
 function kindOf(error: string): UnavailableKind {
   const start = error.trimStart().toLowerCase();
@@ -33,14 +33,6 @@ export function unavailableSentence(command: string, error: string): Unavailable
     sentence: text.unavailable[kind](command, error),
     retries: kind === 'loading' || kind === 'other',
   };
-}
-
-/** A part from its reply: the sentence of `command` when the reply is an error, the value `read` gives otherwise. */
-export function partOf<T>(command: string, reply: unknown, read: (reply: unknown) => T): PartRead<T> {
-  const failure = failureOf(reply);
-  return failure === undefined
-    ? readPart(read(reply))
-    : { kind: 'unavailable', unavailable: unavailableSentence(command, failure) };
 }
 
 /** Whether the automatic refresh sends again the read of a part: never after a refusal that does not change by itself. */

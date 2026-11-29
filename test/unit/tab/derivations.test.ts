@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fit } from '../../../src/features/tab/fit';
 import { targetKey } from '../../../src/features/tab/same-target';
-import { newPlaygroundTitle, tabTitle, titledTabs } from '../../../src/features/tab/title';
+import { tabTitle, titledTabs } from '../../../src/features/tab/title';
 import type { TabShows } from '../../../src/shared/state/tabs';
 import { cacheLocal, collection, document, keys, local, orders, staging } from './harness';
 
@@ -26,11 +26,6 @@ describe('tab.title', () => {
   it('the document tab of ObjectId("65f1c0de9a7b4e00012f3a2c") is titled orders · 65f1…a2c, and of _id 7 orders · 7', () => {
     expect(tabTitle(document('ObjectId("65f1c0de9a7b4e00012f3a2c")'), []).text).toBe('orders · 65f1…a2c');
     expect(tabTitle(document('7'), []).text).toBe('orders · 7');
-  });
-
-  it('closing Playground 1 and opening a new playground while Playground 2 is open titles it Playground 1', () => {
-    expect(newPlaygroundTitle([playground('Playground 2')])).toBe('Playground 1');
-    expect(newPlaygroundTitle([playground('Playground 1')])).toBe('Playground 2');
   });
 
   it('no title holds the name of the connection; the keys of db0 are Keys, of db3 Keys · db3, a namespace its name', () => {

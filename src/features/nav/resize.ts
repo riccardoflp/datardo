@@ -5,11 +5,8 @@
  * width of the explorer or of the inspector island. The widths are remembered for the window; what a narrow window
  * shows of them is `nav.layout`'s, which never changes them.
  */
-import { run, type Answers, type Context, type OperationFeature, type Outcome } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
 import { defaultIslandWidths } from '../../shared/state/nav';
 import { explorerMinimum, gapWidth, inspectorMinimum, mainMinimum, railWidth, rightMargin } from './layout';
-import { appPlan, appStep, startArgs } from './types';
 
 /** The two islands that can be resized. */
 export type ResizedIsland = 'explorer' | 'inspector';
@@ -75,48 +72,3 @@ export function keyWidth(key: string, width: number, limits: WidthLimits, direct
       return undefined;
   }
 }
-
-function islandWords(island: ResizedIsland): string {
-  return island === 'explorer' ? 'the explorer' : 'the inspector island';
-}
-
-function widthStep(island: ResizedIsland, width: number): ReturnType<typeof appStep> {
-  return appStep(`set the width of ${islandWords(island)} to ${String(width)} px`, 'nav.set-widths', {
-    [island]: width,
-  });
-}
-
-/**
- * Sets the width of an island: `args` is `{ island, width, windowWidth?, otherWidth? }` for a drag or a key, the width
- * as dragged; or `{ reset: true }` for **Reset island widths**.
- */
-export function plan(_context: Context, answers: Answers): Outcome {
-  const args = startArgs(answers);
-  if (args['reset'] === true) {
-    return run(
-      appPlan('Reset island widths', [
-        widthStep('explorer', defaultIslandWidths.explorer),
-        widthStep('inspector', defaultIslandWidths.inspector),
-      ]),
-    );
-  }
-  const island: ResizedIsland = args['island'] === 'inspector' ? 'inspector' : 'explorer';
-  const width = typeof args['width'] === 'number' ? args['width'] : defaultWidth(island);
-  const windowWidth = typeof args['windowWidth'] === 'number' ? args['windowWidth'] : Number.POSITIVE_INFINITY;
-  const otherWidth = typeof args['otherWidth'] === 'number' ? args['otherWidth'] : undefined;
-  const limits = widthLimits(island, windowWidth, otherWidth);
-  const result = dragged(width, limits);
-  const title = island === 'explorer' ? 'Resize the explorer' : 'Resize the inspector island';
-  if (result.hidden) {
-    const hide = appStep(
-      `hide ${islandWords(island)}`,
-      island === 'explorer' ? 'nav.set-explorer' : 'nav.set-inspector',
-      { hidden: true },
-    );
-    return run(appPlan(title, [widthStep(island, limits.minimum), hide]));
-  }
-  return run(appPlan(title, [widthStep(island, result.width)]));
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('nav.resize'), plan };

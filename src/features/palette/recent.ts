@@ -6,8 +6,6 @@
  * keeps 50 and holds names only. Nothing is asked of a deployment: the list is in Datardo's own data.
  */
 import type { ConnectionColor } from '../../shared/connection';
-import type { Json } from '../../shared/engine-request';
-import type { Context, Platform, ReadRequest } from '../../shared/feature';
 import type { ConnectionId } from '../../shared/ids';
 import type { AppState } from '../../shared/state';
 import { savedConnection } from '../../shared/state/connections';
@@ -25,9 +23,6 @@ export const recentKept = 50;
 
 /** How many Go to lists with nothing typed (Datardo's choice). */
 export const recentInGoTo = 12;
-
-/** The app read that answers with the stored list. */
-export const recentAction = 'palette.recent';
 
 /** A recent place as Go to and Home show it. */
 export interface RecentEntry {
@@ -58,40 +53,6 @@ export function isRecentPlace(shows: TabShows): boolean {
   return shows.kind !== 'playground' || shows.file !== undefined;
 }
 
-/** The list with a place at its front, once, and no more than {@link recentKept}. */
-export function withPlace(
-  recent: readonly RecentPlace[],
-  place: RecentPlace,
-  platform: Platform,
-): readonly RecentPlace[] {
-  if (!isRecentPlace(place.shows)) {
-    return recent;
-  }
-  const key = targetKey(place.shows, platform);
-  const others = recent.filter((each) => targetKey(each.shows, platform) !== key);
-  return [place, ...others].slice(0, recentKept);
-}
-
-/** The list without the places of some keys (`home.forget-recent`). */
-export function withoutPlaces(
-  recent: readonly RecentPlace[],
-  keys: readonly string[],
-  platform: Platform,
-): readonly RecentPlace[] {
-  return recent.filter((each) => !keys.includes(targetKey(each.shows, platform)));
-}
-
-/** The list without the places of the connections that are not saved (`tab.connection-gone`). */
-export function withSavedOnly(
-  recent: readonly RecentPlace[],
-  isSaved: (connection: ConnectionId) => boolean,
-): readonly RecentPlace[] {
-  return recent.filter((each) => {
-    const connection = connectionOfShows(each.shows);
-    return connection !== undefined && isSaved(connection);
-  });
-}
-
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -108,11 +69,6 @@ export function readRecentPlace(value: unknown): RecentPlace | undefined {
     return undefined;
   }
   return { shows, at, ...(typeof section === 'string' ? { section } : {}) };
-}
-
-/** Asks Datardo's own data for the list. Nothing is sent to a deployment. */
-export function request(_context: Context, _args: Json): ReadRequest {
-  return { kind: 'app', action: recentAction, args: null };
 }
 
 /** The places of the reply, most recent first, at most {@link recentKept}; what is not a place is left out. */

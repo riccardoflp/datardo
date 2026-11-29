@@ -58,29 +58,6 @@ export interface SampledCollection {
   readonly unreadable?: string;
 }
 
-/** A field where a candidate may point: a collection and its `_id` or one of its unique fields. */
-export interface TargetField {
-  readonly collection: string;
-  readonly field: string;
-}
-
-/** A field whose sampled values are looked up, with the values and where (`relation.candidates`). */
-export interface Candidate {
-  readonly collection: string;
-  readonly field: SampledField;
-  readonly type: ReferenceType;
-  /** Up to 20 values. */
-  readonly values: readonly Json[];
-  readonly targets: readonly TargetField[];
-}
-
-/** Of a target field, the values looked up that exist there, as the server gave them back. */
-export interface FoundValues {
-  readonly collection: string;
-  readonly field: string;
-  readonly values: readonly Json[];
-}
-
 /** What kind of relation an arrow is. */
 export type RelationKind = 'reference' | 'dbref' | 'view';
 

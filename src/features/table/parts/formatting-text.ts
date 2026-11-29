@@ -66,20 +66,10 @@ export const formattingText = {
     formatCells: 'Format cells…',
     formatCellsTip: (field: string) => `Color the cells of ${field} when the document matches a condition`,
     saveStep: (collection: string) => `save the formatting rules of ${collection}`,
-    saveDatabaseStep: (database: string) => `save the formatting rules of the database ${database}`,
-    saveConnectionStep: (connection: string) => `save the formatting rules of the connection ${connection}`,
-    saveEverywhereStep: 'save the formatting rules for everywhere',
-    leaveOutStep: (rules: string, collection: string) => `leave ${rules} out of ${collection}`,
-    takeAgainStep: (collection: string, rules: string) => `color ${collection} by ${rules} again`,
     addTitle: 'Add a formatting rule',
     editTitle: 'Change the formatting rules',
-    hideStep: 'hide formatting',
-    showStep: 'show formatting',
     cannotUndo: 'It changes how the table is shown, not a deployment.',
     commandAdd: 'Add formatting rule…',
-    /** What **Remove connection…** deletes of them (`connection.remove`). */
-    rulesCount: (count: number) => `${String(count)} formatting rules`,
-    deleteOf: (count: number, name: string) => `delete the ${String(count)} formatting rules of ${name}`,
   },
   /** The four sections of the Formatting view (`table.format-scopes`). */
   sections: {
@@ -95,15 +85,6 @@ export const formattingText = {
     takeAgain: "Color this collection's table by these rules too",
     count: (count: number) => (count === 0 ? 'no rules' : String(count)),
     full: (section: string) => `${section} keeps at most 100 formatting rules.`,
-    /** How a step names the rules of a section: `the rules of the database shop`. */
-    ownRules: 'its own rules',
-    databaseRules: (name: string) => `the rules of the database ${name}`,
-    connectionRules: (name: string) => `the rules of the connection ${name}`,
-    globalRules: 'the rules for everywhere',
-    /** How a step names a section: `the database Local / shop`. */
-    databasePlace: (place: string) => `the database ${place}`,
-    connectionPlace: (name: string) => `the connection ${name}`,
-    globalPlace: 'everywhere',
   },
   /** Moving and copying a rule to another section (`table.move-format-rule`). */
   moves: {
@@ -115,8 +96,6 @@ export const formattingText = {
     thisDatabase: 'This database',
     thisConnection: 'This connection',
     everywhere: 'Everywhere',
-    moveTitle: 'Move a formatting rule',
-    copyTitle: 'Copy a formatting rule',
     moveStep: (from: string, to: string) => `move a formatting rule from ${from} to ${to}`,
     copyStep: (from: string, to: string) => `copy a formatting rule from ${from} to ${to}`,
   },
@@ -174,13 +153,6 @@ export const formattingText = {
     tooManyPins: 'A rule keeps at most 100 pinned values.',
     noValues: (field: string) => `No ${field} on this page.`,
   },
-  formattingFile: {
-    tooLarge: 'The file is larger than 1 MB: it is not a file of formatting rules.',
-    notJson: (message: string) => `The file is not JSON: ${message}`,
-    notFormatting: 'The file is not a file of formatting rules exported from Datardo or Mongoster.',
-    newer: 'The file was exported by a newer Datardo: update Datardo to import it.',
-    rules,
-  },
   /** **Export formatting…** (`table.export-formatting`). */
   exportFile: {
     entry: 'Export formatting…',
@@ -195,7 +167,6 @@ export const formattingText = {
     write: (path: string) => `write ${path}`,
     exported: (count: number, file: string) =>
       `${rules(count)} exported to ${file}. The file has nothing of the connection: no name, no address, no password.`,
-    couldNotExport: (reason: string) => `The formatting rules could not be exported: ${reason}`,
     nothingToUndo:
       'Nothing to undo in Datardo; the file is written where the user chose, replacing a file of that name.',
   },
@@ -211,21 +182,10 @@ export const formattingText = {
     next: 'Next',
     where: 'Where do the rules go? They are added after the ones already there',
     everywhere: 'Everywhere',
-    aConnection: 'A connection',
-    aDatabase: 'A database',
-    aCollection: 'A collection',
     collection: (database: string | undefined, collection: string) =>
       `Collection ${database === undefined ? '' : `${database}.`}${collection}`,
-    sameScopes: 'The same scopes',
-    sameScopesTip: (collection: string, database: string, connection: string) =>
-      `into ${collection}, ${database}, ${connection} and everywhere, each group in its own`,
-    allInto: (section: string) => `All into ${section.charAt(0).toLowerCase()}${section.slice(1)}`,
-    addStep: (count: number, place: string) =>
-      `add ${String(count)} formatting rule${count === 1 ? '' : 's'} to ${place}`,
     noRules: 'The file has no formatting rules.',
-    noUsableRules: (count: number) => `The file has no formatting rule that can be read (${String(count)} could not).`,
     unreadable: (reason: string) => `The file could not be read: ${reason}`,
-    tooLargeReason: 'the file is larger than 1 MB.',
     cannotUndo: 'An imported rule is removed in the Formatting view.',
     /** What the user reads after an import, as Mongoster says it (`importSummary`). */
     summary: (counts: { added: number; already: number; unreadable: number; over: number }): string => {

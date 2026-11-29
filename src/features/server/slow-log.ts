@@ -2,16 +2,13 @@
  * Feature: server.slow-log
  *
  * The Slow log section of the Server page: the threshold of the server, the commands that took longer, the newest
- * first, with a filter, **Slower than** and **Clear…**. The commands hold no password: `server.read-slow-log` masked
- * them in the main process.
+ * first, with a filter, **Slower than** and **Clear…**. The commands hold no password: the core masked them
+ * (`server.read-slow-log`).
  */
 import type { ConnectionView } from '../../shared/connection';
-import type { Answers, Context, OperationFeature, Outcome } from '../../shared/feature';
-import { featureId } from '../../shared/ids';
 import { characters, groupThousands } from '../../shared/text-units';
 import { runnerText } from '../runner/text';
 import { commandLine, type SlowLogEntries, type SlowLogEntry, type SlowLogThreshold } from './read-slow-log';
-import { openPlan } from './show';
 import { text } from './text';
 import {
   clockText,
@@ -201,14 +198,6 @@ export function shownEntries(state: SlowLogState): readonly SlowLogEntry[] {
   );
   return state.order === 'duration' ? entries.toSorted((one, other) => other.microseconds - one.microseconds) : entries;
 }
-
-/** Feature: server.slow-log — Go to's **Server: Slow log**: the Server page of the connection, on this section. */
-export function plan(context: Context, _answers: Answers): Outcome {
-  return openPlan(context, 'slow-log');
-}
-
-/** The feature, as the runner starts it. */
-export const feature: OperationFeature = { kind: 'operation', id: featureId('server.slow-log'), plan };
 
 /** Feature: server.slow-log — what the Slow log section shows. */
 export function view(state: SlowLogState): SlowLogView {

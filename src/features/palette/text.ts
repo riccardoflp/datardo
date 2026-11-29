@@ -58,7 +58,6 @@ export const text = {
   plans: {
     open: 'Go to',
     runCommand: (title: string) => title,
-    openResult: 'Open',
     rememberPlace: 'Remember a recent place',
   },
   steps: {

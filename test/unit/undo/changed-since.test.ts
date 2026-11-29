@@ -1,12 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import type { Json } from '../../../src/shared/engine-request';
-import { changedSince, undoButton, type Current } from '../../../src/features/undo/changed-since';
-import { keyFingerprintOf } from '../../../src/features/undo/kept';
-import { fingerprint, type KeyImage, type KeyName, type OperationRecords } from '../../../src/features/undo/types';
+import { changedSince, type Current } from '../../../src/features/undo/changed-since';
+import type {
+  Fingerprint,
+  KeyFingerprint,
+  KeyImage,
+  KeyName,
+  OperationRecords,
+} from '../../../src/features/undo/types';
 
 const key = 'b3JkZXJzOjQy' as KeyName;
 const image: KeyImage = { dump: 'AAEC', pttl: -1, type: 'string' };
 const recordedAt = 1_800_000_000_000;
+
+/** A SHA-1 as the core gives it. */
+function fingerprint(text: string): Fingerprint {
+  return text as Fingerprint;
+}
+
+/** The fingerprint the core gives a key read at `readAt`: its dump's SHA-1, and when its expiry falls. */
+function keyFingerprintOf(sha1: Fingerprint, pttl: number, readAt: number): KeyFingerprint {
+  return { sha1, expiresAt: pttl >= 0 ? readAt + pttl : null };
+}
 
 function documents(after: string | null, before: Json | null = { _id: 1, status: 'a' }): OperationRecords {
   return { kind: 'documents', docs: [{ id: 1, before, after: after === null ? null : fingerprint(after) }] };
@@ -94,12 +109,10 @@ describe('undo.changed-since', () => {
     const found = changedSince(documents(null), now('sha-other'));
     expect(found.question).toBe('none');
     expect(found.line).toBe('The document changed after the operation: undoing overwrites those changes too.');
-    expect(undoButton(found, undefined)).toBe('Undo anyway');
   });
 
   it('confirms with Undo anyway the undo of DEL orders:42 after someone set the key again', () => {
     const found = changedSince(keyRecords(null), keysNow(keyFingerprintOf(fingerprint('z'), -1, recordedAt)));
     expect(found.line).toBe('The key changed after the operation: undoing overwrites those changes too.');
-    expect(undoButton(found, undefined)).toBe('Undo anyway');
   });
 });

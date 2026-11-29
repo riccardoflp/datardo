@@ -310,6 +310,10 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
   2.54.1.`), instead of Electron, Chromium and Node.js.
 - The web view's own context menu and its keys that reload, print or search the page do nothing, and a link the page
   follows opens in the system's browser.
+- A read that takes several calls goes on in the core: a newer run of the same read stops the older one (the scan of a
+  Redis database, a refresh of the tree, the run of a query or a pipeline), selecting another GridFS file stops the
+  reading of the one before, and **Cancel** stops a comparison at either of its steps while the status line still says
+  how far its pairing is.
 
 ### Fixed
 

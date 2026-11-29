@@ -8,20 +8,6 @@ export function counted(count: number, singular: string, plural = `${singular}s`
   return `${groupThousands(count)} ${count === 1 ? singular : plural}`;
 }
 
-/** What `history.oplog-window` and `history.read-writes` refuse. */
-export const oplogText = {
-  sharded:
-    'This is a sharded cluster (mongos): each shard has its own oplog. Connect to the replica set of the shard that holds the document to see its history.',
-  standalone:
-    'A standalone server has no oplog, so there is no history of the writes: it needs a replica set. A single-node one is enough (mongod --replSet rs0, then rs.initiate()).',
-  view: (collection: string): string =>
-    `${collection} is a view: its documents are written in its source collection. Open the history from there.`,
-  notAuthorized:
-    "Not authorized to read the oplog: reading local.oplog.rs needs a role such as clusterMonitor or readAnyDatabase (or read on the local database). Atlas shared tiers (M0, Flex) don't allow it at all.",
-  tooSlow: (seconds: number): string =>
-    `Reading the oplog took more than ${String(seconds)} s without reaching any entry: the server may be too busy, try again.`,
-} as const;
-
 /** What happened to the collection, from a command of its database (`history.document-writes`, rule 3). */
 export const commandText = {
   collectionDropped: 'collection dropped',
@@ -145,11 +131,4 @@ export const detailText = {
   document: 'Document after this write',
   partialDocument: 'Document after this write (partial)',
   nothingSelected: 'Select a write to see what it changed.',
-} as const;
-
-/** Copying a version (`history.copy-version`). */
-export const copyText = {
-  title: 'Copy this version of the document',
-  copied: 'Copied to the clipboard',
-  cannotUndo: 'Cannot be undone: nothing is written.',
 } as const;

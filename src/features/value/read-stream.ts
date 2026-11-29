@@ -4,7 +4,6 @@
  * **Time** column and the **Fields** column.
  */
 import { shown } from './format';
-import { fieldsOf, replyBytes, replyItems, replyText } from './types';
 
 /** The first part of an ID before the year 2000 (946,684,800,000 ms, Datardo's choice) is not a time. */
 const earliestTime = 946_684_800_000;
@@ -13,25 +12,6 @@ const earliestTime = 946_684_800_000;
 export interface StreamEntry {
   readonly id: string;
   readonly fields: readonly (readonly [Uint8Array, Uint8Array])[];
-}
-
-/** The pairs of an entry: a flat list of names and values, or a map. */
-function entryPairs(reply: unknown): readonly (readonly [Uint8Array, Uint8Array])[] {
-  const map = fieldsOf(reply)['entries'];
-  const flat = Array.isArray(map) ? (map as readonly unknown[]).flatMap((pair) => replyItems(pair)) : replyItems(reply);
-  const pairs: (readonly [Uint8Array, Uint8Array])[] = [];
-  for (let index = 0; index + 1 < flat.length; index += 2) {
-    pairs.push([replyBytes(flat[index]) ?? new Uint8Array(), replyBytes(flat[index + 1]) ?? new Uint8Array()]);
-  }
-  return pairs;
-}
-
-/** The entries of a reply of `XRANGE` or `XREVRANGE`. */
-export function streamEntries(reply: unknown): readonly StreamEntry[] {
-  return replyItems(reply).map((entry) => {
-    const [id, pairs] = replyItems(entry);
-    return { id: replyText(id) ?? '', fields: entryPairs(pairs) };
-  });
 }
 
 function two(value: number): string {
