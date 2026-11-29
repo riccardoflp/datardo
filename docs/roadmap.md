@@ -3489,7 +3489,7 @@ lines must keep passing.
 **Goal**: A playground's functions wait for the database without `async`, and so do the callbacks of the methods of an
 array and a cursor's `map`, one element after the other; where nothing can wait, an error names the call.
 **Depends on**: M47.
-**Status**: planned
+**Status**: done
 
 ### Features
 
@@ -3513,15 +3513,15 @@ passing.
 
 ### Exit criteria
 
-- [ ] `db.getCollectionNames().forEach((name) => { db[name].find().toArray().forEach((d) => print(d)) })` prints every
+- [x] `db.getCollectionNames().forEach((name) => { db[name].find().toArray().forEach((d) => print(d)) })` prints every
       document of every collection, and `function ids(name) { return db[name].find().toArray().map((d) => d._id) }`
       gives the `_id`s.
-- [ ] A script of 1,000 lines keeps its line numbers in its errors.
-- [ ] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
+- [x] A script of 1,000 lines keeps its line numbers in its errors.
+- [x] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
       `npm run test:integration`, `npm run test:ui`; `catalog.py --tests` reports none missing for these cards.
-- [ ] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
+- [x] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
       the keyboard alone (QA15, QA16).
-- [ ] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
+- [x] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
       and this milestone's **Status** is *done*.
 
 ### Not in this milestone

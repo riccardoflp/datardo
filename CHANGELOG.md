@@ -288,6 +288,13 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 
 ### Changed
 
+- A playground's functions wait for the database without `async`, as in mongosh: `function ids(name) { return
+  db[name].find().toArray().map((d) => d._id) }` gives the `_id`s.
+- `forEach`, `map`, `filter`, `find`, `some`, `every`, `flatMap` and `reduce` of an array, and a cursor's `map`, wait
+  for a function that calls the database, one element after the other: `db.getCollectionNames().forEach((name) => {
+  db[name].find().toArray().forEach((d) => print(d)) })` prints every document of every collection.
+- Where nothing can wait (a getter, a setter, a constructor, a generator, a class field, a static block, the function
+  given to `sort` or `replace`), the error names the call and says to move it to a function or a method.
 - The colors are those of the first sketch: a teal accent, islands with a border of their own, wider steps between the
   canvas, the islands and what is raised, and a selected line tinted with the accent. Text reads at 4.5:1 at least on
   every surface, and the border of a field and the focus at 3:1, in both themes.
