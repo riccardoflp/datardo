@@ -115,6 +115,16 @@ libraries of the system it was built for (on Linux, those of Ubuntu: `npx playwr
 specs find MongoDB with `MONGOMS_SYSTEM_BINARY` and Redis at `DATARDO_TEST_REDIS_URL`, skipping what needs a server
 that is missing.
 
+The page of the kit (`src/ui/kit.html`, built beside the window's) draws every control of `src/ui/components` in
+every state it has at rest (M45, D88). `test/ui/components/kit.spec.ts` checks in each project that the controls have
+the sizes, radii and borders of the board *Kit A*, that the page passes the accessibility check in both themes and can
+be used from the keyboard, and that it matches its screenshot of that project and system
+(`test/ui/components/kit.spec.ts-snapshots`). A project whose screenshot is missing, or a change of the kit that is
+meant, writes them again with `npx playwright test test/ui/components --project=<name> --update-snapshots`; the
+screenshots are compared within a project, never across engines, whose fonts are drawn differently. A select of the
+kit is no `<select>`: the specs choose in it with the helpers of `test/ui/controls.ts` (`chooseOption`,
+`expectChosen`, `optionNames`) instead of Playwright's `selectOption` and `toHaveValue`.
+
 What this does not drive is the web view itself, Tauri's IPC and the frame of the window: those are checked by hand
 before a release, as below, and the specs that need them say so with `test.skip` (*D82: checked by hand on the Tauri
 application*): the menu bar, minimum size and background of the window (`window/frame.spec.ts`), and the size and
