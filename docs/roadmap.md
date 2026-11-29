@@ -3211,7 +3211,7 @@ takes no `NumberLong` that is not a whole number; a read-only playground refuses
 
 ### Features
 
-18 changed cards, in the order to build them. A changed card was built by an earlier milestone: its **Differs** line
+19 changed cards, in the order to build them. A changed card was built by an earlier milestone: its **Differs** line
 says what changes, and its acceptance lines marked *(differs)* are this milestone's tests; the other lines must keep
 passing.
 
@@ -3225,31 +3225,33 @@ passing.
    Write a connections file. *Derivation.*
 5. *(changed)* [`history.versions`](features/history.md#historyversions--rebuild-the-versions-of-a-document) — Rebuild
    the versions of a document. *Derivation.*
-6. *(changed)* [`playground.writes`](features/playground.md#playgroundwrites--the-writes-of-a-playground) — The writes
+6. *(changed)* [`monitor.query-shape`](features/monitor.md#monitorquery-shape--the-shape-of-a-query) — The shape of a
+   query. *Derivation.*
+7. *(changed)* [`playground.writes`](features/playground.md#playgroundwrites--the-writes-of-a-playground) — The writes
    of a playground. *Derivation.*
-7. *(changed)* [`home.address`](features/home.md#homeaddress--the-address-of-a-connection-without-credentials) — The
+8. *(changed)* [`home.address`](features/home.md#homeaddress--the-address-of-a-connection-without-credentials) — The
    address of a connection, without credentials. *Derivation.*
-8. *(changed)* [`mcp.read-data`](features/mcp.md#mcpread-data--the-tools-offered-without-reading-data) — The tools
+9. *(changed)* [`mcp.read-data`](features/mcp.md#mcpread-data--the-tools-offered-without-reading-data) — The tools
    offered without reading data. *Derivation.*
-9. *(changed)* [`mcp.protocol`](features/mcp.md#mcpprotocol--answer-a-message-of-the-model-context-protocol) — Answer
-   a message of the Model Context Protocol. *Derivation.*
-10. *(changed)* [`runner.error`](features/runner.md#runnererror--show-an-error-of-a-server-or-of-the-system) — Show an
+10. *(changed)* [`mcp.protocol`](features/mcp.md#mcpprotocol--answer-a-message-of-the-model-context-protocol) — Answer
+    a message of the Model Context Protocol. *Derivation.*
+11. *(changed)* [`runner.error`](features/runner.md#runnererror--show-an-error-of-a-server-or-of-the-system) — Show an
     error of a server or of the system. *Derivation.*
-11. *(changed)* [`mcp.arguments`](features/mcp.md#mcparguments--read-the-arguments-of-a-tool) — Read the arguments of
+12. *(changed)* [`mcp.arguments`](features/mcp.md#mcparguments--read-the-arguments-of-a-tool) — Read the arguments of
     a tool. *Derivation.*
-12. *(changed)* [`mcp.refuse-write-stages`](features/mcp.md#mcprefuse-write-stages--refuse-pipelines-that-write-are-not-a-plain-read-or-read-a-system-collection)
+13. *(changed)* [`mcp.refuse-write-stages`](features/mcp.md#mcprefuse-write-stages--refuse-pipelines-that-write-are-not-a-plain-read-or-read-a-system-collection)
     — Refuse pipelines that write, are not a plain read, or read a system collection. *Derivation.*
-13. *(changed)* [`mcp.debugging-tools`](features/mcp.md#mcpdebugging-tools--follow-what-an-application-writes) —
+14. *(changed)* [`mcp.debugging-tools`](features/mcp.md#mcpdebugging-tools--follow-what-an-application-writes) —
     Follow what an application writes. *Read.*
-14. *(changed)* [`mcp.tab-tools`](features/mcp.md#mcptab-tools--open-datardos-tabs-for-the-user) — Open Datardo's tabs
+15. *(changed)* [`mcp.tab-tools`](features/mcp.md#mcptab-tools--open-datardos-tabs-for-the-user) — Open Datardo's tabs
     for the user. *Read.*
-15. *(changed)* [`connection.save`](features/connection.md#connectionsave--save-the-connection-form) — Save the
+16. *(changed)* [`connection.save`](features/connection.md#connectionsave--save-the-connection-form) — Save the
     connection form. *Operation.*
-16. *(changed)* [`connection.secrets`](features/connection.md#connectionsecrets--keep-the-secrets-of-a-connection) —
+17. *(changed)* [`connection.secrets`](features/connection.md#connectionsecrets--keep-the-secrets-of-a-connection) —
     Keep the secrets of a connection. *Operation.*
-17. *(changed)* [`connection.import`](features/connection.md#connectionimport--import-connections) — Import
+18. *(changed)* [`connection.import`](features/connection.md#connectionimport--import-connections) — Import
     connections. *Operation.*
-18. *(changed)* [`connection.export`](features/connection.md#connectionexport--export-connections) — Export
+19. *(changed)* [`connection.export`](features/connection.md#connectionexport--export-connections) — Export
     connections. *Operation.*
 
 ### Beyond the cards

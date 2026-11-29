@@ -355,9 +355,6 @@ The JSON-RPC 2.0 messages the server understands, and how a tool's success or fa
   INSTRUCTIONS`); the batches of at most 20 messages from Mongoster 0.9.0 (`src/mcp/http.ts › handleRequest`); the
   errors without their credentials from Mongoster 0.11.0 (`src/shared/mcp.ts › handleMessage`,
   `src/shared/plainText.ts › noCredentials`).
-- **Differs**: (M44) the message of a tool that failed loses only the password of a connection string it quotes, and
-  only up to the first `@` after it: the user stays (`mongodb://ada:***@db1`), and a password with an `@` in it leaves
-  its end in the result and in the Log (`redis://:***@ss@cache:6379`), as `runner.error` says.
 
 Rules:
 
@@ -405,8 +402,8 @@ Acceptance:
   name>); its text is left out because datardo.mcp.readData is off` as its result, with `isError: true`.
 - [ ] Every tool is announced with `readOnlyHint: true` and `destructiveHint: false`.
 - [ ] No result and no line of the Log holds the user or the password of a connection string a tool's error quoted,
-  whatever the password holds (`/`, `@`) *(differs)*.
-- [ ] Each worked example above gives its answer; the one of the failing tool *(differs)*.
+  whatever the password holds (`/`, `@`).
+- [ ] Each worked example above gives its answer; the one of the failing tool too.
 - [ ] The instructions name no tool that `tools/list` does not offer with `datardo.mcp.readData` on.
 
 ### `mcp.arguments` — Read the arguments of a tool

@@ -398,13 +398,13 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`mcp.setup`](mcp.md#mcpsetup--set-up-the-mcp-server-for-ai-assistants) | Set up the MCP server for AI assistants… | Operation | M29 | Built |
 | [`mcp.change-port`](mcp.md#mcpchange-port--change-mcp-server-port) | Change MCP server port… | Operation | M29 | Built |
 | [`mcp.read-data`](mcp.md#mcpread-data--the-tools-offered-without-reading-data) | The tools offered without reading data | Derivation | M29, M37 (changed), M44 (changed), M47 (changed) | Differs |
-| [`mcp.protocol`](mcp.md#mcpprotocol--answer-a-message-of-the-model-context-protocol) | Answer a message of the Model Context Protocol | Derivation | M29, M37 (changed), M44 (changed) | Differs |
-| [`mcp.arguments`](mcp.md#mcparguments--read-the-arguments-of-a-tool) | Read the arguments of a tool | Derivation | M29, M37 (changed), M44 (changed) | Documented |
+| [`mcp.protocol`](mcp.md#mcpprotocol--answer-a-message-of-the-model-context-protocol) | Answer a message of the Model Context Protocol | Derivation | M29, M37 (changed), M44 (changed) | Built |
+| [`mcp.arguments`](mcp.md#mcparguments--read-the-arguments-of-a-tool) | Read the arguments of a tool | Derivation | M29, M37 (changed), M44 (changed) | Built |
 | [`mcp.output-limits`](mcp.md#mcpoutput-limits--bound-what-a-tool-returns-and-how-long-it-runs) | Bound what a tool returns and how long it runs | Derivation | M29, M37 (changed) | Built |
-| [`mcp.refuse-write-stages`](mcp.md#mcprefuse-write-stages--refuse-pipelines-that-write-are-not-a-plain-read-or-read-a-system-collection) | Refuse pipelines that write, are not a plain read, or read a system collection | Derivation | M29, M37 (changed), M44 (changed) | Documented |
+| [`mcp.refuse-write-stages`](mcp.md#mcprefuse-write-stages--refuse-pipelines-that-write-are-not-a-plain-read-or-read-a-system-collection) | Refuse pipelines that write, are not a plain read, or read a system collection | Derivation | M29, M37 (changed), M44 (changed) | Built |
 | [`mcp.log`](mcp.md#mcplog--the-mcp-server-in-the-log) | The MCP server in the Log | Derivation | M29, M37 (changed) | Built |
 | [`mcp.data-tools`](mcp.md#mcpdata-tools--explore-the-connections-and-read-documents) | Explore the connections and read documents | Read | M29, M37 (changed), M39 (changed) | Built |
-| [`mcp.debugging-tools`](mcp.md#mcpdebugging-tools--follow-what-an-application-writes) | Follow what an application writes | Read | M29, M37 (changed), M44 (changed) | Documented |
+| [`mcp.debugging-tools`](mcp.md#mcpdebugging-tools--follow-what-an-application-writes) | Follow what an application writes | Read | M29, M37 (changed), M44 (changed) | Built |
 | [`mcp.performance-tools`](mcp.md#mcpperformance-tools--find-what-makes-a-database-slow) | Find what makes a database slow | Read | M29, M37 (changed) | Built |
 | [`mcp.deployment-tools`](mcp.md#mcpdeployment-tools--read-the-state-of-the-deployment) | Read the state of the deployment | Read | M29, M37 (changed) | Built |
 | [`mcp.data-model-tools`](mcp.md#mcpdata-model-tools--answer-quick-questions-about-the-data-model) | Answer quick questions about the data model | Read | M29, M37 (changed) | Built |
@@ -422,7 +422,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`monitor.kill-operation`](monitor.md#monitorkill-operation--kill-a-server-operation) | Kill a server operation | Operation | M30 | Built |
 | [`monitor.slow-queries`](monitor.md#monitorslow-queries--the-slow-queries-section) | The Slow queries section | View | M30 | Built |
 | [`monitor.read-slow-queries`](monitor.md#monitorread-slow-queries--read-the-slow-operations) | Read the slow operations | Read | M30 | Built |
-| [`monitor.query-shape`](monitor.md#monitorquery-shape--the-shape-of-a-query) | The shape of a query | Derivation | M30 | Built |
+| [`monitor.query-shape`](monitor.md#monitorquery-shape--the-shape-of-a-query) | The shape of a query | Derivation | M30, M44 (changed) | Built |
 | [`monitor.group-slow-queries`](monitor.md#monitorgroup-slow-queries--totals-per-query-shape) | Totals per query shape | Derivation | M30 | Built |
 | [`monitor.set-profiler`](monitor.md#monitorset-profiler--set-the-profiler-of-a-database) | Set the profiler of a database | Operation | M30 | Built |
 | [`monitor.set-log-threshold`](monitor.md#monitorset-log-threshold--set-the-threshold-of-slow-operations) | Set the threshold of slow operations | Operation | M30 | Built |

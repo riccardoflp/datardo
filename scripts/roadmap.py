@@ -788,7 +788,7 @@ MILESTONES = [
                   ("mcp", ["protocol", "read-data", "arguments", "refuse-write-stages", "debugging-tools",
                            "tab-tools"]),
                   ("codegen", ["types"]), ("playground", ["writes"]),
-                  ("history", ["versions"])],
+                  ("history", ["versions"]), ("monitor", ["query-shape"])],
          beyond=["**Modules**: `core/features/src/connection` (`uri_parts` and what reads it), `core/engines/src/transport` "
                  "(the masks), `core/features/src/runner`, `core/features/src/mcp`, `core/features/src/codegen`, "
                  "`core/features/src/playground/runtime`, `src/features/history/rebuild` (the window's rebuild of "

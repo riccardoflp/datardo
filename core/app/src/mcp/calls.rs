@@ -433,6 +433,29 @@ mod tests {
         }
     }
 
+    mod mcp_protocol {
+        use super::*;
+
+        #[tokio::test]
+        async fn a_tool_that_fails_quoting_connection_strings_shows_them_without_user_and_password() {
+            let leaky = "can't reach redis://:p@ss@cache:6379 nor mongodb://ada:pa/ss@db1/app";
+            let (ports, _) = ports_with(Box::new(move |_| Some(Err(Thrown::message(leaky)))), &json!({}));
+            let logged = Mutex::new(Vec::new());
+            let log = |event: McpLogEvent| logged.lock().unwrap().push(to_json(&event));
+            let message = call("list_databases", &json!({ "connection": "Local" }));
+            let answer = to_json(&answer_message(&ports, &log, &message).await);
+            let text = answer["result"]["content"][0]["text"].as_str().unwrap_or_default().to_owned();
+            assert_eq!(answer["result"]["isError"], json!(true), "{answer}");
+            assert!(text.contains("redis://…@cache:6379") && text.contains("mongodb://…@db1/app"), "{text}");
+            let lines = serde_json::to_string(&*logged.lock().unwrap()).unwrap();
+            assert!(lines.contains("redis://…@cache:6379") && lines.contains("mongodb://…@db1/app"), "{lines}");
+            for secret in ["ada", "p@ss", "pa/ss"] {
+                assert!(!text.contains(secret), "{text}");
+                assert!(!lines.contains(secret), "{lines}");
+            }
+        }
+    }
+
     mod mcp_log {
         use super::*;
 
