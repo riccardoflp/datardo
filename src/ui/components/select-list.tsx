@@ -1,8 +1,9 @@
 /**
  * The open list of the kit's select (D90): a raised box under the select (over it when there is no room below), as wide
  * as the select at least, its entries 28 px high, the chosen one ticked, the one in view on the hovered color. It is
- * drawn in the dialog the select is in, else in the page, so that a dialog takes a click in it as one of its own. The
- * focus stays on the select, which names the entry in view (`aria-activedescendant`).
+ * drawn in the dialog the select is in, else in the page, so that a dialog takes a click in it as one of its own; it
+ * follows the select when the page scrolls or the window changes size. The focus stays on the select, which names
+ * the entry in view (`aria-activedescendant`).
  */
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -70,9 +71,19 @@ function hostOf(trigger: HTMLElement): HTMLElement {
 export function SelectList(props: SelectListProps): React.JSX.Element {
   const list = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (list.current !== null) {
-      place(list.current, props.trigger);
-    }
+    const placeList = (event?: Event): void => {
+      if (list.current !== null && !(event?.target instanceof Node && list.current.contains(event.target))) {
+        place(list.current, props.trigger);
+      }
+    };
+    placeList();
+    // The page under it scrolls (the focus brought the select into view) or the window changes size: the list follows.
+    addEventListener('scroll', placeList, true);
+    addEventListener('resize', placeList);
+    return () => {
+      removeEventListener('scroll', placeList, true);
+      removeEventListener('resize', placeList);
+    };
   }, [props.trigger]);
   useLayoutEffect(() => {
     list.current

@@ -4,7 +4,7 @@
  * (`select-keys.ts`). It is the select-only combobox of the WAI-ARIA Authoring Practices: a `combobox` that keeps the
  * focus and a `listbox` of `option`s. The value of the chosen entry is in `data-value`, for the tests.
  */
-import { useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useCallback, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { useFieldIds, type FieldFace } from './field';
 import { ChevronMark } from './marks';
 import { selectKey, typeaheadMs } from './select-keys';
@@ -114,6 +114,19 @@ export function Select<Value extends string>(props: SelectProps<Value>): React.J
   } = props;
   const names = useNames(props);
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+  // One callback for every render: a new one would be called with null and then the element at each render, and the
+  // list, drawn only while the select is known, would be drawn again each time.
+  const attach = useCallback(
+    (element: HTMLButtonElement | null) => {
+      setTrigger(element);
+      if (typeof ref === 'function') {
+        ref(element);
+      } else if (ref !== null && ref !== undefined) {
+        ref.current = element;
+      }
+    },
+    [ref],
+  );
   const chosen = options.findIndex((option) => option.value === value);
   const [active, setActive] = useState(-1);
   const list = useOpenList(trigger);
@@ -130,14 +143,7 @@ export function Select<Value extends string>(props: SelectProps<Value>): React.J
     <>
       <button
         {...rest}
-        ref={(element) => {
-          setTrigger(element);
-          if (typeof ref === 'function') {
-            ref(element);
-          } else if (ref !== null && ref !== undefined) {
-            ref.current = element;
-          }
-        }}
+        ref={attach}
         id={names.id}
         type="button"
         role="combobox"
