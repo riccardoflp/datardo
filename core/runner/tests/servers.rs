@@ -418,6 +418,7 @@ mod transfer_import {
             feed: DocumentsFeed::Documents { documents },
             batches: FeedBatches { documents: 1000, bytes: None },
             work: None,
+            whole: false,
         };
         let import = step(database, "insertMany", vec![json!([]), json!({ "ordered": false })], Some(fed));
         assert_eq!(live.start(&plan(vec![import], false)).await, IntentResult::Done);

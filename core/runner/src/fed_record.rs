@@ -272,7 +272,8 @@ impl Runner {
     /// # Errors
     /// A `datardo.undo` setting that is not declared.
     pub fn fed_run_of(&self, plan: &Plan, context: &Context) -> Result<Option<FedRun>, Thrown> {
-        if !plan.steps.iter().any(is_fed_step) {
+        // A plan of groups is counted too (`transfer.paste`, `transfer.move`), for the groups that failed.
+        if !plan.steps.iter().any(|step| is_fed_step(step) || step.group().is_some()) {
             return Ok(None);
         }
         let tally = FedTally::new(self.now());
@@ -383,7 +384,8 @@ impl Runner {
         };
         let error = failed.map(|failed| failed.failure.thrown().text());
         let not = fed.replaced.as_ref().and_then(ReplacedImages::stopped);
-        let totals = fed.tally.totals(self.now(), ended, error, recorded, not);
+        let mut totals = fed.tally.totals(self.now(), ended, error, recorded, not);
+        totals.failed_groups.clone_from(&outcome.failed_groups);
         summary(context, plan, &totals)
     }
 }

@@ -62,6 +62,8 @@ pub struct Publishing<'a> {
     context: Context,
     cancel: CancellationToken,
     before: Mutex<HashMap<usize, Vec<Json>>>,
+    /// The documents the batch being sent replaces, as they were.
+    batch_before: Mutex<Vec<Json>>,
     written: Mutex<Vec<Written>>,
 }
 
@@ -74,6 +76,7 @@ impl<'a> Publishing<'a> {
             context: context.clone(),
             cancel: cancel.clone(),
             before: Mutex::new(HashMap::new()),
+            batch_before: Mutex::new(Vec::new()),
             written: Mutex::new(Vec::new()),
         })
     }
@@ -83,6 +86,14 @@ impl<'a> Publishing<'a> {
         let Step::Engine(step) = step else {
             return None;
         };
+        // A fed step is published batch by batch (`before_batch`, `after_batch`), not as a whole.
+        if step.fed.is_some() {
+            return None;
+        }
+        self.relevant_write(step).map(|request| (step, request))
+    }
+
+    fn relevant_write<'s>(&self, step: &'s EngineStep) -> Option<&'s MongoRequest> {
         if !step.writes {
             return None;
         }
@@ -94,7 +105,42 @@ impl<'a> Publishing<'a> {
         }
         let scope = oplog_settings_of(mongo.saved.oplog.as_ref()).scope;
         let collection = request.collection.as_deref().unwrap_or_default();
-        in_scope(Some(scope.as_slice()), &request.database, collection).then_some((step, request))
+        in_scope(Some(scope.as_slice()), &request.database, collection).then_some(request)
+    }
+
+    /// Before a batch of a fed step: for a `bulkWrite`, the documents it replaces, read by their `_id`s.
+    pub async fn before_batch(&self, step: &EngineStep, batch: &MongoRequest) {
+        if self.relevant_write(step).is_none() || batch.method != "bulkWrite" {
+            return;
+        }
+        match self.find_by_ids(step, batch, bulk_write_ids(batch)).await {
+            Ok(found) => *lock(&self.batch_before) = found,
+            Err(error) => self.failed_read(&error),
+        }
+    }
+
+    /// After a batch of a fed step, what it did is published at once, so that the events follow the batches in
+    /// their order: the `_id`s an `insertMany` inserted, or what a `bulkWrite` changed.
+    pub async fn after_batch(&self, step: &EngineStep, batch: &MongoRequest, inserted: &[Json]) {
+        if self.relevant_write(step).is_none() {
+            return;
+        }
+        let effect = if batch.method == "bulkWrite" {
+            let before = std::mem::take(&mut *lock(&self.batch_before));
+            match self.find_by_ids(step, batch, bulk_write_ids(batch)).await {
+                Ok(after) => WriteEffect::Changes { before, after },
+                Err(error) => {
+                    self.failed_read(&error);
+                    return;
+                }
+            }
+        } else {
+            WriteEffect::Inserted { ids: inserted.to_vec() }
+        };
+        let written = Written { step: step.clone(), effect };
+        if let Err(error) = self.publish_one(&written).await {
+            self.runner.warn_publishing(&step.connection, &error.text(), &[]);
+        }
     }
 
     async fn find(&self, step: &EngineStep, request: EngineRequest) -> Result<Vec<Json>, Thrown> {
@@ -295,6 +341,30 @@ mod tests {
             tested.start(&delete_documents(json!({ "_id": "o2" }))).await;
             let message = r#"{"e":"r","d":{"_id":"o2"}}"#;
             assert_eq!(tested.published().await, vec![sent("orders", message), sent("orders::o2", message)]);
+        }
+
+        #[tokio::test]
+        async fn publishes_the_documents_a_fed_step_inserts_batch_by_batch_in_their_order() {
+            use crate::testing::fed_insert_step;
+            use datardo_shared::feed::DocumentsFeed;
+            let tested = world(WorldOptions::default());
+            let documents: Vec<Json> = (1..=120).map(|n| json!({ "_id": format!("p{n}") })).collect();
+            let feed = DocumentsFeed::Documents { documents };
+            let mut step = fed_insert_step("orders", "insertMany", json!({ "ordered": false }), feed, None);
+            if let Some(fed) = step.fed.as_mut() {
+                fed.batches.documents = 50;
+            }
+            let keeps = json!({ "kind": "ids", "database": "shop", "collection": "orders", "ids": [] });
+            tested.start(&crate::testing::world::orders_plan("Paste", step, keeps)).await;
+            let on_collection: Vec<String> = tested
+                .published()
+                .await
+                .into_iter()
+                .filter(|(channel, _)| channel == "orders")
+                .map(|(_, message)| message)
+                .collect();
+            let expected: Vec<String> = (1..=120).map(|n| format!(r#"{{"e":"i","d":{{"_id":"p{n}"}}}}"#)).collect();
+            assert_eq!(on_collection, expected);
         }
 
         #[tokio::test]

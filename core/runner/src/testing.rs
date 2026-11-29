@@ -331,7 +331,12 @@ pub fn fed_insert_step(
             session: None,
         }),
         writes: true,
-        fed: Some(Box::new(StepFeed { feed, batches: FeedBatches { documents: 1000, bytes: None }, work })),
+        fed: Some(Box::new(StepFeed {
+            feed,
+            batches: FeedBatches { documents: 1000, bytes: None },
+            work,
+            whole: false,
+        })),
     }
 }
 
@@ -646,6 +651,7 @@ pub mod world {
             app_actions,
             holder: Some(holder),
             oplog: Some(oplog),
+            feeds: Some(Arc::new(TestFeeds)),
             ..Options::default()
         });
         World { test, orders, seen }

@@ -127,6 +127,7 @@ impl FedTally {
             error,
             recorded,
             not_recorded: not,
+            failed_groups: Vec::new(),
         }
     }
 }
@@ -292,11 +293,9 @@ struct Group<'a> {
 
 impl Running<'_> {
     /// Sends one batch: a whole batch that fails stops the plan; documents the server refused are counted.
-    async fn send_batch(&self, step: &EngineStep, documents: &[Json]) -> Result<BatchEnded, Thrown> {
-        let request = ConnectionRequest {
-            connection: step.connection.clone(),
-            request: EngineRequest::Mongodb(batch_request(step, documents)?),
-        };
+    async fn send_batch(&self, step: &EngineStep, batch: &MongoRequest) -> Result<BatchEnded, Thrown> {
+        let request =
+            ConnectionRequest { connection: step.connection.clone(), request: EngineRequest::Mongodb(batch.clone()) };
         // The batch is sent whole even when Cancel is pressed meanwhile: the plan stops after it.
         let cancel = CancellationToken::new();
         match self.runner.ports().engines.send(&request, &cancel).await {
@@ -313,9 +312,16 @@ impl Running<'_> {
         if let Some(replaced) = group.replaced {
             replaced.before_batch(self.runner, step, &batch.documents).await?;
         }
-        let ended = self.send_batch(step, &batch.documents).await?;
+        let request = batch_request(step, &batch.documents)?;
+        if let Some(observer) = self.observer {
+            observer.before_batch(step, &request).await;
+        }
+        let ended = self.send_batch(step, &request).await?;
         let mut ids = Vec::new();
         let counts = group.tally.count(*index, step, |counts| ids = count_batch(counts, &batch.documents, &ended));
+        if let Some(observer) = self.observer {
+            observer.after_batch(step, &request, &ids).await;
+        }
         group.tally.inserted(*index, ids);
         report_progress(self, fed, &counts);
         if self.work.is_cancelled() {

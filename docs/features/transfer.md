@@ -381,7 +381,6 @@ one, filtered or not, under the name of one's choice.
 - **Ported from**: Mongoster's card transfer.copy-collection; `src/copy.ts` (`Copier.start`, `copyCollection`,
   `COPIED_OPTIONS`), `src/manage.ts` (`databaseNameError`, `collectionNameError`), `src/history.ts`. The events for
   redis-oplog: Mongoster 0.12.0 (`src/copy.ts › copyCollection`, its sink).
-- **Differs**: (M49) a copy sends no event for redis-oplog: its plan says `publishes: false`.
 
 Acceptance:
 
@@ -404,9 +403,9 @@ Acceptance:
 - [ ] A view is copied as a collection with its documents, without indexes or options being offered.
 - [ ] On a destination that publishes for redis-oplog, the copied documents are published: `{ e: 'i' }` for each one
   inserted, `{ e: 'u' }` with its fields for each one replaced, nothing for those skipped or failed, and nothing for
-  the drop of **Drop and recreate**. *(differs)*
+  the drop of **Drop and recreate**.
 - [ ] Copying 2,500 documents to a destination outside the **Databases and collections** of its connection sends no
-  event (`oplog.scope`). *(differs)*
+  event (`oplog.scope`).
 - [ ] An open collection tab of the destination shows the copied documents when the copy ends.
 - [ ] A **Replace matching** whose replaced documents pass 20 MB asks **Copy without the possibility to undo?**
   before the batch that passes it.

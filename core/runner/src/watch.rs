@@ -6,7 +6,8 @@ use crate::ports::PortFuture;
 use crate::publish::Publishing;
 use crate::steps::{StepEnded, StepObserver};
 use datardo_features::undo::plans::record_args::{InsertOutcome, failed_insert_ids, generated_insert_ids};
-use datardo_shared::feature::{Plan, Step};
+use datardo_shared::engine_request::MongoRequest;
+use datardo_shared::feature::{EngineStep, Plan, Step};
 use datardo_shared::json::Json;
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -88,6 +89,27 @@ impl StepObserver for PlanWatch<'_> {
             }
         })
     }
+
+    fn before_batch<'b>(&'b self, step: &'b EngineStep, request: &'b MongoRequest) -> PortFuture<'b, ()> {
+        Box::pin(async move {
+            if let Some(publishing) = self.publishing {
+                publishing.before_batch(step, request).await;
+            }
+        })
+    }
+
+    fn after_batch<'b>(
+        &'b self,
+        step: &'b EngineStep,
+        request: &'b MongoRequest,
+        inserted: &'b [Json],
+    ) -> PortFuture<'b, ()> {
+        Box::pin(async move {
+            if let Some(publishing) = self.publishing {
+                publishing.after_batch(step, request, inserted).await;
+            }
+        })
+    }
 }
 
 /// The observer of a plan's steps and the tally of its fed steps, one after the other.
@@ -105,6 +127,25 @@ impl StepObserver for Both<'_> {
         Box::pin(async move {
             self.0.after(step, index, ended).await;
             self.1.after(step, index, ended).await;
+        })
+    }
+
+    fn before_batch<'b>(&'b self, step: &'b EngineStep, request: &'b MongoRequest) -> PortFuture<'b, ()> {
+        Box::pin(async move {
+            self.0.before_batch(step, request).await;
+            self.1.before_batch(step, request).await;
+        })
+    }
+
+    fn after_batch<'b>(
+        &'b self,
+        step: &'b EngineStep,
+        request: &'b MongoRequest,
+        inserted: &'b [Json],
+    ) -> PortFuture<'b, ()> {
+        Box::pin(async move {
+            self.0.after_batch(step, request, inserted).await;
+            self.1.after_batch(step, request, inserted).await;
         })
     }
 }

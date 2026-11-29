@@ -320,7 +320,9 @@ impl Runner {
                 .revert_stopped(context, plan, operation, &failed)
                 .unwrap_or_else(|| self.stopped(plan, context, quiet, &failed));
         }
-        if !outcome.failed_on_the_way.is_empty() {
+        // A message of the feature's own that names the groups that failed replaces the warning.
+        let said = run.quiet && !outcome.failed_groups.is_empty();
+        if !outcome.failed_on_the_way.is_empty() && !said {
             self.notify(Notice::new(feature, Level::Warning, steps_failed(&plan.title, &outcome.failed_on_the_way)));
         }
         IntentResult::Done

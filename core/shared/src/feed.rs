@@ -95,6 +95,19 @@ pub struct StepFeed {
     /// What the work in progress says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub work: Option<FedWork>,
+    /// The step fails when a document is refused for another reason than its `_id`, so that what follows it in its
+    /// group (the drop of the source of a move, `transfer.move`) runs only when every document was written.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole: bool,
+}
+
+/// A group of steps that failed while the plan went on (D31): its title, and the error of its step that failed.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct FailedGroup {
+    /// The group's title.
+    pub group: String,
+    /// The error.
+    pub error: String,
 }
 
 /// What the documents of one fed step did, as the runner counted them batch by batch.
@@ -174,6 +187,9 @@ pub struct FedTotals {
     /// Why it could not be recorded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub not_recorded: Option<String>,
+    /// The groups of steps that failed while the plan went on, in their order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub failed_groups: Vec<FailedGroup>,
 }
 
 /// The engine step and its feed, when a step's documents come from a feed.
