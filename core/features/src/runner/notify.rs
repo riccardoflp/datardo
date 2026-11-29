@@ -115,9 +115,48 @@ mod tests {
                 &ErrorFacts::of_text("could not reach mongodb://app:s3cret@host:27017"),
                 &ErrorContext::default(),
             );
-            assert_eq!(shown.message, "could not reach mongodb://app:***@host:27017");
-            assert!(!shown.details.contains("s3cret"));
-            assert_eq!(without_secrets("redis://:pa55@cache:6379"), "redis://:***@cache:6379");
+            assert_eq!(shown.message, "could not reach mongodb://…@host:27017");
+            assert!(!shown.details.contains("s3cret") && !shown.details.contains("app"));
+            assert_eq!(without_secrets("redis://:pa55@cache:6379"), "redis://…@cache:6379");
+        }
+
+        #[test]
+        fn takes_out_everything_up_to_the_last_at_whatever_the_password_holds() {
+            let shown = |text: &str| error_message(&ErrorFacts::of_text(text), &ErrorContext::default());
+            let cases = [
+                (
+                    "Invalid connection string \"mongodb://ada:s3cret@/db\"",
+                    "Invalid connection string \"mongodb://…@/db\"",
+                ),
+                (
+                    "Protocol and host list are required in \"mongodb+srv://ada:pa/ss@host/?a=1\"",
+                    "Protocol and host list are required in \"mongodb+srv://…@host/?a=1\"",
+                ),
+                (
+                    "can't reach redis://:p@ss@cache:6379 nor rediss://u:p@h",
+                    "can't reach redis://…@cache:6379 nor rediss://…@h",
+                ),
+                (
+                    "Invalid connection string mongodb://u:pa/ss@h:27017",
+                    "Invalid connection string mongodb://…@h:27017",
+                ),
+            ];
+            for (text, expected) in cases {
+                let error = shown(text);
+                assert_eq!(error.message, expected);
+                assert_eq!(error.details, expected);
+            }
+        }
+
+        #[test]
+        fn leaves_a_text_without_credentials_as_it_is() {
+            for text in [
+                "connect ECONNREFUSED 127.0.0.1:27017",
+                "mongodb://db1:27017,db2:27017/app?replicaSet=rs0",
+                "mail ada@example.com about mongodb://h/",
+            ] {
+                assert_eq!(without_secrets(text), text);
+            }
         }
 
         #[test]

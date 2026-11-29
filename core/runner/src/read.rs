@@ -133,7 +133,7 @@ mod tests {
             assert_eq!(
                 result,
                 IntentResult::Read {
-                    result: json!(["one", { "kind": "error", "message": "NOPERM cannot reach redis://app:***@cache:6379" }, "three"])
+                    result: json!(["one", { "kind": "error", "message": "NOPERM cannot reach redis://…@cache:6379" }, "three"])
                 }
             );
             assert!(test.state().runner.notifications.is_empty());

@@ -4,6 +4,7 @@
 
 use crate::error::EngineError;
 use crate::settings::ClientSettings;
+use datardo_shared::credentials::without_credentials;
 
 /// What replaces a secret in a message.
 pub const MASKED: &str = "***";
@@ -33,7 +34,8 @@ fn decoded(text: &str) -> String {
     String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
 }
 
-/// The password of `scheme://user:password@`, as written.
+/// The password of `scheme://user:password@`, as written: the credentials run to the last `@` before the options
+/// and the fragment, whatever the password holds (a `/` or an `@`), and the password follows the first `:` of them.
 fn uri_password(text: &str) -> Option<&str> {
     let scheme_end = text.find("://")?;
     let scheme = &text[..scheme_end];
@@ -43,13 +45,9 @@ fn uri_password(text: &str) -> Option<&str> {
         return None;
     }
     let rest = &text[scheme_end + 3..];
-    let user_end = rest.find(|each: char| ":@/?#".contains(each))?;
-    if !rest[user_end..].starts_with(':') {
-        return None;
-    }
-    let after = &rest[user_end + 1..];
-    let password_end = after.find(|each: char| "@/?#".contains(each))?;
-    after[password_end..].starts_with('@').then(|| &after[..password_end])
+    let before_options = &rest[..rest.find(['?', '#']).unwrap_or(rest.len())];
+    let credentials = &before_options[..before_options.rfind('@')?];
+    credentials.split_once(':').map(|(_, password)| password)
 }
 
 /// Every value of `name=` in the text, the name in any case, up to `&` or `#`.
@@ -110,42 +108,11 @@ pub fn secrets_of(settings: &ClientSettings) -> Vec<String> {
     found
 }
 
-/// The text with every `//user:password@` written `//user:***@`.
-fn mask_uri_passwords(text: &str) -> String {
-    let chars: Vec<char> = text.chars().collect();
-    let mut out = String::with_capacity(text.len());
-    let mut index = 0;
-    while index < chars.len() {
-        if chars[index] == '/' && chars.get(index + 1) == Some(&'/') {
-            let mut end = index + 2;
-            while end < chars.len() && !":/@".contains(chars[end]) && !chars[end].is_whitespace() {
-                end += 1;
-            }
-            if chars.get(end) == Some(&':') {
-                let mut after = end + 1;
-                while after < chars.len() && !"@/".contains(chars[after]) && !chars[after].is_whitespace() {
-                    after += 1;
-                }
-                if chars.get(after) == Some(&'@') {
-                    out.extend(&chars[index..end]);
-                    out.push(':');
-                    out.push_str(MASKED);
-                    out.push('@');
-                    index = after + 1;
-                    continue;
-                }
-            }
-        }
-        out.push(chars[index]);
-        index += 1;
-    }
-    out
-}
-
-/// A message with every secret replaced by `***`, and any `user:password@` of a URI too.
+/// A message with every secret replaced by `***`, and every connection string without its user and its password:
+/// everything between its `//` and its last `@` written `…` (`connection.secrets`).
 #[must_use]
 pub fn mask_text(text: &str, secrets: &[String]) -> String {
-    let mut result = mask_uri_passwords(text);
+    let mut result = without_credentials(text);
     for secret in secrets.iter().filter(|secret| !secret.is_empty()) {
         result = result.replace(secret.as_str(), MASKED);
     }
@@ -201,8 +168,25 @@ mod tests {
         fn replaces_each_secret_and_any_user_password_by_stars() {
             let secrets = secrets_of(&settings());
             let text = mask_text("failed for mongodb://ada:p%40ss@db1 with p@ss, px, tok, keypw and sshpw", &secrets);
-            assert_eq!(text, "failed for mongodb://ada:***@db1 with ***, ***, ***, *** and ***");
-            assert_eq!(mask_text("redis://:other@cache", &[]), "redis://:***@cache");
+            assert_eq!(text, "failed for mongodb://…@db1 with ***, ***, ***, *** and ***");
+            assert_eq!(mask_text("redis://:other@cache", &[]), "redis://…@cache");
+        }
+
+        #[test]
+        fn takes_a_password_with_a_slash_or_an_at_out_whole() {
+            let slash = ClientSettings::new(EngineName::Mongodb, "mongodb://ada:pa/ss@db1:27017/app", 1000);
+            let secrets = secrets_of(&slash);
+            assert!(secrets.iter().any(|secret| secret == "pa/ss"));
+            assert_eq!(
+                mask_text("Invalid connection string mongodb://ada:pa/ss@db1:27017/app, pa/ss", &secrets),
+                "Invalid connection string mongodb://…@db1:27017/app, ***"
+            );
+            let at = ClientSettings::new(EngineName::Redis, "redis://:p@ss@cache:6379", 1000);
+            let secrets = secrets_of(&at);
+            assert!(secrets.iter().any(|secret| secret == "p@ss"));
+            assert_eq!(mask_text("can't reach redis://:p@ss@cache:6379", &secrets), "can't reach redis://…@cache:6379");
+            let no_password = ClientSettings::new(EngineName::Mongodb, "mongodb://ada@db1/?authSource=a@b", 1000);
+            assert!(secrets_of(&no_password).is_empty());
         }
 
         #[test]
