@@ -10,7 +10,7 @@ use super::nodejs::DEFAULT_URI;
 use super::source::{CodeQuery, CodeTarget, CodeValue, base64_bytes, code_value, hex_number, parse_hex_int};
 use datardo_shared::js::date_parts;
 use datardo_shared::js::js_entries;
-use datardo_shared::js::js_number_text;
+use datardo_shared::js::{is_whole_number_text, js_number_text};
 use datardo_shared::json::Json;
 use std::collections::BTreeSet;
 
@@ -123,7 +123,8 @@ fn scalar_text(value: &CodeValue<'_>, needs: &mut GoNeeds) -> String {
         CodeValue::Boolean(flag) => flag.to_string(),
         CodeValue::String(text) | CodeValue::Symbol(text) => quoted(text),
         CodeValue::Number(number) => number_text(*number, needs),
-        CodeValue::Long(digits) => format!("int64({digits})"),
+        CodeValue::Long(digits) if is_whole_number_text(digits, true) => format!("int64({digits})"),
+        CodeValue::Long(_) => "int64(0)".to_owned(),
         CodeValue::Decimal(digits) => {
             needs.functions.insert(GoFunction::Decimal128);
             format!("decimal128({})", quoted(digits))

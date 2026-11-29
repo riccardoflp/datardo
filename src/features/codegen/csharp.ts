@@ -7,7 +7,7 @@
  */
 import type { Json } from '../../shared/engine-request';
 import { longSuffixed } from './java';
-import { codeWidth, fitsOnOneLine, hexByte, indentation, quoted } from './layout';
+import { codeWidth, fitsOnOneLine, hexByte, indentation, isWholeNumberText, quoted } from './layout';
 import { defaultUri } from './nodejs';
 import { codeValue, type CodeQuery, type CodeTarget, type CodeValue } from './source';
 
@@ -52,7 +52,7 @@ function scalarText(value: Exclude<CodeValue, { kind: 'array' | 'document' }>): 
     case 'number':
       return numberText(value.value);
     case 'long':
-      return `${value.digits}L`;
+      return isWholeNumberText(value.digits) ? `${value.digits}L` : `long.Parse(${quoted(value.digits)})`;
     case 'decimal':
       return `Decimal128.Parse(${quoted(value.digits)})`;
     case 'object-id':

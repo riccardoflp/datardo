@@ -11,7 +11,7 @@ use super::source::{CodeQuery, CodeTarget, CodeValue, code_value};
 use crate::chart::types::JsonDocument;
 use datardo_shared::js::date_parts;
 use datardo_shared::js::js_entries;
-use datardo_shared::js::js_number_text;
+use datardo_shared::js::{is_whole_number_text, js_number_text};
 use datardo_shared::json::Json;
 use std::cmp::Ordering;
 
@@ -55,7 +55,10 @@ fn scalar_text(value: &CodeValue<'_>, needs: &mut Needs) -> String {
         CodeValue::Boolean(flag) => if *flag { "True" } else { "False" }.to_owned(),
         CodeValue::String(text) | CodeValue::Symbol(text) => quoted(text),
         CodeValue::Number(number) => number_text(*number),
-        CodeValue::Long(digits) => using(needs, "from bson.int64 import Int64", format!("Int64({digits})")),
+        CodeValue::Long(digits) => {
+            let written = if is_whole_number_text(digits, true) { digits.clone() } else { quoted(digits) };
+            using(needs, "from bson.int64 import Int64", format!("Int64({written})"))
+        }
         CodeValue::Decimal(digits) => {
             using(needs, "from bson.decimal128 import Decimal128", format!("Decimal128({})", quoted(digits)))
         }

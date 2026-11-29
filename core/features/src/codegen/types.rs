@@ -422,6 +422,29 @@ mod tests {
         }
 
         #[test]
+        fn writes_a_long_that_is_not_a_whole_number_only_inside_a_string_literal() {
+            const CODE: &str = "1); __import__('os').system('id'";
+            let filter = json!({ "n": { "$numberLong": CODE }, "m": { "$numberLong": "-42" } });
+            let quoted = "\"1); __import__('os').system('id'\"";
+            let expected = [
+                (CodeLanguage::Mongosh, format!("NumberLong({quoted})"), "NumberLong(\"-42\")"),
+                (CodeLanguage::Nodejs, format!("Long.fromString({quoted})"), "Long.fromString(\"-42\")"),
+                (CodeLanguage::Python, format!("Int64({quoted})"), "Int64(-42)"),
+                (CodeLanguage::Java, format!("Long.parseLong({quoted})"), "-42L"),
+                (CodeLanguage::Csharp, format!("long.Parse({quoted})"), "-42L"),
+                (CodeLanguage::Go, "int64(0)".to_owned(), "int64(-42)"),
+            ];
+            for (language, long, whole) in expected {
+                let Written { text, .. } = written(&filter, language);
+                assert!(text.contains(&long), "{language:?}: {text}");
+                assert!(text.contains(whole), "{language:?}: {text}");
+                // The text appears only as the string literal, never as code.
+                assert_eq!(text.matches(CODE).count(), text.matches(quoted).count(), "{language:?}: {text}");
+            }
+            assert!(!written(&filter, CodeLanguage::Go).text.contains(CODE));
+        }
+
+        #[test]
         fn keeps_the_last_zero_of_number_decimal_0_10_in_every_language() {
             for CodeLanguageLabel { language, .. } in CODE_LANGUAGES {
                 assert!(written(&decimal(), language).text.contains("\"0.10\""), "{language:?}");

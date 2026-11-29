@@ -6,7 +6,7 @@
  * `Main` that connects, runs it and prints each document as JSON.
  */
 import type { Json } from '../../shared/engine-request';
-import { codeWidth, fitsOnOneLine, hexByte, indentation, laidOut, quoted } from './layout';
+import { codeWidth, fitsOnOneLine, hexByte, indentation, isWholeNumberText, laidOut, quoted } from './layout';
 import { defaultUri } from './nodejs';
 import { isoText } from './mongosh';
 import { codeValue, type CodeQuery, type CodeTarget, type CodeValue } from './source';
@@ -49,7 +49,7 @@ function scalarText(value: Exclude<CodeValue, { kind: 'array' | 'document' }>, n
     case 'number':
       return numberText(value.value);
     case 'long':
-      return `${value.digits}L`;
+      return isWholeNumberText(value.digits) ? `${value.digits}L` : `Long.parseLong(${quoted(value.digits)})`;
     case 'decimal':
       return using(needs, 'org.bson.types.Decimal128', `Decimal128.parse(${quoted(value.digits)})`);
     case 'object-id':

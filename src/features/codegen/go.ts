@@ -7,7 +7,7 @@
  */
 import type { Json } from '../../shared/engine-request';
 import { base64Bytes, codeValue, type CodeQuery, type CodeTarget, type CodeValue } from './source';
-import { hexByte, indentation, laidOut, quoted } from './layout';
+import { hexByte, indentation, isWholeNumberText, laidOut, quoted } from './layout';
 import { defaultUri } from './nodejs';
 
 const indent = '\t';
@@ -101,7 +101,7 @@ function scalarText(value: Exclude<CodeValue, { kind: 'array' | 'document' }>, n
     case 'number':
       return numberText(value.value, needs);
     case 'long':
-      return `int64(${value.digits})`;
+      return `int64(${isWholeNumberText(value.digits) ? value.digits : '0'})`;
     case 'decimal':
       needs.functions.add('decimal128');
       return `decimal128(${quoted(value.digits)})`;

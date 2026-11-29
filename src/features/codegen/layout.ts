@@ -43,6 +43,14 @@ export function laidOut(items: readonly string[], level: number, style: LayoutSt
   return `${style.open}\n${lines}${style.trailingComma === true ? ',' : ''}\n${indentation(style.indent, level)}${style.close}`;
 }
 
+/**
+ * Whether the text of a Long is a whole number (`-` or nothing, then digits), which may be written as a number of the
+ * language. Any other text, which a query read from someone else's file can hold, is written only inside a string.
+ */
+export function isWholeNumberText(text: string): boolean {
+  return /^-?\d+$/.test(text);
+}
+
 /** A string between double quotes, with the escapes of JSON. */
 export function quoted(value: string): string {
   return JSON.stringify(value);

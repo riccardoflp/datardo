@@ -6,7 +6,7 @@
  * connects, and prints each document.
  */
 import type { Json } from '../../shared/engine-request';
-import { laidOut, quoted } from './layout';
+import { isWholeNumberText, laidOut, quoted } from './layout';
 import { defaultUri } from './nodejs';
 import { codeValue, type CodeQuery, type CodeTarget, type CodeValue } from './source';
 
@@ -56,7 +56,11 @@ function scalarText(value: Exclude<CodeValue, { kind: 'array' | 'document' }>, n
     case 'number':
       return numberText(value.value);
     case 'long':
-      return using(needs, 'from bson.int64 import Int64', `Int64(${value.digits})`);
+      return using(
+        needs,
+        'from bson.int64 import Int64',
+        `Int64(${isWholeNumberText(value.digits) ? value.digits : quoted(value.digits)})`,
+      );
     case 'decimal':
       return using(needs, 'from bson.decimal128 import Decimal128', `Decimal128(${quoted(value.digits)})`);
     case 'object-id':

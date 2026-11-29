@@ -247,6 +247,28 @@ describe('codegen.types', () => {
     }
   });
 
+  it('writes a Long that is not a whole number only inside a string literal', () => {
+    const code = "1); __import__('os').system('id'";
+    const quotedCode = JSON.stringify(code);
+    const filter = { n: { $numberLong: code }, m: { $numberLong: '-42' } };
+    const expected: Record<CodeLanguage, readonly [string, string]> = {
+      mongosh: [`NumberLong(${quotedCode})`, 'NumberLong("-42")'],
+      nodejs: [`Long.fromString(${quotedCode})`, 'Long.fromString("-42")'],
+      python: [`Int64(${quotedCode})`, 'Int64(-42)'],
+      java: [`Long.parseLong(${quotedCode})`, '-42L'],
+      csharp: [`long.Parse(${quotedCode})`, '-42L'],
+      go: ['int64(0)', 'int64(-42)'],
+    };
+    for (const { language } of codeLanguages) {
+      const { text } = written(filter, language);
+      const [long, whole] = expected[language];
+      expect(text, language).toContain(long);
+      expect(text, language).toContain(whole);
+      expect(text.split(code).length, language).toBe(text.split(quotedCode).length);
+    }
+    expect(written(filter, 'go').text).not.toContain(code);
+  });
+
   it('keeps the last zero of NumberDecimal("0.10") in every language', () => {
     for (const { language } of codeLanguages) {
       expect(written(decimal, language).text, language).toContain('"0.10"');

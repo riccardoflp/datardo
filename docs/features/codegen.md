@@ -215,10 +215,6 @@ Acceptance:
 - **Ported from**: `src/shared/codegen.ts` (`Printer`, `JsPrinter`, `PyPrinter`, `JavaPrinter`, `CsPrinter`,
   `GoPrinter`, `GO_HELPERS`), `test/unit/codegen.test.ts`; a Long that is not a whole number from Mongoster 0.11.0
   (`src/shared/codegen.ts › wholeNumber`).
-- **Differs**: (M44) the text of a Long is copied into the code as it is, whatever it holds, in Python
-  (`Int64(<text>)`), Java and C# (`<text>L`) and Go (`int64(<text>)`): a query from a saved query file someone else
-  wrote, `{ n: { $numberLong: "1); __import__('os').system('id'" } }`, puts its own code in what the user copies and
-  runs (`core/features/src/codegen/python.rs`, `java.rs`, `csharp.rs`, `go.rs`).
 
 Rules that hold for every language:
 
@@ -387,7 +383,7 @@ Acceptance:
       every language, code where that text is only inside a string literal, and `-42` as a number: in Python
       `Int64("1); __import__('os').system('id'")` and `Int64(-42)`, in Java `Long.parseLong("1);
       __import__('os').system('id'")` and `-42L`, in C# `long.Parse("1); __import__('os').system('id'")` and `-42L`,
-      in Go `int64(0)` and `int64(-42)` *(differs)*.
+      in Go `int64(0)` and `int64(-42)`.
 - [ ] `NumberDecimal("0.10")` keeps its last zero in every language.
 - [ ] `/^ma/i` is a literal in Node.js and `/^ma/x` a `BSONRegExp`; both are a `Regex`, a `BsonRegularExpression` or
       a `bson.Regex` in the other drivers, with the pattern and the options as two strings.
