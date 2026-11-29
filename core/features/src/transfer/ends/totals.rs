@@ -79,6 +79,7 @@ mod tests {
             error: None,
             recorded: 0,
             not_recorded: None,
+            failed_groups: Vec::new(),
         };
         assert_eq!(seconds_of(&totals), "1.3");
         let all = summed(&totals);

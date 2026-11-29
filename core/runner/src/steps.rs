@@ -10,9 +10,9 @@ use crate::thrown::Thrown;
 use crate::work::RunningWork;
 use datardo_features::runner::step_text::text_of_step;
 use datardo_features::runner::text::{ALREADY_SENT, is_view, not_connected, read_only};
-use datardo_shared::engine_request::EngineRequest;
-use datardo_shared::feature::{Context, OnFailure, Plan, Step};
-use datardo_shared::feed::is_fed_step;
+use datardo_shared::engine_request::{EngineRequest, MongoRequest};
+use datardo_shared::feature::{Context, EngineStep, OnFailure, Plan, Step};
+use datardo_shared::feed::{FailedGroup, fed_step, is_fed_step};
 use datardo_shared::ids::RefusalCode;
 use datardo_shared::json::{Json, JsonObject};
 use datardo_shared::state::runner::{LogKind, WorkChange};
@@ -90,6 +90,8 @@ pub struct StepsOutcome {
     pub cancelled_said: Option<String>,
     /// The steps that failed while the plan went on: their texts.
     pub failed_on_the_way: Vec<String>,
+    /// The groups that a failing step stopped while the plan went on, with its error, in their order.
+    pub failed_groups: Vec<FailedGroup>,
 }
 
 /// How a step of the plan ended: its reply (`null` for none), or the error it failed with.
@@ -108,6 +110,21 @@ pub trait StepObserver: Send + Sync {
 
     /// Once the step ended, done or failed.
     fn after<'a>(&'a self, step: &'a Step, index: usize, ended: &'a StepEnded) -> PortFuture<'a, ()>;
+
+    /// Before a batch of a fed step is sent, with the batch's request; nothing by default.
+    fn before_batch<'a>(&'a self, _step: &'a EngineStep, _request: &'a MongoRequest) -> PortFuture<'a, ()> {
+        Box::pin(async {})
+    }
+
+    /// Once a batch of a fed step was sent, with the batch's request and the `_id`s it inserted; nothing by default.
+    fn after_batch<'a>(
+        &'a self,
+        _step: &'a EngineStep,
+        _request: &'a MongoRequest,
+        _inserted: &'a [Json],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async {})
+    }
 }
 
 /// A plan being run: the runner, its context, its work in progress, what watches its steps, and what counts the
@@ -202,6 +219,7 @@ impl Running<'_> {
                     outcome.failed_on_the_way.push(text_of_step(step, Some(&self.context.target)));
                     if let (Handled::Stopped, Some(group)) = (handled, step.group()) {
                         failed_groups.insert(group.to_owned());
+                        outcome.failed_groups.push(FailedGroup { group: group.to_owned(), error: error.text() });
                     }
                 }
             }
@@ -248,7 +266,7 @@ impl Running<'_> {
                 }
             }
         }
-        let fed = self.run_fed(&plan.steps, indexes, tally, replaced).await;
+        let fed = self.run_fed(&plan.steps, indexes, tally, replaced).await.and_then(|()| whole(plan, indexes, tally));
         if let Some(observer) = self.observer {
             let ended = match &fed {
                 Ok(()) => StepEnded::Done(Json::Null),
@@ -336,6 +354,23 @@ impl Running<'_> {
             }
         }
     }
+}
+
+/// A fed step that must be whole fails when a document was refused for another reason than its `_id`, with the
+/// error of the first; so that what follows it in its group runs only when every document was written.
+fn whole(plan: &Plan, indexes: &[usize], tally: &FedTally) -> Result<(), Thrown> {
+    for index in indexes {
+        let Some((step, feed)) = plan.steps.get(*index).and_then(fed_step) else {
+            continue;
+        };
+        let counts = tally.counts_of(*index, step);
+        if feed.whole && counts.failed > 0 {
+            let first = counts.first_other_error.unwrap_or_default();
+            let failed = js_number_text(counts.failed as f64);
+            return Err(Thrown::message(format!("{failed} documents were not written: {first}")));
+        }
+    }
+    Ok(())
 }
 
 /// `done in 12 ms`, or `3 changed in 12 ms` when the reply says how many; for a command of the console answered with

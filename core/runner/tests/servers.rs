@@ -418,6 +418,7 @@ mod transfer_import {
             feed: DocumentsFeed::Documents { documents },
             batches: FeedBatches { documents: 1000, bytes: None },
             work: None,
+            whole: false,
         };
         let import = step(database, "insertMany", vec![json!([]), json!({ "ordered": false })], Some(fed));
         assert_eq!(live.start(&plan(vec![import], false)).await, IntentResult::Done);
@@ -431,5 +432,65 @@ mod transfer_import {
         assert!(counted["firstError"].as_str().unwrap().contains("E11000"));
         assert_eq!(live.find(database).await.as_array().unwrap().len(), 2500);
         assert!(live.state.get().runner.log.iter().any(|line| line.text == "[test.write] 2498 changed"));
+    }
+}
+
+mod transfer_move {
+    use super::*;
+
+    #[tokio::test]
+    async fn moves_a_collection_to_another_database_with_rename_collection_on_admin_and_no_insert() {
+        let Some(uri) = mongod().await else { return };
+        let live = Live::open(&uri).await;
+        let documents = json!([{ "_id": int(1) }, { "_id": int(2) }]);
+        let seeded = step("runner_move_a", "insertMany", vec![documents], None);
+        assert_eq!(live.start(&plan(vec![seeded], false)).await, IntentResult::Done);
+        let command =
+            json!({ "renameCollection": "runner_move_a.orders", "to": "runner_move_b.orders", "dropTarget": false });
+        let Step::Engine(mut rename) = step("admin", "runCommand", vec![command], None) else { unreachable!() };
+        if let EngineRequest::Mongodb(request) = &mut rename.request {
+            request.collection = None;
+        }
+        assert_eq!(live.start(&plan(vec![Step::Engine(rename)], true)).await, IntentResult::Done);
+        assert_eq!(live.find("runner_move_b").await.as_array().unwrap().len(), 2);
+        assert!(live.find("runner_move_a").await.as_array().unwrap().is_empty());
+        assert!(live.published().await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn keeps_the_source_when_a_document_of_its_copy_fails_and_names_the_group() {
+        let Some(uri) = mongod().await else { return };
+        let live = Live::open(&uri).await;
+        let database = "runner_move_whole";
+        let validator = json!({ "validator": { "n": { "$type": "int" } } });
+        let Step::Engine(mut create) = step(database, "createCollection", vec![json!("orders"), validator], None)
+        else {
+            unreachable!()
+        };
+        if let EngineRequest::Mongodb(request) = &mut create.request {
+            request.collection = None;
+        }
+        let documents = vec![json!({ "_id": int(1), "n": int(1) }), json!({ "_id": int(2), "n": "two" })];
+        let fed = StepFeed {
+            feed: DocumentsFeed::Documents { documents },
+            batches: FeedBatches { documents: 1000, bytes: None },
+            work: None,
+            whole: true,
+        };
+        let mut steps = vec![
+            Step::Engine(create),
+            step(database, "insertMany", vec![json!([]), json!({ "ordered": false })], Some(fed)),
+            step(database, "deleteMany", vec![json!({})], None),
+        ];
+        for each in &mut steps {
+            if let Step::Engine(engine) = each {
+                engine.group = Some("orders".to_owned());
+            }
+        }
+        assert_eq!(live.start(&plan(steps, false)).await, IntentResult::Done);
+        assert_eq!(live.find(database).await.as_array().unwrap().len(), 1, "the delete after the copy did not run");
+        let totals = to_json(&live.totals.lock().unwrap()[0]);
+        assert_eq!(totals["failedGroups"][0]["group"], "orders");
+        assert!(totals["failedGroups"][0]["error"].as_str().unwrap().starts_with("1 documents were not written"));
     }
 }

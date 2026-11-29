@@ -168,7 +168,7 @@ pub fn fed_step(on: &Namespace, fed: Fed, target: &Target, work: Option<FedWork>
     let mut step = write_step(on, call, target, None);
     step.text = step.text.replace(&format!(".{method}([]"), &format!(".{method}([<{}>]", fed.from));
     let batches = FeedBatches { documents: BATCH_SIZE as u64, bytes: None };
-    step.fed = Some(Box::new(StepFeed { feed: fed.feed, batches, work }));
+    step.fed = Some(Box::new(StepFeed { feed: fed.feed, batches, work, whole: false }));
     step
 }
 

@@ -8,6 +8,7 @@
 
 pub mod aggregate;
 pub mod chart;
+pub mod clipboard;
 pub mod compare;
 pub mod connection;
 pub mod connection_organize;
@@ -20,6 +21,7 @@ pub mod key;
 pub mod manage;
 pub mod mcp;
 pub mod monitor;
+pub mod moving;
 pub mod nav;
 pub mod palette;
 pub mod playground;
@@ -89,6 +91,8 @@ const AREAS: &[AreaActions] = &[
     user::actions,
     tree::actions,
     mcp::actions,
+    clipboard::actions,
+    moving::actions,
 ];
 
 /// An action from an asynchronous function of its arguments, its cancel and its progress.

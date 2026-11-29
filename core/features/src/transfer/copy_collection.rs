@@ -283,7 +283,7 @@ fn copy_plan(context: &Context, source: &Namespace, source_name: &str, to: &Dest
         danger,
         touches: Some(counted(how.count, "document", None)),
         undo,
-        publishes: false,
+        publishes: true,
         after: vec![After::Refresh { connection: Some(on.connection.clone()) }],
     })
 }
@@ -674,7 +674,7 @@ mod tests {
             ]
             .join("\n");
             assert_eq!(to_json(&copy.danger), json!({ "kind": "confirm", "text": text, "button": "Copy" }));
-            assert!(!copy.publishes);
+            assert!(copy.publishes);
             assert_eq!(to_json(&copy.after), json!([{ "kind": "refresh", "connection": "c-staging" }]));
         }
 

@@ -17,7 +17,9 @@ pub mod color_from_compass;
 pub mod color_presets;
 pub mod commands;
 pub mod connect;
+pub mod copy;
 pub mod copy_string;
+pub mod cut;
 pub mod disconnect;
 pub mod duplicate;
 pub mod edit;
@@ -30,6 +32,7 @@ pub mod link_redis;
 pub mod move_to_folder;
 pub mod overview;
 pub mod parts;
+pub mod paste;
 pub mod read_compass;
 pub mod read_file;
 pub mod read_form;
@@ -115,6 +118,9 @@ pub fn features() -> Vec<RunnableFeature> {
         RunnableFeature::Operation(read_only::FEATURE),
         RunnableFeature::Operation(allow_changes::FEATURE),
         RunnableFeature::Operation(duplicate::FEATURE),
+        RunnableFeature::Operation(copy::FEATURE),
+        RunnableFeature::Operation(cut::FEATURE),
+        RunnableFeature::Operation(paste::FEATURE),
         RunnableFeature::Operation(set_color::FEATURE),
         RunnableFeature::Operation(move_to_folder::FEATURE),
         RunnableFeature::Operation(rename_folder::FEATURE),

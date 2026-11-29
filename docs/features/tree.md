@@ -1119,7 +1119,7 @@ the same connection or on another.
 - **Undo**: Cannot be undone, and needs none: the next **Copy** or **Cut** replaces it.
 - **After**: a notification (`runner.notify`) says *\<n\> database[s] copied: paste on a connection* or *\<n\>
   collection[s] copied: paste on a database or a connection*; **Paste** is then offered (`tree.menu-mongodb`).
-- **Refuses**, with a warning, keeping what the tree clipboard held before: no node (the focus on the heading
+- **Refuses**: with a warning, keeping what the tree clipboard held before, no node (the focus on the heading
   **Databases**, a pinned item or a page): *Select a database or a collection to copy it.* (`/no-node`); a database
   and collections together: *Copy only databases or only collections at a time.* (`/mixed`); collections of several
   databases: *Copy the collections of one database at a time.* (`/several-databases`).
@@ -1196,8 +1196,8 @@ where each collection goes and what happens to those that exist in the destinati
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `core/features/src/tree/paste_plan.rs › clipboard_of(nodes)`, `› copy_name(name, taken)` and `›
-  paste_plan(clipboard, destination, existing, mode)`
+- **Function**: `core/features/src/tree/paste_plan.rs › clipboard_of(connection, nodes, cut)`, `› copy_name(name,
+  taken)` and `› paste_plan(sources, same_database, existing, mode)`
 - **Inputs**: the nodes copied or cut, with their kind; the destination connection and database; the names of the
   collections and views of the destination database, with their kind; the mode chosen for those that exist.
 - **Output**: what the tree clipboard holds, or why it refuses; for each collection or view, its name in the

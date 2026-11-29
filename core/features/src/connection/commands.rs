@@ -12,6 +12,9 @@ pub fn commands() -> Vec<Command> {
         command("connection.add:redis", "Add Redis connection", None),
         command("connection.edit", "Edit connection…", None),
         command("connection.duplicate", "Duplicate connection", None),
+        command("connection.copy", "Copy a connection", None),
+        command("connection.cut", "Cut a connection", None),
+        command("connection.paste", "Paste a connection as a second connection", None),
         command("connection.copy-string", "Copy connection string", None),
         command("connection.connect", "Connect", None),
         command("connection.disconnect", "Disconnect", None),
@@ -34,9 +37,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn lists_nineteen_commands_with_add_first_and_remove_last() {
+    fn lists_twenty_two_commands_with_add_first_and_remove_last() {
         let listed = commands();
-        assert_eq!(listed.len(), 19);
+        assert_eq!(listed.len(), 22);
         assert_eq!(listed.first().map(|each| each.title.as_str()), Some("Add connection"));
         assert_eq!(listed.last().map(|each| each.id.as_str()), Some("connection.remove"));
         assert!(listed.iter().all(|each| each.key.is_none()));

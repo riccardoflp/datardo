@@ -19,6 +19,8 @@ pub fn commands() -> Vec<Command> {
         command("tree.set-collection-color", text::commands::SET_COLLECTION_COLOR, None),
         command("tree.set-database-color", text::commands::SET_DATABASE_COLOR, None),
         command("tree.exclude-from-searches", text::commands::EXCLUDE_FROM_SEARCHES, None),
+        command("tree.copy", super::copy::text::COPY_COMMAND, None),
+        command("tree.cut", super::copy::text::CUT_COMMAND, None),
     ]
 }
 

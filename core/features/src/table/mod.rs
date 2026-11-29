@@ -18,6 +18,7 @@ pub mod edit_field_rule;
 pub mod edit_format_rule;
 pub mod expand;
 pub mod export_formatting;
+pub mod format_copy;
 pub mod format_field;
 pub mod format_scopes;
 pub mod format_table;

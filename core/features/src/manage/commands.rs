@@ -15,6 +15,7 @@ pub fn commands() -> Vec<Command> {
         command("manage.create-database", text::commands::CREATE_DATABASE, None),
         command("manage.create-collection", text::commands::CREATE_COLLECTION, None),
         command("manage.rename-collection", text::commands::RENAME_COLLECTION, None),
+        command("manage.rename-database", super::rename_database::text::COMMAND, None),
         command("manage.drop-collection", text::commands::DROP_COLLECTION, None),
         command("manage.drop-database", text::commands::DROP_DATABASE, None),
         command("manage.definition", text::commands::DEFINITION, None),
@@ -28,6 +29,14 @@ pub fn commands() -> Vec<Command> {
 fn connection_now(state: &AppState) -> Option<&ConnectionView> {
     let id = active_tab_of(&state.tabs).and_then(tab_connection_of).or(state.nav.current.as_ref())?;
     saved_connection(&state.connections, id)
+}
+
+/// Whether the active tab shows a collection of `admin`, `local` or `config`, which are never renamed.
+fn on_server_database(state: &AppState) -> bool {
+    active_tab_of(&state.tabs).is_some_and(|tab| match &tab.shows {
+        TabShows::Collection { database, .. } => ["admin", "local", "config"].contains(&database.as_str()),
+        _ => false,
+    })
 }
 
 /// Whether a command of this area is offered now, as the **Offered when** of its card says, for Go to and its key: a
@@ -54,6 +63,7 @@ pub fn is_offered(state: &AppState, id: &str) -> bool {
         }
         "manage.create-collection" | "manage.drop-database" => writable,
         "manage.rename-collection" => writable && collection && !view,
+        "manage.rename-database" => writable && !on_server_database(state),
         "manage.drop-collection" => writable && collection,
         "manage.definition" => collection && view,
         "manage.validation" => collection && !view,
@@ -112,6 +122,7 @@ mod tests {
         assert!(is_offered(&on_view, "manage.definition"));
         assert!(!is_offered(&on_view, "manage.edit-view"));
         assert!(!is_offered(&on_view, "manage.unknown"));
-        assert_eq!(commands().len(), 9);
+        assert_eq!(commands().len(), 10);
+        assert!(is_offered(&on_view, "manage.rename-database"));
     }
 }

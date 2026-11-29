@@ -14,6 +14,8 @@ pub mod generate_values;
 pub mod import;
 pub mod import_files;
 pub mod json_parse;
+pub mod r#move;
+pub mod paste;
 pub mod text;
 pub mod types;
 pub mod values;
@@ -38,5 +40,9 @@ pub fn features() -> Vec<RunnableFeature> {
         RunnableFeature::Operation(OperationFeature { id: "transfer.generate", plan: generate::plan }),
         RunnableFeature::Read(generate::SAMPLE_READ),
         RunnableFeature::Read(generate::LARGEST_ID_READ),
+        RunnableFeature::Operation(paste::FEATURE),
+        RunnableFeature::Operation(r#move::FEATURE),
+        RunnableFeature::Read(paste::reads::LIST_READ),
+        RunnableFeature::Read(paste::reads::DETAILS_READ),
     ]
 }
