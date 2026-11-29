@@ -43,10 +43,11 @@ function sshHost(host: string): string {
 
 /**
  * The one line of a card: the first host as written, `+<n>` for the others; an SRV name alone; ` via ` and the SSH
- * server when there is a tunnel. Never a scheme, a user, a password, a database or an option.
+ * server when there is a tunnel. Never a scheme, a user, a password, a database or an option. With no hosts to show
+ * (`connection.string-secrets`), the address is empty, also with a tunnel.
  */
 export function address(connection: AddressInput): string {
   const [first = '', ...others] = addressHosts(connection);
   const hosts = isSrv(connection) || others.length === 0 ? first : `${first} +${String(others.length)}`;
-  return connection.ssh === undefined ? hosts : `${hosts} via ${sshHost(connection.ssh.host)}`;
+  return connection.ssh === undefined || hosts === '' ? hosts : `${hosts} via ${sshHost(connection.ssh.host)}`;
 }

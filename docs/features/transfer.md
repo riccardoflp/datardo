@@ -301,6 +301,10 @@ Acceptance:
 - [ ] `"a ""quoted"" word"` is the field `a "quoted" word`; `"open` at the end of the text is *Unterminated quoted
   field*.
 - [ ] The table of `transfer.csv-write`, written as CSV and read again, gives documents with the same values.
+- [ ] A header that names the fields `__proto__` and `constructor` gives documents with those fields, as any other:
+  header `__proto__,constructor`, row `x,1` → `{ __proto__: 'x', constructor: 1 }`; header
+  `__proto__.polluted,constructor.prototype.p`, row `x,y` → `{ __proto__: { polluted: 'x' }, constructor: {
+  prototype: { p: 'y' } } }`. Mongoster 0.11.0 fixed its reading, which could change every object of the extension.
 
 ### `transfer.copy-collection` — Copy a collection to another database or connection
 

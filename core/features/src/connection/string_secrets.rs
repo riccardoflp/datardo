@@ -3,7 +3,7 @@
 //! or exported, and puts them back before it is used. Also the reading of a connection string's parts that the other
 //! cards of the area share.
 
-use datardo_shared::js::{decode_uri_component, encode_uri_component, js_trim};
+use datardo_shared::js::{decode_uri_component, encode_uri_component, is_js_space, js_trim};
 use std::collections::BTreeMap;
 
 /// The parts of a connection string: scheme with its `//`, the credentials, the hosts, then the path and options.
@@ -11,9 +11,10 @@ use std::collections::BTreeMap;
 pub struct UriParts {
     /// `mongodb://`, as written.
     pub scheme: String,
-    /// Before `@`, as written; `None` when there is no `@`.
+    /// Before the last `@` that comes before the options and the fragment, as written; `None` when there is none.
     pub credentials: Option<String>,
-    /// The hosts, as written.
+    /// What follows the credentials up to the first `/`, `?` or `#`, as written ([`hosts_to_show`] says whether it
+    /// is a list of hosts).
     pub hosts: String,
     /// The path, without the options: `/app`, `/`, or empty.
     pub path: String,
@@ -66,10 +67,12 @@ pub fn uri_parts(connection_string: &str) -> Option<UriParts> {
     let text = js_trim(connection_string);
     let scheme_end = scheme_length(text)?;
     let (scheme, rest) = text.split_at(scheme_end);
-    let run = rest.find(['@', '/', '?', '#']).unwrap_or(rest.len());
-    let (credentials, rest) = match rest.get(run..) {
-        Some(after) if after.starts_with('@') => (Some(rest.get(..run).unwrap_or("").to_owned()), &after[1..]),
-        _ => (None, rest),
+    // The credentials run to the last `@` before the options and the fragment, whatever they hold: a password may
+    // have a `/` or an `@` that was not percent-encoded.
+    let before_options = rest.get(..rest.find(['?', '#']).unwrap_or(rest.len())).unwrap_or("");
+    let (credentials, rest) = match before_options.rfind('@') {
+        Some(at) => (Some(rest.get(..at).unwrap_or("").to_owned()), rest.get(at + 1..).unwrap_or("")),
+        None => (None, rest),
     };
     let hosts_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let (hosts, rest) = rest.split_at(hosts_end);
@@ -83,6 +86,48 @@ pub fn uri_parts(connection_string: &str) -> Option<UriParts> {
         None => Vec::new(),
     };
     Some(UriParts { scheme: scheme.to_owned(), credentials, hosts: hosts.to_owned(), path: path.to_owned(), options })
+}
+
+/// One host of a connection string: a name, an IPv4 address or a socket's percent-encoded path (no space, `:`, `@`,
+/// `/`, `[` or `]` in it), or an IPv6 address in brackets; with or without `:` and a port of digits.
+fn is_host(written: &str) -> bool {
+    let (address, port) = match written.strip_prefix('[') {
+        Some(inside) => match inside.find(']') {
+            Some(end) => {
+                let address = inside.get(..end).unwrap_or("");
+                let in_brackets = !address.is_empty()
+                    && address.chars().all(|character| character.is_ascii_hexdigit() || matches!(character, ':' | '.'));
+                (in_brackets, inside.get(end + 1..).unwrap_or(""))
+            }
+            None => return false,
+        },
+        None => {
+            let end = written.find(':').unwrap_or(written.len());
+            let address = written.get(..end).unwrap_or("");
+            let name = !address.is_empty()
+                && !address
+                    .chars()
+                    .any(|character| is_js_space(character) || matches!(character, '@' | '/' | '[' | ']'));
+            (name, written.get(end..).unwrap_or(""))
+        }
+    };
+    let port = port.is_empty()
+        || port
+            .strip_prefix(':')
+            .is_some_and(|digits| !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()));
+    address && port
+}
+
+/// Feature: connection.string-secrets — the hosts of a connection string as they may be shown, kept and used as a
+/// name: what follows the credentials up to the first `/`, `?` or `#`, when it is a list of hosts (each a name, an
+/// address or a socket's path, with or without a port); otherwise empty, so that nothing of a user or a password
+/// written where no parser looks for it is ever shown as the hosts.
+#[must_use]
+pub fn hosts_to_show(connection_string: &str) -> String {
+    uri_parts(connection_string)
+        .map(|uri| uri.hosts)
+        .filter(|hosts| !hosts.is_empty() && hosts.split(',').all(is_host))
+        .unwrap_or_default()
 }
 
 /// A connection string from its parts.
@@ -451,6 +496,53 @@ mod tests {
             let text = "mongodb://ada:p%40ss@db1:27017,db2/app?proxyPassword=pp&authMechanismProperties=AWS_SESSION_TOKEN:tok&w=1";
             let found = without_secrets(text, SecretsMode::Shown);
             assert_eq!(with_secrets(&found.connection_string, &found.secrets), text);
+        }
+
+        #[test]
+        fn takes_a_password_with_a_slash_or_an_at_out_whole() {
+            assert_eq!(
+                without("mongodb://u:pa/ss@h:27017", SecretsMode::Shown),
+                ("mongodb://u@h:27017".to_owned(), secrets(Some("pa/ss"), &[]))
+            );
+            assert_eq!(hosts_to_show("mongodb://u:pa/ss@h:27017"), "h:27017");
+            assert_eq!(
+                without("redis://:p@ss@cache:6379", SecretsMode::Removed),
+                ("redis://cache:6379".to_owned(), secrets(Some("p@ss"), &[]))
+            );
+            assert_eq!(hosts_to_show("redis://:p@ss@cache:6379"), "cache:6379");
+            assert_eq!(
+                without("mongodb://ada:p@ss@db1:27017,db2:27017/app?replicaSet=rs0", SecretsMode::Shown),
+                ("mongodb://ada@db1:27017,db2:27017/app?replicaSet=rs0".to_owned(), secrets(Some("p@ss"), &[]))
+            );
+            assert_eq!(
+                hosts_to_show("mongodb://ada:p@ss@db1:27017,db2:27017/app?replicaSet=rs0"),
+                "db1:27017,db2:27017"
+            );
+        }
+
+        #[test]
+        fn has_no_hosts_to_show_when_they_are_not_a_list_of_hosts() {
+            assert_eq!(hosts_to_show("mongodb://u:pa/ss@"), "");
+            assert_eq!(hosts_to_show("mongodb://u:p@h:port"), "");
+            assert_eq!(hosts_to_show("mongodb://h:"), "");
+            assert_eq!(hosts_to_show("mongodb://a:1,,b"), "");
+            assert_eq!(hosts_to_show("mongodb://[::1]:27017,10.0.0.5"), "[::1]:27017,10.0.0.5");
+            assert_eq!(hosts_to_show("mongodb+srv://cluster0.x.mongodb.net/app"), "cluster0.x.mongodb.net");
+            assert_eq!(hosts_to_show("not a connection string"), "");
+        }
+
+        #[test]
+        fn reads_a_socket_path_as_hosts_and_leaves_its_connection_string_unchanged() {
+            let text = "mongodb://%2Ftmp%2Fmongodb-27017.sock/app";
+            assert_eq!(hosts_to_show(text), "%2Ftmp%2Fmongodb-27017.sock");
+            assert_eq!(without(text, SecretsMode::Removed), (text.to_owned(), secrets(None, &[])));
+        }
+
+        #[test]
+        fn keeps_an_at_of_the_options_out_of_the_credentials() {
+            let text = "mongodb://h/?authSource=a@b";
+            assert_eq!(uri_parts(text).and_then(|uri| uri.credentials), None);
+            assert_eq!(hosts_to_show(text), "h");
         }
     }
 }

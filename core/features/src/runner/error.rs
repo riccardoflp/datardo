@@ -2,6 +2,7 @@
 //! Feature: runner.error. An error Datardo did not decide (the server said no, the network dropped, the disk is full)
 //! in the product's words, with the original text and code under **Details**, and never a secret.
 
+use datardo_shared::credentials::without_credentials;
 use datardo_shared::js::{is_js_space, js_number_text, json_text};
 use datardo_shared::json::Json;
 use serde::{Deserialize, Serialize};
@@ -156,59 +157,12 @@ fn folded(character: char) -> char {
     }
 }
 
-fn is_scheme_character(character: char) -> bool {
-    let character = folded(character);
-    character.is_ascii_lowercase() || character.is_ascii_digit() || matches!(character, '+' | '.' | '-')
-}
-
-/// The end of a connection string's credentials starting at `at`: where the user ends, and where the `@` is.
-fn credentials_at(characters: &[char], at: usize) -> Option<(usize, usize)> {
-    if !characters.get(at).is_some_and(|character| folded(*character).is_ascii_lowercase()) {
-        return None;
-    }
-    let mut end = at + 1;
-    while characters.get(end).is_some_and(|character| is_scheme_character(*character)) {
-        end += 1;
-    }
-    if characters.get(end..end + 3) != Some(&[':', '/', '/'][..]) {
-        return None;
-    }
-    end += 3;
-    while characters.get(end).is_some_and(|character| !matches!(character, ':' | '/' | '@') && !is_js_space(*character))
-    {
-        end += 1;
-    }
-    let user_end = end;
-    if characters.get(end) != Some(&':') {
-        return None;
-    }
-    end += 1;
-    while characters.get(end).is_some_and(|character| *character != '@' && !is_js_space(*character)) {
-        end += 1;
-    }
-    (characters.get(end) == Some(&'@')).then_some((user_end, end))
-}
-
-/// A connection string in a text, with its password replaced by `***`:
-/// `/([a-z][a-z0-9+.-]*:\/\/[^:/@\s]*):([^@\s]*)@/giu` written as `$1:***@`.
+/// A text in which every connection string (a scheme, then `://`) has lost its user and its
+/// password: everything between `//` and the last `@` before the next space, quote, `<` or `>` goes, whatever it
+/// is, and `…` takes its place (`mongodb://…@host`).
 #[must_use]
 pub fn without_secrets(text: &str) -> String {
-    let characters: Vec<char> = text.chars().collect();
-    let mut written = String::with_capacity(text.len());
-    let mut at = 0;
-    while at < characters.len() {
-        if let Some((user_end, sign)) = credentials_at(&characters, at) {
-            written.extend(characters.get(at..user_end).unwrap_or_default());
-            written.push_str(":***@");
-            at = sign + 1;
-            continue;
-        }
-        if let Some(character) = characters.get(at) {
-            written.push(*character);
-        }
-        at += 1;
-    }
-    written
+    without_credentials(text)
 }
 
 type Case = (ErrorKind, String);

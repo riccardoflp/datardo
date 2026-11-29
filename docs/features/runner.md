@@ -292,10 +292,8 @@ words, with the original under it.
 - **Ported from**: Mongoster's `src/tree.ts › errorMessage`; the errors without the user and the password of a
   connection string from Mongoster 0.11.0 (`src/shared/plainText.ts › noCredentials`); the message of a query stopped
   by its time limit from Mongoster 0.11.0's card query.timeout (`src/queryRunner.ts › QueryRun.describe`).
-- **Differs**: (M44) a connection string in an error's text loses only its password, and only up to the first `@`
-  after it: the user stays (`mongodb://ada:***@db1`), a connection string with a user and no password keeps it, and a
-  password with an `@` in it leaves its end in the text (`redis://:***@ss@cache:6379`). (M47) a query stopped by its
-  time limit says *The server took longer than <n> seconds.*, which does not name the setting.
+- **Differs**: (M47) a query stopped by its time limit says *The server took longer than <n> seconds.*, which does
+  not name the setting.
 
 Rules of the result:
 
@@ -323,11 +321,11 @@ Rules of the result:
 Acceptance:
 
 - [ ] Each case above gives its kind and its message.
-- [ ] An error whose text holds `mongodb://app:s3cret@host` is shown with `mongodb://…@host` *(differs)*.
+- [ ] An error whose text holds `mongodb://app:s3cret@host` is shown with `mongodb://…@host`.
 - [ ] `Invalid connection string "mongodb://ada:s3cret@/db"` reads `Invalid connection string "mongodb://…@/db"`;
       `Protocol and host list are required in "mongodb+srv://ada:pa/ss@host/?a=1"` reads `Protocol and host list are
       required in "mongodb+srv://…@host/?a=1"`; `can't reach redis://:p@ss@cache:6379 nor rediss://u:p@h` reads
-      `can't reach redis://…@cache:6379 nor rediss://…@h` *(differs)*.
+      `can't reach redis://…@cache:6379 nor rediss://…@h`.
 - [ ] `connect ECONNREFUSED 127.0.0.1:27017`, `mongodb://db1:27017,db2:27017/app?replicaSet=rs0` and `mail
       ada@example.com about mongodb://h/` are left as they are.
 - [ ] With `datardo.query.timeLimitSeconds` at 2, a find that takes 300 ms for each of 64 documents is stopped, and

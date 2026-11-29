@@ -147,11 +147,11 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`connection.add`](connection.md#connectionadd--add-a-connection) | Add a connection | Operation | M6, M46 (changed) | Differs |
 | [`connection.edit`](connection.md#connectionedit--edit-a-connection) | Edit a connection | Operation | M6 | Built |
 | [`connection.form`](connection.md#connectionform--the-connection-form) | The connection form | View | M6, M38 (changed), M46 (changed) | Differs |
-| [`connection.read-form`](connection.md#connectionread-form--what-the-form-says-checked) | What the form says, checked | Derivation | M6, M44 (changed) | Differs |
+| [`connection.read-form`](connection.md#connectionread-form--what-the-form-says-checked) | What the form says, checked | Derivation | M6, M44 (changed) | Built |
 | [`connection.redis-string`](connection.md#connectionredis-string--a-redis-connection-string-read-and-written) | A Redis connection string, read and written | Derivation | M6 | Built |
-| [`connection.string-secrets`](connection.md#connectionstring-secrets--the-secrets-in-and-out-of-a-connection-string) | The secrets in and out of a connection string | Derivation | M6, M44 (changed) | Differs |
+| [`connection.string-secrets`](connection.md#connectionstring-secrets--the-secrets-in-and-out-of-a-connection-string) | The secrets in and out of a connection string | Derivation | M6, M44 (changed) | Built |
 | [`connection.test`](connection.md#connectiontest--test-the-connection) | Test the connection | Read | M6 | Built |
-| [`connection.save`](connection.md#connectionsave--save-the-connection-form) | Save the connection form | Operation | M6, M44 (changed) | Differs |
+| [`connection.save`](connection.md#connectionsave--save-the-connection-form) | Save the connection form | Operation | M6, M44 (changed) | Built |
 | [`connection.copy-string`](connection.md#connectioncopy-string--copy-the-connection-string) | Copy the connection string | Read | M7 | Built |
 | [`connection.duplicate`](connection.md#connectionduplicate--duplicate-a-connection) | Duplicate a connection | Operation | M7, M38 (changed), M39 (changed), M49 (changed) | Differs |
 | [`connection.copy`](connection.md#connectioncopy--copy-a-connection) | Copy a connection | Operation | M49 | Specified |
@@ -178,13 +178,13 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`connection.allow-changes`](connection.md#connectionallow-changes--allow-changes-through-a-read-only-connection) | Allow changes through a read-only connection | Operation | M6 | Built |
 | [`connection.link-redis`](connection.md#connectionlink-redis--link-a-redis-connection-to-a-mongodb-connection) | Link a Redis connection to a MongoDB connection | Operation | M7 | Built |
 | [`connection.unlink-redis`](connection.md#connectionunlink-redis--remove-the-link-to-a-redis-connection) | Remove the link to a Redis connection | Operation | M7 | Built |
-| [`connection.secrets`](connection.md#connectionsecrets--keep-the-secrets-of-a-connection) | Keep the secrets of a connection | Operation | M6, M38 (changed), M39 (changed), M44 (changed) | Differs |
-| [`connection.import`](connection.md#connectionimport--import-connections) | Import connections | Operation | M7, M37 (changed), M38 (changed), M39 (changed), M44 (changed) | Differs |
-| [`connection.export`](connection.md#connectionexport--export-connections) | Export connections | Operation | M7, M38 (changed), M39 (changed), M44 (changed) | Differs |
+| [`connection.secrets`](connection.md#connectionsecrets--keep-the-secrets-of-a-connection) | Keep the secrets of a connection | Operation | M6, M38 (changed), M39 (changed), M44 (changed) | Built |
+| [`connection.import`](connection.md#connectionimport--import-connections) | Import connections | Operation | M7, M37 (changed), M38 (changed), M39 (changed), M44 (changed) | Built |
+| [`connection.export`](connection.md#connectionexport--export-connections) | Export connections | Operation | M7, M38 (changed), M39 (changed), M44 (changed) | Built |
 | [`connection.read-file`](connection.md#connectionread-file--read-a-connections-file) | Read a connections file | Derivation | M7, M38 (changed), M39 (changed) | Built |
 | [`connection.read-list`](connection.md#connectionread-list--read-a-list-of-connection-strings) | Read a list of connection strings | Derivation | M7, M38 (changed) | Built |
 | [`connection.read-compass`](connection.md#connectionread-compass--read-a-mongodb-compass-export) | Read a MongoDB Compass export | Derivation | M7, M38 (changed) | Built |
-| [`connection.write-file`](connection.md#connectionwrite-file--write-a-connections-file) | Write a connections file | Derivation | M7, M38 (changed), M39 (changed), M44 (changed) | Differs |
+| [`connection.write-file`](connection.md#connectionwrite-file--write-a-connections-file) | Write a connections file | Derivation | M7, M38 (changed), M39 (changed), M44 (changed) | Built |
 | [`connection.encryption`](connection.md#connectionencryption--encrypt-the-passwords-of-a-file-as-compass-does) | Encrypt the passwords of a file as Compass does | Derivation | M7 | Built |
 | [`connection.tls-in-uri`](connection.md#connectiontls-in-uri--tls-settings-in-and-out-of-a-mongodb-connection-string) | TLS settings in and out of a MongoDB connection string | Derivation | M6 | Built |
 | [`connection.color-from-compass`](connection.md#connectioncolor-from-compass--the-closest-color-of-a-compass-connection) | The closest color of a Compass connection | Derivation | M7, M38 (changed) | Built |
@@ -310,7 +310,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`home.connections`](home.md#homeconnections--the-connection-cards-by-folder) | The connection cards, by folder | View | M5, M49 (changed) | Differs |
 | [`home.drag-card`](home.md#homedrag-card--drag-a-connection-card-to-another-folder) | Drag a connection card to another folder | Operation | M49 | Specified |
 | [`home.card`](home.md#homecard--a-connection-card) | A connection card | View | M5, M38 (changed), M39 (changed) | Built |
-| [`home.address`](home.md#homeaddress--the-address-of-a-connection-without-credentials) | The address of a connection, without credentials | Derivation | M5, M44 (changed) | Differs |
+| [`home.address`](home.md#homeaddress--the-address-of-a-connection-without-credentials) | The address of a connection, without credentials | Derivation | M5, M44 (changed) | Built |
 | [`home.filter`](home.md#homefilter--filter-the-cards-by-text-and-by-engine) | Filter the cards by text and by engine | Derivation | M5 | Built |
 | [`home.card-menu`](home.md#homecard-menu--the-menu-of-a-connection) | The menu of a connection | View | M5, M49 (changed) | Differs |
 

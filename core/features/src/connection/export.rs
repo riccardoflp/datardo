@@ -431,6 +431,41 @@ mod connection_export {
         );
     }
 
+    #[test]
+    fn writes_no_part_of_a_password_whatever_it_holds_without_passwords_or_with_a_passphrase() {
+        use crate::connection::encryption::fake::FakeCrypto;
+        use crate::connection::testing::from_json;
+        use crate::connection::types::FileConnection;
+        use crate::connection::write_file::{ExportFormat, ExportOptions, ExportSecrets, connections_to_text};
+        let cache: FileConnection = from_json(json!({
+            "id": "c-cache", "name": "Cache", "engine": "redis", "connectionString": "redis://:p@ss@cache:6379",
+            "notes": [],
+        }));
+        let shop: FileConnection = from_json(json!({
+            "id": "c-shop", "name": "Shop", "engine": "mongodb", "connectionString": "mongodb://ada:pa/ss@db1:27017/app",
+            "notes": [],
+        }));
+        for (format, secrets) in [
+            (ExportFormat::Datardo, ExportSecrets::Remove),
+            (ExportFormat::Datardo, ExportSecrets::Encrypt),
+            (ExportFormat::Compass, ExportSecrets::Remove),
+            (ExportFormat::Compass, ExportSecrets::Encrypt),
+            (ExportFormat::List, ExportSecrets::Remove),
+        ] {
+            let options = ExportOptions { format, secrets, passphrase: Some("a passphrase".to_owned()) };
+            let text = connections_to_text(&[cache.clone(), shop.clone()], &options, &FakeCrypto::new())
+                .map(|written| written.text)
+                .unwrap_or_default();
+            assert!(text.contains("mongodb://ada@db1:27017/app"), "{text}");
+            if format != ExportFormat::Compass {
+                assert!(text.contains("redis://cache:6379"), "{text}");
+            }
+            for part in ["p@ss", "ss@", "pa/ss"] {
+                assert!(!text.contains(part), "{part} in {text}");
+            }
+        }
+    }
+
     /// What is excluded from searches in the files of connections (`exclusion-files.test.ts`).
     mod exclusion_files {
         use crate::connection::testing::files::{imported, read, saved_of, written};

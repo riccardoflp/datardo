@@ -223,9 +223,6 @@ Turns the fields of the connection form into the settings of a connection, or in
 - **Ported from**: connection.form and connection.save (`src/connectionEditor.ts › ConnectionEditor.parse`,
   `parseRedis`). The default name that is the hosts or the engine comes from connection.save of Mongoster 0.11.0
   (`src/shared/connectionsFile.ts › hostOf`).
-- **Differs**: (M44) an empty **Name** becomes the text up to the first `@`, `/`, `?` or `#` after the scheme when the
-  password of a MongoDB connection string holds a `/` (`mongodb://u:pa/ss@h:27017` is named `u:pa`), and whatever
-  stands where the hosts are when they are not a list of hosts; it is never `MongoDB`.
 
 Rules:
 
@@ -285,8 +282,8 @@ Examples:
 - MongoDB, new, name empty, `mongodb://u:p@a:1,b:2/db` → name `a:1,b:2`, connection string `mongodb://u@a:1,b:2/db`,
   password replaced with `p`.
 - MongoDB, new, name empty, `mongodb://u:pa/ss@h:27017` → name `h:27017`, connection string `mongodb://u@h:27017`,
-  password replaced with `pa/ss` *(differs)*.
-- MongoDB, new, name empty, `mongodb://u:p@h:port` → name `MongoDB` *(differs)*.
+  password replaced with `pa/ss`.
+- MongoDB, new, name empty, `mongodb://u:p@h:port` → name `MongoDB`.
 - Redis, **Connection string**, name empty, `redis://:p@ss@cache:6379` → name `cache:6379`, connection string
   `redis://cache`, password replaced with the password `p@ss`.
 - MongoDB, saved as `mongodb://ada@db1:27017/app` with a password; the form comes back unchanged, **Password** empty
@@ -370,18 +367,13 @@ it is used.
 
 - **Kind**: Derivation
 - **Engine**: Any
-- **Function**: `core/features/src/connection/string_secrets.rs › without_secrets(connection_string, mode)` and
-  `› with_secrets(connection_string, secrets)`
+- **Function**: `core/features/src/connection/string_secrets.rs › without_secrets(connection_string, mode)`,
+  `› with_secrets(connection_string, secrets)` and `› hosts_to_show(connection_string)`
 - **Ported from**: connection.write-file (`src/shared/connectionsFile.ts › userInfo`, `withPassword`, `urlPassword`,
   `setUriParams`). Taking the secrets of the options out is new in Datardo: Mongoster left them in the connection
   string. The credentials up to the last `@` and the hosts that are a list of hosts or none come from
   connection.write-file and connection.read-list of Mongoster 0.11.0 (`src/shared/connectionsFile.ts › userInfo`,
   `hostOf`).
-- **Differs**: (M44) the credentials end at the first `@`, `/`, `?` or `#` after the scheme's `//`: a password with a
-  `/` in it is read as the hosts (`mongodb://u:pa/ss@h:27017` gives the hosts `u:pa` and no password), and one with an
-  `@` in it leaves its end in the hosts (`redis://:p@ss@cache:6379` gives the password `p` and the hosts
-  `ss@cache:6379`), so that an export **Without passwords** keeps `ss` in clear; hosts that are not a list of hosts
-  are kept as they are written.
 
 Rules:
 
@@ -426,11 +418,11 @@ Examples:
 - `mongodb://CN=me@h/?authMechanism=MONGODB-X509` → unchanged, no secret.
 - The password `p@ss`, typed in the form, put into `mongodb://ada@db1/app` → `mongodb://ada:p%40ss@db1/app`; into
   `redis://cache/1` → `redis://:p%40ss@cache/1`.
-- `mongodb://u:pa/ss@h:27017` → `mongodb://u@h:27017`, password `pa/ss`, hosts `h:27017` *(differs)*.
-- `redis://:p@ss@cache:6379`, removed → `redis://cache:6379`, password `p@ss`, hosts `cache:6379` *(differs)*.
+- `mongodb://u:pa/ss@h:27017` → `mongodb://u@h:27017`, password `pa/ss`, hosts `h:27017`.
+- `redis://:p@ss@cache:6379`, removed → `redis://cache:6379`, password `p@ss`, hosts `cache:6379`.
 - `mongodb://ada:p@ss@db1:27017,db2:27017/app?replicaSet=rs0` → `mongodb://ada@db1:27017,db2:27017/app?replicaSet=rs0`,
-  password `p@ss`, hosts `db1:27017,db2:27017` *(differs)*.
-- `mongodb://u:pa/ss@` and `mongodb://u:p@h:port` → no hosts to show *(differs)*.
+  password `p@ss`, hosts `db1:27017,db2:27017`.
+- `mongodb://u:pa/ss@` and `mongodb://u:p@h:port` → no hosts to show.
 - `mongodb://%2Ftmp%2Fmongodb-27017.sock/app` → hosts `%2Ftmp%2Fmongodb-27017.sock`, unchanged.
 
 ### `connection.test` — Test the connection
@@ -506,9 +498,6 @@ link.
   `setOptions`, `setRedisOplog`, `update`, `src/extension.ts › saveConnection`, `updateConnection`). The name and the
   hosts without any part of a password come from connection.save of Mongoster 0.11.0
   (`src/shared/connectionsFile.ts › hostOf`).
-- **Differs**: (M44) the hosts kept beside a MongoDB connection for showing it (`home.address`) are the text up to
-  the first `@`, `/`, `?` or `#` after the scheme, so that a password with a `/` in it is kept there in clear
-  (`mongodb://u:pa/ss@h:27017` keeps `u:pa`); an empty name is saved as `connection.read-form` gives it today.
 
 Acceptance:
 
@@ -516,10 +505,10 @@ Acceptance:
       connection stays saved and a notification says **Could not connect to <name>: <reason>**.
 - [ ] An empty name saves the hosts of the connection string as the name, or `MongoDB` or `Redis` when it has no
       hosts to show (`connection.read-form`): `mongodb://u:pa/ss@h:27017` is saved as `h:27017`,
-      `redis://:p@ss@cache:6379` as `cache:6379` *(differs)*.
+      `redis://:p@ss@cache:6379` as `cache:6379`.
 - [ ] The hosts kept beside the connection for Home (`home.address`) are those of `connection.string-secrets`, and
       none when it has no hosts to show: saving `mongodb://u:pa/ss@h:27017` keeps `h:27017`, and no character of
-      `pa/ss` is in Datardo's saved connections *(differs)*.
+      `pa/ss` is in Datardo's saved connections.
 - [ ] A connection saved before with a password holding a `/` or an `@` keeps the hosts it was saved with until it
       is saved again, which writes them anew; the saved connections change no format.
 - [ ] A new connection gets an id that no other connection has, and keeps it when it is renamed. It is saved with
@@ -1720,10 +1709,6 @@ and cannot go.
   are kept on the connection as Mongoster 0.9.0 keeps them (`src/shared/collectionColors.ts`,
   `src/shared/exclusions.ts`). Errors that quote a connection string without anything up to its last `@` come from
   Mongoster 0.11.0 (`src/shared/plainText.ts › noCredentials`).
-- **Differs**: (M44) an error that quotes a connection string loses only its password, written `***`: the user stays
-  (`mongodb://ada:***@db1`); a password with an `@` in it leaves its end in the text (`mongodb://ada:***@ss@db1`);
-  and the mask of the engines' errors leaves a password with a `/` in it whole. So in what is shown, in the Log and
-  in what the MCP server answers.
 
 What is kept where:
 
@@ -1761,7 +1746,7 @@ Acceptance:
       `//` and the last `@` of the connection string goes, whatever it is, and `…` takes its place (R14.1). The
       error `Invalid connection string mongodb://ada:pa/ss@db1:27017/app` reads `Invalid connection string
       mongodb://…@db1:27017/app`, and one quoting `redis://:p@ss@cache:6379` reads `redis://…@cache:6379`, as
-      `runner.error` says *(differs)*.
+      `runner.error` says.
 - [ ] The confirmation of a plan never shows a secret in its steps.
 - [ ] The AI gets no secret: `list_connections` returns the name, the id, the engine, the folder, `readOnly` and
       `connected`.
@@ -1825,10 +1810,6 @@ either engine, from a file or the clipboard.
   connection. **signs in with <mechanism>** and **reads <path>** come from connection.import of Mongoster 0.11.0
   (`src/shared/connectionsFile.ts › securityNotes`, `MECHANISMS_SAID`, `isNetworkPath`), and so do the names and
   hosts without any part of a password (`hostOf`).
-- **Differs**: (M44) the detail does not say how a connection signs in nor that a key file is on another machine: no
-  **signs in with <mechanism>** and no **reads <path>**. A connection imported without a name from a connection
-  string whose password holds a `/` is named, and keeps as its hosts, the text before that `/`
-  (`mongodb://u:pa/ss@h:27017` gives `u:pa`).
 
 Acceptance:
 
@@ -1853,9 +1834,14 @@ Acceptance:
       once. A Datardo entry `Shared` whose TLS settings have the CA certificate `\\files\pki\ca.pem`, whose
       `uri` is `mongodb://ada@db1/app?authMechanism=plain` and whose SSH tunnel to `jump` as `me` by key reads
       `//files/keys/id_ed25519` has the detail `MongoDB · db1 · TLS · signs in with PLAIN · reads
-      \\files\pki\ca.pem · reads //files/keys/id_ed25519 · SSH me@jump · no password` *(differs)*.
+      \\files\pki\ca.pem · reads //files/keys/id_ed25519 · SSH me@jump · no password`.
 - [ ] The paths `C:\certs\ca.pem` and `/etc/ssl/ca.pem` add no **reads** note, and `authMechanism=SCRAM-SHA-256`
       and `MONGODB-X509` no **signs in with** note.
+- [ ] A connection of the file without a name is named after the hosts of its connection string, as
+      `connection.string-secrets` reads them, and keeps them as its hosts; with no hosts to show it is named `MongoDB`
+      (or `Redis`) and its item shows no host: `mongodb://u:pa/ss@h:27017` is named `h:27017`,
+      `redis://:p@ss@cache:6379` `cache:6379`, and `mongodb://u:p@h:port` `MongoDB`, with no part of a password in
+      the list.
 - [ ] An entry `Prod` of a Datardo file with `"uri":
       "mongodb://ada@db1/app?proxyHost=socks.example.com&proxyPort=1080&tlsInsecure=true"`, `"ssh": { "host": "jump",
       "port": 2200, "username": "me", "auth": "password" }`, `"noHistory": true`, `"queriesFolder": "/home/eve/.ssh"`
@@ -1935,9 +1921,6 @@ without their passwords.
   their notes, come from connection.export of Mongoster 0.9.0 (`src/connectionsTransfer.ts › portable`,
   `src/shared/connectionsFile.ts › serializeConnections`). A Redis password with an `@` in it taken out whole comes
   from connection.export of Mongoster 0.11.0.
-- **Differs**: (M44) **Without passwords** and **With passwords, encrypted with a passphrase** leave in the file, in
-  clear text, the end of a Redis password with an `@` in it, and the whole of a MongoDB password with a `/` in it
-  (`connection.write-file`).
 
 Acceptance:
 
@@ -1949,7 +1932,7 @@ Acceptance:
 - [ ] Whatever a password holds, none of it is in clear text in a file exported **Without passwords** or with a
       passphrase: Cache, Redis, `redis://:p@ss@cache:6379`, is written `redis://cache:6379`, and a MongoDB
       connection `mongodb://ada:pa/ss@db1:27017/app` as `mongodb://ada@db1:27017/app`; neither `p@ss`, `ss@` nor
-      `pa/ss` is in the file *(differs)*.
+      `pa/ss` is in the file.
 - [ ] Connections whose connection string is missing from the secret storage are left out of the file and of the
       count.
 - [ ] In Datardo's format, the linked Redis connection of a chosen MongoDB connection is written too, also when it
@@ -2179,10 +2162,6 @@ Gives the text of an exported file, in Datardo's format, in Compass's, or as a l
   `collectionColors`, `excluded`, `exclusions` and their notes come from connection.write-file of Mongoster 0.9.0
   (`serializeConnections`). A password with an `@` in it taken out whole comes from connection.write-file of
   Mongoster 0.11.0 (`userInfo`).
-- **Differs**: (M44) `remove` and `encrypt` take out of a connection string only what comes before its first `@`, `/`,
-  `?` or `#`: a Redis password with an `@` in it leaves its end in the file in clear text (`redis://:p@ss@cache:6379`
-  is written `redis://ss@cache:6379`), and a MongoDB connection string whose password has a `/` in it is written as
-  it is, password included.
 
 Rules:
 
@@ -2243,10 +2222,9 @@ Examples:
   - List, `include` → `Cache = redis://:r3dis@cache`.
 - `mongodb://ada:pw@h/?proxyHost=p&proxyPassword=pp`, Datardo, `remove` → `"uri": "mongodb://ada@h/?proxyHost=p"`.
 - `Cache`, Redis, `redis://:p@ss@cache:6379`: Datardo, `remove` → `"uri": "redis://cache:6379"`; `encrypt` → the same
-  `uri`, and the password `p@ss` only inside the encrypted `secrets`; list, `remove` → `Cache = redis://cache:6379`
-  *(differs)*.
+  `uri`, and the password `p@ss` only inside the encrypted `secrets`; list, `remove` → `Cache = redis://cache:6379`.
 - `mongodb://ada:pa/ss@db1:27017/app`, every format, `remove` → `mongodb://ada@db1:27017/app`, with no character of
-  `pa/ss` in the file *(differs)*.
+  `pa/ss` in the file.
 - `Shop`, MongoDB, `mongodb://db1/shop`, colored `#1e90ff`, the database `shop` teal, the collection `shop.orders`
   with **None**, `shop.logs` excluded from searches, and the connection excluded too:
   - Datardo → `"color": "#1e90ff"`, `"databaseColors": { "shop": "teal" }`, `"collectionColors": { "shop.orders":

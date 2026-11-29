@@ -554,6 +554,32 @@ mod connection_write_file {
     }
 
     #[test]
+    fn takes_a_password_with_an_at_or_a_slash_out_whole() {
+        let at: FileConnection = from_json(json!({
+            "id": "c-at", "name": "Cache", "engine": "redis", "connectionString": "redis://:p@ss@cache:6379", "notes": [],
+        }));
+        let slash: FileConnection = from_json(json!({
+            "id": "c-slash", "name": "Shop", "engine": "mongodb", "connectionString": "mongodb://ada:pa/ss@db1:27017/app",
+            "notes": [],
+        }));
+        let removed = written(std::slice::from_ref(&at), ExportFormat::Datardo, ExportSecrets::Remove, None);
+        assert_eq!(parsed(&removed.text)["connections"][0]["uri"], "redis://cache:6379");
+        let encrypted =
+            written(std::slice::from_ref(&at), ExportFormat::Datardo, ExportSecrets::Encrypt, Some("passphrase"));
+        assert_eq!(parsed(&encrypted.text)["connections"][0]["uri"], "redis://cache:6379");
+        let list = written(&[at], ExportFormat::List, ExportSecrets::Remove, None);
+        assert!(list.text.contains("Cache = redis://cache:6379\n"));
+        for format in [ExportFormat::Datardo, ExportFormat::Compass, ExportFormat::List] {
+            let text = written(std::slice::from_ref(&slash), format, ExportSecrets::Remove, None).text;
+            assert!(text.contains("mongodb://ada@db1:27017/app"), "{text}");
+            assert!(!text.contains("pa/ss") && !text.contains("ss@"), "{text}");
+        }
+        for text in [removed.text, encrypted.text, list.text] {
+            assert!(!text.contains("p@ss") && !text.contains("ss@"), "{text}");
+        }
+    }
+
+    #[test]
     fn removes_the_secret_options_too() {
         let proxy: FileConnection = from_json(json!({
             "id": "p",

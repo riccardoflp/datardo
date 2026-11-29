@@ -7,6 +7,7 @@
 pub mod bridge;
 pub mod color;
 pub mod connection;
+pub mod credentials;
 pub mod engine_request;
 pub mod exclusion;
 pub mod feature;

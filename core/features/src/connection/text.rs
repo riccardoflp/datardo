@@ -667,6 +667,14 @@ pub mod transfer_text {
         format!("proxy {host}")
     }
     #[must_use]
+    pub fn signs_in_with(mechanism: &str) -> String {
+        format!("signs in with {mechanism}")
+    }
+    #[must_use]
+    pub fn reads(path: &str) -> String {
+        format!("reads {path}")
+    }
+    #[must_use]
     pub fn ssh(user: &str, host: &str) -> String {
         format!("SSH {user}@{host}")
     }

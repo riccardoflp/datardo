@@ -3,7 +3,7 @@
 //! sends it, what is known of the files the form names, and the connection a feature was started on.
 
 use super::redis_string::redis_from_string;
-use super::string_secrets::uri_parts;
+use super::string_secrets::hosts_to_show;
 use super::tls_in_uri::UriTls;
 use datardo_shared::color::{ColorMap, color_of_value};
 use datardo_shared::connection::{
@@ -462,11 +462,12 @@ pub struct ConnectionToSave {
     pub secrets: OptionSecrets,
 }
 
-/// The hosts of a connection string as a saved connection shows them: `db1:27017,db2`, `cache:6379`.
+/// The hosts of a connection string as a saved connection shows them: `db1:27017,db2`, `cache:6379`; empty when it
+/// has no hosts to show (`connection.string-secrets`).
 #[must_use]
 pub fn hosts_of(engine: EngineName, connection_string: &str) -> String {
     if engine == EngineName::Mongodb {
-        return uri_parts(connection_string).map(|uri| uri.hosts).unwrap_or_default();
+        return hosts_to_show(connection_string);
     }
     redis_from_string(connection_string)
         .map_or_else(|_| String::new(), |fields| format!("{}:{}", fields.host, fields.port))

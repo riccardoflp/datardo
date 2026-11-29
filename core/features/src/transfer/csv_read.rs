@@ -273,6 +273,18 @@ mod tests {
         }
 
         #[test]
+        fn reads_a_header_that_names_proto_and_constructor_as_the_fields_it_names() {
+            let read = csv_to_documents(&parse_csv("__proto__,constructor\nx,1\n").unwrap()).unwrap();
+            assert_eq!(json_text(&documents_json(&read)), r#"[{"__proto__":"x","constructor":1}]"#);
+            let read =
+                csv_to_documents(&parse_csv("__proto__.polluted,constructor.prototype.p\nx,y\n").unwrap()).unwrap();
+            assert_eq!(
+                json_text(&documents_json(&read)),
+                r#"[{"__proto__":{"polluted":"x"},"constructor":{"prototype":{"p":"y"}}}]"#
+            );
+        }
+
+        #[test]
         fn reads_doubled_quotes_as_one_and_says_an_open_quote_at_the_end() {
             assert_eq!(parse_csv("\"a \"\"quoted\"\" word\"").unwrap(), rows(&[&["a \"quoted\" word"]]));
             assert_eq!(parse_csv("a\"b,c").unwrap(), rows(&[&["a\"b", "c"]]));

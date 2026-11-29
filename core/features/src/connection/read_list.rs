@@ -6,7 +6,7 @@ use super::redis_string::redis_from_string;
 use super::string_secrets::{decoded, option_name, option_value, split_credentials, uri_parts};
 use super::text::file_text;
 use super::tls_in_uri::{UriTls, tls_from_uri};
-use super::types::{FileAuth, FileConnection, FileConnections, FileFormat};
+use super::types::{FileAuth, FileConnection, FileConnections, FileFormat, hosts_of};
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::js::{is_js_space, js_trim};
 
@@ -42,14 +42,16 @@ pub fn has_host(engine: EngineName, connection_string: &str) -> bool {
     !hosts.is_empty() && !hosts.starts_with([',', ':'])
 }
 
-/// The host part of a connection string, credentials left out; for Redis the host and the port (`cache:6379`).
+/// The name of a connection that has none: the host part of its connection string, credentials left out, as
+/// `connection.string-secrets` reads it (for Redis the host and the port, `cache:6379`); `MongoDB` or `Redis` when it
+/// has no hosts to show.
 #[must_use]
 pub fn host_of(engine: EngineName, connection_string: &str) -> String {
-    if engine == EngineName::Redis {
-        return redis_from_string(connection_string)
-            .map_or_else(|_| String::new(), |fields| format!("{}:{}", fields.host, fields.port));
+    let hosts = hosts_of(engine, connection_string);
+    if !hosts.is_empty() {
+        return hosts;
     }
-    uri_parts(connection_string).map(|uri| uri.hosts).unwrap_or_default()
+    if engine == EngineName::Redis { "Redis" } else { "MongoDB" }.to_owned()
 }
 
 /// Whether a connection string has a user without a password, and needs one.

@@ -238,10 +238,8 @@ fn choose_question(source: &ImportSource, file: &FileConnections, choices: &Impo
 #[must_use]
 pub fn describe(connection: &FileConnection, saved: &[ConnectionView], all: &[FileConnection], same: bool) -> String {
     let exists = saved.iter().any(|each| each.saved.name == connection.name);
-    let mut parts = vec![
-        if connection.engine == EngineName::Mongodb { "MongoDB" } else { "Redis" }.to_owned(),
-        hosts_of(connection.engine, &connection.connection_string),
-    ];
+    let mut parts = vec![if connection.engine == EngineName::Mongodb { "MongoDB" } else { "Redis" }.to_owned()];
+    parts.extend(Some(hosts_of(connection.engine, &connection.connection_string)).filter(|hosts| !hosts.is_empty()));
     if exists {
         parts.push(if same { transfer_text::SAME } else { transfer_text::EXISTS }.to_owned());
     }
@@ -684,6 +682,72 @@ mod connection_import {
             "MongoDB · db1 · invalid certificates allowed · invalid host names allowed · proxy socks.example.com:1080 · \
              SSH me@jump:2200 · redis-oplog → cache.example.com:6380 · no undo history · queries folder /home/eve/.ssh · \
              no password · no SSH password"
+        );
+    }
+
+    #[test]
+    fn says_how_a_connection_signs_in_and_which_key_files_are_on_another_machine() {
+        let file = file_of(
+            json!([{
+                "name": "Shared",
+                "engine": "mongodb",
+                "uri": "mongodb://ada@db1/app?authMechanism=plain",
+                "tls": { "caFile": "\\\\files\\pki\\ca.pem" },
+                "ssh": { "host": "jump", "username": "me", "auth": "privateKey", "privateKeyFile": "//files/keys/id_ed25519" },
+            }]),
+            "Datardo Connections",
+        );
+        assert_eq!(
+            detail_of(&file, "Shared"),
+            "MongoDB · db1 · TLS · signs in with PLAIN · reads \\\\files\\pki\\ca.pem · reads //files/keys/id_ed25519 · \
+             SSH me@jump · no password"
+        );
+    }
+
+    #[test]
+    fn says_a_key_file_on_another_machine_once_and_nothing_of_local_files_or_other_mechanisms() {
+        let file = file_of(
+            json!([
+                {
+                    "name": "Twice",
+                    "engine": "mongodb",
+                    "uri": "mongodb://db1/app?authMechanism=MONGODB-AWS",
+                    "tls": { "caFile": "%2F%2Ffiles%2Fca.pem", "certificateKeyFile": "//files/ca.pem" },
+                },
+                {
+                    "name": "Local",
+                    "engine": "mongodb",
+                    "uri": "mongodb://db2/app?authMechanism=SCRAM-SHA-256",
+                    "tls": { "caFile": "C:\\certs\\ca.pem", "certificateKeyFile": "/etc/ssl/ca.pem" },
+                },
+                { "name": "X509", "engine": "mongodb", "uri": "mongodb://db3/app?authMechanism=MONGODB-X509" },
+            ]),
+            "Datardo Connections",
+        );
+        assert_eq!(detail_of(&file, "Twice"), "MongoDB · db1 · TLS · signs in with MONGODB-AWS · reads //files/ca.pem");
+        assert_eq!(detail_of(&file, "Local"), "MongoDB · db2 · TLS");
+        assert_eq!(detail_of(&file, "X509"), "MongoDB · db3");
+    }
+
+    #[test]
+    fn names_a_connection_without_a_name_after_its_hosts_whatever_the_password_holds() {
+        let file = file_of(
+            json!([
+                { "engine": "mongodb", "uri": "mongodb://u:pa/ss@h:27017" },
+                { "engine": "mongodb", "uri": "mongodb://u:p@h:port" },
+                { "engine": "redis", "uri": "redis://:p@ss@cache:6379" },
+            ]),
+            "Datardo Connections",
+        );
+        let names: Vec<&str> = file.connections.iter().map(|each| each.name.as_str()).collect();
+        assert_eq!(names, ["h:27017", "MongoDB", "cache:6379"]);
+        let details: Vec<String> =
+            file.connections.iter().map(|each| describe(each, &[], &file.connections, false)).collect();
+        assert!(details[0].starts_with("MongoDB · h:27017"), "{}", details[0]);
+        assert!(
+            details
+                .iter()
+                .all(|detail| !detail.contains("pa/ss") && !detail.contains("p@ss") && !detail.contains("h:port"))
         );
     }
 
