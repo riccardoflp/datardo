@@ -2,7 +2,8 @@
  * Feature: runner.notify
  *
  * Short messages at the bottom right of the window that say what just happened and offer what follows, without
- * taking the focus. `view` says which show and how; the runner writes them (`src/runner/notify.ts`).
+ * taking the focus. `view` says which show and how; the runner writes them, and says when the end of some work also
+ * notifies the system (`core/features/src/runner/notify.rs`).
  */
 import type { NotificationAction } from '../../shared/feature';
 import type { Notification, NotificationLevel } from '../../shared/state/runner';
@@ -13,9 +14,6 @@ export const goesAwayAfterMs = 6000;
 
 /** At most 3 notifications show at once (Datardo's choice). */
 export const shownAtOnce = 3;
-
-/** Work that ran longer than 30 seconds also notifies the system while the window is not in front (Datardo's choice). */
-export const systemNotificationAfterMs = 30_000;
 
 /** One notification as it shows. */
 export interface NotificationView {
@@ -57,13 +55,4 @@ export function view(state: NotifyState): readonly NotificationView[] {
       ...(notification.element === undefined ? {} : { element: notification.element }),
     };
   });
-}
-
-/** Whether the end of some work also shows as a notification of the system. */
-export function notifiesTheSystem(work: {
-  readonly durationMs: number;
-  readonly windowInFront: boolean;
-  readonly setting: boolean;
-}): boolean {
-  return work.setting && !work.windowInFront && work.durationMs > systemNotificationAfterMs;
 }

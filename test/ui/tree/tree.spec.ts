@@ -180,6 +180,10 @@ test.describe('tree.show', () => {
     await database(window, 'shop', 'collapsed').click();
     await expect(database(window, 'shop', 'expanded')).toBeVisible();
     await expect(node(window, 'fs, GridFS bucket')).toBeVisible();
+    // gridfs.buckets: the tooltip of a bucket names its two collections.
+    await expect(
+      node(window, 'fs, GridFS bucket').getByTitle('GridFS bucket shop.fs (fs.files and fs.chunks)', { exact: true }),
+    ).toBeVisible();
     await expect(node(window, 'orders, 3 documents, collection')).toBeVisible();
     await expect(node(window, 'active_orders, view')).toBeVisible();
     const names = await tree

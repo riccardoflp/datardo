@@ -49,10 +49,10 @@ module.exports = {
     {
       name: 'nothing-dead',
       comment:
-        'M43: a file of src/features, src/shared or src/main is reached by the window (src/ui/main.tsx) or by the playground runtime (core/playground/js/entry.ts); what only the Rust core needs has no copy in TypeScript. src/features/runner/refuse.ts waits for M43 to decide runner.refuse.',
+        'M43: a file of src/features, src/shared or src/main is reached by the window (src/ui/main.tsx) or by the playground runtime (core/playground/js/entry.ts); what only the Rust core needs has no copy in TypeScript.',
       severity: 'error',
       from: { path: '^(src/ui/main\\.tsx|core/playground/js/entry\\.ts)$' },
-      to: { path: '^src/(features|shared|main)/', pathNot: '^src/features/runner/refuse\\.ts$', reachable: false },
+      to: { path: '^src/(features|shared|main)/', reachable: false },
     },
     {
       name: 'no-circular',

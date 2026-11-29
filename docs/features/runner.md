@@ -231,8 +231,10 @@ When a feature will not run, the user reads why in a sentence, where they are lo
 
 - **Kind**: View
 - **Engine**: Any
-- **Function**: `src/features/runner/refuse.ts › view(state)`
-- **Entry points**: shown by the runner. A refusal's **Details** is in the notification (`@notification`).
+- **Function**: `core/runner/src/notify.rs › report_refusal(state, clock, feature, code, message, audience)`
+- **Entry points**: shown by the runner. A refusal's **Details** is in the notification (`@notification`). A control
+  that would certainly be refused is disabled by the View that draws it, with the runner's message
+  (`src/features/runner/text.ts › readOnly`, or the text of its own area).
 - **Uses**: `runner.notify`, `runner.log`.
 - **Ported from**: *New in Datardo*; the messages are those of Mongoster's `errorMessage` (`src/tree.ts`) and of its
   features.
@@ -245,6 +247,8 @@ Acceptance:
 - [ ] The Log records `[<feature>] refused: <code>` and the message.
 - [ ] A control whose feature would certainly refuse is shown disabled, with the refusal's message as its tooltip,
       for the reasons known without asking the server: a read-only connection, a view, a connection not connected.
+      Each View says it for its own controls (Monitor, the Server page's clients and slow log, the menus of the tree
+      and the table); there is no function of its own for it.
 - [ ] A refusal to a tool of the MCP server is returned to the assistant as the tool's error, with the code and the
       message.
 
