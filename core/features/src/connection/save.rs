@@ -218,6 +218,33 @@ mod connection_save {
     }
 
     #[test]
+    fn names_a_connection_with_an_empty_name_after_its_hosts_whatever_the_password_holds() {
+        for (engine, connection_string, name) in [
+            ("mongodb", "mongodb://u:pa/ss@h:27017", "h:27017"),
+            ("redis", "redis://:p@ss@cache:6379", "cache:6379"),
+            ("mongodb", "mongodb://u:p@h:port", "MongoDB"),
+        ] {
+            let form =
+                form_of(engine, &json!({ "connectionString": connection_string, "redisMode": "connection-string" }));
+            let saved = saving(json!({ "form": form_json(&form), "connection": null }), local_state());
+            assert_eq!(steps_of(&saved), [format!("save the connection {name}")]);
+            let said = format!("{} {}", saved["plan"]["title"], saved["plan"]["after"]);
+            assert!(!said.contains("pa/ss") && !said.contains("p@ss") && !said.contains("h:port"), "{said}");
+        }
+    }
+
+    #[test]
+    fn keeps_beside_the_connection_the_hosts_of_connection_string_secrets_and_none_when_it_has_none_to_show() {
+        let read = |connection_string: &str| {
+            let form = form_of("mongodb", &json!({ "connectionString": connection_string }));
+            connection_from_form(&form, None, &no_file_missing()).map(|draft| draft.hosts)
+        };
+        assert_eq!(read("mongodb://u:pa/ss@h:27017"), Ok("h:27017".to_owned()));
+        assert_eq!(read("mongodb://ada:p@ss@db1:27017,db2:27017/app"), Ok("db1:27017,db2:27017".to_owned()));
+        assert_eq!(read("mongodb://u:p@h:port"), Ok(String::new()));
+    }
+
+    #[test]
     fn gives_a_new_id_that_no_other_connection_has() {
         assert_eq!(new_connection_id(1_763_400_000_000.0, &[]).as_str(), "c-mi3etw5c");
         assert_eq!(new_connection_id(1_763_400_000_000.0, &["c-mi3etw5c", "c-mi3etw5c-2"]).as_str(), "c-mi3etw5c-3");

@@ -53,6 +53,23 @@ describe('home.address', () => {
   it('two connections to localhost:27017 with different users show the same address', () => {
     expect(address(typed('mongodb://ann:a@localhost:27017'))).toBe(address(typed('mongodb://bob:b@localhost:27017')));
   });
+
+  it('no card shows a character of a password, whatever it holds', () => {
+    // The hosts the core keeps when it saves mongodb://u:pa/ss@h:27017, redis://:p@ss@cache:6379 and
+    // mongodb://u:p@h:port (connection.save, connection.string-secrets).
+    const slash = { hosts: 'h:27017', address: 'mongodb://u@h:27017' };
+    expect(address(slash)).toBe('h:27017');
+    expect(addressHosts(slash).join('\n')).not.toMatch(/pa|ss/u);
+    expect(address({ hosts: 'db1:27017,db2:27017', address: 'mongodb://ada@db1:27017,db2:27017/app' })).toBe(
+      'db1:27017 +1',
+    );
+    expect(address({ hosts: 'cache:6379', address: 'redis://cache:6379' })).toBe('cache:6379');
+    const none = { hosts: '', address: 'mongodb://u@h:port' };
+    expect(address(none)).toBe('');
+    expect(
+      address({ ...none, ssh: { host: 'bastion.example.com', port: 22, username: 'deploy', authentication: 'agent' } }),
+    ).toBe('');
+  });
 });
 
 const connections: readonly ConnectionView[] = [

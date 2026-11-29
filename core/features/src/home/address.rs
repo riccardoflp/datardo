@@ -98,27 +98,26 @@ pub fn address(connection: &AddressInput<'_>) -> String {
     let others = all.len().saturating_sub(1);
     let hosts = if is_srv(connection) || others == 0 { first } else { format!("{first} +{others}") };
     match connection.ssh {
-        None => hosts,
-        Some(ssh) => format!("{hosts} via {}", ssh_host(&ssh.host)),
+        // No hosts to show: no address, also with a tunnel.
+        Some(ssh) if !hosts.is_empty() => format!("{hosts} via {}", ssh_host(&ssh.host)),
+        _ => hosts,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::connection::string_secrets::{SecretsMode, without_secrets};
+    use crate::connection::types::hosts_of;
     use datardo_shared::connection::SshAuthentication;
+    use datardo_shared::engine_request::EngineName;
 
-    /// What the connection area keeps beside a connection, from the connection string the user typed.
+    /// What the connection area keeps beside a connection, from the connection string the user typed: its hosts as
+    /// `connection.save` keeps them, and the connection string without its secrets.
     fn typed(connection_string: &str, ssh: Option<&str>) -> String {
-        let hosts = connection_string.split_once("://").map_or(connection_string, |(_, rest)| rest);
-        let lead = match connection_string.split_once("://") {
-            Some((scheme, rest)) => {
-                let rest =
-                    rest.find(['@', '/']).filter(|at| rest[*at..].starts_with('@')).map_or(rest, |at| &rest[at + 1..]);
-                format!("{scheme}://{rest}")
-            }
-            None => connection_string.to_owned(),
-        };
+        let engine = if connection_string.starts_with("redis") { EngineName::Redis } else { EngineName::Mongodb };
+        let hosts = hosts_of(engine, connection_string);
+        let lead = without_secrets(connection_string, SecretsMode::Shown).connection_string;
         let tunnel = ssh.map(|host| SshSettings {
             host: host.to_owned(),
             port: 22,
@@ -126,7 +125,7 @@ mod tests {
             authentication: SshAuthentication::Agent,
             private_key_file: None,
         });
-        let input = AddressInput { hosts, address: Some(&lead), ssh: tunnel.as_ref() };
+        let input = AddressInput { hosts: &hosts, address: Some(&lead), ssh: tunnel.as_ref() };
         address(&input)
     }
 
@@ -154,6 +153,22 @@ mod tests {
                 typed("mongodb://10.0.0.5:27017", Some("deploy@bastion.example.com:2222")),
                 "10.0.0.5:27017 via bastion.example.com"
             );
+            assert_eq!(typed("mongodb://u:pa/ss@h:27017", None), "h:27017");
+            assert_eq!(typed("mongodb://ada:p@ss@db1:27017,db2:27017/app", None), "db1:27017 +1");
+            assert_eq!(typed("redis://:p@ss@cache:6379", None), "cache:6379");
+            assert_eq!(typed("mongodb://u:p@h:port", None), "");
+            assert_eq!(typed("mongodb://u:p@h:port", Some("deploy@bastion.example.com")), "");
+        }
+
+        #[test]
+        fn no_card_shows_a_character_of_a_password_whatever_it_holds() {
+            let hosts = hosts_of(EngineName::Mongodb, "mongodb://u:pa/ss@h:27017");
+            let input = AddressInput { hosts: &hosts, ssh: None, address: Some("mongodb://u@h:27017") };
+            assert_eq!(address(&input), "h:27017");
+            assert_eq!(address_hosts(&input), ["h:27017"]);
+            for shown in [address(&input), address_hosts(&input).join("\n")] {
+                assert!(!shown.contains("pa") && !shown.contains("ss"), "{shown}");
+            }
         }
 
         #[test]

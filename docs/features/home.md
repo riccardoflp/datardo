@@ -326,17 +326,14 @@ What a card shows for where a connection leads: enough to tell two connections a
   - `rediss://default:s3cret@cache.example.com:6380` → `cache.example.com:6380`
   - `mongodb://10.0.0.5:27017`, through an SSH tunnel to `deploy@bastion.example.com:2222` → `10.0.0.5:27017 via
     bastion.example.com`
-  - `mongodb://u:pa/ss@h:27017`, a password with a `/` that was not percent-encoded → `h:27017` *(differs)*
+  - `mongodb://u:pa/ss@h:27017`, a password with a `/` that was not percent-encoded → `h:27017`
   - `mongodb://ada:p@ss@db1:27017,db2:27017/app` → `db1:27017 +1`
   - `redis://:p@ss@cache:6379` → `cache:6379`
-  - `mongodb://u:p@h:port`, no hosts to show → an empty address *(differs)*
+  - `mongodb://u:p@h:port`, no hosts to show → an empty address
 - **Uses**: `connection.secrets`, for what must not be read; `connection.string-secrets`, `connection.save`, for the
   hosts kept.
 - **Ported from**: *New in Datardo*. The hosts without any part of a password come from Mongoster 0.11.0's default
   name of a connection (`src/shared/connectionsFile.ts › hostOf`).
-- **Differs**: (M44) the hosts kept beside a MongoDB connection whose password has a `/` in it are the text before
-  that `/`, which the card shows as its address: `mongodb://u:pa/ss@h:27017` shows `u:pa`; and hosts that are not a
-  list of hosts are shown as they were written.
 
 Acceptance:
 
@@ -345,7 +342,7 @@ Acceptance:
 - [ ] Resting the pointer on `db1.example.com:27017 +2` shows the three hosts, one for each line, and nothing else.
 - [ ] Two connections to `localhost:27017` with different users show the same address.
 - [ ] No card shows a character of a password, whatever it holds: saved with `mongodb://u:pa/ss@h:27017`, the card
-  shows `h:27017`, and nothing of `pa/ss` is in its text or its tooltip *(differs)*.
+  shows `h:27017`, and nothing of `pa/ss` is in its text or its tooltip.
 
 ### `home.filter` — Filter the cards by text and by engine
 

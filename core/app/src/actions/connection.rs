@@ -469,6 +469,31 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    mod connection_save {
+        use super::*;
+
+        fn saved_of(connection_string: &str, before: Option<&SavedConnection>) -> SavedConnection {
+            let form = form_from_json(&json!({ "engine": "mongodb", "connectionString": connection_string })).unwrap();
+            let draft = connection_from_form(&form, None, &FileFacts::default()).unwrap();
+            saved_from(ConnectionId::from("c-1"), draft, before)
+        }
+
+        #[test]
+        fn keeps_no_character_of_a_password_in_the_saved_connections_whatever_it_holds() {
+            let saved = saved_of("mongodb://u:pa/ss@h:27017", None);
+            assert_eq!((saved.name.as_str(), saved.hosts.as_str()), ("h:27017", "h:27017"));
+            assert!(!to_json(&saved).to_string().contains("pa/ss"));
+        }
+
+        #[test]
+        fn writes_anew_the_hosts_of_a_connection_saved_before_with_part_of_its_password_in_them() {
+            let mut before = saved_of("mongodb://u@h:27017", None);
+            before.hosts = "u:pa".to_owned();
+            let saved = saved_of("mongodb://u:pa/ss@h:27017", Some(&before));
+            assert_eq!(saved.hosts, "h:27017");
+        }
+    }
+
     mod the_ids {
         use super::*;
 

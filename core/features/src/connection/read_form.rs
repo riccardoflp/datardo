@@ -9,8 +9,8 @@ use super::redis_string::{
     redis_to_string,
 };
 use super::string_secrets::{
-    SECRET_OPTION_NAMES, SecretsMode, decoded, encode_password, option_name, option_value, split_credentials,
-    uri_parts, without_secrets,
+    SECRET_OPTION_NAMES, SecretsMode, decoded, encode_password, hosts_to_show, option_name, option_value,
+    split_credentials, uri_parts, without_secrets,
 };
 use super::text::{form_text, redis_text};
 use super::types::FileFacts;
@@ -49,6 +49,11 @@ struct Address {
 
 fn replace(value: &str) -> SecretChange {
     SecretChange::Replace { value: value.to_owned() }
+}
+
+/// The name of a connection whose connection string has no hosts to show: its engine.
+fn engine_name(engine: EngineName) -> &'static str {
+    if engine == EngineName::Redis { "Redis" } else { "MongoDB" }
 }
 
 fn refused(code: &str, message: impl Into<String>, field: FormField) -> FormRefusal {
@@ -138,7 +143,7 @@ fn mongo_address(form: &ConnectionForm, saved: Option<&ConnectionView>) -> Resul
     Ok(Address {
         password: password_change(secrets.password.as_deref(), typed, same.is_some_and(|saved| saved.secrets.password)),
         address,
-        hosts: uri.hosts,
+        hosts: hosts_to_show(written),
         secret_options,
     })
 }
@@ -365,7 +370,13 @@ pub fn connection_from_form(form: &ConnectionForm, saved: Option<&ConnectionView
     let SshSecrets { ssh_password, passphrase } = ssh_secrets(form, ssh.as_ref(), saved);
     let name = js_trim(&form.name);
     Ok(ConnectionDraft {
-        name: if name.is_empty() { address.hosts.clone() } else { name.to_owned() },
+        name: if !name.is_empty() {
+            name.to_owned()
+        } else if address.hosts.is_empty() {
+            engine_name(form.engine).to_owned()
+        } else {
+            address.hosts.clone()
+        },
         engine: form.engine,
         address: address.address,
         hosts: address.hosts,
@@ -432,6 +443,29 @@ mod connection_read_form {
         assert_eq!(draft["name"], "a:1,b:2");
         assert_eq!(draft["address"], "mongodb://u@a:1,b:2/db");
         assert_json(&draft["password"], &json!({ "kind": "replace", "value": "p" }));
+    }
+
+    #[test]
+    fn names_a_connection_after_its_hosts_whatever_the_password_holds() {
+        let slash = draft_of(&form("mongodb", json!({ "connectionString": "mongodb://u:pa/ss@h:27017" })), None);
+        assert_eq!(slash["name"], "h:27017");
+        assert_eq!(slash["hosts"], "h:27017");
+        assert_eq!(slash["address"], "mongodb://u@h:27017");
+        assert_json(&slash["password"], &json!({ "kind": "replace", "value": "pa/ss" }));
+        let redis = draft_of(
+            &form("redis", json!({ "redisMode": "connection-string", "connectionString": "redis://:p@ss@cache:6379" })),
+            None,
+        );
+        assert_eq!(redis["name"], "cache:6379");
+        assert_eq!(redis["address"], "redis://cache");
+        assert_json(&redis["password"], &json!({ "kind": "replace", "value": "p%40ss" }));
+    }
+
+    #[test]
+    fn names_a_connection_after_its_engine_when_it_has_no_hosts_to_show() {
+        let draft = draft_of(&form("mongodb", json!({ "connectionString": "mongodb://u:p@h:port" })), None);
+        assert_eq!(draft["name"], "MongoDB");
+        assert_eq!(draft["hosts"], "");
     }
 
     #[test]
