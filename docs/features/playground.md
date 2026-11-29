@@ -453,11 +453,6 @@ awaited where it is, and the value of its last expression is returned.
 - **Ported from**: `src/playground/rewrite.ts › rewritePlayground`, `iterate`, `checkSync` and `finish` of Mongoster
   0.11.0 (its decision D23 and its proposal 0005, *The playground's rewriter on Babel*); the README's item
   **Playground** (*As in mongosh, `await` isn't needed*). Decision D87.
-- **Differs**: (M48) the script is parsed with `acorn` and text is inserted at the offsets of its nodes. A function
-  that is not `async` is left as it is, so that a call in it gives a promise: `function ids(name) { return
-  db[name].find().toArray().map((d) => d._id) }` fails with *….map is not a function*, and a callback of `forEach`
-  or `map` of an array gets promises. Nothing names the call made in a getter, a constructor or the function given to
-  `sort`.
 
 Rules:
 
@@ -537,7 +532,8 @@ Worked examples (each is a whole script on the database `shop`, whose collection
 - `[1, 2].map((n) => db.items.findOne({ n }).name)` → `["pen", "ink"]`.
 - `[1, 5, 2].filter((n) => db.items.findOne({ n }))` → `[1, 2]`; `[5, 2, 1].find((n) => db.items.findOne({ n }))` →
   `2`; `[1, 2].reduce((sum, n) => sum + db.items.findOne({ n }).n, 10)` → `13`.
-- `const twice = (n) => db.items.findOne({ n }).n * 2` on line 1, `[1, 2].map(twice)` on line 2 → `[2, 4]`.
+- `const twice = (n) => db.items.findOne({ n }).n * 2;` on line 1, `[1, 2].map(twice)` on line 2 → `[2, 4]` (the
+  `;` keeps line 2 from reading as `2[1, 2]`).
 - `class Shelf { constructor(name) { this.name = name } first() { return db[this.name].findOne({}).n } }` on line
   1, `new Shelf("stock").first()` on line 2 → `9`.
 - `function cmp(x, y) { return x.localeCompare(y) }` on line 1, `["b", "c", "a"].sort((x, y) => cmp(x, y))` on line
@@ -545,8 +541,8 @@ Worked examples (each is a whole script on the database `shop`, whose collection
 - `[2, 1].sort((a, b) => db.items.findOne({ n: a }).n - db.items.findOne({ n: b }).n)` → fails with
   *db.items.findOne({ n: a }) gives its result later, and the function given to sort() cannot wait for it: move the
   call to a function or a method, which can.*, line 1.
-- `const count = (n) => db.items.findOne({ n }).n` on line 1, `[2, 1].sort((a, b) => count(a) - count(b))` on line 2
-  → fails with *count(a) gives its result later, and the function given to sort() cannot wait for it: move the call
+- `const count = (n) => db.items.findOne({ n }).n;` on line 1, `[2, 1].sort((a, b) => count(a) - count(b))` on line
+  2 → fails with *count(a) gives its result later, and the function given to sort() cannot wait for it: move the call
   to a function or a method, which can.*, line 2.
 - `const o = {` on line 1, `get n() { return db.items.findOne({}).n }` on line 2, `};` on line 3, `o.n` on line 4 →
   fails with *db.items.findOne({}) gives its result later, and a getter cannot wait for it: move the call to a
@@ -558,25 +554,24 @@ Worked examples (each is a whole script on the database `shop`, whose collection
 
 Acceptance:
 
-- [ ] Each worked example above gives its result. *(differs)*
+- [ ] Each worked example above gives its result.
 - [ ] The two scripts of Mongoster 0.11.0's notes run on `shop`: `db.getCollectionNames().forEach((name) => {
   db[name].find().toArray().forEach((d) => print(d)) })` prints the three documents, and `function ids(name) { return
   db[name].find().toArray().map((d) => d._id) }` then `ids("items")` gives `[1, 2]`; neither fails with *… is not a
-  function*. *(differs)*
+  function*.
 - [ ] `[1, 2, 3].forEach((n) => db.log.insertOne({ _id: n }))` sends the three `insert` commands one after the
-  other, each once the one before has answered, and `db.log` then holds `_id` 1, 2 and 3. *(differs)*
+  other, each once the one before has answered, and `db.log` then holds `_id` 1, 2 and 3.
 - [ ] `Promise.all([1, 2].map(async (n) => db.items.findOne({ n })))` gives the two documents, and both `find`
   commands are sent before either answers.
 - [ ] A function that makes no call, such as the comparator `(a, b) => a - b` of `[2, 1, 3].sort(…)`, gives `[1, 2,
   3]`, and `String` of it gives its text as written.
 - [ ] Each statement keeps its line: a script of 1,000 lines whose lines 1 to 996 are `var x1 =
   db.items.countDocuments()` to `var x996 = db.items.countDocuments()`, then `function f() {`, `throw new
-  Error("after " + db.items.countDocuments())` and `}`, and `f()` fails with *after 2*, on line 998. *(differs)*
+  Error("after " + db.items.countDocuments())` and `}`, and `f()` fails with *after 2*, on line 998.
 - [ ] A getter, a setter, a constructor, a generator, the value of a class field and a static block that use the
   result of `db.items.findOne({})` at once each fail with the error above, naming *a getter*, *a setter*, *a
-  constructor*, *a generator*, *the value of a class field* and *a static block*, on the line of the call. *(differs)*
+  constructor*, *a generator*, *the value of a class field* and *a static block*, on the line of the call.
 - [ ] A call whose text is longer than 60 characters is quoted in that error by its first 59 characters and `…`.
-  *(differs)*
 - [ ] `try { f() } catch (e) { print(e.name) }`, with `function f() { db.items.findOne({}); return missing }` on
   the line before, prints `ReferenceError`: an error of a function that waited is caught as one thrown at once.
 - [ ] `db.users.find({` gives the syntax error *Unexpected token* at line 1; nothing is run.
@@ -593,16 +588,13 @@ The names a script has: `db`, collections with the methods of mongosh, cursors, 
 - **Kind**: Derivation
 - **Engine**: MongoDB
 - **Function**: `src/main/playground/script.ts › runScript(start, post)`, the runtime the process of a run loads into
-  QuickJS (decision D78); `core/features/src/playground/runtime.rs › runtime(run)` describes its names for the core.
+  QuickJS (decision D78), with `src/shared/playground/waiting.ts › iterate`, `checkSync` and `finish`, which the
+  rewritten script calls; `core/features/src/playground/runtime.rs › runtime(run)` describes its names for the core.
 - **Uses**: `playground.rewrite`, `playground.sessions`, `playground.writes`; used by `playground.run`,
   `playground.autocomplete`.
 - **Ported from**: `src/playground/shell.ts` (`Shell`, `ShellCursor`, `ShellMongo`, `helpers`); `ShellCursor.map`
   and `src/playground/rewrite.ts › iterate`, `checkSync` and `finish` of Mongoster 0.11.0; the README's item
   **Playground** (*Available*).
-- **Differs**: (M48) the methods of an array call their function as the language does: a function of the script that
-  calls the database gives `map`, `filter` and the others a promise, which they neither wait for nor give one after
-  the other. A cursor's `map` already waits for a promise its function gives, but such a function, which
-  `playground.rewrite` leaves as it is, gives `undefined` for `db.users.findOne(…).name`.
 
 Rules:
 
@@ -688,9 +680,9 @@ Acceptance:
 - [ ] `sleep(2000)` holds the script for two seconds and the window stays usable.
 - [ ] `setTimeout`, `require`, `process` and `fetch` are not defined.
 - [ ] The worked examples of `shop.orders` and `shop.users` give `["Ada", "Bob"]` twice, `true`, `false` and
-  `["aAda", "bBob"]`. *(differs)*
+  `["aAda", "bBob"]`.
 - [ ] `[7, 8].forEach((id) => db.users.updateOne({ _id: id }, { $set: { seen: true } }))` sends the second `update`
-  only once the first has answered, and the script's next line sees both users with `seen: true`. *(differs)*
+  only once the first has answered, and the script's next line sees both users with `seen: true`.
 - [ ] `[1, 2].map((x) => x + 1)` gives `[2, 3]` and `[1, 2].map((x) => x + 1) instanceof Array` is `true`: an array
   method whose function meets no promise gives its value, not a promise.
 

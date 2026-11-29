@@ -3,8 +3,8 @@
  * (`playground.statements`): what each **Run** button runs. The script is parsed as `playground.rewrite` parses it;
  * `databaseAt` is ported from Mongoster's `src/playground/context.ts`.
  */
-import type { AnyNode } from 'acorn';
-import { isNode, parsedScript } from './parse';
+import type { Statement as StatementNode } from '@babel/types';
+import { parsedScript } from './parse';
 
 /** A statement of the script, or several that start on the same line: one **Run** button. */
 export interface Statement {
@@ -16,11 +16,11 @@ export interface Statement {
   readonly end: number;
 }
 
-/** Whether a statement at the top level does something alone: not `;`, a directive, or a declaration of a function. */
-function doesSomething(node: AnyNode): boolean {
-  if (isNode(node, 'ExpressionStatement')) {
-    return node.directive === undefined;
-  }
+/**
+ * Whether a statement at the top level does something alone: not `;` or a declaration of a function or a class. The
+ * directives (`"use strict"`) are not among the statements: the parser keeps them apart.
+ */
+function doesSomething(node: StatementNode): boolean {
   return node.type !== 'EmptyStatement' && node.type !== 'FunctionDeclaration' && node.type !== 'ClassDeclaration';
 }
 
@@ -60,13 +60,15 @@ export function scriptStatements(source: string): readonly Statement[] {
     if (!doesSomething(node)) {
       continue;
     }
-    const firstLine = lineOf(starts, node.start);
-    const lastLine = lineOf(starts, Math.max(node.start, node.end - 1));
+    const start = node.start ?? 0;
+    const end = node.end ?? start;
+    const firstLine = lineOf(starts, start);
+    const lastLine = lineOf(starts, Math.max(start, end - 1));
     const previous = items[items.length - 1];
     if (previous?.firstLine === firstLine) {
-      items[items.length - 1] = { ...previous, lastLine, end: node.end };
+      items[items.length - 1] = { ...previous, lastLine, end };
     } else {
-      items.push({ firstLine, lastLine, start: node.start, end: node.end });
+      items.push({ firstLine, lastLine, start, end });
     }
   }
   return items;

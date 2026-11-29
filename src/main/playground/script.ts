@@ -9,7 +9,8 @@
  */
 import { createContext, runInContext } from 'node:vm';
 import type { Json } from '../../shared/engine-request';
-import { resolveName } from '../../shared/playground/rewrite';
+import { finishName, iterateName, resolveName, syncName } from '../../shared/playground/rewrite';
+import { checkSync, finish, iterate } from '../../shared/playground/waiting';
 import { errorMessage, scriptLine } from '../../features/playground/results/ending';
 import { resultValue } from '../../features/playground/results/value';
 import {
@@ -260,6 +261,9 @@ function contextOf(run: ScriptRun): object {
     ...bson,
     EJSON: extendedJson(run.runtimeName),
     [resolveName]: (value: unknown) => value,
+    [iterateName]: iterate,
+    [syncName]: checkSync,
+    [finishName]: finish,
   };
   let replaced: { value: unknown } | undefined;
   Object.defineProperty(context, 'db', {

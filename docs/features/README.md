@@ -511,8 +511,8 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`playground.target`](playground.md#playgroundtarget--the-connection-and-database-of-a-playground) | The connection and database of a playground | Operation | M28 | Built |
 | [`playground.run`](playground.md#playgroundrun--run-a-playground) | Run a playground | Operation | M28 | Built |
 | [`playground.statements`](playground.md#playgroundstatements--the-statements-of-a-script) | The statements of a script | Derivation | M28 | Built |
-| [`playground.rewrite`](playground.md#playgroundrewrite--await-the-calls-of-a-script) | Await the calls of a script | Derivation | M28, M48 (changed) | Differs |
-| [`playground.runtime`](playground.md#playgroundruntime--what-a-script-can-use) | What a script can use | Derivation | M28, M48 (changed) | Differs |
+| [`playground.rewrite`](playground.md#playgroundrewrite--await-the-calls-of-a-script) | Await the calls of a script | Derivation | M28, M48 (changed) | Documented |
+| [`playground.runtime`](playground.md#playgroundruntime--what-a-script-can-use) | What a script can use | Derivation | M28, M48 (changed) | Documented |
 | [`playground.sessions`](playground.md#playgroundsessions--sessions-and-transactions-in-a-script) | Sessions and transactions in a script | Derivation | M28 | Built |
 | [`playground.results`](playground.md#playgroundresults--the-results-of-a-run) | The results of a run | View | M28 | Built |
 | [`playground.stop`](playground.md#playgroundstop--stop-a-run) | Stop a run | Operation | M28 | Built |

@@ -200,7 +200,7 @@ mod tests {
             assert!(mongosh_code(&query, &target).starts_with("db.getCollection(\"my-coll.2024\").find("));
         }
 
-        /// The TypeScript parses the code with acorn; here it is the code the TypeScript gave, which parsed.
+        /// The TypeScript parses the code with Babel's parser; here it is the code the TypeScript gave, which parsed.
         #[test]
         fn writes_text_that_parses_as_javascript() {
             assert_fixture("mongosh", mongosh_code);

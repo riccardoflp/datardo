@@ -8,7 +8,10 @@ import { join, relative, sep } from 'node:path';
 /** The dependencies decision D22 allows: names, or prefixes ending in `/` for families of packages. */
 // D80: the drivers, `ssh2` and `json5` went with the TypeScript core; `mongodb` is a dev dependency of the tests.
 export const allowedDependencies = [
-  'acorn',
+  // D87: the parser and the generator of the playground's rewriting, in place of acorn.
+  '@babel/parser',
+  '@babel/generator',
+  '@babel/types',
   'chart.js',
   'react',
   'react-dom',

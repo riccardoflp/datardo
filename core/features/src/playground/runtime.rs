@@ -19,7 +19,7 @@ use self::methods::{
     is_missing_on_aggregation,
 };
 use self::printing::PRINTERS;
-use super::rewrite::RESOLVE_NAME;
+use super::rewrite::REWRITE_NAMES;
 use super::text;
 use super::types::json_object;
 use datardo_shared::json::Json;
@@ -111,12 +111,13 @@ fn owned(names: &[&str]) -> Vec<String> {
 
 /// Feature: playground.runtime — the names a script has for a run on `run.database`: `db` (the current database,
 /// which `use("name")` changes), `use`, the functions of printing and `console`, `sleep`, the BSON types and the
-/// function the rewriting awaits through; no `require`, `import`, `process`, timers, files or network.
+/// functions the rewritten script calls (`__datardoResolve`, `__datardoIterate`, `__datardoSync`,
+/// `__datardoFinish`); no `require`, `import`, `process`, timers, files or network.
 #[must_use]
 pub fn runtime(run: &RuntimeRun) -> Runtime {
     let mut names = owned(&["db", "use", "print", "printjson", "console", "sleep"]);
     names.extend(owned(BSON_TYPES));
-    names.push(RESOLVE_NAME.to_owned());
+    names.extend(owned(&REWRITE_NAMES));
     Runtime {
         database: run.database.clone(),
         names,
@@ -256,6 +257,9 @@ mod tests {
             let names = runtime(&RuntimeRun { database: "shop".to_owned() });
             assert_eq!(names.database, "shop");
             for name in ["db", "use", "print", "printjson", "console", "sleep"] {
+                assert!(names.names.iter().any(|each| each == name), "{name}");
+            }
+            for name in ["__datardoResolve", "__datardoIterate", "__datardoSync", "__datardoFinish"] {
                 assert!(names.names.iter().any(|each| each == name), "{name}");
             }
             for name in ["ObjectId", "ISODate", "NumberDecimal", "Timestamp", "EJSON"] {

@@ -458,7 +458,11 @@ async fn stops_a_run_waiting_in_the_script_or_for_a_drop_and_shows_that_it_was_s
 
     let began = Instant::now();
     start_run(&started, &tab, "print(\"before\");\nsleep(60000);\nprint(\"after\")").await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    // The script is in its sleep once it has printed: the process may take a while to start while others run.
+    let until = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < until && !log_text(&started).contains("[Playground] before") {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     services.playgrounds.stop(&services).await;
     assert!(began.elapsed() < Duration::from_secs(10));
     let stopped = services.state.get().playgrounds.get(&tab).unwrap().result.clone().unwrap();
@@ -556,4 +560,125 @@ async fn commits_the_transactions_of_a_script_and_closes_what_it_left_open() {
         Ok(json!({ "$numberInt": "0" }))
     );
     started.core.services().engines.disconnect_all().await;
+}
+
+/// The database of the worked examples of `playground.rewrite`: `items` with `{ _id: 1, n: 1, name: "pen" }` and `{
+/// _id: 2, n: 2, name: "ink" }`, and `stock` with `{ _id: 9, n: 9 }`.
+async fn insert_items(started: &Started) {
+    let items = json!([{ "_id": 1, "n": 1, "name": "pen" }, { "_id": 2, "n": 2, "name": "ink" }]);
+    send(started, Some("items"), "insertMany", vec![items]).await.unwrap();
+    send(started, Some("stock"), "insertOne", vec![json!({ "_id": 9, "n": 9 })]).await.unwrap();
+}
+
+/// The functions of a script and the callbacks of an array's methods wait for the database, against a real server: the
+/// exit criteria of M48.
+mod playground_rewrite {
+    use super::*;
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn runs_the_two_scripts_of_mongosters_notes_and_keeps_the_lines_of_1000() {
+        let Some(server) = mongod(false) else { return };
+        let started = started(&server, false).await;
+        insert_items(&started).await;
+        let tab = open_playground(&started).await;
+
+        let printed = run(
+            &started,
+            &tab,
+            "db.getCollectionNames().forEach((name) => { db[name].find().toArray().forEach((d) => print(d)) })",
+        )
+        .await;
+        assert_eq!(printed.error, None, "{printed:?}");
+        assert_eq!(
+            printed.output,
+            [r#"{ _id: 1, n: 1, name: "pen" }"#, r#"{ _id: 2, n: 2, name: "ink" }"#, "{ _id: 9, n: 9 }"]
+        );
+
+        let ids = run(
+            &started,
+            &tab,
+            "function ids(name) { return db[name].find().toArray().map((d) => d._id) }\nids(\"items\")",
+        )
+        .await;
+        assert_eq!(ids.error, None, "{ids:?}");
+        assert_eq!(
+            serde_json::to_value(&ids.value).unwrap(),
+            json!({ "kind": "value", "value": [{ "$numberInt": "1" }, { "$numberInt": "2" }] })
+        );
+
+        let mut lines: Vec<String> = (1..=996).map(|n| format!("var x{n} = db.items.countDocuments()")).collect();
+        lines.extend(
+            ["function f() {", "throw new Error(\"after \" + db.items.countDocuments())", "}", "f()"].map(String::from),
+        );
+        let long = run(&started, &tab, &lines.join("\n")).await;
+        let error = long.error.expect("the script fails");
+        assert_eq!((error.message.as_str(), error.line), ("after 2", Some(998)));
+        started.core.services().engines.disconnect_all().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn writes_in_a_for_each_one_after_the_other_and_names_what_cannot_wait() {
+        let Some(server) = mongod(false) else { return };
+        let started = started(&server, false).await;
+        insert_items(&started).await;
+        let tab = open_playground(&started).await;
+
+        let logged = run(
+            &started,
+            &tab,
+            "[1, 2, 3].forEach((n) => db.log.insertOne({ _id: n }))\ndb.log.find().sort({ _id: 1 }).toArray().map((d) => d._id)",
+        )
+        .await;
+        assert_eq!(logged.error, None, "{logged:?}");
+        assert_eq!(
+            serde_json::to_value(&logged.value).unwrap(),
+            json!({ "kind": "value", "value": [{ "$numberInt": "1" }, { "$numberInt": "2" }, { "$numberInt": "3" }] })
+        );
+
+        let sorted =
+            run(&started, &tab, "[2, 1].sort((a, b) => db.items.findOne({ n: a }).n - db.items.findOne({ n: b }).n)")
+                .await;
+        let error = sorted.error.expect("the sort fails");
+        assert_eq!(
+            error.message,
+            "db.items.findOne({ n: a }) gives its result later, and the function given to sort() cannot wait for it: \
+             move the call to a function or a method, which can."
+        );
+        assert_eq!(error.line, Some(1));
+        started.core.services().engines.disconnect_all().await;
+    }
+}
+
+/// The methods of an array and a cursor's `map` wait for a function that calls the database, against a real server.
+mod playground_runtime {
+    use super::*;
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn maps_and_updates_with_functions_that_call_the_database() {
+        let Some(server) = mongod(false) else { return };
+        let started = started(&server, false).await;
+        let orders = json!([{ "_id": 1, "userId": 7 }, { "_id": 2, "userId": 8 }]);
+        send(&started, Some("orders"), "insertMany", vec![orders]).await.unwrap();
+        let users = json!([{ "_id": 7, "name": "Ada" }, { "_id": 8, "name": "Bob" }]);
+        send(&started, Some("users"), "insertMany", vec![users]).await.unwrap();
+        let tab = open_playground(&started).await;
+
+        let names = run(
+            &started,
+            &tab,
+            &[
+                "const mapped = db.orders.find().sort({ _id: 1 }).map((o) => db.users.findOne({ _id: o.userId }).name).toArray();",
+                "[7, 8].forEach((id) => db.users.updateOne({ _id: id }, { $set: { seen: true } }));",
+                "[mapped, [7, 8].map((id) => db.users.findOne({ _id: id }).name), db.users.countDocuments({ seen: true })]",
+            ]
+            .join("\n"),
+        )
+        .await;
+        assert_eq!(names.error, None, "{names:?}");
+        assert_eq!(
+            serde_json::to_value(&names.value).unwrap(),
+            json!({ "kind": "value", "value": [["Ada", "Bob"], ["Ada", "Bob"], { "$numberInt": "2" }] })
+        );
+        started.core.services().engines.disconnect_all().await;
+    }
 }
