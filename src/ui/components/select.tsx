@@ -166,7 +166,13 @@ export function Select<Value extends string>(props: SelectProps<Value>): React.J
             list.show();
           }
         }}
-        onKeyDown={onKeyDown}
+        onKeyDown={(event) => {
+          // The page's own keys come first: a key it takes (`Enter` that runs a query) opens nothing.
+          rest.onKeyDown?.(event);
+          if (!event.defaultPrevented) {
+            onKeyDown(event);
+          }
+        }}
         onBlur={list.close}
       >
         <span className={styles['value']}>
