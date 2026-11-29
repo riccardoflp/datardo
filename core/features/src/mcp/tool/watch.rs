@@ -11,9 +11,10 @@ use crate::mcp::arguments::{
     ResumeToken, bool_arg, database_and_collection, int_arg, list_arg, resume_token, string_arg, time_arg,
     tool_connection,
 };
-use crate::mcp::output_limits::{ITEMS_ROOM, counted, fitted_items};
-use crate::mcp::types::is_failed;
-use datardo_shared::engine_request::{ConnectionRequest, EngineName, EngineRequest};
+use crate::mcp::output_limits::{ITEMS_ROOM, MAX_TIME_MS, counted, fitted_items};
+use crate::mcp::types::{is_failed, is_timed_out};
+use datardo_shared::engine_request::{ConnectionRequest, EngineName, EngineRequest, MongoRequest};
+use datardo_shared::js::math_round;
 use datardo_shared::json::{Json, JsonObject, js_number};
 use datardo_shared::text_units::js_number_text;
 use serde::{Deserialize, Serialize};
@@ -150,6 +151,28 @@ pub fn watch_request(place: &MongoPlace, asked: &WatchArgs, major: f64) -> Conne
     call
 }
 
+/// How long the MCP server waits for the reply of a `watch` request: its `waitSeconds` and [`MAX_TIME_MS`] more,
+/// because opening a change stream from an old `since` reads the oplog from there for as long as it takes, while an
+/// open stream ends the request after `waitSeconds`. Given up, the request's reply is a `TimedOutReply`, which
+/// `watch_changes` says as [`not_opened_sentence`]. `None` for any other request, which is waited for as usual.
+#[must_use]
+pub fn watch_wait_ms(request: &MongoRequest) -> Option<u64> {
+    (request.method == "watch").then(|| request.time_limit_ms.unwrap_or(0) + MAX_TIME_MS)
+}
+
+/// `Prod did not open the change stream within 40 seconds.`; with `since`, it says why and what to do.
+#[must_use]
+pub fn not_opened_sentence(name: &str, asked: &WatchArgs) -> String {
+    #[allow(clippy::cast_precision_loss)]
+    let seconds = math_round((asked.wait_seconds * 1000.0 + MAX_TIME_MS as f64) / 1000.0);
+    let why = if asked.since.is_some() {
+        ": there may be too much of the oplog to read from `since`, give a later time"
+    } else {
+        ""
+    };
+    format!("{name} did not open the change stream within {} seconds{why}.", js_number_text(seconds))
+}
+
 fn collection_notes(session: &mut ToolSession<'_>, place: &MongoPlace, asked: &WatchArgs) -> ToolResult<Vec<String>> {
     let Some(collection) = &asked.collection else {
         return Ok(vec![]);
@@ -240,6 +263,9 @@ pub fn watch_changes(session: &mut ToolSession<'_>) -> ToolResult<String> {
     let notes = collection_notes(session, &place, &asked)?;
     let replies = session.send(vec![watch_request(&place, &asked, deployment.major)])?;
     let reply = reply_at(&replies, 0);
+    if is_timed_out(reply) {
+        return Err(problem(not_opened_sentence(&name, &asked)));
+    }
     if is_failed(reply) {
         let how = WatchHow { resumed: asked.resume_after.is_some(), since: asked.since.is_some() };
         return Err(problem(watch_problem(reply, &name, how)));
@@ -427,6 +453,36 @@ mod tests {
                 )),
                 "createIndexes events need MongoDB 6.0 or later."
             );
+        }
+
+        #[test]
+        fn gives_up_a_change_stream_that_does_not_open_within_its_wait_and_30_seconds_more() {
+            let late = json!({ "kind": "timed-out" });
+            let state = || {
+                let connections = Some(vec![crate::mcp::testing::prod()]);
+                mcp_state(StateOptions { connections, ..StateOptions::default() })
+            };
+            let prod = |more: Json| {
+                let mut args = shop_orders(more);
+                args["connection"] = json!("Prod");
+                args
+            };
+            let replies = with_deployment("primary", watch_of(late), "8.0.4");
+            let driven = drive(tool_step, "watch_changes", prod(json!({})), &replies, state());
+            assert_eq!(failure_of(&driven), "Prod did not open the change stream within 40 seconds.");
+            assert_eq!(watch_wait_ms(&sent_watch(&driven)), Some(40_000));
+            let driven =
+                drive(tool_step, "watch_changes", prod(json!({ "waitSeconds": 25, "since": "1d" })), &replies, state());
+            assert_eq!(
+                failure_of(&driven),
+                "Prod did not open the change stream within 55 seconds: there may be too much of the oplog to read from `since`, give a later time."
+            );
+            assert_eq!(watch_wait_ms(&sent_watch(&driven)), Some(55_000));
+            let listing = driven.sent.iter().find_map(|each| match &each.request {
+                EngineRequest::Mongodb(request) if request.method == "listCollections" => Some(request.clone()),
+                _ => None,
+            });
+            assert_eq!(listing.as_ref().and_then(watch_wait_ms), None);
         }
 
         #[test]

@@ -2,14 +2,16 @@
 //! pure `answer`, and each call of a known tool stepped round after round by `tool_step`, its requests sent to the
 //! engines and its app actions answered, until it ends. Every request passes the read-only guard first (R5.6): a
 //! request that would write is never sent, whatever arguments the client crafted. A Redis request waits 30 s at most
-//! (`mcp.output-limits`); a MongoDB one carries `maxTimeMS` and is given up a little after it. Each call of a known tool
-//! is one line of the Log under the source **MCP** (`mcp.log`), never with the token. Ported from
-//! `src/main/mcp/calls.ts`.
+//! (`mcp.output-limits`); a change stream its `waitSeconds` and 30 s more, for `watch_changes` to say that it did not
+//! open (`mcp.debugging-tools`); any other MongoDB one carries `maxTimeMS` and is given up a little after it. Each
+//! call of a known tool is one line of the Log under the source **MCP** (`mcp.log`), never with the token. Ported
+//! from `src/main/mcp/calls.ts`.
 
 use datardo_features::mcp::log::McpLogEvent;
 use datardo_features::mcp::output_limits::MAX_TIME_MS;
 use datardo_features::mcp::protocol::{MessageAnswer, RpcResponse, ServerInfo, answer, call_answer};
 use datardo_features::mcp::tool::read_only::{TOOL_ACTIONS, is_reading_request, not_sent_sentence};
+use datardo_features::mcp::tool::watch::watch_wait_ms;
 use datardo_features::mcp::types::{FailedReply, TimedOutReply, ToolArguments, ToolCall, ToolDefinition, ToolEnd};
 use datardo_features::mcp::types::{ToolStep, is_timed_out};
 use datardo_features::mcp::{server_instructions, tool_step, tools_offered};
@@ -73,8 +75,15 @@ async fn send_one(ports: &CallPorts, request: &ConnectionRequest) -> Json {
     if !is_reading_request(request) {
         return failed(not_sent_sentence(request));
     }
-    let redis = matches!(request.request, EngineRequest::Redis(_));
-    let wait = if redis { ports.redis_wait } else { Duration::from_millis(MAX_TIME_MS) + MONGO_GRACE };
+    // A Redis request and a change stream are given up by their tool, which says so (`mcp.output-limits`,
+    // `mcp.debugging-tools`); any other MongoDB request carries `maxTimeMS` and is given up a little after it.
+    let (wait, said_by_the_tool) = match &request.request {
+        EngineRequest::Redis(_) => (ports.redis_wait, true),
+        EngineRequest::Mongodb(mongo) => match watch_wait_ms(mongo) {
+            Some(wait) => (Duration::from_millis(wait), true),
+            None => (Duration::from_millis(MAX_TIME_MS) + MONGO_GRACE, false),
+        },
+    };
     let cancel = CancellationToken::new();
     let reply = match tokio::time::timeout(wait, ports.engines.send(request, &cancel)).await {
         Ok(Ok(reply)) => reply.to_json(),
@@ -84,7 +93,7 @@ async fn send_one(ports: &CallPorts, request: &ConnectionRequest) -> Json {
             to_json(&TimedOutReply {})
         }
     };
-    if is_timed_out(&reply) && !redis { failed("MongoDB did not answer in time.") } else { reply }
+    if is_timed_out(&reply) && !said_by_the_tool { failed("MongoDB did not answer in time.") } else { reply }
 }
 
 /// The reply of an app action a tool asked: only those of the guard are carried out, and each is cancelled once it has
@@ -330,6 +339,51 @@ mod tests {
             assert_eq!(started.elapsed(), Duration::from_secs(45));
             let ToolEnd::Fail { message } = end else { panic!("{end:?}") };
             assert!(message.contains("MongoDB did not answer in time."), "{message}");
+        }
+    }
+
+    mod mcp_debugging_tools {
+        use super::*;
+
+        /// A replica set whose change streams never open: every other request is answered.
+        fn stream_never_opens() -> Reply {
+            Box::new(|request| {
+                let EngineRequest::Mongodb(mongo) = &request.request else { return None };
+                let command = mongo.arguments.first().and_then(Json::as_object);
+                let asks = |name: &str| command.is_some_and(|command| command.contains_key(name));
+                let reply = match mongo.method.as_str() {
+                    "watch" => return None,
+                    "listCollections" => json!([{ "name": "orders", "type": "collection", "options": {} }]),
+                    _ if asks("hello") => json!({ "setName": "rs0", "isWritablePrimary": true, "ok": 1 }),
+                    _ if asks("buildInfo") => json!({ "version": "8.0.4", "ok": 1 }),
+                    _ => json!({ "ok": 1 }),
+                };
+                Some(Ok(EngineReply::Mongo(reply)))
+            })
+        }
+
+        #[tokio::test(start_paused = true)]
+        async fn gives_up_a_change_stream_that_does_not_open_after_its_wait_and_30_seconds_more_saying_so() {
+            let (ports, _) = ports_with(stream_never_opens(), &json!({}));
+            let started = tokio::time::Instant::now();
+            let args = arguments(&json!({ "connection": "Local", "database": "shop", "collection": "orders" }));
+            let end = run_tool(&ports, &tool_named("watch_changes"), &args).await;
+            assert_eq!(started.elapsed(), Duration::from_secs(40));
+            assert_eq!(
+                end,
+                ToolEnd::Fail { message: "Local did not open the change stream within 40 seconds.".to_owned() }
+            );
+            let started = tokio::time::Instant::now();
+            let args =
+                arguments(&json!({ "connection": "Local", "database": "shop", "waitSeconds": 0, "since": "2h" }));
+            let end = run_tool(&ports, &tool_named("watch_changes"), &args).await;
+            assert_eq!(started.elapsed(), Duration::from_secs(30));
+            assert_eq!(
+                end,
+                ToolEnd::Fail {
+                    message: "Local did not open the change stream within 30 seconds: there may be too much of the oplog to read from `since`, give a later time.".to_owned()
+                }
+            );
         }
     }
 

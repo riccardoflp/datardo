@@ -773,9 +773,6 @@ the writes made from Datardo itself, to documents and to keys, with what was the
   workspaceTools`), where the last two tools are named mongoster_writes and mongoster_write_details; the `system.*`
   collections left out from Mongoster 0.9.0 (`src/mcp/changes.ts`); a change stream that does not open given up from
   Mongoster 0.11.0 (`src/mcp/changes.ts › within`, `LATE`).
-- **Differs**: (M44) a `watch_changes` whose change stream does not open is given up after 45 seconds whatever its
-  `waitSeconds`, with `MongoDB did not answer in time.`, which names neither the stream nor `since`
-  (`core/app/src/mcp/calls.rs`, the wait of every MongoDB request).
 
 The tools:
 
@@ -807,7 +804,7 @@ Acceptance:
   and answers `<connection> did not open the change stream within <n> seconds.`; with `since`, ``<connection> did not
   open the change stream within <n> seconds: there may be too much of the oplog to read from `since`, give a later
   time.`` With the default `waitSeconds` of 10 on `Prod`: `Prod did not open the change stream within 40 seconds.`
-  Once the stream is open, the call ends after `waitSeconds` as above *(differs)*.
+  Once the stream is open, the call ends after `waitSeconds` as above.
 - [ ] `write_history` starts with `Writes to shop.orders (_id "w1", since …), newest first: 3 operations.`, lists the
   operations of a transaction under one heading (`transaction, lsid …, txnNumber …`), and ends with
   `Oplog window: <first> → <last> (3.2 h).`
