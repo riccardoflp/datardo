@@ -21,6 +21,7 @@ import {
   testMongo,
 } from '../query/collection-app';
 import { closeAll, goTo } from '../table/parts-app';
+import { chooseOption, expectChosen } from '../controls';
 
 const mongo = testMongo();
 const running: StartedApp[] = [];
@@ -108,7 +109,7 @@ test.describe('chart.show', () => {
     const { window } = await showChart();
     const section = sectionOf(window);
     await expect(section.getByRole('button', { name: 'Bar', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(control(window, 'Value')).toHaveValue('count');
+    await expectChosen(control(window, 'Value'), 'count');
     await expect(control(window, 'Top')).toHaveValue('20');
     await expect(section).toContainText('Choose the fields of the chart, then Draw.');
     await expect(section.locator('[data-feature="chart.save-picture@toolbar"]')).toBeDisabled();
@@ -122,7 +123,7 @@ test.describe('chart.show', () => {
     const { window } = await showChart();
     await drawStatus(window);
     await expect(control(window, 'Field of the value')).toHaveCount(0);
-    await control(window, 'Value').selectOption('sum');
+    await chooseOption(control(window, 'Value'), 'sum');
     await expect(control(window, 'Field of the value')).toBeVisible();
     await sectionOf(window).getByRole('button', { name: 'Pie', exact: true }).click();
     await expect(control(window, 'Series')).toHaveCount(0);
@@ -142,7 +143,9 @@ test.describe('chart.show', () => {
     await window.getByRole('menuitemcheckbox', { name: 'Aggregate' }).click();
     await window.locator('[data-feature="chart.show@section-bar"]').click();
     await expect(data.getByRole('button', { name: 'Pipeline' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(data).toContainText('Aggregate: no stages');
+    await expect(sectionOf(window).getByRole('toolbar', { name: 'Chart', exact: true })).toContainText(
+      'Aggregate: no stages',
+    );
   });
 
   test('draws again in the light theme when the theme changes from dark', async () => {
@@ -162,7 +165,7 @@ test.describe('chart.show', () => {
     const { window } = await showChart();
     await sectionOf(window).getByRole('button', { name: 'Line', exact: true }).click();
     await control(window, 'Category').fill('createdAt');
-    await control(window, 'Unit of the dates').selectOption('month');
+    await chooseOption(control(window, 'Unit of the dates'), 'month');
     await expect(chartOf(window)).toBeVisible();
     await window.keyboard.press('Control+w');
     await expect(sectionOf(window)).toBeHidden();
@@ -173,7 +176,7 @@ test.describe('chart.show', () => {
       'true',
     );
     await expect(control(window, 'Category')).toHaveValue('createdAt');
-    await expect(control(window, 'Unit of the dates')).toHaveValue('month');
+    await expectChosen(control(window, 'Unit of the dates'), 'month');
   });
 });
 

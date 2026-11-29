@@ -5,6 +5,9 @@
  * lines: the field and the button that removes the row, then the operator and the value.
  */
 import { useId } from 'react';
+import { Select } from '../components/select';
+import { IconButton } from '../components/icon-button';
+import { TextInput } from '../components/field';
 import type { RowView } from '../../features/query/builder';
 import type { BuilderOperator, BuilderRow } from '../../features/query/builder-filter';
 import styles from './query-bar.module.css';
@@ -43,27 +46,23 @@ function ValueControl({
   }
   if (value.kind === 'types') {
     return (
-      <select
-        className={`${styles['select'] ?? ''} ${styles['row-value'] ?? ''}`}
+      <Select
+        face="code"
+        className={styles['row-value']}
         aria-label={value.name}
         value={value.value}
         data-feature="query.builder@query-bar"
-        onChange={(event) => {
-          actions.change({ ...row, value: event.target.value });
+        options={value.options.map((option) => ({ value: option, label: option }))}
+        onChange={(chosen) => {
+          actions.change({ ...row, value: chosen });
         }}
-        onKeyDown={runOnEnter(actions.run)}
-      >
-        {value.options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+      />
     );
   }
   return (
     <>
-      <input
+      <TextInput
+        face="code"
         className={`${styles['input'] ?? ''} ${styles['row-value'] ?? ''}`}
         aria-label={value.name}
         placeholder={value.placeholder}
@@ -96,7 +95,8 @@ export function BuilderRowControls(props: {
   const fieldsId = useId();
   return (
     <div className={styles['builder-row']} data-dashed={view.dashed}>
-      <input
+      <TextInput
+        face="code"
         className={`${styles['input'] ?? ''} ${styles['row-field'] ?? ''}`}
         aria-label={view.field.name}
         placeholder={view.field.placeholder}
@@ -114,33 +114,24 @@ export function BuilderRowControls(props: {
           <option key={each} value={each} />
         ))}
       </datalist>
-      <select
-        className={`${styles['select'] ?? ''} ${styles['row-operator'] ?? ''}`}
+      <Select
+        face="code"
+        className={styles['row-operator']}
         aria-label={view.operator.name}
         value={view.operator.value}
         data-feature="query.builder@query-bar"
-        onChange={(event) => {
-          actions.operator(event.target.value as BuilderOperator);
-        }}
-        onKeyDown={runOnEnter(actions.run)}
-      >
-        {view.operator.options.map((option) => (
-          <option key={option.operator} value={option.operator} title={option.tip}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        options={view.operator.options.map((option) => ({ value: option.operator, label: option.label }))}
+        onChange={actions.operator}
+      />
       <ValueControl view={view} row={row} actions={actions} />
-      <button
-        type="button"
-        className={`${styles['button'] ?? ''} ${styles['row-remove'] ?? ''}`}
-        aria-label={view.remove.tip}
-        title={view.remove.tip}
+      <IconButton
+        weight="secondary"
+        icon="close"
+        className={styles['row-remove']}
+        label={view.remove.tip}
         data-feature={view.remove.element}
         onClick={actions.remove}
-      >
-        <span className="codicon codicon-close" aria-hidden="true" />
-      </button>
+      />
     </div>
   );
 }

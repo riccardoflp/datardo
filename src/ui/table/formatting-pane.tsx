@@ -8,6 +8,9 @@
  */
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { menuClass } from '../components/menu-button';
+import { IconButton } from '../components/icon-button';
+import { Button } from '../components/button';
 import { view, type FormattingEntry, type FormattingView } from '../../features/table/formatting';
 import type { ColumnNode } from '../../features/table/types';
 import type { FormatRuleId } from '../../shared/formatting-rules';
@@ -23,7 +26,6 @@ import { changeDraft, flushTyping, openRule } from './formatting-store';
 import { useTableColumns } from './table-columns';
 import { startOnCollection } from './table-start';
 import styles from './formatting.module.css';
-import menuStyles from './table-panels.module.css';
 
 function columnKeys(columns: readonly ColumnNode[]): readonly string[] {
   return columns.flatMap((column) => [column.key, ...columnKeys(column.children ?? [])]);
@@ -52,19 +54,15 @@ function MenuButton({
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
-        <button
-          type="button"
-          className={icon === undefined ? menuStyles['button'] : styles['icon-button']}
-          data-feature={element}
-          aria-label={icon === undefined ? undefined : label}
-          title={icon === undefined ? undefined : label}
-        >
-          {icon === undefined ? label : <span className={`codicon ${icon}`} aria-hidden="true" />}
-        </button>
+        {icon === undefined ? (
+          <Button data-feature={element}>{label}</Button>
+        ) : (
+          <IconButton icon={icon} label={label} data-feature={element} />
+        )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          className={menuStyles['menu']}
+          className={menuClass('menu')}
           aria-label={label}
           align="start"
           onCloseAutoFocus={(event) => {
@@ -77,7 +75,7 @@ function MenuButton({
           {entries.map((entry) => (
             <DropdownMenu.Item
               key={entry.label}
-              className={menuStyles['item']}
+              className={menuClass('item')}
               data-feature={entry.element}
               title={entry.tip}
               onSelect={() => {
@@ -115,9 +113,7 @@ function Head({
           onAdd(entry.element);
         }}
       />
-      <button
-        type="button"
-        className={menuStyles['button']}
+      <Button
         data-feature={toggle.element}
         title={toggle.tip}
         aria-pressed={toggle.hidden}
@@ -126,10 +122,10 @@ function Head({
         }}
       >
         {toggle.label}
-      </button>
+      </Button>
       <MenuButton
         label={more.label}
-        icon="codicon-ellipsis"
+        icon="ellipsis"
         entries={more.entries}
         onChoose={(entry) => {
           void startOnCollection(collectionRef, entry.element, {});

@@ -6,6 +6,10 @@
  * chart already chosen is drawn then.
  */
 import { useEffect, useId } from 'react';
+import { Select } from '../../components/select';
+import { Segmented } from '../../components/segmented';
+import { Field, TextInput } from '../../components/field';
+import { Button } from '../../components/button';
 import type { ChartInput, ChartValue, DateUnit } from '../../../features/chart/types';
 import {
   modeOfQueryBar,
@@ -68,7 +72,6 @@ function Control({
   readonly control: ControlView;
   readonly suggestions: string;
 }): React.JSX.Element {
-  const id = useId();
   const change = (value: string, how: 'typed' | 'chosen'): void => {
     changeInput(ref, (input) => withControl(input, control.control, value), how);
   };
@@ -79,45 +82,36 @@ function Control({
     }
   };
   return (
-    <div className={styles['control']} title={control.hint}>
-      <label className={styles['label']} htmlFor={id}>
-        {control.label}
-      </label>
-      {control.kind === 'choice' ? (
-        <select
-          id={id}
-          className={styles['input']}
-          value={control.value}
-          onChange={(event) => {
-            change(event.target.value, 'chosen');
-          }}
-        >
-          {(control.choices ?? []).map((choice) => (
-            <option key={choice.value} value={choice.value}>
-              {choice.label}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <input
-          id={id}
-          className={styles['input']}
-          data-kind={control.kind}
-          type={control.kind === 'number' ? 'number' : 'text'}
-          {...(control.kind === 'field' ? { list: suggestions } : { min: 1 })}
-          spellCheck={false}
-          autoComplete="off"
-          value={control.value}
-          placeholder={control.placeholder}
-          aria-invalid={control.marked}
-          onChange={(event) => {
-            // A suggestion picked from the list arrives as one change equal to a suggestion: it is a choice.
-            const picked = (event.nativeEvent as InputEvent).inputType === 'insertReplacementText';
-            change(event.target.value, picked ? 'chosen' : 'typed');
-          }}
-          onKeyDown={onKeyDown}
-        />
-      )}
+    <div title={control.hint}>
+      <Field label={control.label}>
+        {control.kind === 'choice' ? (
+          <Select
+            value={control.value}
+            options={(control.choices ?? []).map((choice) => ({ value: choice.value, label: choice.label }))}
+            onChange={(chosen) => {
+              change(chosen, 'chosen');
+            }}
+          />
+        ) : (
+          <TextInput
+            className={styles['input']}
+            data-kind={control.kind}
+            type={control.kind === 'number' ? 'number' : 'text'}
+            {...(control.kind === 'field' ? { list: suggestions } : { min: 1 })}
+            spellCheck={false}
+            autoComplete="off"
+            value={control.value}
+            placeholder={control.placeholder}
+            invalid={control.marked}
+            onChange={(event) => {
+              // A suggestion picked from the list arrives as one change equal to a suggestion: it is a choice.
+              const picked = (event.nativeEvent as InputEvent).inputType === 'insertReplacementText';
+              change(event.target.value, picked ? 'chosen' : 'typed');
+            }}
+            onKeyDown={onKeyDown}
+          />
+        )}
+      </Field>
     </div>
   );
 }
@@ -132,52 +126,39 @@ function FirstRow({
 }): React.JSX.Element {
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={text.section}>
-      <div className={styles['group']} role="group" aria-label={text.typesLabel}>
-        {shown.types.map((type) => (
-          <button
-            key={type.type}
-            type="button"
-            className={styles['button']}
-            aria-pressed={type.chosen}
-            title={type.hint}
-            onClick={() => {
-              chooseType(ref, type.type);
-            }}
-          >
-            {type.label}
-          </button>
-        ))}
-      </div>
-      <div className={styles['group']} role="group" aria-label={shown.data.label}>
+      <Segmented
+        label={text.typesLabel}
+        value={shown.types.find((type) => type.chosen)?.type}
+        choices={shown.types.map((type) => ({
+          value: type.type,
+          // The kit's choice has no tooltip of its own besides its name: the hint is the label's.
+          label: <span title={type.hint}>{type.label}</span>,
+        }))}
+        onChange={(type) => {
+          chooseType(ref, type);
+        }}
+      />
+      <div className={styles['group']}>
         <span className={styles['label']}>{shown.data.label}</span>
-        {shown.data.choices.map((choice) => (
-          <button
-            key={choice.mode}
-            type="button"
-            className={styles['button']}
-            aria-pressed={choice.chosen}
-            onClick={() => {
-              chooseMode(ref, choice.mode satisfies ChartDataMode);
-            }}
-          >
-            {choice.label}
-          </button>
-        ))}
+        <Segmented
+          label={shown.data.label}
+          value={shown.data.choices.find((choice) => choice.chosen)?.mode}
+          choices={shown.data.choices.map((choice) => ({ value: choice.mode, label: choice.label }))}
+          onChange={(mode) => {
+            chooseMode(ref, mode satisfies ChartDataMode);
+          }}
+        />
         {shown.data.info === undefined ? null : <span className={styles['info']}>{shown.data.info}</span>}
       </div>
       <span className={styles['spacer']} />
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         onClick={() => {
           showCodeOfChart(ref);
         }}
       >
         {shown.code.label}
-      </button>
-      <button
-        type="button"
-        className={styles['button']}
+      </Button>
+      <Button
         data-feature={shown.savePicture.element}
         title={shown.savePicture.hint}
         disabled={!shown.savePicture.enabled}
@@ -186,7 +167,7 @@ function FirstRow({
         }}
       >
         {shown.savePicture.label}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -263,15 +244,9 @@ export function ChartSection({
               suggestions={suggestionsId}
             />
           ))}
-          <button
-            type="button"
-            className={styles['button']}
-            data-feature={shown.draw.element}
-            disabled={!connected}
-            onClick={() => void draw(ref, 'toolbar')}
-          >
+          <Button data-feature={shown.draw.element} disabled={!connected} onClick={() => void draw(ref, 'toolbar')}>
             {shown.draw.label}
-          </button>
+          </Button>
           <datalist id={suggestionsId}>
             {suggestions.map((field) => (
               <option key={field} value={field} />

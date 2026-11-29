@@ -6,6 +6,9 @@
  * boxes of a condition rule are.
  */
 import { useId } from 'react';
+import { Select } from '../components/select';
+import { Field, TextInput } from '../components/field';
+import { Button } from '../components/button';
 import type { FieldChange } from '../../features/table/edit-field-rule';
 import type { OpenView } from '../../features/table/formatting';
 import {
@@ -49,35 +52,26 @@ function Box({
   readonly props: FieldOpenProps;
   readonly list?: string;
 }): React.JSX.Element {
-  const id = useId();
   return (
-    <label className={styles['box']}>
-      <span>{box.label}</span>
-      <input
-        className={styles['input']}
+    <Field label={box.label} message={box.problem}>
+      <TextInput
+        size="small"
         data-open-part={part}
         list={list}
         value={box.value}
         placeholder={box.placeholder}
         title={box.tip}
-        aria-invalid={box.problem !== undefined}
-        aria-describedby={box.problem === undefined ? undefined : `${id}-problem`}
         onChange={(event) => {
           typeIn(props.collectionRef, part, event.target.value, props.now);
         }}
         onBlur={flushTyping}
         onKeyDown={onEnter}
       />
-      {box.problem === undefined ? null : (
-        <span id={`${id}-problem`} className={styles['problem']}>
-          {box.problem}
-        </span>
-      )}
-    </label>
+    </Field>
   );
 }
 
-function Select<Value extends string>({
+function Choice<Value extends string>({
   select,
   onPick,
 }: {
@@ -85,24 +79,16 @@ function Select<Value extends string>({
   readonly onPick: (value: Value) => void;
 }): React.JSX.Element {
   return (
-    <label className={styles['box']}>
-      <span>{select.label}</span>
-      <select
-        className={styles['input']}
+    <Field label={select.label}>
+      <Select
+        size="small"
         data-feature="table.edit-field-rule@inspector"
         value={select.value}
         title={select.tip}
-        onChange={(event) => {
-          onPick(event.target.value as Value);
-        }}
-      >
-        {select.options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        options={select.options}
+        onChange={onPick}
+      />
+    </Field>
   );
 }
 
@@ -188,9 +174,8 @@ function Legend({
               <div className={styles['pinning']}>
                 <Swatches label={line.pinning.label} swatches={line.pinning.swatches} onChange={onChange} />
                 {line.pinning.unpin === undefined ? null : (
-                  <button
-                    type="button"
-                    className={styles['text-button']}
+                  <Button
+                    size="small"
                     data-feature="table.edit-field-rule@inspector"
                     title={line.pinning.unpin.tip}
                     onClick={() => {
@@ -200,7 +185,7 @@ function Legend({
                     }}
                   >
                     {line.pinning.unpin.label}
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
@@ -225,7 +210,7 @@ function ScaleControls({
 }): React.JSX.Element {
   return (
     <>
-      <Select
+      <Choice
         select={scale.kind}
         onPick={(scale) => {
           onChange({ kind: 'scale', scale });
@@ -251,8 +236,8 @@ function ScaleControls({
         <Box box={scale.min} part="min" props={props} />
         <Box box={scale.max} part="max" props={props} />
       </div>
-      <button
-        type="button"
+      <Button
+        size="small"
         className={styles['text-button']}
         data-feature="table.edit-field-rule@inspector"
         title={scale.fromPage.tip}
@@ -261,7 +246,7 @@ function ScaleControls({
         }}
       >
         {scale.fromPage.label}
-      </button>
+      </Button>
     </>
   );
 }
@@ -285,21 +270,21 @@ export function FieldRuleOpen(props: FieldOpenProps): React.JSX.Element | null {
           <option key={column} value={column} />
         ))}
       </datalist>
-      <Select
+      <Choice
         select={shown.target}
         onPick={(target) => {
           onChange({ kind: 'target', target });
         }}
       />
-      <Select
+      <Choice
         select={shown.mode}
         onPick={(mode) => {
           onChange({ kind: 'mode', mode, ends: pageEnds(props.rule, props.documents) });
         }}
       />
       {shown.swap === undefined ? null : (
-        <button
-          type="button"
+        <Button
+          size="small"
           className={styles['text-button']}
           data-feature="table.edit-field-rule@inspector"
           title={shown.swap.tip}
@@ -310,11 +295,11 @@ export function FieldRuleOpen(props: FieldOpenProps): React.JSX.Element | null {
           }}
         >
           {shown.swap.label}
-        </button>
+        </Button>
       )}
       {shown.scale === undefined ? null : <ScaleControls scale={shown.scale} props={props} onChange={onChange} />}
       {shown.palette === undefined ? null : (
-        <Select
+        <Choice
           select={shown.palette}
           onPick={(palette) => {
             onChange({ kind: 'palette', palette });
@@ -323,17 +308,14 @@ export function FieldRuleOpen(props: FieldOpenProps): React.JSX.Element | null {
       )}
       <Legend shown={shown} onChange={onChange} memoryKey={props.memoryKey} />
       {shown.pinValue === undefined ? null : (
-        <label className={styles['box']}>
-          <span>{shown.pinValue.label}</span>
-          <input
-            className={styles['input']}
+        <Field label={shown.pinValue.label} message={shown.pinValue.problem}>
+          <TextInput
+            size="small"
             data-open-part="pin"
             data-feature="table.edit-field-rule@inspector"
             value={shown.pinValue.value}
             placeholder={shown.pinValue.placeholder}
             title={shown.pinValue.tip}
-            aria-invalid={shown.pinValue.problem !== undefined}
-            aria-describedby={shown.pinValue.problem === undefined ? undefined : `${id}-pin`}
             onChange={(event) => {
               typeIn(props.collectionRef, 'pin', event.target.value, props.now);
             }}
@@ -344,12 +326,7 @@ export function FieldRuleOpen(props: FieldOpenProps): React.JSX.Element | null {
               }
             }}
           />
-          {shown.pinValue.problem === undefined ? null : (
-            <span id={`${id}-pin`} className={styles['problem']} role="status">
-              {shown.pinValue.problem}
-            </span>
-          )}
-        </label>
+        </Field>
       )}
     </>
   );

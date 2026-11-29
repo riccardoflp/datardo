@@ -6,7 +6,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import type { MenuEntry } from '../../features/table/types';
 import type { ChosenEntry } from './menu-entries';
-import styles from './table-panels.module.css';
+import { menuClass } from '../components/menu-button';
 
 function Entries({
   entries,
@@ -19,18 +19,18 @@ function Entries({
     <>
       {entries.map((entry, index) => {
         if (entry.kind === 'separator') {
-          return <DropdownMenu.Separator key={`separator ${String(index)}`} className={styles['separator']} />;
+          return <DropdownMenu.Separator key={`separator ${String(index)}`} className={menuClass('separator')} />;
         }
         const key = `${entry.label} ${String(index)}`;
         if (entry.submenu !== undefined) {
           return (
             <DropdownMenu.Sub key={key}>
-              <DropdownMenu.SubTrigger className={styles['item']} data-feature={entry.element} title={entry.tip}>
-                <span>{entry.label}</span>
+              <DropdownMenu.SubTrigger className={menuClass('item')} data-feature={entry.element} title={entry.tip}>
+                <span className={menuClass('label')}>{entry.label}</span>
                 <span className="codicon codicon-chevron-right" aria-hidden="true" />
               </DropdownMenu.SubTrigger>
               <DropdownMenu.Portal>
-                <DropdownMenu.SubContent className={styles['menu']} aria-label={entry.label}>
+                <DropdownMenu.SubContent className={menuClass('menu')} aria-label={entry.label}>
                   <Entries entries={entry.submenu} onChoose={onChoose} />
                 </DropdownMenu.SubContent>
               </DropdownMenu.Portal>
@@ -40,7 +40,7 @@ function Entries({
         return (
           <DropdownMenu.Item
             key={key}
-            className={styles['item']}
+            className={menuClass('item')}
             data-feature={entry.element}
             title={entry.tip}
             disabled={entry.disabled === true}
@@ -87,7 +87,7 @@ export function MenuList(props: MenuListProps): React.JSX.Element {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          className={styles['menu']}
+          className={menuClass('menu')}
           aria-label={props.label}
           data-feature={props.element}
           align="start"

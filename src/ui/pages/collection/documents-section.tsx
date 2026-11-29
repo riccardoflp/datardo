@@ -4,6 +4,7 @@
  * **Run again** and **Reconnect**), and the paging row; or, with the query at the right (`query.position`), the query
  * pane at the right of the selection bar, the grid and the paging row. `F5` in the section reads the page again (`table.refresh`).
  */
+import { Button } from '../../components/button';
 import { resetQuery } from '../../../features/query/reset';
 import { view as showView, type ShowView, type ToolbarButton } from '../../../features/table/show';
 import { text as tableText } from '../../../features/table/text';
@@ -66,10 +67,8 @@ function Message({
       {buttons.length === 0 ? null : (
         <div className={styles['message-buttons']}>
           {buttons.map((button) => (
-            <button
+            <Button
               key={button.element}
-              type="button"
-              className={styles['button']}
               data-feature={button.element}
               title={button.tip}
               onClick={() => {
@@ -77,7 +76,7 @@ function Message({
               }}
             >
               {button.label}
-            </button>
+            </Button>
           ))}
         </div>
       )}

@@ -5,6 +5,8 @@
  * time **Code** is pressed, not at every key typed in the query bar.
  */
 import { useEffect, useRef } from 'react';
+import { Checkbox } from '../../components/checkbox';
+import { Button } from '../../components/button';
 import { view } from '../../../features/codegen/show';
 import { text } from '../../../features/codegen/text';
 import type { CodeLanguage } from '../../../features/codegen/types';
@@ -81,25 +83,22 @@ export function CodeSection({ collectionRef: ref }: { readonly collectionRef: Co
       <div className={styles['toolbar']} role="toolbar" aria-label={text.section}>
         <h2 className={styles['title']}>{shown.title}</h2>
         <Languages collectionRef={ref} label={shown.languages.label} tabs={shown.languages.tabs} />
-        <label className={styles['program']} title={shown.program.hint}>
-          <input
-            type="checkbox"
+        <span title={shown.program.hint}>
+          <Checkbox
             checked={shown.program.checked}
+            label={shown.program.label}
             onChange={() => {
               toggleProgram(ref);
             }}
           />
-          {shown.program.label}
-        </label>
-        <button
-          type="button"
-          className={styles['button']}
+        </span>
+        <Button
           data-feature={shown.copy.element}
           disabled={!shown.copy.enabled}
           onClick={() => void copyCode(ref, 'toolbar')}
         >
           {shown.copy.label}
-        </button>
+        </Button>
       </div>
       <div className={styles['body']} role="tabpanel" aria-label={text.section}>
         {shown.code === undefined ? null : (

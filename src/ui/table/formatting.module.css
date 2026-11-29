@@ -65,7 +65,6 @@
 
 .check {
   flex: none;
-  margin: 0;
 }
 
 .swatch {
@@ -151,26 +150,6 @@
   color: var(--color-warning);
 }
 
-.icon-button {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--space-5);
-  min-height: var(--space-5);
-  padding: var(--space-0);
-  border: none;
-  border-radius: var(--radius-small);
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-
-.icon-button:hover {
-  background: var(--color-hover);
-  color: var(--color-text);
-}
-
 .open {
   display: flex;
   flex-direction: column;
@@ -188,18 +167,10 @@
   min-width: 0;
 }
 
-.input {
-  min-width: 0;
-  padding: var(--space-1);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.input[aria-invalid='true'] {
-  border-color: var(--color-danger);
+/* The label of the condition's editor, as the kit's field writes its label. */
+.box > span:first-child {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
 }
 
 .problem {
@@ -284,18 +255,6 @@
 
 .text-button {
   align-self: flex-start;
-  min-height: var(--space-5);
-  padding: var(--space-0) var(--space-1);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-raised);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.text-button:hover {
-  background: var(--color-hover);
 }
 
 .ends {

@@ -4,6 +4,7 @@
  * reads as pressed while one of its sections is shown.
  */
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { Button } from '../../components/button';
 import { text as chartText } from '../../../features/chart/text';
 import { text as codeText } from '../../../features/codegen/text';
 import { text as explainText } from '../../../features/explain/text';
@@ -11,7 +12,7 @@ import { text as schemaText } from '../../../features/schema/text';
 import { startFeature } from '../../shell/intent';
 import type { SectionPlace } from '../manage/section-actions';
 import { askCode } from '../code/code-store';
-import styles from './collection-page.module.css';
+import { menuClass } from '../../components/menu-button';
 
 function startSection(
   place: SectionPlace,
@@ -32,9 +33,8 @@ function startSection(
 /** **Schema** in the section bar. */
 export function SchemaButton({ place, section }: { readonly place: SectionPlace; readonly section: string }) {
   return (
-    <button
-      type="button"
-      className={styles['section-button']}
+    <Button
+      weight="plain"
       data-feature="schema.show@section-bar"
       aria-pressed={section === 'schema'}
       onClick={() => {
@@ -42,16 +42,15 @@ export function SchemaButton({ place, section }: { readonly place: SectionPlace;
       }}
     >
       {schemaText.section}
-    </button>
+    </Button>
   );
 }
 
 /** **Chart** in the section bar. */
 export function ChartButton({ place, section }: { readonly place: SectionPlace; readonly section: string }) {
   return (
-    <button
-      type="button"
-      className={styles['section-button']}
+    <Button
+      weight="plain"
       data-feature="chart.show@section-bar"
       aria-pressed={section === 'chart'}
       onClick={() => {
@@ -59,7 +58,7 @@ export function ChartButton({ place, section }: { readonly place: SectionPlace; 
       }}
     >
       {chartText.section}
-    </button>
+    </Button>
   );
 }
 
@@ -68,18 +67,14 @@ export function MoreMenu({ place, section }: { readonly place: SectionPlace; rea
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
-        <button
-          type="button"
-          className={styles['section-button']}
-          aria-pressed={section === 'explain' || section === 'code'}
-        >
+        <Button weight="plain" aria-pressed={section === 'explain' || section === 'code'}>
           {explainText.more} <span className="codicon codicon-chevron-down" aria-hidden="true" />
-        </button>
+        </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles['menu']} aria-label={explainText.more} align="start">
+        <DropdownMenu.Content className={menuClass('menu')} sideOffset={4} aria-label={explainText.more} align="start">
           <DropdownMenu.Item
-            className={styles['item']}
+            className={menuClass('item')}
             data-feature="explain.show@section-bar"
             onSelect={() => {
               startSection(place, 'explain.show');
@@ -88,7 +83,7 @@ export function MoreMenu({ place, section }: { readonly place: SectionPlace; rea
             {explainText.section}
           </DropdownMenu.Item>
           <DropdownMenu.Item
-            className={styles['item']}
+            className={menuClass('item')}
             data-feature="codegen.show@section-bar"
             onSelect={() => {
               // The code of the query of the tab, taken again as the section is shown.

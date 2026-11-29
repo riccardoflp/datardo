@@ -5,6 +5,8 @@
  * and **Clear** are on a line of their own under **Match … of these conditions**.
  */
 import { useEffect, useRef, useState } from 'react';
+import { Select } from '../components/select';
+import { Button } from '../components/button';
 import { emptyRow, view, withOperator, type BuilderRows } from '../../features/query/builder';
 import type { BuilderRow, Combine } from '../../features/query/builder-filter';
 import { runFromBar } from './bar-actions';
@@ -71,27 +73,20 @@ export function QueryBuilder({
       <div className={styles['builder-head']}>
         <label>
           {head.match}{' '}
-          <select
-            className={styles['select']}
+          <Select
             value={head.combine}
             disabled={head.disabled}
             data-feature={built.element}
-            onChange={(event) => {
-              set(shown.rows, event.target.value as Combine);
+            options={head.choices.map((choice) => ({ value: choice.combine, label: choice.label }))}
+            onChange={(combine) => {
+              set(shown.rows, combine);
             }}
-          >
-            {head.choices.map((choice) => (
-              <option key={choice.combine} value={choice.combine}>
-                {choice.label}
-              </option>
-            ))}
-          </select>{' '}
+          />{' '}
           {head.ofThese}
         </label>
         <span className={styles['spacer']} />
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
+          icon={head.add.icon}
           title={head.add.tip}
           aria-label={head.add.name}
           disabled={head.add.disabled}
@@ -100,12 +95,11 @@ export function QueryBuilder({
             set([...shown.rows, emptyRow]);
           }}
         >
-          <span className={`codicon codicon-${head.add.icon}`} aria-hidden="true" />
           <span>{head.add.label}</span>
-        </button>
-        <button
-          type="button"
-          className={styles['button']}
+        </Button>
+        <Button
+          weight="plain"
+          icon={head.clear.icon}
           title={head.clear.tip}
           data-feature={head.clear.element}
           onClick={() => {
@@ -113,9 +107,8 @@ export function QueryBuilder({
             clearRows(collectionRef.tab);
           }}
         >
-          <span className={`codicon codicon-${head.clear.icon}`} aria-hidden="true" />
           <span>{head.clear.label}</span>
-        </button>
+        </Button>
       </div>
       {built.rows.map((rowView, index) => {
         const { row, actions } = rowActions(collectionRef, shown, index, (rows) => {

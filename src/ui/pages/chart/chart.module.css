@@ -29,7 +29,6 @@
 .group {
   display: flex;
   align-items: center;
-  gap: var(--space-0);
 }
 
 .spacer {
@@ -50,57 +49,12 @@
   margin-left: var(--space-1);
 }
 
-.button {
-  min-height: var(--space-5);
-  padding: var(--space-0) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-island);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.button[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-selected);
-}
-
-.button:disabled {
-  color: var(--color-text-muted);
-  cursor: default;
-}
-
-.button:hover:not(:disabled, [aria-pressed='true']) {
-  background: var(--color-hover);
-}
-
-.control {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0);
-}
-
-.input {
-  min-height: var(--space-5);
-  padding: var(--space-0) var(--space-1);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-island);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.input[data-kind='field'] {
+.controls .input[data-kind='field'] {
   width: calc(var(--space-6) * 5);
 }
 
-.input[data-kind='number'] {
+.controls .input[data-kind='number'] {
   width: calc(var(--space-6) * 2);
-}
-
-.input[aria-invalid='true'] {
-  border-color: var(--color-danger);
 }
 
 .message {

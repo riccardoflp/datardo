@@ -4,6 +4,7 @@
  * (`table.move-format-rule`); and its rules, each line with the open rule under it.
  */
 import { useState } from 'react';
+import { Checkbox } from '../components/checkbox';
 import type { FormattingView, RuleLine, SectionView } from '../../features/table/formatting';
 import { isFieldRule, type FormatRuleId } from '../../shared/formatting-rules';
 import type { CollectionRef } from '../query/collection-reads';
@@ -136,8 +137,7 @@ export function Section(props: SectionProps): React.JSX.Element {
           }
         }}
       >
-        <input
-          type="checkbox"
+        <Checkbox
           className={styles['check']}
           data-feature="table.edit-format-rule@inspector"
           checked={section.check.checked}

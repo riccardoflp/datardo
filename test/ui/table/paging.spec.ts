@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { StartedApp } from '../app';
 import { documentRows, editorText, setEditor, testMongo } from '../query/collection-app';
 import { gridOf, openTable, seedTables } from './table-app';
+import { chooseOption } from '../controls';
 
 const mongo = testMongo();
 const running: StartedApp[] = [];
@@ -44,7 +45,7 @@ test.describe('table.paging', () => {
     const previous = pagingOf(window).getByRole('button', { name: 'Previous page' });
     const next = pagingOf(window).getByRole('button', { name: 'Next page' });
     await expect(previous).toHaveAttribute('aria-disabled', 'true');
-    await pagingOf(window).getByRole('combobox').selectOption('200');
+    await chooseOption(pagingOf(window).getByRole('combobox'), '200');
     await expect(rangeOf(window)).toHaveText('1–200 of 600');
     await next.click();
     await next.click();

@@ -7,6 +7,7 @@
  * query and runs it once the connection is connected.
  */
 import { useEffect, useMemo } from 'react';
+import { Button } from '../../components/button';
 import { text as indexText } from '../../../features/index/text';
 import { text as manageText } from '../../../features/manage/text';
 import { text as tableText } from '../../../features/table/text';
@@ -38,9 +39,8 @@ function SectionBar({ place, section }: { readonly place: SectionPlace; readonly
   const documents = section === 'documents';
   return (
     <div className={styles['section-bar']} role="toolbar" aria-label={tableText.names.sections}>
-      <button
-        type="button"
-        className={styles['section-button']}
+      <Button
+        weight="plain"
         data-feature="table.show@section-bar"
         aria-pressed={documents}
         onClick={() => {
@@ -52,13 +52,12 @@ function SectionBar({ place, section }: { readonly place: SectionPlace; readonly
         }}
       >
         {tableText.commands.show}
-      </button>
+      </Button>
       <SchemaButton place={place} section={section} />
       <ChartButton place={place} section={section} />
       {place.view ? null : (
-        <button
-          type="button"
-          className={styles['section-button']}
+        <Button
+          weight="plain"
           data-feature="index.show@section-bar"
           aria-pressed={section === 'indexes'}
           onClick={() => {
@@ -66,12 +65,11 @@ function SectionBar({ place, section }: { readonly place: SectionPlace; readonly
           }}
         >
           {indexText.section}
-        </button>
+        </Button>
       )}
       {place.view ? (
-        <button
-          type="button"
-          className={styles['section-button']}
+        <Button
+          weight="plain"
           data-feature="manage.definition@section-bar"
           aria-pressed={section === 'definition'}
           onClick={() => {
@@ -79,11 +77,10 @@ function SectionBar({ place, section }: { readonly place: SectionPlace; readonly
           }}
         >
           {manageText.sections.definition}
-        </button>
+        </Button>
       ) : (
-        <button
-          type="button"
-          className={styles['section-button']}
+        <Button
+          weight="plain"
           data-feature="manage.validation@section-bar"
           aria-pressed={section === 'validation'}
           onClick={() => {
@@ -91,7 +88,7 @@ function SectionBar({ place, section }: { readonly place: SectionPlace; readonly
           }}
         >
           {manageText.sections.validation}
-        </button>
+        </Button>
       )}
       <MoreMenu place={place} section={section} />
     </div>

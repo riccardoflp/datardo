@@ -4,6 +4,8 @@
  * **Delete many…**. In a section that runs something else from the bar (the Schema section's **Analyze**, the Chart
  * section's **Draw**), the run button starts that instead ({@link RunInstead}).
  */
+import { IconButton } from '../components/icon-button';
+import { Button, buttonClass, type ButtonWeight } from '../components/button';
 import type { BarButton } from '../../features/query/bar';
 import type { Target } from '../../shared/target';
 import { showCode } from '../pages/code/code-actions';
@@ -14,7 +16,6 @@ import { pressRun, resetBar, toggleBuilder } from './bar-actions';
 import { isBuilt } from './built';
 import type { CollectionRef } from './collection-reads';
 import { useQueryPlace } from './query-layout';
-import styles from './query-bar.module.css';
 import { spokenName } from './spoken-name';
 
 /** What the run button does in a section that runs something else from the bar: its label, its element, its run. */
@@ -64,8 +65,12 @@ function pressed(ref: CollectionRef, button: BarButton): void {
   }
 }
 
-function Icon({ icon }: { readonly icon: string | undefined }): React.JSX.Element | null {
-  return icon === undefined ? null : <span className={`codicon codicon-${icon}`} aria-hidden="true" />;
+/** How much a button of the bar weighs: the run button is the view's primary one, **Delete many…** a danger. */
+function weightOf(button: BarButton, run: boolean): ButtonWeight {
+  if (run) {
+    return 'primary';
+  }
+  return button.element === 'document.delete-many@query-bar' ? 'danger' : 'secondary';
 }
 
 /** One button of the bar. */
@@ -80,13 +85,12 @@ export function BarButtonView({
 }): React.JSX.Element {
   const narrow = useQueryPlace().narrow;
   const run = button.element === 'query.run@query-bar' || button.element === 'runner.cancel@list';
-  const className = `${styles['button'] ?? ''} ${run ? (styles['run'] ?? '') : ''}`;
+  const icon = button.icon === undefined ? {} : { icon: button.icon };
   if (run && instead !== undefined) {
     return (
-      <button type="button" className={className} data-feature={instead.element} onClick={instead.run}>
-        <Icon icon={button.icon} />
+      <Button weight="primary" {...icon} data-feature={instead.element} onClick={instead.run}>
         <span>{instead.label}</span>
-      </button>
+      </Button>
     );
   }
   if (button.element === 'saved-query.show@query-bar') {
@@ -98,14 +102,30 @@ export function BarButtonView({
         {...(button.tip === undefined ? {} : { tip: button.tip })}
         {...(button.icon === undefined ? {} : { icon: button.icon })}
         iconAlone={button.iconAloneWhenNarrow === true && narrow}
-        className={styles['button'] ?? ''}
+        className={buttonClass('secondary')}
+      />
+    );
+  }
+  if (button.label === '' && button.icon !== undefined) {
+    return (
+      <IconButton
+        weight="secondary"
+        icon={button.icon}
+        label={button.name}
+        {...(button.tip === undefined ? {} : { tooltip: button.tip })}
+        title={button.tip}
+        data-feature={button.element}
+        aria-pressed={button.pressed}
+        onClick={() => {
+          pressed(collectionRef, button);
+        }}
       />
     );
   }
   return (
-    <button
-      type="button"
-      className={className}
+    <Button
+      weight={weightOf(button, run)}
+      {...icon}
       data-feature={button.element}
       aria-label={button.label === '' ? button.name : spokenName(button.name, button.label)}
       title={button.tip}
@@ -114,9 +134,8 @@ export function BarButtonView({
         pressed(collectionRef, button);
       }}
     >
-      <Icon icon={button.icon} />
       {button.label === '' ? null : <span>{button.label}</span>}
-    </button>
+    </Button>
   );
 }
 

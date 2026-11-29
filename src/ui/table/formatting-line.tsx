@@ -6,12 +6,14 @@
  * the focused line's main control takes it.
  */
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { menuClass } from '../components/menu-button';
+import { IconButton } from '../components/icon-button';
+import { Checkbox } from '../components/checkbox';
 import type { MoveIntent, RuleLine } from '../../features/table/formatting';
 import { text } from '../../features/table/text';
 import type { RuleChange } from '../../features/table/edit-format-rule';
 import type { FormatRuleId } from '../../shared/formatting-rules';
 import styles from './formatting.module.css';
-import menuStyles from './table-panels.module.css';
 
 /** The type of the data a dragged line carries: its rule's id. */
 export const draggedRule = 'text/x-datardo-format-rule';
@@ -38,23 +40,14 @@ function LineMenu(props: LineProps): React.JSX.Element {
   return (
     <DropdownMenu.Root modal={false} open={props.menuOpen} onOpenChange={props.onMenu}>
       <DropdownMenu.Trigger asChild>
-        <button
-          type="button"
-          className={styles['icon-button']}
-          data-line-control="menu"
-          tabIndex={-1}
-          aria-label={line.menu.label}
-          title={line.menu.label}
-        >
-          <span className="codicon codicon-ellipsis" aria-hidden="true" />
-        </button>
+        <IconButton size="small" icon="ellipsis" label={line.menu.label} data-line-control="menu" tabIndex={-1} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={menuStyles['menu']} aria-label={line.menu.label} align="end">
+        <DropdownMenu.Content className={menuClass('menu')} aria-label={line.menu.label} align="end">
           {line.menu.entries.map((entry) => (
             <DropdownMenu.Item
               key={entry.label}
-              className={menuStyles['item']}
+              className={menuClass('item')}
               data-feature={entry.element}
               onSelect={() => {
                 if (entry.change !== undefined) {
@@ -65,19 +58,19 @@ function LineMenu(props: LineProps): React.JSX.Element {
               {entry.label}
             </DropdownMenu.Item>
           ))}
-          {line.menu.submenus.length === 0 ? null : <DropdownMenu.Separator className={menuStyles['separator']} />}
+          {line.menu.submenus.length === 0 ? null : <DropdownMenu.Separator className={menuClass('separator')} />}
           {line.menu.submenus.map((submenu) => (
             <DropdownMenu.Sub key={submenu.label}>
-              <DropdownMenu.SubTrigger className={menuStyles['item']} title={submenu.tip}>
-                <span>{submenu.label}</span>
+              <DropdownMenu.SubTrigger className={menuClass('item')} title={submenu.tip}>
+                <span className={menuClass('label')}>{submenu.label}</span>
                 <span className="codicon codicon-chevron-right" aria-hidden="true" />
               </DropdownMenu.SubTrigger>
               <DropdownMenu.Portal>
-                <DropdownMenu.SubContent className={menuStyles['menu']} aria-label={submenu.label}>
+                <DropdownMenu.SubContent className={menuClass('menu')} aria-label={submenu.label}>
                   {submenu.entries.map((entry) => (
                     <DropdownMenu.Item
                       key={entry.label}
-                      className={menuStyles['item']}
+                      className={menuClass('item')}
                       data-feature={entry.element}
                       title={entry.tip}
                       onSelect={() => {
@@ -183,8 +176,7 @@ export function FormattingLine(props: LineProps): React.JSX.Element {
         title={text.formatting.drag}
         aria-hidden="true"
       />
-      <input
-        type="checkbox"
+      <Checkbox
         className={styles['check']}
         data-line-control="check"
         data-feature="table.edit-format-rule@inspector"
@@ -218,20 +210,17 @@ export function FormattingLine(props: LineProps): React.JSX.Element {
         {line.absent === undefined ? null : <span className={styles['spoken']}>{line.absent}</span>}
       </button>
       <LineMenu {...props} />
-      <button
-        type="button"
-        className={styles['icon-button']}
+      <IconButton
+        size="small"
+        icon="close"
+        label={line.remove.label}
         data-line-control="remove"
         data-feature="table.edit-format-rule@inspector"
         tabIndex={-1}
-        aria-label={line.remove.label}
-        title={line.remove.label}
         onClick={() => {
           props.onChange(line.remove.change);
         }}
-      >
-        <span className="codicon codicon-close" aria-hidden="true" />
-      </button>
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@
  * suggested index with **Create…**, the winning plan as a tree of stages, and the stages of the pipeline after the
  * query. A warning and a good mark differ by an icon as well as by color.
  */
+import { Button } from '../../components/button';
 import type { PlanRow, SummaryView, Tone, VerdictMark } from '../../../features/explain/show';
 import type { IndexKey } from '../../../features/explain/types';
 import styles from './explain.module.css';
@@ -57,16 +58,14 @@ function Suggestion({
       <span>{suggestion.label}</span>
       <code className={styles['code']}>{suggestion.keys}</code>
       {create === undefined ? null : (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           title={create.hint}
           onClick={() => {
             onCreate(create.keys);
           }}
         >
           {create.label}
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -6,6 +6,8 @@
  * marks **view**, **time series** and **read-only** at the right end.
  */
 import { useRef } from 'react';
+import { Button } from '../components/button';
+import { Badge } from '../components/badge';
 import { iconsAloneUnder, view as showView, type ToolbarButton } from '../../features/table/show';
 import { text } from '../../features/table/text';
 import { startOnDocuments } from '../pages/document/document-actions';
@@ -80,10 +82,10 @@ export function TableToolbar(props: TablePartProps): React.JSX.Element {
           .map((button) => {
             const columnsButton = button.element === 'table.columns@toolbar';
             return (
-              <button
+              <Button
                 key={button.element}
-                type="button"
-                className={styles['button']}
+                weight="plain"
+                {...(button.icon === undefined ? {} : { icon: button.icon })}
                 data-feature={button.element}
                 title={button.tip ?? (iconsAlone && button.icon !== undefined ? button.label : undefined)}
                 aria-label={iconsAlone && button.icon !== undefined ? button.label : undefined}
@@ -94,18 +96,15 @@ export function TableToolbar(props: TablePartProps): React.JSX.Element {
                   pressed(props, button);
                 }}
               >
-                {button.icon === undefined ? null : (
-                  <span className={`codicon codicon-${button.icon}`} aria-hidden="true" />
-                )}
                 {iconsAlone && button.icon !== undefined ? null : <span>{button.label}</span>}
-              </button>
+              </Button>
             );
           })}
         <span className={styles['marks']}>
           {shown.toolbar.marks.map((mark) => (
-            <span key={mark.label} className={styles['mark']} title={mark.tip}>
+            <Badge key={mark.label} title={mark.tip}>
               {mark.label}
-            </span>
+            </Badge>
           ))}
         </span>
       </div>

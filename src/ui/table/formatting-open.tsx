@@ -6,6 +6,7 @@
  * `Enter`; `Esc` closes the rule and gives the focus back to its line.
  */
 import { useId } from 'react';
+import { Field, TextInput } from '../components/field';
 import type { OpenView } from '../../features/table/formatting';
 import type { Document } from '../../features/table/types';
 import type { FieldRule, PresetColor } from '../../shared/formatting-rules';
@@ -53,10 +54,9 @@ export function FormattingOpen(props: OpenProps): React.JSX.Element {
         }
       }}
     >
-      <label className={styles['box']}>
-        <span>{open.name.label}</span>
-        <input
-          className={styles['input']}
+      <Field label={open.name.label}>
+        <TextInput
+          size="small"
           data-open-part="name"
           maxLength={200}
           value={open.name.value}
@@ -68,7 +68,7 @@ export function FormattingOpen(props: OpenProps): React.JSX.Element {
           onBlur={flushTyping}
           onKeyDown={onEnter}
         />
-      </label>
+      </Field>
       {props.fieldRule === undefined ? (
         <ConditionParts {...props} id={id} fields={fields} />
       ) : (
@@ -93,17 +93,14 @@ function ConditionParts(
   const { open, collectionRef: ref, now, id, fields } = props;
   return (
     <>
-      <label className={styles['box']}>
-        <span>{open.field.label}</span>
-        <input
-          className={styles['input']}
+      <Field label={open.field.label} message={open.field.problem}>
+        <TextInput
+          size="small"
           data-open-part="field"
           list={`${id}-columns`}
           value={open.field.value}
           placeholder={open.field.placeholder}
           title={open.field.tip}
-          aria-invalid={open.field.problem !== undefined}
-          aria-describedby={open.field.problem === undefined ? undefined : `${id}-field`}
           onChange={(event) => {
             typeIn(ref, 'field', event.target.value, now);
           }}
@@ -115,12 +112,7 @@ function ConditionParts(
             <option key={column} value={column} />
           ))}
         </datalist>
-        {open.field.problem === undefined ? null : (
-          <span id={`${id}-field`} className={styles['problem']}>
-            {open.field.problem}
-          </span>
-        )}
-      </label>
+      </Field>
       <div className={styles['box']} onBlur={flushTyping}>
         <span id={`${id}-matches`}>{open.condition.label}</span>
         <MongoshEditor

@@ -3,6 +3,7 @@
  * to (`relation.open-referenced`), then those that refer to it under **Referenced by** (`relation.open-referencing`);
  * while the references are found for the first time, or when they are not found by themselves, a line that says so.
  */
+import { Button } from '../../components/button';
 import { view, type FollowLine } from '../../../features/relation/follow';
 import type { TableMode } from '../../../features/table/types';
 import type { Json } from '../../../shared/engine-request';
@@ -56,8 +57,7 @@ export function FollowSection(props: { readonly where: Where; readonly mode: Tab
       return (
         <div className={styles['follow']}>
           <p className={styles['follow-message']}>{shown.text}</p>
-          <button
-            type="button"
+          <Button
             className={styles['follow-button']}
             data-feature={shown.diagram.element}
             onClick={() => {
@@ -69,7 +69,7 @@ export function FollowSection(props: { readonly where: Where; readonly mode: Tab
             }}
           >
             {shown.diagram.label}
-          </button>
+          </Button>
         </div>
       );
     case 'lines':

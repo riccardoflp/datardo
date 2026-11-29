@@ -4,6 +4,9 @@
  * that could not be counted, is a button that counts exactly (`query.count`). While the total is counted again, the
  * one counted before stays, dimmed after a moment, so that the row keeps its width.
  */
+import { useId } from 'react';
+import { Select } from '../components/select';
+import { Button } from '../components/button';
 import { text as queryText } from '../../features/query/text';
 import { isPageSize } from '../../features/query/types';
 import { view, type PagingButton } from '../../features/table/paging';
@@ -21,9 +24,8 @@ function PageButton({
   readonly collectionRef: CollectionRef;
 }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      className={styles['paging-button']}
+    <Button
+      size="small"
       data-feature={button.element}
       aria-label={button.name}
       title={button.name}
@@ -35,7 +37,7 @@ function PageButton({
       }}
     >
       {button.label}
-    </button>
+    </Button>
   );
 }
 
@@ -48,6 +50,7 @@ export function PagingRow({
   readonly collection: CollectionTab;
 }): React.JSX.Element {
   const paging = view(pagingStateOf(collection));
+  const sizeLabel = useId();
   const { total } = paging;
   const before = paging.range.slice(0, paging.range.length - total.text.length);
   const clickable = total.estimated || total.text === queryText.count.failed;
@@ -75,25 +78,23 @@ export function PagingRow({
       </span>
       <PageButton button={paging.previous} collectionRef={collectionRef} />
       <PageButton button={paging.next} collectionRef={collectionRef} />
-      <label className={styles['page-size']}>
-        {paging.pageSize.label}
-        <select
+      <span className={styles['page-size']}>
+        <span id={sizeLabel}>{paging.pageSize.label}</span>
+        <Select
+          size="small"
+          face="code"
+          aria-labelledby={sizeLabel}
           data-feature={paging.pageSize.element}
-          value={paging.pageSize.value}
-          onChange={(event) => {
-            const size = Number(event.target.value);
+          value={String(paging.pageSize.value)}
+          options={paging.pageSize.choices.map((size) => ({ value: String(size), label: String(size) }))}
+          onChange={(value) => {
+            const size = Number(value);
             if (isPageSize(size)) {
               void runQuery(collectionRef, { texts: 'ran', page: 1, pageSize: size, count: false });
             }
           }}
-        >
-          {paging.pageSize.choices.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </span>
     </div>
   );
 }

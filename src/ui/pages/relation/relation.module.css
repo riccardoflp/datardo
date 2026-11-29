@@ -24,8 +24,7 @@
   list-style: none;
 }
 
-.follow-line,
-.follow-button {
+.follow-line {
   padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: var(--radius-small);
@@ -38,13 +37,9 @@
 
 .follow-button {
   align-self: flex-start;
-  border: var(--border-width) solid var(--color-border);
-  background: var(--color-island);
-  color: var(--color-text);
 }
 
-.follow-line:hover,
-.follow-button:hover {
+.follow-line:hover {
   background: var(--color-hover);
 }
 

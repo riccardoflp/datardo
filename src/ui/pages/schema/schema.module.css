@@ -30,27 +30,6 @@
   gap: var(--space-1);
 }
 
-.select,
-.button {
-  min-height: var(--space-5);
-  padding: var(--space-0) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-island);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.button:disabled {
-  color: var(--color-text-muted);
-  cursor: default;
-}
-
-.button:hover:not(:disabled) {
-  background: var(--color-hover);
-}
-
 .body {
   flex: 1;
   min-height: 0;
