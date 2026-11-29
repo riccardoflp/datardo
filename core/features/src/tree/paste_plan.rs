@@ -1,5 +1,5 @@
 //! Ported from Mongoster 0.12.0, `src/shared/paste.ts`
-//! Derivation: tree.paste-plan
+//! Feature: tree.paste-plan
 //!
 //! The rules of **Copy**, **Cut** and **Paste** of the tree that touch nothing: what can be copied together (the tree
 //! clipboard), the name a copy takes, where each collection goes and what happens to those that exist in the

@@ -418,7 +418,7 @@ buckets to a database, whole and several at once, on the same connection or on a
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `core/features/src/transfer/paste.rs › plan(context, answers)`
+- **Function**: `core/features/src/transfer/paste/mod.rs › plan(context, answers)`
 - **Entry points**: **Paste** in the context menu of the heading **Databases**, a database, a collection, a view, a
   time series collection or a GridFS bucket (`@tree-menu`); `Ctrl+V` while the tree island has the focus, on the node
   with the focus (`tree.keyboard`); a drop of nodes of the tree (`tree.drag`: `@tree`, `@connection-switcher`), with
@@ -489,7 +489,13 @@ buckets to a database, whole and several at once, on the same connection or on a
   `runner.progress`, `runner.cancel`, `tree.refresh`, `tab.open`.
 - **Ported from**: Mongoster 0.12.0's card transfer.paste; `src/paste.ts › TreeClipboard.paste` (`pasteInto`),
   `src/copy.ts` (`pasteCollections`, `pasteSources`, `existingNames`, `copyCollection`), `src/shared/paste.ts`,
-  `src/manage.ts › databaseNameError`, `src/history.ts`.
+  `src/manage.ts › databaseNameError`, `src/history.ts`. The question of the mode describes **Skip** as *what exists
+  is left as it is*, and the confirmation says *Existing collections receive the documents whose _id they lack.* for
+  **Append** and *In existing collections, documents with the same _id are replaced.* for **Replace matching**
+  *(Datardo's choice)*. Each collection is a group of steps (D31), so that one that fails stops only itself; the
+  runner names it in the message (`FedTotals.failedGroups`).
+- **Differs**: (M49) a collection written with **Replace matching** is not recorded in the undo history, and the
+  confirmation says why when nothing pasted can be undone.
 
 Acceptance:
 
@@ -579,7 +585,13 @@ or name, leaving nothing where they were.
   `runner.progress`, `runner.cancel`.
 - **Ported from**: Mongoster 0.12.0's card transfer.move; `src/paste.ts › TreeClipboard.paste` (`put`, `pasteInto`
   with a move, `dropMoved`), `src/copy.ts › pasteCollections` with `MoveOptions`, `src/collectionPanel.ts ›
-  moveCollectionState`, `src/shared/paste.ts` (`colorsAfterMove`, `exclusionsAfterMove`).
+  moveCollectionState`, `src/shared/paste.ts` (`colorsAfterMove`, `exclusionsAfterMove`). The copy of a collection
+  moved fails when one of its documents is not written (a fed step marked `whole`), which stops its group before the
+  drop of the source.
+- **Differs**: (M49) a collection moved to another database or connection takes along only its formatting rules,
+  and its open tabs are closed: its recent and saved queries *for me*, its column layout, its pin, its color and its
+  exclusion from searches stay under the old name; a collection the server refuses to rename for lack of rights
+  fails, named in the message, instead of being copied then dropped.
 
 Acceptance:
 

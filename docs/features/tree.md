@@ -1196,8 +1196,8 @@ where each collection goes and what happens to those that exist in the destinati
 
 - **Kind**: Derivation
 - **Engine**: MongoDB
-- **Function**: `core/features/src/tree/paste_plan.rs › clipboard_of(nodes)`, `› copy_name(name, taken)` and `›
-  paste_plan(clipboard, destination, existing, mode)`
+- **Function**: `core/features/src/tree/paste_plan.rs › clipboard_of(connection, nodes, cut)`, `› copy_name(name,
+  taken)` and `› paste_plan(sources, same_database, existing, mode)`
 - **Inputs**: the nodes copied or cut, with their kind; the destination connection and database; the names of the
   collections and views of the destination database, with their kind; the mode chosen for those that exist.
 - **Output**: what the tree clipboard holds, or why it refuses; for each collection or view, its name in the

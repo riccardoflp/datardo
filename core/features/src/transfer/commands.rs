@@ -12,5 +12,7 @@ pub fn commands() -> Vec<Command> {
         command("transfer.import", import_text::COMMAND, None),
         command("transfer.copy-collection", copy_text::COMMAND, None),
         command("transfer.generate", generate_text::COMMAND, None),
+        command("transfer.paste", super::paste::text::PASTE_COMMAND, None),
+        command("transfer.move", super::paste::text::MOVE_COMMAND, None),
     ]
 }

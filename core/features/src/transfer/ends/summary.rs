@@ -5,6 +5,8 @@
 
 use super::totals::{seconds_of, sentences, summed};
 use crate::backup::restoring::summary::restore_summary;
+use crate::transfer::paste::summary::paste_summary;
+use crate::transfer::paste::text as paste_text;
 use crate::transfer::text::{InsertTotals, copy_text, generate_text, import_text};
 use datardo_shared::engine_request::{EngineRequest, MongoRequest};
 use datardo_shared::feature::{After, Context, EngineStep, Level, NotificationAction, Plan, Step};
@@ -209,6 +211,9 @@ pub fn fed_summary(context: &Context, plan: &Plan, totals: &FedTotals) -> Option
         "transfer.import" => Some(import_summary(context, plan, totals)),
         "transfer.generate" => Some(generate_summary(context, plan, totals)),
         "backup.restore" => Some(restore_summary(context, plan, totals)),
+        "transfer.paste" => Some(paste_summary(context, plan, totals, paste_text::PASTED)),
+        "transfer.move" => Some(paste_summary(context, plan, totals, paste_text::MOVED)),
+        "manage.rename-database" => Some(paste_summary(context, plan, totals, paste_text::RENAMED)),
         _ => None,
     }
 }

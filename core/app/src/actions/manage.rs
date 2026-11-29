@@ -118,7 +118,7 @@ fn move_color(services: &Services, renamed: &RenamedCollection) -> Result<(), Th
 }
 
 /// `manage.rename-collection`: what Datardo keeps for a collection follows its new name.
-fn move_collection(services: &Arc<Services>, args: &Json) -> Result<(), Thrown> {
+pub(crate) fn move_collection(services: &Arc<Services>, args: &Json) -> Result<(), Thrown> {
     let renamed = renamed_of(args)?;
     move_connection_state(services, &renamed)?;
     services.saved_queries.rename_collection(
