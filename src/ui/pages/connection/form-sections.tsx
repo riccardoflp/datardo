@@ -1,10 +1,12 @@
 /**
- * The parts of the connection form (`connection.form`), in its order: the address, the settings, **TLS / SSL**,
- * **SSH tunnel** and, for MongoDB, **redis-oplog**. Each draws the fields its View shows.
+ * The parts of the connection form (`connection.form`), in its order: in **Engine and address**, the engine of a new
+ * connection as two cards, the address and the settings; then the sections **TLS / SSL**, **SSH tunnel** and, for
+ * MongoDB, **redis-oplog**, each with its checkbox. Each draws the fields its View shows.
  */
 import { useId } from 'react';
 import type { FormView } from '../../../features/connection/form';
 import type { ConnectionForm, FormField, SshAuthentication } from '../../../shared/connection';
+import type { EngineName } from '../../../shared/engine-request';
 import { Button } from '../../components/button';
 import { Checkbox } from '../../components/checkbox';
 import { RadioGroup } from '../../components/radio-group';
@@ -23,6 +25,33 @@ export interface PartProps {
   readonly browse: (title: string, kind: string, chosen: (path: string) => void) => void;
   readonly leaveString: () => void;
   readonly redisMode: (mode: ConnectionForm['redisMode']) => void;
+  readonly engine: (engine: EngineName) => void;
+}
+
+/** The engine of a new connection: two cards to choose from, the chosen one marked. */
+export function EnginePart({ view, form, engine }: PartProps): React.JSX.Element | null {
+  const engines = view.engines;
+  if (engines === undefined) {
+    return null;
+  }
+  return (
+    <RadioGroup<EngineName>
+      label={engines.label}
+      value={form.engine}
+      className={styles['engines']}
+      choices={engines.choices.map((choice) => ({
+        value: choice.value,
+        data: { 'data-engine': choice.value },
+        label: (
+          <span className={styles['engine-card']}>
+            <span className={styles['engine-name']}>{choice.label}</span>
+            <span className={styles['hint']}>{choice.description}</span>
+          </span>
+        ),
+      }))}
+      onChange={engine}
+    />
+  );
 }
 
 /** **Name**, then the address: the connection string and its password, or the fields of Redis. */
@@ -52,7 +81,7 @@ export function AddressPart({ view, form, set, enter, leaveString, redisMode }: 
         onEnter={enter}
       />
       {view.redisModes === undefined ? null : (
-        <div className={styles['field']}>
+        <div className={`${styles['field'] ?? ''} ${styles['wide'] ?? ''}`}>
           <span id={modes} className={styles['label']}>
             {view.redisModes.label}
           </span>
@@ -151,7 +180,7 @@ export function SettingsPart({ view, form, set, enter, browse }: PartProps): Rea
   );
 }
 
-/** A section with its checkbox, its hint and its fields. */
+/** A section with its checkbox as its title, its hint, and its fields in two columns. */
 export function Section(props: {
   readonly name: 'tls' | 'ssh' | 'oplog';
   readonly title: { readonly label: string; readonly hint: string };
@@ -162,8 +191,8 @@ export function Section(props: {
 }): React.JSX.Element {
   const hint = useId();
   return (
-    <fieldset className={styles['section']}>
-      <legend className={styles['legend']}>
+    <section className={styles['form-section']} data-section={props.name} aria-label={props.title.label}>
+      <h2 className={styles['section-title']}>
         <Checkbox
           label={props.title.label}
           checked={props.on}
@@ -172,12 +201,12 @@ export function Section(props: {
           aria-describedby={hint}
           onChange={props.turn}
         />
-      </legend>
+      </h2>
       <p id={hint} className={styles['hint']}>
         {props.title.hint}
       </p>
-      {props.children}
-    </fieldset>
+      <div className={styles['grid']}>{props.children}</div>
+    </section>
   );
 }
 
@@ -198,7 +227,7 @@ export function OplogPart({ view, form, set }: PartProps): React.JSX.Element | n
         set({ ...form, oplog: { ...oplog, on } });
       }}
     >
-      <div className={styles['row']}>
+      <div className={`${styles['row'] ?? ''} ${styles['wide'] ?? ''}`}>
         <ChoiceField
           name="linked-connection"
           field={view.fields['linked-connection']}

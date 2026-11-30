@@ -35,13 +35,11 @@ Starts a new connection: opens the connection form, where its engine is chosen f
 - **Uses**: `connection.form`, `runner.ask`, `tab.open`.
 - **Ported from**: connection.add (`src/extension.ts`, `src/connections.ts`). Mongoster's two questions, the
   connection string and the name, are the first fields of the form.
-- **Differs**: (M46) The engine is asked first, in a list to pick from titled **Add connection** with the question
-  **Which engine?** (not when the entry point says it), and each engine has a form of its own for a new connection.
 
 Acceptance:
 
 - [ ] **Add connection** on the Home page with no filter by engine asks nothing: it opens the tab **New connection**
-      with **MongoDB** chosen; choosing **Redis** there shows the host `localhost` and the port `6379`. *(differs)*
+      with **MongoDB** chosen; choosing **Redis** there shows the host `localhost` and the port `6379`.
 - [ ] With the Home page filtered to Redis, **Add connection** opens the Redis form without asking.
 - [ ] `connection.add:mongodb` opens the MongoDB form with the connection string `mongodb://localhost:27017` without
       asking.
@@ -50,7 +48,7 @@ Acceptance:
       else, with no folder.
 - [ ] While the form of a new connection is open, adding another shows that tab instead of opening a second one;
       `connection.add:redis` then chooses **Redis** in it while nothing is typed, and leaves the engine as it is once
-      something is. *(differs)*
+      something is.
 
 ### `connection.edit` — Edit a connection
 
@@ -109,9 +107,6 @@ MongoDB, its redis-oplog link, then tested and saved.
   `media/connectionEditor.css`, `src/shared/messages.ts`). The fields of Redis, **Password** of the connection
   string, **Folder**, **Color**, **Read-only**, **Queries folder** and **Save and connect** are new in Datardo. The
   eleven presets and **Custom color…** of **Color** follow connection.set-color of Mongoster 0.9.0.
-- **Differs**: (M46) The form is one column with no index of its sections; the engine of a new connection was chosen
-  before the form opened (`connection.add`) and is shown beside the heading; the buttons are at the end of the form
-  and scroll with it.
 
 The form is in sections, with an index of them at its left
 ([D90](../decisions.md#d90--the-sketches-chosen-for-m45-and-m46)): **Engine and address** (items 1 to 4 below),
@@ -165,20 +160,19 @@ Acceptance:
 
 - [ ] A new MongoDB connection opens the tab **New connection** with the heading **New connection**, the card
       **MongoDB** chosen under it, the connection string `mongodb://localhost:27017`, the SSH port `22`, **Password**
-      authentication and no Redis connection chosen; the focus is on the connection string. *(differs)*
+      authentication and no Redis connection chosen; the focus is on the connection string.
 - [ ] A new Redis connection opens with **Fields** chosen, the host `localhost`, the port `6379`, an empty user name,
       the database `0` and TLS off; the focus is on **Host**.
 - [ ] A saved connection opens the tab **Connection: <name>** with the heading **Connection <name>**, its saved
       values, and the focus on **Name**.
-- [ ] One form per connection, and one for a new connection: opening it again shows the open tab. *(differs)*
+- [ ] One form per connection, and one for a new connection: opening it again shows the open tab.
 - [ ] In the form of a new connection, choosing **Redis** after typing the name `Cache` shows the fields of Redis
       with the host `localhost` and the port `6379`, keeps `Cache` and takes the section **redis-oplog** away from the
-      form and from its index. *(differs)*
+      form and from its index.
 - [ ] The index of a MongoDB form lists **Engine and address**, **TLS / SSL**, **SSH tunnel** and **redis-oplog**; a
       click on **SSH tunnel** scrolls to its section and marks it; turning on **TLS / SSL** puts a dot beside it.
-      *(differs)*
 - [ ] In a window 600 px high, the footer with **Test connection**, **Cancel**, **Save** and **Save and connect**
-      stays in sight while the sections scroll; before any test it reads *Not tested yet*. *(differs)*
+      stays in sight while the sections scroll; before any test it reads *Not tested yet*.
 - [ ] The sections **TLS / SSL**, **SSH tunnel** and **redis-oplog** each have a checkbox; their fields are disabled
       while it is off. The SSH fields shown follow the authentication: **Password**, **Private key** (file and
       **Passphrase**) or **SSH agent**.

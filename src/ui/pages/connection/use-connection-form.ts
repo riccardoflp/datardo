@@ -6,11 +6,18 @@
  */
 import { useState } from 'react';
 import type { FormState } from '../../../features/connection/form';
-import { initialForm, refusedField, withPasswordMoved } from '../../../features/connection/form';
+import {
+  initialForm,
+  isUntouched,
+  refusedField,
+  withEngine,
+  withPasswordMoved,
+} from '../../../features/connection/form';
+import { newForm } from '../../../features/connection/add';
 import { withRedisMode } from '../../../features/connection/redis-string';
 import type { TestResult } from '../../../features/connection/test';
 import type { ConnectionForm, FormField } from '../../../shared/connection';
-import type { Json } from '../../../shared/engine-request';
+import type { EngineName, Json } from '../../../shared/engine-request';
 import { featureId, type TabId } from '../../../shared/ids';
 import { savedConnection } from '../../../shared/state/connections';
 import { appTarget } from '../../../shared/target';
@@ -35,6 +42,8 @@ export interface FormActions {
   /** Changes what is typed; typing in the marked field takes its mark away. */
   readonly change: (form: ConnectionForm, field?: FormField) => void;
   readonly redisMode: (mode: ConnectionForm['redisMode']) => void;
+  /** Chooses the engine of a new connection: the address takes its defaults, the rest is kept. */
+  readonly engine: (engine: EngineName) => void;
   /** The connection string loses the focus: a password typed in it moves to **Password**. */
   readonly leaveString: () => void;
   readonly test: () => void;
@@ -47,11 +56,23 @@ export interface FormActions {
 /** The form of a tab, and what it can do. */
 export function useConnectionForm(tab: TabId, opened: FormState['opened']): FormActions {
   const connections = useAppState().connections;
-  const [kept, setKept] = useState(() => drafts.get(tab) ?? { opened, form: initialForm(opened, connections) });
+  const [stored, setKept] = useState(() => drafts.get(tab) ?? { opened, form: initialForm(opened, connections) });
   const keep = (next: Omit<FormState, 'connections'>): void => {
     drafts.set(tab, next);
     setKept(next);
   };
+  // An entry point that says the engine chooses it in the open form of a new connection (`connection.add`), unless
+  // something was typed in it: the form follows while it is drawn, as React has state follow what it is given.
+  let kept = stored;
+  if (
+    opened.edits === undefined &&
+    (stored.opened.engine !== opened.engine || stored.opened.folder !== opened.folder)
+  ) {
+    kept = isUntouched(stored.form, stored.opened.folder)
+      ? { opened, form: newForm(opened.engine, opened.folder) }
+      : { ...stored, opened };
+    keep(kept);
+  }
   const state: FormState = { ...kept, connections };
   const saved = opened.edits === undefined ? undefined : savedConnection(connections, opened.edits);
   const args = (more: Readonly<Record<string, Json>> = {}): Json => ({
@@ -96,6 +117,9 @@ export function useConnectionForm(tab: TabId, opened: FormState['opened']): Form
           ? { result: { ok: result.ok, text: result.text } }
           : {};
       keep({ ...kept, form, ...unmarked });
+    },
+    engine: (engine) => {
+      keep({ ...kept, form: withEngine(kept.form, engine) });
     },
     redisMode: (mode) => {
       keep({ ...kept, form: withRedisMode(kept.form, mode) });

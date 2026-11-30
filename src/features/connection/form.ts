@@ -150,10 +150,35 @@ export interface SectionView {
   readonly hint: string;
 }
 
+/** The sections of the form, as its index lists them. */
+export type SectionName = 'address' | 'tls' | 'ssh' | 'oplog';
+
+/** An entry of the index of the sections, at the left of the form (D90). */
+export interface IndexEntry {
+  readonly section: SectionName;
+  readonly label: string;
+  /** The checkbox of its section is on: a dot beside it. */
+  readonly on: boolean;
+}
+
+/** An engine of a new connection, as a card to choose from. */
+export interface EngineChoice {
+  readonly value: EngineName;
+  readonly label: string;
+  readonly description: string;
+}
+
 /** What the form shows (connection.form): the fields shown and the lists they offer. */
 export interface FormView {
   readonly heading: string;
+  /** The engine beside the heading of a saved connection, which cannot be changed. */
   readonly engine: string;
+  /** For a new connection: the engine, two cards to choose from, the chosen one marked. */
+  readonly engines?: { readonly label: string; readonly choices: readonly EngineChoice[] };
+  /** The index of the sections: **Engine and address**, **TLS / SSL**, **SSH tunnel**, and for MongoDB **redis-oplog**. */
+  readonly index: { readonly label: string; readonly entries: readonly IndexEntry[] };
+  /** The title of the first section. */
+  readonly addressTitle: string;
   /** The field that has the focus when the tab opens, or the field a refusal marks. */
   readonly focus: FieldName;
   readonly fields: Readonly<Partial<Record<FieldName, FieldView>>>;
@@ -166,7 +191,10 @@ export interface FormView {
   readonly sections: { readonly tls: SectionView; readonly ssh: SectionView; readonly oplog?: SectionView };
   readonly agentHint?: string;
   readonly addRedis?: { readonly label: string; readonly element: string };
+  /** The result of the last test or the refusal of the form, beside **Test connection** in the footer. */
   readonly message?: { readonly ok: boolean; readonly text: string };
+  /** What the footer says before any test. */
+  readonly notTested: string;
   readonly noKeychain?: string;
   readonly buttons: Readonly<Record<'test' | 'cancel' | 'save' | 'saveAndConnect', ButtonView>>;
 }
@@ -366,6 +394,64 @@ const redisModes: NonNullable<FormView['redisModes']> = {
   ],
 };
 
+/** The engines of a new connection, MongoDB first. */
+const engineChoices: NonNullable<FormView['engines']> = {
+  label: text.engine,
+  choices: [
+    { value: 'mongodb', label: text.engines.mongodb, description: text.mongoDescription },
+    { value: 'redis', label: text.engines.redis, description: text.redisDescription },
+  ],
+};
+
+function indexOf(form: ConnectionForm): FormView['index'] {
+  return {
+    label: text.indexLabel,
+    entries: [
+      { section: 'address', label: text.addressSection, on: false },
+      { section: 'tls', label: text.tls, on: form.tls.on },
+      { section: 'ssh', label: text.ssh, on: form.ssh.on },
+      ...(form.engine === 'mongodb' ? [{ section: 'oplog' as const, label: text.oplog, on: form.oplog.on }] : []),
+    ],
+  };
+}
+
+/**
+ * The form of a new connection with another engine chosen: the address takes the defaults of that engine, the rest of
+ * what is typed is kept; redis-oplog is MongoDB's only.
+ */
+export function withEngine(form: ConnectionForm, engine: EngineName): ConnectionForm {
+  if (form.engine === engine) {
+    return form;
+  }
+  const fresh = newForm(engine, form.folder);
+  return {
+    ...form,
+    engine,
+    connectionString: fresh.connectionString,
+    password: '',
+    redisMode: fresh.redisMode,
+    host: fresh.host,
+    port: fresh.port,
+    username: fresh.username,
+    database: fresh.database,
+    oplog: engine === 'mongodb' ? form.oplog : fresh.oplog,
+  };
+}
+
+/** Whether nothing was typed in the form of a new connection: it is the form of its engine as it opened. */
+export function isUntouched(form: ConnectionForm, folder: string | undefined): boolean {
+  return sorted(form) === sorted(newForm(form.engine, folder));
+}
+
+/** A value as JSON with the keys of its objects in order, to compare two forms. */
+function sorted(value: unknown): string {
+  return JSON.stringify(value, (_key, each: unknown) =>
+    each !== null && typeof each === 'object' && !Array.isArray(each)
+      ? Object.fromEntries(Object.entries(each).sort(([a], [b]) => a.localeCompare(b)))
+      : each,
+  );
+}
+
 /** Feature: connection.form — what the form shows, from what is typed and how the last test or save went. */
 export function view(state: FormState): FormView {
   const { form, connections } = state;
@@ -382,6 +468,9 @@ export function view(state: FormState): FormView {
   return {
     heading: saved === undefined ? text.newConnection : text.heading(saved.name),
     engine: text.engines[form.engine],
+    ...(saved === undefined ? { engines: engineChoices } : {}),
+    index: indexOf(form),
+    addressTitle: text.addressSection,
     focus: firstFocus(state),
     fields: marked(fields, state.result?.field),
     ...(mongo ? {} : { redisModes }),
@@ -394,6 +483,7 @@ export function view(state: FormState): FormView {
     ...(form.ssh.authentication === 'agent' ? { agentHint: text.agentHint } : {}),
     ...(mongo ? { addRedis: { label: text.addRedisConnection, element: 'connection.add@form' } } : {}),
     ...(state.result === undefined ? {} : { message: { ok: state.result.ok, text: state.result.text } }),
+    notTested: text.notTested,
     ...(connections.keychain ? {} : { noKeychain: noKeychainText }),
     buttons: buttons(state.busy),
   };

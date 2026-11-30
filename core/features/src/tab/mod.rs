@@ -426,6 +426,9 @@ pub(crate) mod testing {
                 "tab.open" => self.open_tab(args),
                 "tab.activate" => {
                     let tab = self.tab_of(args).id;
+                    if let Some(shows) = read_tab_shows(&args["shows"]) {
+                        self.dispatch(TabsEvent::ShowsChanged { tab: tab.clone(), shows });
+                    }
                     let section = args["section"].as_str().map(str::to_owned);
                     self.changed(tab.clone(), section, read_memory(&args["memory"]));
                     self.dispatch(TabsEvent::Activated { tab, at: 0.0 });
