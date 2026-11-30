@@ -219,15 +219,34 @@ async function drag(
   await from.hover();
   await window.mouse.down();
   for (const each of way.through ?? []) {
-    await each.hover();
-    await each.hover({ position: { x: 12, y: 8 } });
+    await pointAt(window, each);
+    await pointAt(window, each, { x: 12, y: 8 });
     if ((way.rest ?? 0) > 0) {
       await window.waitForTimeout(way.rest ?? 0);
     }
   }
-  await to.hover();
-  await to.hover({ position: { x: 10, y: 6 } });
+  await pointAt(window, to);
+  await pointAt(window, to, { x: 10, y: 6 });
   await window.mouse.up();
+}
+
+/**
+ * Moves the mouse onto a node, its middle or a point of it, without the waits of `hover`: a drag that rests on the
+ * island opens the switcher over the tree, and a `hover` of a node under it would wait until the test's end.
+ */
+async function pointAt(
+  window: Page,
+  target: Locator,
+  position?: { readonly x: number; readonly y: number },
+): Promise<void> {
+  await expect(target).toBeVisible();
+  const box = await target.boundingBox();
+  if (box === null) {
+    throw new Error('The node to point at is not on the screen.');
+  }
+  const x = box.x + (position?.x ?? box.width / 2);
+  const y = box.y + (position?.y ?? box.height / 2);
+  await window.mouse.move(x, y, { steps: 2 });
 }
 
 test.describe('tree.keyboard', () => {
