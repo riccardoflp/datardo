@@ -236,6 +236,7 @@ export function menuOfItem(input: TreeInput, item: TreeItem, items: readonly Tre
     return menuMongodb.several(
       input,
       together.map((each) => each.ref),
+      item.kind === 'node' ? item.ref : undefined,
     );
   }
   const ref: NodeRef = item.kind === 'heading' ? { kind: 'heading', part: item.part } : item.ref;

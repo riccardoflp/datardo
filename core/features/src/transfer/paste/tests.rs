@@ -334,6 +334,51 @@ mod transfer_paste {
     }
 
     #[test]
+    fn a_collection_written_with_replace_matching_is_recorded_with_the_documents_it_replaces() {
+        let held = collections("c-local", &[("orders", false), ("people", false)]);
+        let answers = answered(&[
+            ("listed", listed(&[("orders", "collection"), ("people", "collection")], &[("orders", "collection")])),
+            ("mode", json!("replace")),
+            ("details", details(&[("orders", 3.0), ("people", 2.0)])),
+        ]);
+        let pasted = plan_of(Ok(pasting_on(on_database("c-staging", "crm"), state_holding(held), &answers)));
+        let operations = to_json(&pasted.undo)["keeps"]["operations"].clone();
+        assert_eq!(operations[0]["kind"], "replaced");
+        assert_eq!(operations[0]["collection"], "orders");
+        assert_eq!(operations[1]["kind"], "inserted");
+        assert_eq!(operations[1]["collection"], "people");
+        assert!(!text_of(&pasted).contains("can't be undone"));
+    }
+
+    #[test]
+    fn nodes_dragged_are_pasted_as_copy_takes_them_and_the_tree_clipboard_is_left_alone() {
+        let held = collections("c-local", &[("people", false)]);
+        let dragged = json!({ "dragged": { "connection": "c-local", "nodes": [{ "database": "shop", "collection": "orders" }] } });
+        let answers = answered(&[
+            ("args", dragged),
+            ("listed", listed(&[("orders", "collection")], &[])),
+            ("details", details(&[("orders", 3.0)])),
+        ]);
+        let pasted = plan_of(Ok(pasting_on(on_database("c-staging", "crm"), state_holding(held), &answers)));
+        assert!(text_of(&pasted).starts_with("Paste shop.orders from Local into Staging › crm?"));
+    }
+
+    #[test]
+    fn a_database_and_a_collection_dragged_together_or_collections_of_two_databases_are_refused() {
+        let mixed = json!({ "dragged": { "connection": "c-local", "nodes": [
+            { "database": "crm" }, { "database": "shop", "collection": "orders" },
+        ] } });
+        let refused = pasting_on(on_database("c-local", "shop"), default_state(), &answered(&[("args", mixed)]));
+        assert_eq!(next(&refused), "refuse:transfer.paste/drag-mixed");
+        assert_eq!(to_json(&refused)["message"], "Drag only databases or only collections at a time.");
+        let several = json!({ "dragged": { "connection": "c-local", "nodes": [
+            { "database": "crm", "collection": "contacts" }, { "database": "shop", "collection": "orders" },
+        ] } });
+        let refused = pasting_on(on_database("c-local", "store"), default_state(), &answered(&[("args", several)]));
+        assert_eq!(next(&refused), "refuse:transfer.paste/drag-several-databases");
+    }
+
+    #[test]
     fn says_the_connection_of_what_was_copied_has_been_removed_and_nothing_on_the_clipboard() {
         let held = collections("c-gone", &[("orders", false)]);
         let refused = to_json(&pasting_on(on_database("c-staging", "crm"), state_holding(held), &Answers::new()));

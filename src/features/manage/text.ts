@@ -140,6 +140,7 @@ export const text = {
     createDatabase: 'Create database…',
     createCollection: 'Create collection…',
     renameCollection: 'Rename collection…',
+    renameDatabase: 'Rename database…',
     dropCollection: 'Drop collection…',
     dropDatabase: 'Drop database…',
     definition: 'Edit view definition…',

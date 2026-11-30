@@ -6,7 +6,9 @@
  * The entries of the undo history (**Stop keeping undo history**, **Keep undo history**; `undo.per-connection`) are
  * in the third group; those of the backup area (**Back up…**, **Restore from backup…**) in the fourth, with **Schedule…** (`task.edit`) on the connection island. **Create database…**
  * (`manage.create-database`) follows **Open overview** on the connection island. **Exclude from searches** or
- * **Include in searches** (`tree.exclude-from-searches`) follows **Set color…**.
+ * **Include in searches** (`tree.exclude-from-searches`) follows **Set color…**. **Cut**, **Copy** and, while the
+ * clipboard of connections holds a connection, **Paste** (`connection.cut`, `connection.copy`, `connection.paste`)
+ * are the second group.
  */
 import type { ConnectionStateName, ConnectionView } from '../../shared/connection';
 import type { Json } from '../../shared/engine-request';
@@ -17,6 +19,7 @@ import { text as manageText } from '../manage/text';
 import { createText, restoreText } from '../backup/text';
 import { menuText as taskMenuText } from '../task/text';
 import { text as treeText } from '../tree/text';
+import type { ConnectionClipboard } from './parts/clipboard';
 import { menuText } from './text';
 
 /** The places the menu is drawn in. */
@@ -141,6 +144,21 @@ const elements = {
     'connection-switcher': 'backup.restore@connection-switcher',
     'connection-island': 'backup.restore@connection-island',
   },
+  cut: {
+    home: 'connection.cut@home',
+    'connection-switcher': 'connection.cut@connection-switcher',
+    'connection-island': 'connection.cut@connection-island',
+  },
+  copy: {
+    home: 'connection.copy@home',
+    'connection-switcher': 'connection.copy@connection-switcher',
+    'connection-island': 'connection.copy@connection-island',
+  },
+  paste: {
+    home: 'connection.paste@home',
+    'connection-switcher': 'connection.paste@connection-switcher',
+    'connection-island': 'connection.paste@connection-island',
+  },
   keepUndo: {
     home: 'undo.per-connection@home',
     'connection-switcher': 'undo.per-connection@connection-switcher',
@@ -260,6 +278,18 @@ function backupEntries(connection: ConnectionView, place: MenuPlace): readonly M
 }
 
 /**
+ * The second group: **Cut** and **Copy**, on every connection, read-only ones included, and **Paste** while the
+ * clipboard of connections holds a connection, copied or cut.
+ */
+function clipboardEntries(clipboard: ConnectionClipboard | undefined, place: MenuPlace): readonly MenuEntry[] {
+  return [
+    item(menuText.cut, 'connection.cut', elements.cut[place]),
+    item(menuText.copy, 'connection.copy', elements.copy[place]),
+    ...(clipboard === undefined ? [] : [item(menuText.paste, 'connection.paste', elements.paste[place])]),
+  ];
+}
+
+/**
  * Feature: connection.menu — the entries of the menu of a connection in a place, in the order of the card, with a
  * line between the groups.
  */
@@ -267,6 +297,8 @@ export function view(state: {
   readonly connections: ConnectionsState;
   readonly connection: ConnectionView;
   readonly place: MenuPlace;
+  /** What the clipboard of connections holds (`connection.copy`); none before the first **Copy** or **Cut**. */
+  readonly clipboard?: ConnectionClipboard | undefined;
 }): MenuView {
   const { connection, place } = state;
   return {
@@ -276,6 +308,8 @@ export function view(state: {
     entries: [
       ...stateEntries(connectionState(state.connections, connection.id), place),
       ...createEntries(connection, connectionState(state.connections, connection.id), place),
+      separator,
+      ...clipboardEntries(state.clipboard, place),
       separator,
       item(menuText.edit, 'connection.edit', elements.edit[place]),
       item(menuText.duplicate, 'connection.duplicate', elements.duplicate[place]),

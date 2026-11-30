@@ -9,6 +9,7 @@
 import type { ConnectionView } from '../../shared/connection';
 import type { Json } from '../../shared/engine-request';
 import { exclusionOf } from './excluded';
+import { copiedNodeOf, offersPaste, pasteTargetOf, treeClipboardOf } from './parts/clipboard';
 import { exclusionNodeOf, targetOfExclusionNode, type ExclusionNode } from './parts/exclusion-plan';
 import { pinControl, pinsOf } from './pinned';
 import { text } from './text';
@@ -51,6 +52,46 @@ function refresh(built: Built, scope: Json): readonly Control[] {
     args: { connection: built.connection.id, scope },
   });
   return built.input.isAvailable('tree.refresh') ? [control] : [];
+}
+
+/**
+ * The group of **Cut** (not on a read-only connection), **Copy**, on the nodes given, and **Paste**, on the node `on`,
+ * while the tree clipboard holds what can be pasted there: after **Cut** it moves (`transfer.move`), otherwise it
+ * copies (`transfer.paste`); never on a read-only connection.
+ */
+export function clipboardEntries(
+  input: TreeInput,
+  connection: ConnectionView,
+  nodes: readonly NodeRef[],
+  on: NodeRef,
+): readonly Control[] {
+  const copied = nodes.flatMap((node) => {
+    const taken = copiedNodeOf(node);
+    return taken === undefined ? [] : [taken];
+  });
+  const taken = { connection: connection.id, args: { connection: connection.id, nodes: copied } };
+  const cut =
+    copied.length > 0 && !connection.readOnly && input.isAvailable('tree.cut')
+      ? [startControl(text.menu.cut, 'tree.cut@tree-menu', 'tree.cut', taken)]
+      : [];
+  const copy =
+    copied.length > 0 && input.isAvailable('tree.copy')
+      ? [startControl(text.menu.copy, 'tree.copy@tree-menu', 'tree.copy', taken)]
+      : [];
+  return [...cut, ...copy, ...pasteEntry(input, connection, on)];
+}
+
+/** **Paste** on a node, as `clipboardEntries` says. */
+function pasteEntry(input: TreeInput, connection: ConnectionView, on: NodeRef): readonly Control[] {
+  const clipboard = treeClipboardOf(input.state);
+  const target = pasteTargetOf(connection.id, on);
+  if (clipboard === undefined || target === undefined || connection.readOnly || !offersPaste(clipboard, on)) {
+    return [];
+  }
+  const ids = clipboard.cut
+    ? ({ element: 'transfer.move@tree-menu', feature: 'transfer.move' } as const)
+    : ({ element: 'transfer.paste@tree-menu', feature: 'transfer.paste' } as const);
+  return input.isAvailable(ids.feature) ? [{ kind: 'start', label: text.menu.paste, ...ids, target }] : [];
 }
 
 const collapseAll: Control = {
@@ -113,6 +154,7 @@ function organize(built: Built, node: NodeRef): readonly Control[] {
 
 function headingMenu(built: Built): readonly MenuEntry[] {
   return menuOf([
+    pasteEntry(built.input, built.connection, { kind: 'heading', part: 'databases' }),
     [
       ...entry(
         built,
@@ -127,8 +169,13 @@ function headingMenu(built: Built): readonly MenuEntry[] {
   ]);
 }
 
+/** The databases of the server, which are not renamed. */
+const serverDatabases: readonly string[] = ['admin', 'local', 'config'];
+
 function databaseMenu(built: Built, database: string): readonly MenuEntry[] {
+  const node: NodeRef = { kind: 'database', database };
   return menuOf([
+    clipboardEntries(built.input, built.connection, [node], node),
     [
       ...entry(
         built,
@@ -162,12 +209,22 @@ function databaseMenu(built: Built, database: string): readonly MenuEntry[] {
       ),
     ],
     refresh(built, { kind: 'database', database }),
-    entry(
-      built,
-      text.menu.dropDatabase,
-      { element: 'manage.drop-database@tree-menu', feature: 'manage.drop-database' },
-      'writes',
-    ),
+    [
+      ...(serverDatabases.includes(database)
+        ? []
+        : entry(
+            built,
+            text.menu.renameDatabase,
+            { element: 'manage.rename-database@tree-menu', feature: 'manage.rename-database' },
+            'writes',
+          )),
+      ...entry(
+        built,
+        text.menu.dropDatabase,
+        { element: 'manage.drop-database@tree-menu', feature: 'manage.drop-database' },
+        'writes',
+      ),
+    ],
   ]);
 }
 
@@ -228,6 +285,7 @@ const drop = { element: 'manage.drop-collection@tree-menu', feature: 'manage.dro
 function viewMenu(built: Built, node: Entry): readonly MenuEntry[] {
   return menuOf([
     openAndPin(built, node),
+    clipboardEntries(built.input, built.connection, [node], node),
     organize(built, node),
     entry(built, text.menu.newPlayground, { element: 'playground.open@tree-menu', feature: 'playground.open' }),
     [
@@ -247,6 +305,7 @@ function collectionMenu(built: Built, node: Entry): readonly MenuEntry[] {
   const allowsAll = node.collectionKind === 'collection';
   return menuOf([
     openAndPin(built, node),
+    clipboardEntries(built.input, built.connection, [node], node),
     organize(built, node),
     [
       ...entry(
@@ -296,9 +355,11 @@ function bucketMenu(built: Built, database: string, bucket: string): readonly Me
   const open = built.input.isAvailable('tab.open')
     ? [openControl(text.menu.openBucket, 'gridfs.show@tree-menu', shows)]
     : [];
+  const node: NodeRef = { kind: 'bucket', database, name: bucket };
   return menuOf([
     open,
-    organize(built, { kind: 'bucket', database, name: bucket }),
+    clipboardEntries(built.input, built.connection, [node], node),
+    organize(built, node),
     entry(built, text.menu.uploadFiles, { element: 'gridfs.upload@tree-menu', feature: 'gridfs.upload' }, 'writes'),
     entry(
       built,
@@ -328,11 +389,11 @@ function argsOfNode(connection: ConnectionView, node: NodeRef): Json {
 }
 
 /**
- * Feature: tree.menu-mongodb — the menu opened on one of several nodes selected together (`tree.select`): **Exclude
- * from searches** and **Include in searches**, each when it changes one of them, acting on all the selected nodes it
- * changes; no other entry.
+ * Feature: tree.menu-mongodb — the menu opened on one of several nodes selected together (`tree.select`): **Cut** and
+ * **Copy**, on all of them; **Paste**, on the node the menu was opened on; **Exclude from searches** and **Include in
+ * searches**, each when it changes one of them, acting on all the selected nodes it changes; no other entry.
  */
-export function several(input: TreeInput, nodes: readonly NodeRef[]): readonly MenuEntry[] {
+export function several(input: TreeInput, nodes: readonly NodeRef[], on?: NodeRef): readonly MenuEntry[] {
   const connection = currentConnection(input.state);
   if (connection?.engine !== 'mongodb') {
     return [];
@@ -341,7 +402,10 @@ export function several(input: TreeInput, nodes: readonly NodeRef[]): readonly M
     const found = exclusionNodeOf(node);
     return found === undefined ? [] : [found];
   });
-  return menuOf([exclusionEntries(input, connection, excluded)]);
+  return menuOf([
+    clipboardEntries(input, connection, nodes, on ?? nodes[0] ?? { kind: 'heading', part: 'databases' }),
+    exclusionEntries(input, connection, excluded),
+  ]);
 }
 
 /**

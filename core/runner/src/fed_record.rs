@@ -5,8 +5,9 @@
 //! - `{ kind: 'replaced', … }`, a copy that replaces matching documents: before each batch, the documents with the
 //!   batch's `_id`s are read as they are; when what is kept passes the limits of the undo history, the question of
 //!   `undo.record` is asked once, before that batch, and the copy goes on without undo or stops there;
-//! - `{ kind: 'per-collection', operations }`, a restore that adds documents: one operation per collection, each
-//!   keeping the `_id`s its step inserted.
+//! - `{ kind: 'per-collection', operations }`, a restore or a paste: one operation per collection, each keeping the
+//!   `_id`s its step inserted, or, for an operation `{ kind: 'replaced', … }` (`transfer.paste` with **Replace
+//!   matching**), the documents its step replaces, read as for a copy.
 //!
 //! A plan that keeps `{ kind: 'inserted' }` is recorded as any other, with the `_id`s its fed steps inserted.
 
@@ -109,6 +110,8 @@ struct Images {
 /// passed its limits and the user chose to go on without undo.
 pub struct ReplacedImages {
     context: Context,
+    /// The collection, `<database>.<collection>`, whose steps it reads for; none for every fed step of the plan.
+    on: Option<String>,
     keeps: JsonObject,
     button: String,
     images: Mutex<Images>,
@@ -119,7 +122,19 @@ impl ReplacedImages {
     #[must_use]
     pub fn new(context: Context, keeps: JsonObject, button: String) -> Self {
         let images = Images { read: BeforeRead::Documents { docs: vec![] }, ids: vec![], stopped: None };
-        Self { context, keeps, button, images: Mutex::new(images) }
+        Self { context, on: None, keeps, button, images: Mutex::new(images) }
+    }
+
+    /// Kept for one collection of a plan that writes several, `<database>.<collection>`.
+    #[must_use]
+    pub fn on(self, namespace: String) -> Self {
+        Self { on: Some(namespace), ..self }
+    }
+
+    /// Whether it reads for a fed step.
+    #[must_use]
+    pub fn reads_for(&self, step: &EngineStep) -> bool {
+        self.on.as_ref().is_none_or(|on| *on == namespace_of(step))
     }
 
     /// Why it stopped keeping, once it did.
@@ -262,8 +277,29 @@ fn kept_namespace(keeps: &Keeps) -> Option<String> {
 pub struct FedRun {
     /// What counts it.
     pub tally: FedTally,
-    /// What reads what a copy replaces, when the undo history keeps it.
-    pub replaced: Option<ReplacedImages>,
+    /// What reads what a copy replaces, when the undo history keeps it: one for a copy, one per collection written
+    /// with **Replace matching** for a paste.
+    pub replaced: Vec<ReplacedImages>,
+}
+
+/// What reads, for a fed step, what it replaces; none when nothing is kept of it.
+#[must_use]
+pub fn replaced_for<'a>(replaced: &'a [ReplacedImages], step: &EngineStep) -> Option<&'a ReplacedImages> {
+    replaced.iter().find(|each| each.reads_for(step))
+}
+
+/// For a plan recorded per collection, what reads what its operations of the kind `replaced` replace.
+fn replaced_per_collection(context: &Context, plan: &Plan, fields: &JsonObject) -> Vec<ReplacedImages> {
+    let operations = fields.get("operations").and_then(Json::as_array).cloned().unwrap_or_default();
+    operations
+        .iter()
+        .filter_map(Json::as_object)
+        .filter(|operation| operation.get("kind").and_then(Json::as_str) == Some("replaced"))
+        .map(|operation| {
+            let namespace = format!("{}.{}", text_of(operation, "database"), text_of(operation, "collection"));
+            ReplacedImages::new(context.clone(), operation.clone(), button_of(plan).unwrap_or_default()).on(namespace)
+        })
+        .collect()
 }
 
 impl Runner {
@@ -280,9 +316,10 @@ impl Runner {
         let recording = undo_settings(&self.ports().state.get().settings)?.enabled;
         let replaced = match fed_keeps(plan) {
             Some((FedKeepsKind::Replaced, fields)) if recording => {
-                Some(ReplacedImages::new(context.clone(), fields.clone(), button_of(plan).unwrap_or_default()))
+                vec![ReplacedImages::new(context.clone(), fields.clone(), button_of(plan).unwrap_or_default())]
             }
-            _ => None,
+            Some((FedKeepsKind::PerCollection, fields)) if recording => replaced_per_collection(context, plan, fields),
+            _ => vec![],
         };
         Ok(Some(FedRun { tally, replaced }))
     }
@@ -344,19 +381,20 @@ impl Runner {
         let Some(fed) = fed else {
             return vec![];
         };
-        if let Some(replaced) = &fed.replaced {
-            return replaced.record(self).await.into_iter().collect();
+        let mut replaced = Vec::new();
+        for each in &fed.replaced {
+            replaced.extend(each.record(self).await);
         }
         if !matches!(fed_keeps(plan), Some((FedKeepsKind::PerCollection, _))) {
-            return vec![];
+            return replaced;
         }
         match self.record_per_collection(context, plan, &fed.tally).await {
-            Ok(recorded) => recorded,
+            Ok(recorded) => recorded.into_iter().chain(replaced).collect(),
             Err(error) => {
                 // record_after warns of its own failures; anything else is written in the Log, and the write stays
                 // done (R4.5).
                 self.log(vec![LogEntry::new(RECORD_FEATURE, LogKind::Error, format!("failed: {}", error.text()))]);
-                vec![]
+                replaced
             }
         }
     }
@@ -383,9 +421,93 @@ impl Runner {
             FedEnd::Failed
         };
         let error = failed.map(|failed| failed.failure.thrown().text());
-        let not = fed.replaced.as_ref().and_then(ReplacedImages::stopped);
+        let not = fed.replaced.iter().find_map(ReplacedImages::stopped);
         let mut totals = fed.tally.totals(self.now(), ended, error, recorded, not);
         totals.failed_groups.clone_from(&outcome.failed_groups);
         summary(context, plan, &totals)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "what a test does not expect fails it")]
+
+    use super::*;
+    use datardo_shared::engine_request::MongoRequest;
+    use datardo_shared::feature::{Platform, StartedBy};
+    use datardo_shared::ids::FeatureId;
+    use datardo_shared::state::initial_state;
+    use std::sync::Arc;
+
+    fn context() -> Context {
+        Context {
+            feature: FeatureId::from("transfer.paste"),
+            now: 0.0,
+            platform: Platform::Windows,
+            started_by: StartedBy::User,
+            place: None,
+            target: Target::App,
+            state: Arc::new(initial_state()),
+            zone: datardo_shared::zone::LocalZone::UTC,
+        }
+    }
+
+    fn step_on(collection: &str) -> EngineStep {
+        EngineStep {
+            text: format!("db.{collection}.bulkWrite(…)"),
+            on_failure: None,
+            group: None,
+            connection: ConnectionId::from("c-staging"),
+            request: EngineRequest::Mongodb(MongoRequest {
+                database: "crm".to_owned(),
+                collection: Some(collection.to_owned()),
+                method: "bulkWrite".to_owned(),
+                arguments: vec![],
+                limit: None,
+                time_limit_ms: None,
+                session: None,
+            }),
+            writes: true,
+            fed: None,
+        }
+    }
+
+    mod transfer_paste {
+        use super::*;
+
+        #[test]
+        fn a_collection_pasted_with_replace_matching_reads_what_its_own_steps_replace_and_no_other() {
+            let operation = |kind: &str, collection: &str| {
+                json!({ "kind": kind, "connection": "c-staging", "database": "crm", "collection": collection,
+                    "title": format!("Paste Local › shop.{collection}") })
+            };
+            let plan = Plan {
+                title: "Paste".to_owned(),
+                steps: vec![],
+                danger: Danger::Confirm { text: String::new(), button: "Paste".to_owned() },
+                touches: None,
+                undo: Undo::Keeps {
+                    keeps: json!({ "kind": "per-collection", "operations": [
+                        operation("replaced", "orders"), operation("inserted", "people"),
+                    ] }),
+                },
+                publishes: true,
+                after: vec![],
+            };
+            let (kind, fields) = fed_keeps(&plan).unwrap();
+            assert_eq!(kind, FedKeepsKind::PerCollection);
+            let replaced = replaced_per_collection(&context(), &plan, fields);
+            assert_eq!(replaced.len(), 1);
+            assert!(replaced_for(&replaced, &step_on("orders")).is_some());
+            assert!(replaced_for(&replaced, &step_on("people")).is_none());
+            assert_eq!(replaced[0].args(vec![json!(1)]).title, "Paste Local › shop.orders");
+        }
+
+        #[test]
+        fn a_copy_that_replaces_reads_for_every_fed_step_of_its_plan() {
+            let images = ReplacedImages::new(context(), JsonObject::new(), "Copy".to_owned());
+            assert!(images.reads_for(&step_on("orders")));
+            assert!(images.reads_for(&step_on("people")));
+        }
     }
 }

@@ -4,6 +4,7 @@
  * shown on hover or focus, which the keyboard reaches through the line's context menu (`tree.keyboard`).
  */
 import type { TreeRow } from '../components/tree';
+import { isCopied } from '../../features/tree/parts/clipboard';
 import { text } from '../../features/tree/text';
 import type { Control, PartName, TreeItem } from '../../features/tree/types';
 import { colorAttributes } from '../components/color';
@@ -49,8 +50,10 @@ export function rowOf(item: TreeItem, engine: 'mongodb' | 'redis'): IslandRow {
         focusable: true,
         label: item.label,
         dimmed: item.dimmed,
-        // A pinned item is dragged onto another to take its place (`nav.pin`).
+        // A pinned item is dragged onto another to take its place (`nav.pin`); a database, a collection, a view or a
+        // bucket of MongoDB is dragged to be copied (`tree.drag`).
         ...(item.ref.kind === 'pin' ? { draggable: true, element: 'nav.pin@tree' } : {}),
+        ...(engine === 'mongodb' && isCopied(item.ref) ? { draggable: true, element: 'tree.drag@tree' } : {}),
         item,
       };
     case 'heading':

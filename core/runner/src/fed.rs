@@ -5,7 +5,7 @@
 //! each batch did is counted for the message that ends the plan ([`FedTotals`]), with the `_id`s inserted, which the
 //! undo history keeps.
 
-use crate::fed_record::ReplacedImages;
+use crate::fed_record::{ReplacedImages, replaced_for};
 use crate::log::LogEntry;
 use crate::ports::{CancellationToken, FedBatch, PortFuture};
 use crate::steps::{Running, StepEnded, StepObserver};
@@ -288,7 +288,7 @@ struct Group<'a> {
     steps: Vec<(&'a EngineStep, &'a StepFeed)>,
     indexes: &'a [usize],
     tally: &'a FedTally,
-    replaced: Option<&'a ReplacedImages>,
+    replaced: &'a [ReplacedImages],
 }
 
 impl Running<'_> {
@@ -309,7 +309,7 @@ impl Running<'_> {
         let (Some(index), Some((step, fed))) = (group.indexes.get(batch.feed), group.steps.get(batch.feed)) else {
             return Ok(());
         };
-        if let Some(replaced) = group.replaced {
+        if let Some(replaced) = replaced_for(group.replaced, step) {
             replaced.before_batch(self.runner, step, &batch.documents).await?;
         }
         let request = batch_request(step, &batch.documents)?;
@@ -340,7 +340,7 @@ impl Running<'_> {
         steps: &[Step],
         indexes: &[usize],
         tally: &FedTally,
-        replaced: Option<&ReplacedImages>,
+        replaced: &[ReplacedImages],
     ) -> Result<(), Thrown> {
         let fed: Vec<(&EngineStep, &StepFeed)> =
             indexes.iter().filter_map(|index| steps.get(*index).and_then(fed_step)).collect();

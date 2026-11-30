@@ -24,6 +24,9 @@ describe('connection.menu', () => {
       'Connect',
       'Open overview',
       '—',
+      'Cut',
+      'Copy',
+      '—',
       'Edit connection…',
       'Duplicate',
       'Copy connection string',
@@ -106,5 +109,19 @@ describe('connection.menu', () => {
       element: 'tree.exclude-from-searches@connection-switcher',
       args: { connection: local.id, action: 'include', scope: 'connection' },
     });
+  });
+
+  it('every connection, read-only ones included, shows Cut and Copy after Open overview, and Paste only with a connection copied', () => {
+    for (const readOnly of [false, true]) {
+      expect(labels(menuIn('not-connected', readOnly).entries).slice(2, 6)).toEqual(['—', 'Cut', 'Copy', '—']);
+    }
+    const connection = { ...local };
+    const connections = stateWith([connection], { [local.id]: 'not-connected' }).connections;
+    for (const place of ['home', 'connection-switcher', 'connection-island'] as const) {
+      const copied = view({ connections, connection, place, clipboard: { connection: local.id, cut: false } });
+      expect(labels(copied.entries).slice(2, 7)).toEqual(['—', 'Cut', 'Copy', 'Paste', '—']);
+      const paste = copied.entries.find((entry) => entry.kind === 'item' && entry.label === 'Paste');
+      expect(paste).toMatchObject({ feature: 'connection.paste', element: `connection.paste@${place}` });
+    }
   });
 });

@@ -283,6 +283,78 @@ pub fn with_collection_renamed(file: &SavedQueriesFile, database: &str, from: &s
     SavedQueriesFile { queries: file.queries.iter().map(moved).collect(), unknown, ..file.clone() }
 }
 
+/// A saved query taken from a collection moved (`transfer.move`), with the fields this version does not know.
+#[derive(Clone, PartialEq, Debug)]
+pub struct MovedQuery {
+    /// The query.
+    pub query: StoredSavedQuery,
+    /// Its fields this version does not know, kept as they are.
+    pub unknown: Option<JsonObject>,
+}
+
+/// The file without the queries of a collection, and those queries.
+#[must_use]
+pub fn without_collection(
+    file: &SavedQueriesFile,
+    database: &str,
+    collection: &str,
+) -> (SavedQueriesFile, Vec<MovedQuery>) {
+    let of = |query: &StoredSavedQuery| query.database == database && query.collection == collection;
+    let taken: Vec<MovedQuery> = file
+        .queries
+        .iter()
+        .filter(|query| of(query))
+        .map(|query| MovedQuery { query: query.clone(), unknown: file.unknown.get(&key_of(query)).cloned() })
+        .collect();
+    if taken.is_empty() {
+        return (file.clone(), taken);
+    }
+    let unknown = file
+        .unknown
+        .iter()
+        .filter(|(key, _)| !taken.iter().any(|each| key_of(&each.query) == **key))
+        .map(|(key, fields)| (key.clone(), fields.clone()))
+        .collect();
+    let queries = file.queries.iter().filter(|query| !of(query)).cloned().collect();
+    (SavedQueriesFile { queries, unknown, ..file.clone() }, taken)
+}
+
+/// The file with queries moved to a collection; one whose name the collection already has is added as `<name>
+/// (<database>.<collection>)`, after where it came from, so that both are kept *(Datardo's choice)*.
+#[must_use]
+pub fn with_queries_moved(
+    file: &SavedQueriesFile,
+    moved: &[MovedQuery],
+    database: &str,
+    collection: &str,
+) -> SavedQueriesFile {
+    let mut after = file.clone();
+    for each in moved {
+        let taken = |name: &str| {
+            after
+                .queries
+                .iter()
+                .any(|query| query.database == database && query.collection == collection && query.name == name)
+        };
+        let name = if taken(&each.query.name) {
+            format!("{} ({}.{})", each.query.name, each.query.database, each.query.collection)
+        } else {
+            each.query.name.clone()
+        };
+        let query = StoredSavedQuery {
+            name,
+            database: database.to_owned(),
+            collection: collection.to_owned(),
+            ..each.query.clone()
+        };
+        if let Some(fields) = &each.unknown {
+            after.unknown.insert(key_of(&query), fields.clone());
+        }
+        after.queries.push(query);
+    }
+    after
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -463,6 +535,27 @@ pub(crate) mod tests {
         #[test]
         fn refuses_an_id_that_cannot_name_a_file() {
             assert!(saved_queries_file("../x").is_err());
+        }
+    }
+
+    mod transfer_move {
+        use super::*;
+
+        #[test]
+        fn the_queries_of_shop_orders_moved_to_crm_orders_keep_their_unknown_fields_and_a_taken_name() {
+            let unknown = json!({ "color": "red" }).as_object().cloned().unwrap();
+            let mut file = SavedQueriesFile { queries: vec![paid(), stages()], ..SavedQueriesFile::default() };
+            file.unknown.insert(key_of(&paid()), unknown.clone());
+            let (without, moved) = without_collection(&file, "shop", "orders");
+            assert!(without.queries.is_empty() && without.unknown.is_empty());
+            assert_eq!(moved.len(), 2);
+            let there = StoredSavedQuery { database: "crm".to_owned(), ..paid() };
+            let destination = SavedQueriesFile { queries: vec![there], ..SavedQueriesFile::default() };
+            let after = with_queries_moved(&destination, &moved, "crm", "orders");
+            let names: Vec<&str> = after.queries.iter().map(|query| query.name.as_str()).collect();
+            assert_eq!(names, ["Paid", "Paid (shop.orders)", stages().name.as_str()]);
+            assert!(after.queries.iter().all(|query| query.database == "crm" && query.collection == "orders"));
+            assert_eq!(after.unknown.get(&saved_query_key("crm", "orders", "Paid (shop.orders)")), Some(&unknown));
         }
     }
 }

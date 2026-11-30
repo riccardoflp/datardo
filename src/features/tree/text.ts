@@ -128,6 +128,16 @@ export const text = {
     setColor: 'Set color…',
     excludeFromSearches: 'Exclude from searches',
     includeInSearches: 'Include in searches',
+    cut: 'Cut',
+    copy: 'Copy',
+    paste: 'Paste',
+    renameDatabase: 'Rename database…',
+  },
+  /** What a drag of nodes says (`tree.drag`). */
+  drag: {
+    /** Said to a screen reader while the pointer is on a node that takes the drop. */
+    pasteInto: (place: string) => `Drop to paste into ${place}`,
+    pasteOn: (connection: string) => `Drop to paste on ${connection}`,
   },
   commands: {
     refresh: 'Refresh the tree',

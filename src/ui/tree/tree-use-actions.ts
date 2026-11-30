@@ -2,12 +2,14 @@
  * The handlers of the tree island of one connection: what a click, a double click, a right click and a key on a line
  * do, what the header and the field of the filter do, and the context menu that is open.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { draggedOf, dropOnLine, type Dragged } from '../../features/tree/drag';
 import { menuOfItem, withFilterText } from '../../features/tree/show';
 import { moveControl } from '../../features/tree/pinned';
 import type { Control, TreeItem } from '../../features/tree/types';
 import { focusIsland } from '../shell/focus';
-import type { TreeHandle } from '../components/tree';
+import type { TreeDrag, TreeHandle } from '../components/tree';
+import { pasteDragged, setTreeDragged } from './tree-drag';
 import { activate, press, pressKey, selectWith, toggle, type TreeActions } from './tree-actions';
 import type { OpenMenu } from './tree-menu';
 import { listForFilter } from './tree-reads';
@@ -86,6 +88,58 @@ function useFilter(source: ActionsSource, focusItem: (item: string) => void) {
   return { applyFilter, openFilter, closeFilter, leaveFilter, focusFilter };
 }
 
+/**
+ * What dragging a line does: a pinned item dragged onto another takes its place (`nav.pin`); databases, collections,
+ * views and buckets dragged onto a node of **Databases** are copied there (`tree.drag`), and while they are dragged,
+ * the connection island and the connection switcher know it.
+ */
+function useDrag(source: ActionsSource, pressControl: (control: Control) => void): TreeDrag<IslandRow> {
+  const dragged = useRef<Dragged | undefined>(undefined);
+  return {
+    start: (row) => {
+      if (row.item.kind === 'node' && row.item.ref.kind === 'pin') {
+        dragged.current = undefined;
+        return { text: row.label, effect: 'move', refused: false };
+      }
+      const taken = draggedOf(source.input, source.shown.items, row.id);
+      dragged.current = taken;
+      setTreeDragged(taken);
+      return { text: row.label, effect: 'copy', refused: taken?.refused !== undefined };
+    },
+    over: (from, onto) => {
+      if (from.item.kind === 'node' && from.item.ref.kind === 'pin') {
+        const pin = onto.item.kind === 'node' && onto.item.ref.kind === 'pin' && onto.id !== from.id;
+        return pin ? { highlight: onto.id, spoken: '' } : undefined;
+      }
+      const taken = dragged.current;
+      return taken === undefined ? undefined : dropOnLine(source.input, source.shown.items, taken, onto.id);
+    },
+    drop: (from, onto) => {
+      if (from.item.kind === 'node' && from.item.ref.kind === 'pin') {
+        const control = moveControl(source.input, from.id, { item: onto.id });
+        if (control !== undefined) {
+          pressControl(control);
+        }
+        return;
+      }
+      const taken = dragged.current;
+      const place = taken === undefined ? undefined : dropOnLine(source.input, source.shown.items, taken, onto.id);
+      if (taken !== undefined && place !== undefined) {
+        pasteDragged(taken, place.target, 'transfer.paste@tree');
+      }
+    },
+    refused: () => {
+      if (dragged.current !== undefined) {
+        pasteDragged(dragged.current, { kind: 'app' }, 'transfer.paste@tree');
+      }
+    },
+    end: () => {
+      dragged.current = undefined;
+      setTreeDragged(undefined);
+    },
+  };
+}
+
 /** The handlers of the tree island of a connection. */
 export function useTreeActions(source: ActionsSource) {
   const id = source.connection.id;
@@ -145,13 +199,8 @@ export function useTreeActions(source: ActionsSource) {
       event.preventDefault();
       openMenu(row.id, { x: event.clientX, y: event.clientY });
     },
-    onDropRow: (dragged: IslandRow, onto: IslandRow) => {
-      const control = moveControl(source.input, dragged.id, { item: onto.id });
-      if (control !== undefined) {
-        actions.press(control);
-      }
-    },
   };
+  const drag = useDrag(source, actions.press);
   const header = { ...filter };
-  return { actions, header, rowEvents, menu, closeMenu, choose: actions.press };
+  return { actions, header, rowEvents, drag, menu, closeMenu, choose: actions.press };
 }

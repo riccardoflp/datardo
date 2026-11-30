@@ -4,6 +4,7 @@
  * arguments, so that **Add connection** fills **Folder**, **Import connections…** imports into it without asking, and
  * **Export connections…** starts with its connections checked.
  */
+import type { ConnectionClipboard } from './parts/clipboard';
 import { folderMenuText } from './text';
 
 /** The places the menu of a folder is drawn in. */
@@ -34,6 +35,7 @@ type Elements = Readonly<Record<FolderMenuPlace, string>>;
 /** The elements of each entry, by place, each written whole (R10.3). */
 const elements = {
   menu: { home: 'connection.folder-menu@home', 'connection-switcher': 'connection.folder-menu@connection-switcher' },
+  paste: { home: 'connection.paste@home', 'connection-switcher': 'connection.paste@connection-switcher' },
   add: { home: 'connection.add@home', 'connection-switcher': 'connection.add@connection-switcher' },
   rename: {
     home: 'connection.rename-folder@home',
@@ -53,14 +55,25 @@ function item(label: string, feature: string, element: string): FolderMenuEntry 
   return { kind: 'item', label, feature, element };
 }
 
-/** Feature: connection.folder-menu — the entries of the menu of a folder, in the order of the card. */
-export function view(state: { readonly folder: string; readonly place: FolderMenuPlace }): FolderMenuView {
+/**
+ * Feature: connection.folder-menu — the entries of the menu of a folder, in the order of the card: **Paste** first,
+ * while the clipboard of connections holds a connection (`connection.paste`, which pastes on the folder).
+ */
+export function view(state: {
+  readonly folder: string;
+  readonly place: FolderMenuPlace;
+  /** What the clipboard of connections holds (`connection.copy`); none before the first **Copy** or **Cut**. */
+  readonly clipboard?: ConnectionClipboard | undefined;
+}): FolderMenuView {
   const { folder, place } = state;
   return {
     label: folderMenuText.label(folder),
     element: elements.menu[place],
     folder,
     entries: [
+      ...(state.clipboard === undefined
+        ? []
+        : [item(folderMenuText.paste, 'connection.paste', elements.paste[place]), separator]),
       item(folderMenuText.add, 'connection.add', elements.add[place]),
       separator,
       item(folderMenuText.rename, 'connection.rename-folder', elements.rename[place]),

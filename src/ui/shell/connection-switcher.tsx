@@ -1,19 +1,25 @@
 /**
  * `nav.switch-connection`: the connection switcher, a list to pick from under the connection island. The filter has the
- * focus; `Up` and `Down` move, `Enter` chooses, `Esc` or a click outside closes without choosing.
+ * focus; `Up` and `Down` move, `Enter` chooses, `Esc` or a click outside closes without choosing. Opened by a drag of
+ * the tree resting on the connection island (`nav.connection-island`, `tree.drag`), its filter does not take the
+ * focus, and the rows of the MongoDB connections that are not read-only take the drop: it pastes on that connection
+ * (`transfer.paste`) and leaves the current connection as it was.
  */
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { currentOf } from '../../features/nav/current-connection';
 import { switcherView, type SwitcherRow } from '../../features/nav/switch-connection';
 import { text } from '../../features/nav/text';
 import type { NavInput } from '../../features/nav/types';
 import { ConnectionContextMenu } from '../connection/connection-menu';
 import { FolderMenuButton } from '../connection/folder-menu';
+import { dropOnConnection } from '../../features/tree/drag';
+import { pasteDragged, treeDragged } from '../tree/tree-drag';
 import { startFeature } from './intent';
 import styles from './explorer.module.css';
 import { colorAttributes } from '../components/color';
 import { Button } from '../components/button';
 import { TextInput } from '../components/field';
+import { pointerInside } from '../components/pointer-inside';
 
 /** The narrowest the switcher is, in px (`nav.switch-connection`, Datardo's choice). */
 const switcherMinimum = 320;
@@ -48,14 +54,72 @@ function openRowMenu(row: SwitcherRow | undefined): void {
   }
 }
 
+/** What a screen reader hears of a drag over a row, never seen. */
+const spokenStyle = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+} as const;
+
+/** What a row does with a drag of the tree over it: takes it, highlighted, or shows the pointer that refuses. */
+function useRowDrop(row: SwitcherRow, onClose: () => void, say: (spoken: string) => void) {
+  const [over, setOver] = useState(false);
+  const place = dropOnConnection(row.connection);
+  const dragOver = (event: DragEvent<HTMLElement>): void => {
+    const dragged = treeDragged();
+    if (dragged === undefined) {
+      return;
+    }
+    if (place === undefined || dragged.refused !== undefined) {
+      event.dataTransfer.dropEffect = 'none';
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    if (!over) {
+      setOver(true);
+      say(place.spoken);
+    }
+  };
+  const drop = (event: DragEvent<HTMLElement>): void => {
+    const dragged = treeDragged();
+    setOver(false);
+    if (dragged === undefined || place === undefined || dragged.refused !== undefined) {
+      return;
+    }
+    event.preventDefault();
+    pasteDragged(dragged, place.target, 'transfer.paste@connection-switcher');
+    onClose();
+  };
+  return {
+    over,
+    handlers: {
+      onDragEnter: dragOver,
+      onDragOver: dragOver,
+      onDragLeave: (event: DragEvent<HTMLElement>) => {
+        if (!pointerInside(event)) {
+          setOver(false);
+          say('');
+        }
+      },
+      onDrop: drop,
+    },
+  };
+}
+
 /** A line of the switcher: a saved connection, with its menu. */
 function Row(props: {
   readonly row: SwitcherRow;
   readonly active: boolean;
   readonly choose: (row: SwitcherRow) => void;
   readonly onClose: () => void;
+  readonly say: (spoken: string) => void;
 }): React.JSX.Element {
   const { row } = props;
+  const drop = useRowDrop(row, props.onClose, props.say);
   return (
     <ConnectionContextMenu connection={row.connection.id} place="connection-switcher" onChosen={props.onClose}>
       <div
@@ -63,6 +127,8 @@ function Row(props: {
         role="option"
         aria-selected={props.active}
         className={styles['row']}
+        data-drop-target={drop.over ? 'true' : undefined}
+        {...drop.handlers}
         onClick={() => {
           props.choose(row);
         }}
@@ -82,9 +148,12 @@ function Row(props: {
 export function ConnectionSwitcher(props: {
   readonly input: NavInput;
   readonly onClose: () => void;
+  /** Opened by a drag of the tree resting on the connection island: the filter does not take the focus. */
+  readonly forDrag?: boolean;
 }): React.JSX.Element {
   const { input, onClose } = props;
   const [filter, setFilter] = useState('');
+  const [spoken, say] = useState('');
   const [placed] = useState<Placed>(placeUnder);
   const box = useRef<HTMLDivElement>(null);
   const shown = switcherView(input, filter);
@@ -133,12 +202,14 @@ export function ConnectionSwitcher(props: {
       style={{ left: placed.left, top: placed.top, width: placed.width }}
       role="dialog"
       aria-label={text.switcher.question}
+      data-switcher
+      {...(props.forDrag === true ? { 'data-feature': 'tree.drag@connection-switcher' } : {})}
     >
       <TextInput
         aria-label={shown.placeholder}
         placeholder={shown.placeholder}
         value={filter}
-        autoFocus
+        autoFocus={props.forDrag !== true}
         role="combobox"
         aria-expanded="true"
         aria-controls="connection-switcher-list"
@@ -160,10 +231,20 @@ export function ConnectionSwitcher(props: {
               </div>
             )}
             {group.rows.map((row) => (
-              <Row key={row.connection.id} row={row} active={rows[active] === row} choose={choose} onClose={onClose} />
+              <Row
+                key={row.connection.id}
+                row={row}
+                active={rows[active] === row}
+                choose={choose}
+                onClose={onClose}
+                say={say}
+              />
             ))}
           </div>
         ))}
+      </div>
+      <div role="status" style={spokenStyle}>
+        {spoken}
       </div>
       <Button
         weight="plain"

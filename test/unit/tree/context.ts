@@ -38,6 +38,8 @@ export interface InputOptions {
   /** The features that are not built; every other one is. */
   readonly missing?: readonly string[];
   readonly settings?: Readonly<Record<string, Json>>;
+  /** The runner's remembered values: the tree clipboard under `tree.copy`. */
+  readonly remembered?: Readonly<Record<string, Json>>;
 }
 
 /** The app's state with the connections, the first one current and connected unless said otherwise. */
@@ -53,6 +55,7 @@ export function stateOf(options: InputOptions = {}): AppState {
       pins: current === undefined || options.pins === undefined ? {} : { [current.id]: options.pins },
     },
     settings: { ...base.settings, stored: options.settings ?? {} },
+    runner: { ...base.runner, remembered: options.remembered ?? {} },
   };
 }
 

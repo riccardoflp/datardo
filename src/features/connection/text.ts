@@ -182,11 +182,15 @@ export const menuText = {
   setColor: 'Set color…',
   linkRedis: 'Link a Redis connection…',
   unlink: (name: string): string => `Unlink ${name}`,
+  cut: 'Cut',
+  copy: 'Copy',
+  paste: 'Paste',
 } as const;
 
 /** The entries of the menu of a folder (connection.folder-menu). */
 export const folderMenuText = {
   label: (folder: string): string => `Menu of the folder ${folder}`,
+  paste: 'Paste',
   add: 'Add connection',
   rename: 'Rename folder…',
   remove: 'Remove folder (keep connections)',

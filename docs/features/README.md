@@ -153,10 +153,10 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`connection.test`](connection.md#connectiontest--test-the-connection) | Test the connection | Read | M6 | Built |
 | [`connection.save`](connection.md#connectionsave--save-the-connection-form) | Save the connection form | Operation | M6, M44 (changed) | Built |
 | [`connection.copy-string`](connection.md#connectioncopy-string--copy-the-connection-string) | Copy the connection string | Read | M7 | Built |
-| [`connection.duplicate`](connection.md#connectionduplicate--duplicate-a-connection) | Duplicate a connection | Operation | M7, M38 (changed), M39 (changed), M49 (changed) | Documented |
-| [`connection.copy`](connection.md#connectioncopy--copy-a-connection) | Copy a connection | Operation | M49 | Specified |
-| [`connection.cut`](connection.md#connectioncut--cut-a-connection) | Cut a connection | Operation | M49 | Specified |
-| [`connection.paste`](connection.md#connectionpaste--paste-a-connection-as-a-second-connection) | Paste a connection as a second connection | Operation | M49 | Specified |
+| [`connection.duplicate`](connection.md#connectionduplicate--duplicate-a-connection) | Duplicate a connection | Operation | M7, M38 (changed), M39 (changed), M49 (changed) | Built |
+| [`connection.copy`](connection.md#connectioncopy--copy-a-connection) | Copy a connection | Operation | M49 | Built |
+| [`connection.cut`](connection.md#connectioncut--cut-a-connection) | Cut a connection | Operation | M49 | Built |
+| [`connection.paste`](connection.md#connectionpaste--paste-a-connection-as-a-second-connection) | Paste a connection as a second connection | Operation | M49 | Built |
 | [`connection.connect`](connection.md#connectionconnect--connect-a-connection) | Connect a connection | Operation | M6 | Built |
 | [`connection.server-info`](connection.md#connectionserver-info--what-the-server-is) | What the server is | Read | M6 | Built |
 | [`connection.disconnect`](connection.md#connectiondisconnect--disconnect) | Disconnect | Operation | M6 | Built |
@@ -165,8 +165,8 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`connection.ssh-tunnel-target`](connection.md#connectionssh-tunnel-target--where-the-ssh-tunnel-leads) | Where the SSH tunnel leads | Derivation | M7 | Built |
 | [`connection.trust-host-key`](connection.md#connectiontrust-host-key--confirm-the-host-key-of-an-ssh-server) | Confirm the host key of an SSH server | Operation | M7 | Built |
 | [`connection.overview`](connection.md#connectionoverview--the-overview-page-of-a-connection) | The Overview page of a connection | View | M6 | Built |
-| [`connection.menu`](connection.md#connectionmenu--the-menu-of-a-connection) | The menu of a connection | View | M6, M39 (changed), M49 (changed) | Differs |
-| [`connection.folder-menu`](connection.md#connectionfolder-menu--the-menu-of-a-folder) | The menu of a folder | View | M7, M49 (changed) | Differs |
+| [`connection.menu`](connection.md#connectionmenu--the-menu-of-a-connection) | The menu of a connection | View | M6, M39 (changed), M49 (changed) | Built |
+| [`connection.folder-menu`](connection.md#connectionfolder-menu--the-menu-of-a-folder) | The menu of a folder | View | M7, M49 (changed) | Built |
 | [`connection.set-color`](connection.md#connectionset-color--set-the-color-of-a-connection) | Set the color of a connection | Operation | M7, M38 (changed) | Built |
 | [`connection.color-presets`](connection.md#connectioncolor-presets--the-preset-colors-and-custom-colors) | The preset colors and custom colors | Derivation | M38 | Built |
 | [`connection.custom-color`](connection.md#connectioncustom-color--choose-a-custom-color) | Choose a custom color | View | M38 | Built |
@@ -307,12 +307,12 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`home.show`](home.md#homeshow--the-home-page) | The Home page | View | M5 | Built |
 | [`home.jump-back-in`](home.md#homejump-back-in--jump-back-in) | Jump back in | View | M5, M46 (changed) | Differs |
 | [`home.forget-recent`](home.md#homeforget-recent--remove-a-recent-place) | Remove a recent place | Operation | M5 | Built |
-| [`home.connections`](home.md#homeconnections--the-connection-cards-by-folder) | The connection cards, by folder | View | M5, M49 (changed) | Differs |
-| [`home.drag-card`](home.md#homedrag-card--drag-a-connection-card-to-another-folder) | Drag a connection card to another folder | Operation | M49 | Specified |
+| [`home.connections`](home.md#homeconnections--the-connection-cards-by-folder) | The connection cards, by folder | View | M5, M49 (changed) | Built |
+| [`home.drag-card`](home.md#homedrag-card--drag-a-connection-card-to-another-folder) | Drag a connection card to another folder | Operation | M49 | Built |
 | [`home.card`](home.md#homecard--a-connection-card) | A connection card | View | M5, M38 (changed), M39 (changed) | Built |
 | [`home.address`](home.md#homeaddress--the-address-of-a-connection-without-credentials) | The address of a connection, without credentials | Derivation | M5, M44 (changed) | Built |
 | [`home.filter`](home.md#homefilter--filter-the-cards-by-text-and-by-engine) | Filter the cards by text and by engine | Derivation | M5 | Built |
-| [`home.card-menu`](home.md#homecard-menu--the-menu-of-a-connection) | The menu of a connection | View | M5, M49 (changed) | Differs |
+| [`home.card-menu`](home.md#homecard-menu--the-menu-of-a-connection) | The menu of a connection | View | M5, M49 (changed) | Built |
 
 ## Indexes
 
@@ -377,7 +377,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`manage.create-database`](manage.md#managecreate-database--create-a-database) | Create a database | Operation | M21 | Built |
 | [`manage.create-collection`](manage.md#managecreate-collection--create-a-collection) | Create a collection | Operation | M21 | Built |
 | [`manage.rename-collection`](manage.md#managerename-collection--rename-a-collection) | Rename a collection | Operation | M21, M38 (changed), M39 (changed), M41 (changed) | Built |
-| [`manage.rename-database`](manage.md#managerename-database--rename-a-database) | Rename a database | Operation | M49 | Differs |
+| [`manage.rename-database`](manage.md#managerename-database--rename-a-database) | Rename a database | Operation | M49 | Built |
 | [`manage.drop-collection`](manage.md#managedrop-collection--drop-a-collection-or-a-view) | Drop a collection or a view | Operation | M21, M38 (changed), M39 (changed), M41 (changed) | Built |
 | [`manage.drop-database`](manage.md#managedrop-database--drop-a-database) | Drop a database | Operation | M21, M38 (changed), M39 (changed), M41 (changed), M42 (changed) | Built |
 | [`manage.name-rules`](manage.md#managename-rules--valid-names-of-databases-and-collections) | Valid names of databases and collections | Derivation | M21 | Built |
@@ -477,7 +477,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
-| [`oplog.publish`](oplog.md#oplogpublish--publish-the-events-of-a-write-to-redis) | Publish the events of a write to Redis | Operation | M11, M49 (changed) | Documented |
+| [`oplog.publish`](oplog.md#oplogpublish--publish-the-events-of-a-write-to-redis) | Publish the events of a write to Redis | Operation | M11, M49 (changed) | Built |
 | [`oplog.scope`](oplog.md#oplogscope--which-databases-and-collections-publish) | Which databases and collections publish | Derivation | M11 | Built |
 | [`oplog.message`](oplog.md#oplogmessage--the-event-of-a-document-and-its-channels) | The event of a document and its channels | Derivation | M11 | Built |
 | [`oplog.updated-fields`](oplog.md#oplogupdated-fields--the-fields-an-update-changes) | The fields an update changes | Derivation | M11 | Built |
@@ -781,9 +781,9 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`transfer.import`](transfer.md#transferimport--import-documents-from-a-file) | Import documents from a file | Operation | M25 | Built |
 | [`transfer.import-files`](transfer.md#transferimport-files--what-an-import-file-holds) | What an import file holds | Derivation | M25 | Built |
 | [`transfer.csv-read`](transfer.md#transfercsv-read--csv-rows-as-documents) | CSV rows as documents | Derivation | M25 | Built |
-| [`transfer.copy-collection`](transfer.md#transfercopy-collection--copy-a-collection-to-another-database-or-connection) | Copy a collection to another database or connection | Operation | M25, M49 (changed) | Documented |
-| [`transfer.paste`](transfer.md#transferpaste--paste-a-database-collections-or-views) | Paste a database, collections or views | Operation | M49 | Differs |
-| [`transfer.move`](transfer.md#transfermove--move-a-database-collections-or-views) | Move a database, collections or views | Operation | M49 | Differs |
+| [`transfer.copy-collection`](transfer.md#transfercopy-collection--copy-a-collection-to-another-database-or-connection) | Copy a collection to another database or connection | Operation | M25, M49 (changed) | Built |
+| [`transfer.paste`](transfer.md#transferpaste--paste-a-database-collections-or-views) | Paste a database, collections or views | Operation | M49 | Built |
+| [`transfer.move`](transfer.md#transfermove--move-a-database-collections-or-views) | Move a database, collections or views | Operation | M49 | Built |
 | [`transfer.generate`](transfer.md#transfergenerate--generate-test-documents) | Generate test documents | Operation | M25 | Built |
 | [`transfer.generate-values`](transfer.md#transfergenerate-values--fake-documents-from-a-schema-analysis) | Fake documents from a schema analysis | Derivation | M25 | Built |
 
@@ -805,19 +805,19 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`tree.refresh`](tree.md#treerefresh--refresh-the-tree) | Refresh the tree | Read | M8 | Built |
 | [`tree.filter`](tree.md#treefilter--filter-the-tree) | Filter the tree | View | M8, M39 (changed) | Built |
 | [`tree.match`](tree.md#treematch--whether-a-node-matches-the-filter) | Whether a node matches the filter | Derivation | M8, M39 (changed) | Built |
-| [`tree.keyboard`](tree.md#treekeyboard--moving-in-the-tree-with-the-keyboard) | Moving in the tree with the keyboard | View | M8, M39 (changed), M49 (changed) | Differs |
-| [`tree.select`](tree.md#treeselect--several-nodes-selected) | Several nodes selected | View | M39, M49 (changed) | Differs |
+| [`tree.keyboard`](tree.md#treekeyboard--moving-in-the-tree-with-the-keyboard) | Moving in the tree with the keyboard | View | M8, M39 (changed), M49 (changed) | Built |
+| [`tree.select`](tree.md#treeselect--several-nodes-selected) | Several nodes selected | View | M39, M49 (changed) | Built |
 | [`tree.node-states`](tree.md#treenode-states--loading-empty-and-failed-nodes) | Loading, empty and failed nodes | View | M8 | Built |
 | [`tree.set-collection-color`](tree.md#treeset-collection-color--set-the-color-of-a-collection-a-view-or-a-bucket) | Set the color of a collection, a view or a bucket | Operation | M38 | Built |
 | [`tree.set-database-color`](tree.md#treeset-database-color--set-the-color-of-a-database) | Set the color of a database | Operation | M38 | Built |
 | [`tree.color-of`](tree.md#treecolor-of--which-color-something-of-a-database-or-a-collection-takes) | Which color something of a database or a collection takes | Derivation | M38 | Built |
 | [`tree.exclude-from-searches`](tree.md#treeexclude-from-searches--exclude-from-searches-or-include-again) | Exclude from searches, or include again | Operation | M39 | Built |
 | [`tree.excluded`](tree.md#treeexcluded--what-searches-leave-out) | What searches leave out | Derivation | M39 | Built |
-| [`tree.copy`](tree.md#treecopy--copy-databases-collections-views-or-buckets) | Copy databases, collections, views or buckets | Operation | M49 | Specified |
-| [`tree.cut`](tree.md#treecut--cut-databases-collections-views-or-buckets) | Cut databases, collections, views or buckets | Operation | M49 | Specified |
-| [`tree.paste-plan`](tree.md#treepaste-plan--what-a-paste-does-with-each-collection) | What a paste does with each collection | Derivation | M49 | Specified |
-| [`tree.drag`](tree.md#treedrag--drag-nodes-of-the-tree-onto-a-database-or-a-connection) | Drag nodes of the tree onto a database or a connection | View | M49 | Specified |
-| [`tree.menu-mongodb`](tree.md#treemenu-mongodb--the-context-menu-of-a-mongodb-node) | The context menu of a MongoDB node | View | M8, M38 (changed), M39 (changed), M49 (changed) | Differs |
+| [`tree.copy`](tree.md#treecopy--copy-databases-collections-views-or-buckets) | Copy databases, collections, views or buckets | Operation | M49 | Built |
+| [`tree.cut`](tree.md#treecut--cut-databases-collections-views-or-buckets) | Cut databases, collections, views or buckets | Operation | M49 | Built |
+| [`tree.paste-plan`](tree.md#treepaste-plan--what-a-paste-does-with-each-collection) | What a paste does with each collection | Derivation | M49 | Built |
+| [`tree.drag`](tree.md#treedrag--drag-nodes-of-the-tree-onto-a-database-or-a-connection) | Drag nodes of the tree onto a database or a connection | View | M49 | Built |
+| [`tree.menu-mongodb`](tree.md#treemenu-mongodb--the-context-menu-of-a-mongodb-node) | The context menu of a MongoDB node | View | M8, M38 (changed), M39 (changed), M49 (changed) | Built |
 | [`tree.menu-redis`](tree.md#treemenu-redis--the-context-menu-of-a-redis-node) | The context menu of a Redis node | View | M8, M38 (changed) | Built |
 
 ## Undo history

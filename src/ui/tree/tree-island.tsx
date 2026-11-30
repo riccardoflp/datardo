@@ -43,7 +43,7 @@ interface ConnectionTreeProps {
 function ConnectionTree(props: ConnectionTreeProps): React.JSX.Element {
   const { shown } = props;
   const treeRef = useRef<TreeHandle>(null);
-  const { actions, header, rowEvents, menu, closeMenu, choose } = useTreeActions({ ...props, treeRef });
+  const { actions, header, rowEvents, drag, menu, closeMenu, choose } = useTreeActions({ ...props, treeRef });
   const { openFilter } = header;
   useEffect(() => {
     setFilterOpener(openFilter);
@@ -76,6 +76,7 @@ function ConnectionTree(props: ConnectionTreeProps): React.JSX.Element {
         rows={shown.items.map((item) => rowOf(item, props.connection.engine))}
         focus={props.tree.focus}
         {...rowEvents}
+        drag={drag}
         renderRow={(row) => <RowContent row={row} context={rowContext} />}
       />
       <TreeMenu menu={menu} onChoose={choose} onClose={closeMenu} />

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { view } from '../../../src/features/tree/menu-mongodb';
+import { connectionId } from '../../../src/shared/ids';
 import type { MenuEntry, NodeRef } from '../../../src/features/tree/types';
 import { inputOf, mongoConnection } from './context';
 
@@ -26,6 +27,18 @@ const views: NodeRef = {
   system: true,
 };
 
+/** `shop.orders` of Local on the tree clipboard, as the core remembers it. */
+const ordersCopied = {
+  connection: 'c-local',
+  cut: false,
+  kind: 'collections',
+  database: 'shop',
+  collections: [{ name: 'orders' }],
+};
+
+/** The database `shop` of Local on the tree clipboard. */
+const shopCopied = { connection: 'c-local', cut: false, kind: 'databases', databases: ['shop'] };
+
 function labels(entries: readonly MenuEntry[]): readonly string[] {
   return entries.map((entry) => (entry.kind === 'item' ? entry.control.label : '—'));
 }
@@ -51,6 +64,9 @@ describe('tree.menu-mongodb', () => {
 
   it('a database offers its entries in groups, and no Open: there is no page of a database', () => {
     expect(labels(menu({ kind: 'database', database: 'shop' }))).toEqual([
+      'Cut',
+      'Copy',
+      '—',
       'Create collection…',
       'New playground',
       '—',
@@ -73,6 +89,7 @@ describe('tree.menu-mongodb', () => {
       '—',
       'Refresh',
       '—',
+      'Rename database…',
       'Drop database…',
     ]);
   });
@@ -81,6 +98,9 @@ describe('tree.menu-mongodb', () => {
     expect(labels(menu(orders))).toEqual([
       'Open',
       'Pin',
+      '—',
+      'Cut',
+      'Copy',
       '—',
       'Set color…',
       'Exclude from searches',
@@ -143,9 +163,13 @@ describe('tree.menu-mongodb', () => {
       'Rename collection…',
       'Drop…',
       'Delete GridFS bucket…',
+      'Cut',
+      'Paste',
+      'Rename database…',
     ]) {
       expect(shown).not.toContain(writes);
     }
+    expect(shown).toContain('Copy');
     expect(shown).toContain('Edit validation rules…');
     expect(shown).toContain('Edit view definition…');
   });
@@ -154,6 +178,9 @@ describe('tree.menu-mongodb', () => {
     expect(labels(menu(active))).toEqual([
       'Open',
       'Pin',
+      '—',
+      'Cut',
+      'Copy',
       '—',
       'Set color…',
       'Exclude from searches',
@@ -195,6 +222,9 @@ describe('tree.menu-mongodb', () => {
   it('a bucket offers Open GridFS bucket, Upload files to GridFS… and Delete GridFS bucket…', () => {
     expect(labels(menu({ kind: 'bucket', database: 'shop', name: 'fs' }))).toEqual([
       'Open GridFS bucket',
+      '—',
+      'Cut',
+      'Copy',
       '—',
       'Set color…',
       'Exclude from searches',
@@ -242,5 +272,79 @@ describe('tree.menu-mongodb', () => {
     expect(shown).not.toContain('Import documents…');
     expect(shown).not.toContain('Indexes');
     expect(shown.at(-1)).toBe('Edit validation rules…');
+  });
+
+  it('a database starts with Cut, Copy and, once something is copied, Paste, and has Rename database… just before Drop database…', () => {
+    const copied = { remembered: { 'tree.copy': ordersCopied } };
+    const shown = labels(menu({ kind: 'database', database: 'crm' }, copied));
+    expect(shown.slice(0, 4)).toEqual(['Cut', 'Copy', 'Paste', '—']);
+    expect(shown.slice(-2)).toEqual(['Rename database…', 'Drop database…']);
+    expect(labels(menu(orders, copied)).slice(0, 6)).toEqual(['Open', 'Pin', '—', 'Cut', 'Copy', 'Paste']);
+  });
+
+  it('Rename database… is not offered on admin, local and config', () => {
+    for (const database of ['admin', 'local', 'config']) {
+      expect(labels(menu({ kind: 'database', database }))).not.toContain('Rename database…');
+    }
+  });
+
+  it('with the database shop copied, a collection has no Paste; the heading and the database crm have it', () => {
+    const copied = { remembered: { 'tree.copy': shopCopied } };
+    expect(labels(menu(orders, copied))).not.toContain('Paste');
+    expect(labels(menu({ kind: 'heading', part: 'databases' }, copied))[0]).toBe('Paste');
+    expect(labels(menu({ kind: 'database', database: 'crm' }, copied))).toContain('Paste');
+  });
+
+  it('with shop.orders copied, every node of Databases has Paste, on whatever connection is current', () => {
+    const staging = mongoConnection({ id: connectionId('c-staging'), name: 'Staging' });
+    const copied = { remembered: { 'tree.copy': ordersCopied }, connections: [staging, mongoConnection()] };
+    const nodes: readonly NodeRef[] = [
+      { kind: 'heading', part: 'databases' },
+      { kind: 'database', database: 'shop' },
+      orders,
+      active,
+      weather,
+      { kind: 'bucket', database: 'shop', name: 'fs' },
+    ];
+    for (const node of nodes) {
+      expect(labels(menu(node, copied)), node.kind).toContain('Paste');
+    }
+    const paste = menu(orders, copied).find((entry) => entry.kind === 'item' && entry.control.label === 'Paste');
+    expect(paste?.kind === 'item' ? paste.control : undefined).toMatchObject({
+      element: 'transfer.paste@tree-menu',
+      feature: 'transfer.paste',
+      target: { kind: 'database', connection: 'c-staging', database: 'shop' },
+    });
+  });
+
+  it('after Cut, Paste moves what was cut (transfer.move); a read-only connection offers no Paste', () => {
+    const cut = { remembered: { 'tree.copy': { ...ordersCopied, cut: true } } };
+    const paste = menu({ kind: 'database', database: 'crm' }, cut).find(
+      (entry) => entry.kind === 'item' && entry.control.label === 'Paste',
+    );
+    expect(paste?.kind === 'item' ? paste.control : undefined).toMatchObject({
+      element: 'transfer.move@tree-menu',
+      feature: 'transfer.move',
+      target: { kind: 'database', connection: 'c-local', database: 'crm' },
+    });
+    const readOnly = { ...cut, connections: [mongoConnection({ readOnly: true })] };
+    expect(labels(menu({ kind: 'database', database: 'crm' }, readOnly))).not.toContain('Paste');
+  });
+
+  it('Copy and Cut take the node they are opened on, as tree.copy and tree.cut take nodes', () => {
+    const copy = menu(active).find((entry) => entry.kind === 'item' && entry.control.label === 'Copy');
+    expect(copy?.kind === 'item' ? copy.control : undefined).toMatchObject({
+      element: 'tree.copy@tree-menu',
+      feature: 'tree.copy',
+      target: { kind: 'connection', connection: 'c-local' },
+      args: { connection: 'c-local', nodes: [{ database: 'shop', collection: 'active', view: true }] },
+    });
+    const cut = menu({ kind: 'bucket', database: 'shop', name: 'fs' }).find(
+      (entry) => entry.kind === 'item' && entry.control.label === 'Cut',
+    );
+    expect(cut?.kind === 'item' ? cut.control : undefined).toMatchObject({
+      feature: 'tree.cut',
+      args: { connection: 'c-local', nodes: [{ database: 'shop', bucket: 'fs' }] },
+    });
   });
 });

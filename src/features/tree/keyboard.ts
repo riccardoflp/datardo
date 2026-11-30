@@ -2,12 +2,15 @@
  * Feature: tree.keyboard
  *
  * Everything the tree island does with the mouse, done with keys, as the tree pattern of the WAI-ARIA Authoring
- * Practices has them: what each key does on the line that has the focus. No key of the tree writes to a deployment.
- * `Shift+Down`, `Shift+Up` and `Escape` change the nodes selected together (`tree.select`).
+ * Practices has them: what each key does on the line that has the focus. No key of the tree writes to a deployment
+ * without a confirmation. `Shift+Down`, `Shift+Up` and `Escape` change the nodes selected together (`tree.select`);
+ * `Ctrl+X`, `Ctrl+C` and `Ctrl+V` cut, copy and paste them on a MongoDB connection (`tree.cut`, `tree.copy`,
+ * `transfer.paste`, `transfer.move`).
  */
+import { copiedNodeOf, pasteTargetOf, treeClipboardOf } from './parts/clipboard';
 import type { RefreshScope } from './refresh';
-import { isSelectable } from './select';
-import type { Control, TreeItem } from './types';
+import { isSelectable, selectedNodes } from './select';
+import { currentConnection, type Control, type TreeInput, type TreeItem } from './types';
 
 /** How long the letters typed add up to one name, in ms (Datardo's choice). */
 export const typeAheadMs = 1000;
@@ -35,7 +38,14 @@ export type KeyEffect =
   | { readonly kind: 'select'; readonly item: string; readonly from: string }
   /** `Escape`: with several nodes selected, only `item` stays selected. */
   | { readonly kind: 'escape'; readonly item: string }
+  /** `Ctrl+X`, `Ctrl+C`, `Ctrl+V`: the nodes cut or copied, or what the tree clipboard holds pasted on the line. */
+  | { readonly kind: 'clipboard'; readonly action: ClipboardKey; readonly item: string }
   | { readonly kind: 'none' };
+
+/** What `Ctrl+X`, `Ctrl+C` and `Ctrl+V` do. */
+export type ClipboardKey = 'cut' | 'copy' | 'paste';
+
+const clipboardKeys: Readonly<Record<string, ClipboardKey>> = { 'Ctrl+X': 'cut', 'Ctrl+C': 'copy', 'Ctrl+V': 'paste' };
 
 /** What the keys are pressed on. */
 export interface KeyboardInput {
@@ -203,9 +213,54 @@ function commands(input: KeyboardInput, item: TreeItem | undefined): KeyEffect {
       return { kind: 'refresh', scope: refreshScopeOf(item) };
     case 'Ctrl+F':
       return { kind: 'filter' };
-    default:
-      return { kind: 'none' };
+    default: {
+      const action = clipboardKeys[input.key];
+      return action === undefined ? { kind: 'none' } : { kind: 'clipboard', action, item: item.id };
+    }
   }
+}
+
+/**
+ * Feature: tree.keyboard — what `Ctrl+X`, `Ctrl+C` and `Ctrl+V` start on a line of a MongoDB connection; nothing on a
+ * Redis connection. `Ctrl+C` and `Ctrl+X` take the nodes selected together when there are several, otherwise the
+ * node with the focus (none on a heading, a pinned item or a page, which the core refuses). `Ctrl+V` pastes on the
+ * line: a move after `Ctrl+X` (`transfer.move`), otherwise a copy (`transfer.paste`); on a line that takes no paste,
+ * on no destination, which the core refuses as it refuses an empty tree clipboard. The core refuses a read-only
+ * connection, and asks and confirms before anything is written.
+ */
+export function clipboardControl(
+  input: TreeInput,
+  items: readonly TreeItem[],
+  action: ClipboardKey,
+  on: string,
+): Control | undefined {
+  const connection = currentConnection(input.state);
+  const item = items.find((each) => each.id === on);
+  if (connection?.engine !== 'mongodb' || item === undefined) {
+    return undefined;
+  }
+  const target = { kind: 'connection', connection: connection.id } as const;
+  if (action === 'paste') {
+    const ref =
+      item.kind === 'node'
+        ? item.ref
+        : item.kind === 'heading'
+          ? ({ kind: 'heading', part: item.part } as const)
+          : undefined;
+    const placed = ref === undefined ? undefined : pasteTargetOf(connection.id, ref);
+    const feature = treeClipboardOf(input.state)?.cut === true ? 'transfer.move' : 'transfer.paste';
+    const element = feature === 'transfer.move' ? 'transfer.move@tree' : 'transfer.paste@tree';
+    return { kind: 'start', label: feature, element, feature, target: placed ?? { kind: 'app' } };
+  }
+  const together = selectedNodes(input.island, items);
+  const taken = together.length > 1 ? together : item.kind === 'node' ? [item] : [];
+  const nodes = taken.flatMap((node) => {
+    const copied = copiedNodeOf(node.ref);
+    return copied === undefined ? [] : [copied];
+  });
+  const element = action === 'cut' ? 'tree.cut@tree' : 'tree.copy@tree';
+  const feature = action === 'cut' ? 'tree.cut' : 'tree.copy';
+  return { kind: 'start', label: feature, element, feature, target, args: { connection: connection.id, nodes } };
 }
 
 /**

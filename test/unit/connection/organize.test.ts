@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { connectionId } from '../../../src/shared/ids';
 import { view as folderMenu } from '../../../src/features/connection/folder-menu';
 
 describe('connection.folder-menu', () => {
@@ -25,5 +26,19 @@ describe('connection.folder-menu', () => {
       'connection.import@connection-switcher',
       'connection.export@connection-switcher',
     ]);
+  });
+
+  it('starts with Paste while a connection is on the clipboard, and with Add connection otherwise', () => {
+    const copied = folderMenu({
+      folder: 'Live',
+      place: 'home',
+      clipboard: { connection: connectionId('c-prod'), cut: false },
+    });
+    expect(copied.entries.slice(0, 3)).toEqual([
+      { kind: 'item', label: 'Paste', feature: 'connection.paste', element: 'connection.paste@home' },
+      { kind: 'separator' },
+      { kind: 'item', label: 'Add connection', feature: 'connection.add', element: 'connection.add@home' },
+    ]);
+    expect(folderMenu({ folder: 'Live', place: 'home' }).entries[0]).toMatchObject({ label: 'Add connection' });
   });
 });

@@ -165,7 +165,6 @@ Every saved connection, in its folder.
 - **Ported from**: *New in Datardo*. Mongoster's tree sorts the folders by name in the same way: `src/tree.ts`
   (`getChildren`), `src/connections.ts` (`folders`). The keys and the drags come from the connections view of
   Mongoster 0.12.0 (`Ctrl+X`, `Ctrl+C`, `Ctrl+V` of tree.copy, tree.cut and connection.paste; tree.drag).
-- **Differs**: (M49) `Ctrl+X`, `Ctrl+C` and `Ctrl+V` do nothing on a card or a heading, and no card can be dragged.
 
 Acceptance:
 
@@ -180,10 +179,10 @@ Acceptance:
 - [ ] `Right` on the last card of a group moves the focus to the first card of the next group.
 - [ ] `Ctrl+C` on the card of Production, then `Ctrl+V` with the focus on the heading `Dev`, adds the card of
   `Production copy` to `Dev`; `Ctrl+X` on Staging, then `Ctrl+V` on the card of Local, moves Staging out of its
-  folder *(differs)*.
+  folder.
 - [ ] `Ctrl+C` with the focus in the filter field copies its selected text, and copies no connection.
 - [ ] While the card of Production is dragged over the card of Staging, the group `Dev` is marked; over the cards in
-  no folder, those are marked *(differs)*.
+  no folder, those are marked.
 
 ### `home.drag-card` — Drag a connection card to another folder
 
@@ -413,7 +412,6 @@ the same wherever a connection is shown.
 - **Uses**: `connection.menu`, `home.card`, `connection.cut`, `connection.copy`, `connection.paste`.
 - **Ported from**: *New in Datardo*. Mongoster's context menu of a connection is ported by the card that holds the
   entries, `connection.menu`.
-- **Differs**: (M49) the menu has no **Cut**, **Copy** or **Paste**, since `connection.menu` has none yet.
 
 Acceptance:
 
@@ -426,4 +424,4 @@ Acceptance:
 - [ ] `Esc` closes the menu, runs nothing and puts the focus back on the card.
 - [ ] The menu of a card has **Cut** and **Copy** after **Open overview**, and, with a connection on the clipboard,
   **Paste**, which pastes on the card's connection: with Production copied, **Paste** in the menu of Staging, in
-  `Dev`, makes `Production copy` in `Dev` *(differs)*.
+  `Dev`, makes `Production copy` in `Dev`.
