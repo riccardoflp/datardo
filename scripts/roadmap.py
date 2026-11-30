@@ -45,7 +45,7 @@ STANDARD_EXIT = [
 # A milestone without cards may say why in `nocards`, and leave out the standard exit criteria with `standard=False`;
 # an exit criterion that starts with "[x] " is ticked before the milestone is done.
 # The status of each milestone that is not planned: in progress, or done (its exit criteria are then ticked).
-STATUS: dict[int, str] = {0: "done", 1: "done", 2: "done", 3: "done", 4: "done", 5: "done", 6: "done", 7: "done", 8: "done", 9: "done", 10: "done", 11: "done", 12: "done", 13: "done", 14: "done", 15: "done", 16: "done", 17: "done", 18: "done", 19: "done", 20: "done", 21: "done", 22: "done", 23: "done", 24: "done", 25: "done", 26: "done", 27: "done", 28: "done", 29: "done", 30: "done", 31: "done", 32: "done", 33: "done", 34: "done", 35: "done", 36: "done", 37: "done", 38: "done", 39: "done", 40: "done", 41: "done", 42: "done", 43: "done", 44: "done", 48: "done"}
+STATUS: dict[int, str] = {0: "done", 1: "done", 2: "done", 3: "done", 4: "done", 5: "done", 6: "done", 7: "done", 8: "done", 9: "done", 10: "done", 11: "done", 12: "done", 13: "done", 14: "done", 15: "done", 16: "done", 17: "done", 18: "done", 19: "done", 20: "done", 21: "done", 22: "done", 23: "done", 24: "done", 25: "done", 26: "done", 27: "done", 28: "done", 29: "done", 30: "done", 31: "done", 32: "done", 33: "done", 34: "done", 35: "done", 36: "done", 37: "done", 38: "done", 39: "done", 40: "done", 41: "done", 42: "done", 43: "done", 44: "done", 45: "built, waiting for the author's look", 48: "done"}
 
 MILESTONES = [
     dict(n=1, title="A window of its own",
@@ -833,13 +833,15 @@ MILESTONES = [
                  "`<input type=\"checkbox\">` or `<input type=\"radio\">`, or sets `appearance`, checked by `npm run "
                  "check`.",
                  "**Decisions**: D88, D90; relies on D3, D65, D66."],
-         exit=["`npm run check` finds no native checkbox, radio or select outside `src/ui/components`.",
+         exit=["[x] `npm run check` finds no native checkbox, radio or select outside `src/ui/components`.",
                "A page of the kit (every control in every state, both themes) looks the same in WebKit and "
                "Chromium: a screenshot test of `test/ui/components/kit.spec.ts` in each project, and the page beside "
-               "the board *Kit A* approved by the author.",
-               "Every page passes axe-core in both themes and can be used from the keyboard alone (QA15, QA16); "
+               "the board *Kit A* approved by the author. Chromium's baselines are committed; WebKit's are written "
+               "with `npx playwright test test/ui/components --project=webkit --update-snapshots` where it runs.",
+               "[x] Every page passes axe-core in both themes and can be used from the keyboard alone (QA15, QA16); "
                "`test/ui/polish/steady.spec.ts` and `fits.spec.ts` pass.",
-               "`CHANGELOG.md` says what the user sees change; this milestone's **Status** is *done*."],
+               "[x] `CHANGELOG.md` says what the user sees change.",
+               "This milestone's **Status** is *done*."],
          notin=["The layout of the tab strip, the query bar, the forms and Home: M46."]),
     dict(n=46, title="The window rethought",
          goal="The window follows the sketches the author chose (D90): each group of tabs is a capsule in its "

@@ -288,6 +288,12 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 
 ### Changed
 
+- Every checkbox, radio, switch, list to choose from, field and button of the window is drawn by Datardo, the same in
+  every web view: no more checkboxes drawn as ovals on Linux.
+- Lists to choose from open Datardo's own menu, with the chosen entry ticked and typing to find an entry.
+- Fields have their label above and their hint or error under them; a read-only field is dashed.
+- Buttons come in four weights (primary, secondary, plain, danger), and a button with an icon alone shows its name and
+  its key as a tooltip.
 - A playground's functions wait for the database without `async`, as in mongosh: `function ids(name) { return
   db[name].find().toArray().map((d) => d._id) }` gives the `_id`s.
 - `forEach`, `map`, `filter`, `find`, `some`, `every`, `flatMap` and `reduce` of an array, and a cursor's `map`, wait

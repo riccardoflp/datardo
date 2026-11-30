@@ -3293,7 +3293,7 @@ controls, menu buttons, tooltips, badges) is a component of `src/ui/components`,
 kit of D90 draws it, with the same look in WebKit and Chromium; no page draws a native checkbox, radio or select, nor
 styles a control of its own.
 **Depends on**: M44.
-**Status**: planned
+**Status**: built, waiting for the author's look
 
 ### Features
 
@@ -3320,13 +3320,15 @@ outlined kit of D90.
 
 ### Exit criteria
 
-- [ ] `npm run check` finds no native checkbox, radio or select outside `src/ui/components`.
+- [x] `npm run check` finds no native checkbox, radio or select outside `src/ui/components`.
 - [ ] A page of the kit (every control in every state, both themes) looks the same in WebKit and Chromium: a
       screenshot test of `test/ui/components/kit.spec.ts` in each project, and the page beside the board *Kit A*
-      approved by the author.
-- [ ] Every page passes axe-core in both themes and can be used from the keyboard alone (QA15, QA16);
+      approved by the author. Chromium's baselines are committed; WebKit's are written with
+      `npx playwright test test/ui/components --project=webkit --update-snapshots` where it runs.
+- [x] Every page passes axe-core in both themes and can be used from the keyboard alone (QA15, QA16);
       `test/ui/polish/steady.spec.ts` and `fits.spec.ts` pass.
-- [ ] `CHANGELOG.md` says what the user sees change; this milestone's **Status** is *done*.
+- [x] `CHANGELOG.md` says what the user sees change.
+- [ ] This milestone's **Status** is *done*.
 
 ### Not in this milestone
 
