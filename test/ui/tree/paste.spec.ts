@@ -395,7 +395,9 @@ test.describe('transfer.paste', () => {
   test('people pasted on crm with Replace matching is kept in the undo history, whose Undo puts back what it replaced', async () => {
     await seedOldPeople();
     const window = await started();
-    await collection(window, 'people').focus();
+    // crm, which holds the old people, is listed before shop: shop.people is the last of the two.
+    await expect(collection(window, 'people')).toHaveCount(2);
+    await collection(window, 'people').last().focus();
     await window.keyboard.press('Control+C');
     await database(window, 'crm').focus();
     await window.keyboard.press('Control+V');
