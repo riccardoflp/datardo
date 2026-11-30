@@ -45,7 +45,7 @@ export const text = {
   objectFields: (count: number) => `{ ${plural(count, 'field', 'fields')} }`,
   states: {
     noDocuments: 'No documents match the filter.',
-    cancelled: 'Cancelled',
+    cancelled: 'Analysis cancelled.',
     runAgain: 'Run again',
   },
   refusals: {

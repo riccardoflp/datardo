@@ -19,6 +19,8 @@ export interface ChartMemory {
   readonly running: boolean;
   readonly drawn?: DrawnChart;
   readonly error?: string;
+  /** The last draw was cancelled. */
+  readonly cancelled?: boolean;
   /** Whether a draw was asked for: the message of options that are wrong is then shown. */
   readonly checked: boolean;
 }

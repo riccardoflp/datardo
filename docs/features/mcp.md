@@ -1228,5 +1228,5 @@ Acceptance:
 - [ ] No tool opens a console tab or a playground tab, and none fills in a command or a script for the user to run.
 - [ ] `open_query` and `open_explain` take no collation and no hint: the collection tab opens with **Collation** and
   **Hint** empty, also when it was already open with them, so that what runs is the query the AI gave
-  (`query.find-options`). A tab already open is given the query as a saved query is run (`saved-query.load`): its
+  (`query.find-options`). A tab already open is given the query as a saved query is run (`saved-query.run`): its
   filter, sort and projection replaced, **Collation** and **Hint** emptied, and run *(Datardo's choice)*.

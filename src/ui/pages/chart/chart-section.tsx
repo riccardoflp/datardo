@@ -31,6 +31,7 @@ import { usePipeline } from '../aggregate/pipeline-store';
 import type { CollectionPageState } from '../collection/use-collection';
 import type { SectionPlace } from '../manage/section-actions';
 import {
+  cancelDraw,
   changeInput,
   chooseMode,
   chooseType,
@@ -185,6 +186,7 @@ function useSectionState(ref: CollectionRef): ChartSectionState {
     ...(memory.drawn === undefined ? {} : { drawn: memory.drawn }),
     running: memory.running,
     ...(memory.error === undefined ? {} : { error: memory.error }),
+    ...(memory.cancelled === true ? { cancelled: true } : {}),
     checked: memory.checked,
   };
 }
@@ -219,7 +221,15 @@ export function ChartSection({
   const hints = collection.hints.kind === 'read' ? collection.hints.fields : [];
   const documents = queryMode === 'aggregate' ? (collection.documents as readonly Json[]) : [];
   const suggestions = suggestedFields(state.mode, hints, documents);
-  const run = { label: text.draw, element: 'chart.draw@query-bar', run: () => void draw(ref, 'query-bar') };
+  const run = {
+    label: text.draw,
+    element: 'chart.draw@query-bar',
+    run: () => void draw(ref, 'query-bar'),
+    running: memory.running,
+    cancel: () => {
+      cancelDraw(ref);
+    },
+  };
   const seriesField = memory.drawn?.options.series;
   return (
     <section className={styles['section']} aria-label={text.section}>

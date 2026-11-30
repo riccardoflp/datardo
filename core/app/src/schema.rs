@@ -38,6 +38,30 @@ fn ended(services: &Services, tab: Option<&TabId>, number: Option<u64>, end: Sam
     }
 }
 
+/// Ends the tab's sample as cancelled when the read is dropped before it ended: the runner stops waiting for a
+/// cancelled read at once, and the future of the read is then dropped without reaching its end.
+struct CancelledOnDrop<'a> {
+    services: &'a Services,
+    tab: Option<&'a TabId>,
+    number: Option<u64>,
+    ended: bool,
+}
+
+impl CancelledOnDrop<'_> {
+    fn end(mut self, end: SampleEnd) {
+        self.ended = true;
+        ended(self.services, self.tab, self.number, end);
+    }
+}
+
+impl Drop for CancelledOnDrop<'_> {
+    fn drop(&mut self) {
+        if !self.ended {
+            ended(self.services, self.tab, self.number, SampleEnd::Cancelled);
+        }
+    }
+}
+
 async fn read_and_analyze(
     services: &Services,
     work: &SampleWork,
@@ -69,17 +93,18 @@ pub async fn read_sample(services: &Services, args: &Json, cancel: &Cancellation
         .map_err(|error| Thrown::message(format!("schema.read-sample needs the work of schema.sample: {error}")))?;
     let tab = work.tab.as_ref();
     let number = started(services, tab);
+    let guard = CancelledOnDrop { services, tab, number, ended: false };
     match read_and_analyze(services, &work, cancel).await {
         Ok(reply) => {
             let json = to_json(&reply);
             let result = parse(&[Reply::App(json.clone())], &Json::Null).unwrap_or(Json::Null);
-            ended(services, tab, number, SampleEnd::Read { result });
+            guard.end(SampleEnd::Read { result });
             Ok(json)
         }
         Err(error) => {
             let cancelled = cancel.is_cancelled() || error.is_cancelled();
             let end = if cancelled { SampleEnd::Cancelled } else { SampleEnd::Failed { message: message_of(&error) } };
-            ended(services, tab, number, end);
+            guard.end(end);
             Err(if cancelled { Thrown::cancelled() } else { error })
         }
     }

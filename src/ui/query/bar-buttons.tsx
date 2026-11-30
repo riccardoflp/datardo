@@ -13,16 +13,24 @@ import { showCode } from '../pages/code/code-actions';
 import { startOnFilter } from '../pages/document/document-actions';
 import { QueriesButton } from '../pages/saved-query/queries-list';
 import { startFeature } from '../shell/intent';
-import { pressRun, resetBar, toggleBuilder } from './bar-actions';
+import { text } from '../../features/query/text';
+import { pressRun, resetBar, toggleBuilder, toggleOptions } from './bar-actions';
 import { isBuilt } from './built';
 import type { CollectionRef } from './collection-reads';
 import { spokenName } from './spoken-name';
 
-/** What the run button does in a section that runs something else from the bar: its label, its element, its run. */
+/**
+ * What the run button does in a section that runs something else from the bar: its label, its element, its run; and,
+ * while what it started runs, **Cancel** in its place, which stops it (`runner.cancel`).
+ */
 export interface RunInstead {
   readonly label: string;
   readonly element: string;
   readonly run: () => void;
+  /** What it started is running: the bar reads **Cancel** 400 ms after it started. */
+  readonly running?: boolean;
+  /** Stops what it started. */
+  readonly cancel?: () => void;
 }
 
 /** The collection of the tab, as the target of the features the bar starts. */
@@ -34,6 +42,9 @@ function pressed(ref: CollectionRef, button: BarButton): void {
   switch (button.element) {
     case 'query.builder@query-bar':
       toggleBuilder(ref);
+      return;
+    case 'query.find-options@query-bar':
+      toggleOptions(ref);
       return;
     case 'query.reset@query-bar':
       resetBar(ref);
@@ -82,6 +93,19 @@ export function BarButtonView({
 }): React.JSX.Element {
   const run = button.element === 'query.run@query-bar' || button.element === 'runner.cancel@list';
   const icon = button.icon === undefined ? {} : { icon: button.icon };
+  if (run && instead?.running === true && instead.cancel !== undefined) {
+    return (
+      <Button
+        weight="primary"
+        icon="debug-stop"
+        data-feature="runner.cancel@list"
+        title={text.bar.cancelTip}
+        onClick={instead.cancel}
+      >
+        <span>{text.bar.cancel}</span>
+      </Button>
+    );
+  }
   if (run && instead !== undefined) {
     return (
       <Button weight="primary" {...icon} data-feature={instead.element} onClick={instead.run}>

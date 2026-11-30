@@ -5,8 +5,14 @@
    builder; the error line. Every field has its name above it. The rows are spaced by margins, not by a gap, so that a
    row with nothing in it takes no room. */
 .bar {
+  /* The line of a field's name, in whole pixels, so that the table under the bar starts on a whole pixel too. */
+  --label-line: round(up, calc(var(--font-size-label) * var(--line-height)), 1px);
+
   /* The room of a field's name above its box: the buttons of the first row sit level with the box of Filter. */
-  --label-room: calc(var(--font-size-label) * var(--line-height) + var(--space-1));
+  --label-room: calc(var(--label-line) + var(--space-1));
+
+  /* Skip and Limit, which hold a few digits. */
+  --number-width: 80px;
 
   display: grid;
   grid-template-areas:
@@ -193,35 +199,67 @@
   padding-top: var(--label-room);
 }
 
-/* The row of options and tools: the fields, then the tools at the right, which wrap under the fields when the row
-   does not fit. */
+/* The row of options and tools, above the table: one grid of Sort and Project, which grow, Skip and Limit, narrow,
+   then the tools at the right end when the query is 1000 px wide or more; under that, the tools go on a line of their
+   own under the fields. The row of Collation and Hint (query.find-options) is under them, Collation under Sort and
+   Hint under Project. */
 .options {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   grid-area: options;
-  align-items: flex-end;
-  gap: var(--space-2) var(--space-4);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--number-width) var(--number-width);
+  align-items: end;
+  gap: var(--space-2);
   min-width: 0;
 }
 
-.fields {
-  display: flex;
-  flex: 1 1 calc(var(--fields-chars) * 1ch + 4 * var(--space-6) + 3 * var(--space-2));
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-width: 0;
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-label);
+.fields,
+.option-row {
+  display: contents;
 }
 
 .tools {
   display: flex;
-  flex: none;
   flex-wrap: wrap;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: end;
   align-items: center;
   gap: var(--space-1);
-  margin-left: auto;
+}
+
+.option-row > [data-field] {
+  grid-row: 3;
+}
+
+.option-row > [data-field='collation'] {
+  grid-column: 1;
+}
+
+.option-row > [data-field='hint'] {
+  grid-column: 2;
+}
+
+@container query (width >= 1000px) {
+  .options {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--number-width) var(--number-width) auto;
+  }
+
+  .tools {
+    grid-row: 1;
+    grid-column: 5;
+    margin-left: var(--space-2);
+  }
+
+  .option-row > [data-field] {
+    grid-row: 2;
+  }
+}
+
+/* Wide, the second row starts under Filter, as the board draws it. */
+@container query (width >= 1280px) {
+  .bar:not([data-side='true'], [data-mode='aggregate']) > .options {
+    grid-column: filter / toggle;
+  }
 }
 
 .tool-buttons {
@@ -243,17 +281,37 @@
   grid-area: error;
 }
 
-/* A field: its name above its box, which is at least as wide as its placeholder (in the font of the editor), so that
-   the placeholder is never cut: the row wraps first. */
+/* A field: its name above its box. */
 .field {
   position: relative;
   display: flex;
-  flex: 1 1 calc(var(--placeholder-chars) * 1ch + var(--space-6));
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
   font-family: var(--font-family-code);
   font-size: var(--font-size-label);
+}
+
+/* The line of the name, and the badge not applied beside it, which fits in the line. */
+.label-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--label-line);
+}
+
+.not-applied {
+  height: var(--label-line);
+  padding: 0 var(--space-1);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-small);
+  cursor: default;
+}
+
+/* Project not applied: its outline dashed, in the color of the badge (query.drag). */
+.field[data-not-applied='true'] .box > :first-child {
+  border-style: dashed;
+  border-color: var(--color-warning);
 }
 
 /* The text of the fields in the code font at the size of a label, as the board draws it. */
@@ -263,11 +321,6 @@
 
 .bar > .field[data-field='filter'] {
   grid-area: filter;
-}
-
-.field[data-field='skip'],
-.field[data-field='limit'] {
-  flex: 0 1 calc(10ch + var(--space-6));
 }
 
 .label {
@@ -307,9 +360,28 @@
   justify-self: start;
 }
 
+.bar[data-side='true'] .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.bar[data-side='true'] .option-row {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bar[data-side='true'] .option-row > [data-field] {
+  grid-row: auto;
+  grid-column: auto;
+}
+
 .bar[data-side='true'] .fields {
   display: grid;
   flex-basis: 100%;
+  gap: var(--space-2);
   grid-template-areas:
     'sort sort'
     'project project'
@@ -318,6 +390,9 @@
 }
 
 .bar[data-side='true'] .tools {
+  grid-row: auto;
+  grid-column: auto;
+  justify-self: auto;
   margin-left: 0;
 }
 
@@ -354,4 +429,15 @@
 
 .bar[data-side='true'] .field[data-field='filter'] .zone {
   flex: 1 1 calc(50% - var(--space-1));
+}
+
+/* In Aggregate the row holds Queries alone, beside the mode switch. */
+.bar[data-mode='aggregate'] .options {
+  display: flex;
+}
+
+.bar[data-mode='aggregate'] .tools {
+  grid-row: auto;
+  grid-column: auto;
+  margin-left: 0;
 }

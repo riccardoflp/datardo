@@ -17,6 +17,7 @@ import {
   documentRows,
   editorText,
   openCollection,
+  setEditor,
   startWithMongo,
   testMongo,
 } from '../query/collection-app';
@@ -74,6 +75,26 @@ async function showChart(): Promise<StartedApp> {
   await window.locator('[data-feature="chart.show@section-bar"]').click();
   await expect(sectionOf(window)).toBeVisible();
   return started;
+}
+
+/** Draws a bar of each status, then starts an aggregation that runs for about 3 seconds and cancels it from the bar. */
+async function cancelSlowDraw(window: Page): Promise<void> {
+  await drawStatus(window);
+  const bar = barOf(window);
+  await expect(bar.getByRole('button', { name: 'Options' })).toHaveCount(0);
+  await setEditor(
+    window,
+    'Filter',
+    '{ $expr: { $function: { body: "function() { sleep(100); return true; }", args: [], lang: "js" } } }',
+  );
+  await bar.getByRole('button', { name: 'Draw' }).click();
+  const cancel = bar.getByRole('button', { name: 'Cancel' });
+  await expect(cancel).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Draw' })).toHaveCount(0);
+  await cancel.click();
+  await expect(sectionOf(window).getByText('Chart cancelled.')).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Draw' })).toBeVisible();
+  await expect(chartOf(window)).toBeVisible();
 }
 
 async function drawStatus(window: Page): Promise<void> {
@@ -180,6 +201,20 @@ test.describe('chart.show', () => {
     await expect(control(window, 'Category')).toHaveValue('createdAt');
     await expectChosen(control(window, 'Unit of the dates'), 'month');
   });
+
+  test('while an aggregation runs for longer than 400 ms the bar reads Cancel; it ends it, the chart drawn stays, Draw is back', async () => {
+    test.setTimeout(120_000);
+    const { window } = await showChart();
+    await cancelSlowDraw(window);
+  });
+});
+
+test.describe('chart.draw', () => {
+  test('Cancel in the query bar, in place of Draw, ends the aggregation as Cancel on the status line does', async () => {
+    test.setTimeout(120_000);
+    const { window } = await showChart();
+    await cancelSlowDraw(window);
+  });
 });
 
 test.describe('chart.filter-from-mark', () => {
@@ -217,10 +252,12 @@ test.describe('chart.save-picture', () => {
     const written = await readFile(path);
     expect([...written.subarray(1, 4)].map((byte) => String.fromCharCode(byte)).join('')).toBe('PNG');
     const size = await chartOf(window).evaluate((canvas) => ({
-      width: Math.round(canvas.getBoundingClientRect().width * globalThis.devicePixelRatio),
-      height: Math.round(canvas.getBoundingClientRect().height * globalThis.devicePixelRatio),
+      width: canvas.getBoundingClientRect().width * globalThis.devicePixelRatio,
+      height: canvas.getBoundingClientRect().height * globalThis.devicePixelRatio,
     }));
-    expect({ width: written.readUInt32BE(16), height: written.readUInt32BE(20) }).toEqual(size);
+    // The chart's box can end on a fraction of a pixel; its picture has whole pixels, within one of the box.
+    expect(Math.abs(written.readUInt32BE(16) - size.width)).toBeLessThan(1);
+    expect(Math.abs(written.readUInt32BE(20) - size.height)).toBeLessThan(1);
   });
 
   test('Save chart as picture… is offered from Go to once a chart is drawn; cancelling writes nothing', async () => {

@@ -37,6 +37,8 @@ export const text = {
     name: 'Pipeline toolbar',
     run: 'Run',
     runTip: 'Run the whole pipeline (Ctrl+Enter in a stage)',
+    cancel: 'Cancel',
+    cancelTip: 'Stop the running pipeline, also on the server',
     clear: 'Clear',
     clearTip: 'Remove all stages',
     explain: 'Explain',

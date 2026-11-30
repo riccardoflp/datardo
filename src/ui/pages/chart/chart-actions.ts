@@ -44,6 +44,19 @@ function start(ref: CollectionRef, feature: string, args: Json, place?: Place): 
   });
 }
 
+/**
+ * The identifier of a tab's draw: a newer draw stops the older one in the core, **Cancel** stops it by it, and it
+ * starts with the tab's, so that the core drops it when the tab closes.
+ */
+function drawRead(ref: CollectionRef): string {
+  return `${ref.tab}:chart`;
+}
+
+/** **Cancel** in place of **Draw**: stops the aggregation of the chart, on the server too (`runner.cancel`). */
+export function cancelDraw(ref: CollectionRef): void {
+  void window.datardo.stopRead(drawRead(ref), false);
+}
+
 function isConnected(ref: CollectionRef): boolean {
   return currentAppState().connections.live[ref.connection]?.state === 'connected';
 }
@@ -68,7 +81,7 @@ function ended(ref: CollectionRef, number: number, result: IntentResult, millise
     return;
   }
   changeChartMemory(ref.tab, (memory) => {
-    const { error: _error, ...rest } = memory;
+    const { error: _error, cancelled: _cancelled, ...rest } = memory;
     const base = { ...rest, running: false };
     const options = chartOptions(memory.input);
     switch (result.kind) {
@@ -83,6 +96,7 @@ function ended(ref: CollectionRef, number: number, result: IntentResult, millise
       case 'failed':
         return { ...base, error: result.message };
       case 'cancelled':
+        return { ...base, cancelled: true };
       case 'done':
         return base;
     }
@@ -102,7 +116,13 @@ export async function draw(ref: CollectionRef, place?: Place): Promise<void> {
   const number = memory.number + 1;
   changeChartMemory(ref.tab, (before) => ({ ...before, number, running: true, checked: true }));
   const sent = Date.now();
-  const result = await start(ref, 'chart.draw', drawArgs(ref, memory.input, memory.mode), place);
+  const result = await window.datardo.start({
+    feature: featureId('chart.draw'),
+    target: targetOf(ref),
+    ...(place === undefined ? {} : { place }),
+    args: drawArgs(ref, memory.input, memory.mode),
+    read: drawRead(ref),
+  });
   ended(ref, number, result, Date.now() - sent);
 }
 

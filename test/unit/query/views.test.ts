@@ -13,24 +13,61 @@ describe('query.bar', () => {
     bar.view({ query: initialQuery, running: false, writable: true, ...changes });
   const labels = (buttons: readonly bar.BarButton[]) => buttons.map((button) => button.label);
 
-  it('shows Find, the five fields empty with their placeholders, the builder closed and no error line', () => {
+  it('shows Find, the five fields empty with their placeholders, the builder and the options closed and no error line', () => {
     const shown = shownBar();
     expect(shown.mode.label).toBe('Find');
     expect(shown.fields.map((field) => [field.label, field.text, field.placeholder])).toEqual([
-      ['Filter', '', '{ field: "value" }  —  or drag a cell / column here'],
-      ['Sort', '', '{ field: -1 }  —  or drag a column or a cell here'],
-      ['Project', '', '{ field: 1 }  —  or drag a column or a cell here'],
+      ['Filter', '', '{ field: "value" }'],
+      ['Sort', '', '{ field: -1 }'],
+      ['Project', '', '{ field: 1 }'],
       ['Skip', '', '0'],
-      ['Limit', '', 'no limit'],
+      ['Limit', '', 'none'],
     ]);
     expect(shown.builderOpen).toBe(false);
+    expect(shown.optionFields).toEqual([]);
     expect(shown.errorLine).toBeUndefined();
+  });
+
+  it('says in the tooltip of each field what it takes, and that a column or a cell can be dragged on three', () => {
+    const tips = shownBar().fields.map((field) => field.tip);
+    expect(tips.slice(0, 3).every((tip) => tip.endsWith('Or drag a column or a cell here'))).toBe(true);
+    expect(tips.slice(3)).toEqual([
+      'The matching documents to pass over before the first one shown',
+      'The most documents to read; none for every matching document, a page at a time',
+    ]);
+  });
+
+  it('shows the row of Collation and Hint once Options opened it or one has a text, Options pressed while it shows', () => {
+    const options = (query: Partial<typeof initialQuery>) => {
+      const shown = shownBar({ query: { ...initialQuery, ...query } });
+      return [shown.optionFields.map((field) => field.label), shown.tools[0]?.pressed];
+    };
+    expect(options({})).toEqual([[], false]);
+    expect(options({ optionsOpen: true })).toEqual([['Collation', 'Hint'], true]);
+    expect(options({ texts: { ...emptyTexts, hint: 'status_1' } })).toEqual([['Collation', 'Hint'], true]);
+    const shown = shownBar({ query: { ...initialQuery, optionsOpen: true } });
+    expect(shown.optionFields.map((field) => [field.placeholder, field.digitsOnly, field.multiline])).toEqual([
+      ['{ locale: "en" }', false, false],
+      ['index name or keys', false, false],
+    ]);
+  });
+
+  it('marks Project not applied while its text is not the one the documents were read with', () => {
+    const marked = (project: string, ran: string) =>
+      shownBar({
+        query: { ...initialQuery, texts: { ...emptyTexts, project }, ran: { ...emptyTexts, project: ran } },
+      }).fields.find((field) => field.field === 'project')?.notApplied;
+    expect(marked('{ total: 1, status: 1 }', '{ total: 1 }')).toEqual({
+      label: 'not applied',
+      tip: 'Not applied yet: Find (or Enter here) runs the query with this projection',
+    });
+    expect(marked('  { total: 1 } ', '{ total: 1 }')).toBeUndefined();
   });
 
   it('has Find and Reset with the toggle on the top row, the tools and the writes apart on the second', () => {
     const shown = shownBar();
     expect([...labels(shown.run), shown.toggle.element]).toEqual(['Find', 'Reset', 'query.position@query-bar']);
-    expect(labels(shown.tools)).toEqual(['Builder', 'Queries', 'Explain', 'Code']);
+    expect(labels(shown.tools)).toEqual(['Options', 'Builder', 'Queries', 'Explain', 'Code']);
     expect(labels(shown.writes)).toEqual(['Update many…', 'Delete many…']);
     expect(shown.fields.filter((field) => field.field !== 'filter').map((field) => field.label)).toEqual([
       'Sort',
@@ -46,6 +83,7 @@ describe('query.bar', () => {
     expect(icons).toEqual([
       ['Find', 'play'],
       ['Reset', 'discard'],
+      ['Options', 'settings'],
       ['Builder', 'list-filter'],
       ['Queries', 'history'],
       ['Explain', 'telescope'],
@@ -60,6 +98,7 @@ describe('query.bar', () => {
   it('has Explain and Code that show their sections, and the writes, with their tooltips', () => {
     const shown = shownBar();
     expect([...shown.tools, ...shown.writes].map((button) => [button.element, button.tip])).toEqual([
+      ['query.find-options@query-bar', 'Collation and hint of the query'],
       ['query.builder@query-bar', 'Build the filter from fields, operators and values'],
       ['saved-query.show@query-bar', 'Recent and saved queries'],
       ['explain.show@query-bar', 'Show how MongoDB runs this query: index used, documents examined'],
@@ -84,7 +123,12 @@ describe('query.bar', () => {
 
   it('reads Cancel on the run button while a query runs, in its place, with the icon debug-stop', () => {
     const run = (running: boolean) => shownBar({ running }).run[0];
-    expect(run(true)).toMatchObject({ label: 'Cancel', element: 'runner.cancel@list', icon: 'debug-stop' });
+    expect(run(true)).toMatchObject({
+      label: 'Cancel',
+      element: 'runner.cancel@list',
+      icon: 'debug-stop',
+      tip: 'Stop the running query, also on the server',
+    });
     expect(run(false)).toMatchObject({
       label: 'Find',
       name: 'Run query',
@@ -124,18 +168,21 @@ describe('query.bar', () => {
   it('has neither Update many… nor Delete many… on a read-only connection or a view, the rest the same', () => {
     const shown = shownBar({ writable: false });
     expect(shown.writes).toEqual([]);
-    expect(labels(shown.tools)).toEqual(['Builder', 'Queries', 'Explain', 'Code']);
+    expect(labels(shown.tools)).toEqual(['Options', 'Builder', 'Queries', 'Explain', 'Code']);
   });
 
-  it('has neither Explain, Code nor the writes in the Schema and Chart sections', () => {
+  it('has neither Explain, Code, Options, the row of Collation and Hint nor the writes in the Schema and Chart sections', () => {
     for (const section of ['schema', 'chart'] as const) {
-      const shown = shownBar({ section });
-      expect([labels(shown.tools), shown.writes]).toEqual([['Builder', 'Queries'], []]);
+      const shown = shownBar({
+        section,
+        query: { ...initialQuery, texts: { ...emptyTexts, collation: '{ locale: "en" }' }, optionsOpen: true },
+      });
+      expect([labels(shown.tools), shown.writes, shown.optionFields]).toEqual([['Builder', 'Queries'], [], []]);
     }
   });
 
   it('names every control in the order of Tab', () => {
-    const shown = shownBar();
+    const shown = shownBar({ query: { ...initialQuery, optionsOpen: true } });
     const [filter, ...options] = shown.fields;
     expect([
       shown.mode.name,
@@ -145,6 +192,7 @@ describe('query.bar', () => {
       ...shown.tools.map((button) => button.name),
       shown.more?.label,
       ...shown.writes.map((button) => button.name),
+      ...shown.optionFields.map((field) => field.label),
     ]).toEqual([
       'Query mode',
       'Filter',
@@ -155,6 +203,7 @@ describe('query.bar', () => {
       'Project',
       'Skip',
       'Limit',
+      'Options',
       'Builder',
       'Queries',
       'Explain',
@@ -162,6 +211,8 @@ describe('query.bar', () => {
       'More actions',
       'Update many…',
       'Delete many…',
+      'Collation',
+      'Hint',
     ]);
   });
 });

@@ -20,6 +20,12 @@ export type HintsState =
   | { readonly kind: 'reading' }
   | { readonly kind: 'read'; readonly fields: readonly FieldHint[] };
 
+/** The names of the indexes of the collection, which **Hint** suggests (`query.find-options`): read once per tab. */
+export type IndexNamesState =
+  | { readonly kind: 'unread' }
+  | { readonly kind: 'reading' }
+  | { readonly kind: 'read'; readonly names: readonly string[] };
+
 /** The rows of the builder as typed, with how they combine. */
 export interface BuilderMemory {
   readonly rows: readonly BuilderRow[];
@@ -47,6 +53,7 @@ export interface CollectionTab {
   /** A query of the tab is running: the run button reads **Cancel**. */
   readonly running: boolean;
   readonly hints: HintsState;
+  readonly indexNames: IndexNamesState;
   readonly cell?: Position;
   readonly builder: BuilderMemory;
   /** A field of the bar to flash once, after a drop wrote into it. */
@@ -67,6 +74,7 @@ export const freshTab: CollectionTab = {
   ranSkip: 0,
   running: false,
   hints: { kind: 'unread' },
+  indexNames: { kind: 'unread' },
   builder: { rows: [], combine: 'all' },
   focusFilter: 0,
 };

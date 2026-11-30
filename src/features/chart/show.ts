@@ -48,6 +48,8 @@ export interface ChartSectionState {
   readonly running: boolean;
   /** The message of the server's error of the last draw. */
   readonly error?: string;
+  /** The last draw was cancelled (`runner.cancel`): the chart drawn before stays, and *Chart cancelled.* is said. */
+  readonly cancelled?: boolean;
   /** Whether a draw was asked for with options that are wrong: the message is then shown and the control marked. */
   readonly checked: boolean;
 }
@@ -242,14 +244,18 @@ function drawnPart(state: ChartSectionState): Pick<ChartSectionView, 'message' |
   if (drawn === undefined) {
     return {
       ...(message === undefined ? {} : { message }),
-      ...(state.running ? {} : { state: state.error ?? text.states.choose }),
+      ...(state.running
+        ? {}
+        : { state: state.error ?? (state.cancelled === true ? text.states.cancelled : text.states.choose) }),
     };
   }
+  const cancelled = state.cancelled === true && !state.running && state.error === undefined;
   const dimmed = state.running || state.error !== undefined;
   return {
     ...(message === undefined ? {} : { message }),
     line: chartLine(drawn.data, drawn.milliseconds),
     ...(state.error === undefined ? {} : { state: state.error }),
+    ...(cancelled ? { state: text.states.cancelled } : {}),
     ...(drawn.data.empty === undefined
       ? { chart: chartView(drawn, dimmed) }
       : state.error === undefined

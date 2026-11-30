@@ -1947,7 +1947,9 @@ Raised while the catalog was written; each names the cards that hold the current
   between the query bar and the table, so that selecting a second row does not push the table down (R10.8). The band
   could instead be part of the pager row, which is always shown, and the table would gain its height. Should the
   selection bar move to the pager row? Until the author answers, it stays where its card puts it
-  (`table.selection-bar`).
+  (`table.selection-bar`). M47's polish of the query bar asks for no empty band above the table, so M47 takes the
+  pager row: the bar is at the left of the paging row while more than one row is selected; the author confirms or
+  takes it back.
 - **Q141** — On a Linux desktop that Chromium does not know, such as Hyprland, Electron picks the `basic_text`
   backend of `safeStorage` even when a secret service such as gnome-keyring answers on D-Bus: Datardo then says
   it has no keychain and saves no password (D26), although the system has one. Datardo could start Electron with

@@ -1,8 +1,8 @@
 /**
- * The selection bar of the table (`table.selection-bar`, `@selection-bar`), between the query bar and the table while
- * more than one row is selected: **3 selected**, said to a screen reader as it changes, **Copy as** with the formats
- * of several documents (`table.copy-as`), the buttons of the other areas once built, and **Clear**. Its place is kept
- * while it is empty, so that the table does not move when it comes and goes.
+ * The selection bar of the table (`table.selection-bar`, `@selection-bar`), at the left of the paging row while more
+ * than one row is selected: **3 selected**, said to a screen reader as it changes, **Copy as** with the formats
+ * of several documents (`table.copy-as`), the buttons of the other areas once built, and **Clear**. It is in a row that
+ * is always shown, so that the table does not move when it comes and goes.
  */
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { menuClass } from '../components/menu-button';

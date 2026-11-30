@@ -1,10 +1,15 @@
 /**
- * The five fields of the query bar (`query.bar`): **Filter**, **Sort** and **Project** are Datardo's editor of mongosh
- * text (`query.highlight`, `query.autocomplete`); **Skip** and **Limit** take digits only. `Ctrl+Enter` runs the
- * query from any of them, `Enter` from all but **Filter**. While something of the table is dragged, the zones of
- * `query.drag` cover **Filter**, **Sort** and **Project**; in the query pane those over **Filter** go two by two.
+ * The fields of the query bar (`query.bar`): **Filter**, **Sort**, **Project** and **Collation** are Datardo's editor
+ * of mongosh text (`query.highlight`, and `query.autocomplete` but in **Collation**); **Skip** and **Limit** take
+ * digits only; **Hint** suggests the names of the indexes. `Ctrl+Enter` runs the query from any of them, `Enter` from
+ * all but **Filter**. Each field's tooltip says what it takes. **Project** whose text was not run yet is marked *not
+ * applied*: its outline dashed, the badge beside its name (`query.drag`). While something of the table is dragged,
+ * the zones of `query.drag` cover **Filter**, **Sort** and **Project**; in the query pane those over **Filter** go two
+ * by two.
  */
+import { Badge } from '../components/badge';
 import { TextInput } from '../components/field';
+import { Tooltip } from '../components/tooltip';
 import { filterMostHeight, type BarField } from '../../features/query/bar';
 import type { DragView, Dragged } from '../../features/query/drag';
 import type { FieldHint } from '../../features/query/field-hints';
@@ -13,6 +18,7 @@ import { editField, runFromBar } from './bar-actions';
 import { readHints, type CollectionRef } from './collection-reads';
 import type { CollectionTab } from './collection-store';
 import { DropZones } from './drop-zones';
+import { HintField } from './hint-field';
 import styles from './query-bar.module.css';
 
 /** What the fields are drawn with. */
@@ -63,9 +69,25 @@ function hintsOf(collection: CollectionTab): readonly FieldHint[] {
   return collection.hints.kind === 'read' ? collection.hints.fields : [];
 }
 
+/** What the suggestions of a field are for: a collation is a document of its own, with no field of the collection. */
+function kindOf(field: BarField): 'filter' | 'sort' | 'project' | 'document' {
+  switch (field.field) {
+    case 'sort':
+    case 'project':
+      return field.field;
+    case 'collation':
+      return 'document';
+    case 'filter':
+    case 'skip':
+    case 'limit':
+    case 'hint':
+      return 'filter';
+  }
+}
+
 function TextField({ field, input }: { readonly field: BarField; readonly input: FieldsInput }): React.JSX.Element {
   const { collectionRef, collection } = input;
-  const kind = field.field === 'sort' ? 'sort' : field.field === 'project' ? 'project' : 'filter';
+  const kind = kindOf(field);
   const flash = collection.flash?.field === field.field ? collection.flash.at : undefined;
   return (
     <MongoshEditor
@@ -74,7 +96,7 @@ function TextField({ field, input }: { readonly field: BarField; readonly input:
       placeholder={field.placeholder}
       text={field.text}
       kind={kind}
-      fields={hintsOf(collection)}
+      fields={field.field === 'collation' ? [] : hintsOf(collection)}
       multiline={field.multiline}
       {...(field.multiline ? { maxHeight: filterMostHeight } : {})}
       invalid={field.invalid}
@@ -91,17 +113,41 @@ function TextField({ field, input }: { readonly field: BarField; readonly input:
   );
 }
 
+/** The box to type in of a field. */
+function FieldControl({ field, input }: { readonly field: BarField; readonly input: FieldsInput }): React.JSX.Element {
+  if (field.digitsOnly) {
+    return <DigitsField field={field} input={input} />;
+  }
+  if (field.field === 'hint') {
+    return (
+      <HintField field={field} collectionRef={input.collectionRef} collection={input.collection} onRun={runOf(input)} />
+    );
+  }
+  return <TextField field={field} input={input} />;
+}
+
 function zonesOf(field: BarField, dragged: FieldsInput['dragged']) {
-  if (dragged === undefined || field.digitsOnly) {
+  if (dragged === undefined) {
     return undefined;
   }
-  const zones = field.field === 'sort' ? dragged.zones.sort : field.field === 'project' ? dragged.zones.project : [];
-  return field.field === 'filter' ? dragged.zones.filter : zones;
+  switch (field.field) {
+    case 'filter':
+      return dragged.zones.filter;
+    case 'sort':
+      return dragged.zones.sort;
+    case 'project':
+      return dragged.zones.project;
+    case 'skip':
+    case 'limit':
+    case 'collation':
+    case 'hint':
+      return undefined;
+  }
 }
 
 /**
- * The fields, each in its box with its name above it (D90), and the zones over it while something is dragged. The
- * box is at least as wide as its placeholder, so that the placeholder is never cut: the row wraps first.
+ * The fields, each in its box with its name above it (D90), its tooltip saying what it takes, and the zones over it
+ * while something is dragged.
  */
 export function BarFields({ input }: { readonly input: FieldsInput }): React.JSX.Element {
   return (
@@ -113,17 +159,22 @@ export function BarFields({ input }: { readonly input: FieldsInput }): React.JSX
             key={field.field}
             className={styles['field']}
             data-field={field.field}
-            style={{ '--placeholder-chars': String(field.placeholder.length) } as React.CSSProperties}
+            data-not-applied={field.notApplied === undefined ? undefined : 'true'}
           >
-            <span className={styles['label']} aria-hidden="true">
-              {field.label}
-            </span>
-            <div className={styles['box']}>
-              {field.digitsOnly ? (
-                <DigitsField field={field} input={input} />
-              ) : (
-                <TextField field={field} input={input} />
+            <span className={styles['label-row']}>
+              <span className={styles['label']} aria-hidden="true">
+                {field.label}
+              </span>
+              {field.notApplied === undefined ? null : (
+                <Tooltip content={field.notApplied.tip}>
+                  <Badge tone="outline" className={styles['not-applied']} data-feature="query.drag@query-bar">
+                    {field.notApplied.label}
+                  </Badge>
+                </Tooltip>
               )}
+            </span>
+            <div className={styles['box']} title={field.tip}>
+              <FieldControl field={field} input={input} />
               {zones === undefined || input.dragged === undefined ? null : (
                 <DropZones zones={zones} dragged={input.dragged.what} collectionRef={input.collectionRef} />
               )}

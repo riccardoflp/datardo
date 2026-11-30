@@ -435,6 +435,7 @@ mod tests {
                     "monitor.sharding",
                     "relation.detect",
                     "saved-query.list",
+                    "saved-query.load",
                 ]
             );
             assert!(is_tool_tab(Some(

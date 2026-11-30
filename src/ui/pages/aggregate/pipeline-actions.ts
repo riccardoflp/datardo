@@ -16,7 +16,7 @@ import { currentAppState } from '../../state/store';
 import { flashCopied } from '../../table/copied-flash';
 import { showCode } from '../code/code-actions';
 import { changeDraft, changePipeline, pipelineOf, readKept } from './pipeline-store';
-import { runPipeline, showError, startOnTab } from './pipeline-reads';
+import { cancelPipeline, runPipeline, showError, startOnTab } from './pipeline-reads';
 
 /** Runs the pipeline as the editor holds it, from its first page, with its count. */
 export function runFromEditor(ref: CollectionRef): void {
@@ -125,6 +125,10 @@ export async function startOnPipeline(ref: CollectionRef, control: EditorControl
 export function pressControl(ref: CollectionRef, control: EditorControl): void {
   if (control.feature === 'aggregate.run') {
     runWhole(ref);
+    return;
+  }
+  if (control.feature === 'runner.cancel') {
+    cancelPipeline(ref);
     return;
   }
   // **Code**: the code of the pipeline as the editor holds it now, in the Code section.

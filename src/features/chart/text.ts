@@ -78,6 +78,7 @@ export const text = {
   },
   states: {
     choose: 'Choose the fields of the chart, then Draw.',
+    cancelled: 'Chart cancelled.',
     noDocuments: 'No documents to chart.',
     noScatter: (x: string, y: string) => `No documents have numbers or dates in both ${x} and ${y}.`,
     noHistogram: (field: string) => `No documents have a number or a date in ${field}.`,

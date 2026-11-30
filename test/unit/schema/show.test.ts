@@ -260,7 +260,7 @@ describe('schema.show', () => {
     expect(shown.message).toBe('not authorized on shop');
     expect(shown.rows).toEqual([]);
     expect(view(stateOf({ cancelled: true })).cancelled).toEqual({
-      text: 'Cancelled',
+      text: 'Analysis cancelled.',
       runAgain: 'Run again',
       element: 'schema.sample@toolbar',
     });

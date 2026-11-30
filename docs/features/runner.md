@@ -233,23 +233,20 @@ Stops something that is running: a query, a scan, an export, a plan between two 
 - **Ported from**: *New in Datardo*; Mongoster's `Cancel` of its progress notifications does the same per feature.
   Stopping the query on the server, from Mongoster 0.11.0's card query.cancel (`src/queryRunner.ts › QueryRun.cancel`,
   `killOperations`; `src/collectionPanel.ts › begin`, `cancel`).
-- **Differs**: (M47) **Cancel** is offered in place of **Find** alone, and **Run**, **Analyze** and **Draw** are
-  cancelled only from the status line; a cancelled query of a collection tab says *Cancelled*, not **Query
-  cancelled.**, **Analysis cancelled.** or **Chart cancelled.**
 
 Acceptance:
 
 - [ ] Cancelling a read stops waiting for it at once, and its page shows *Cancelled* with **Run again**; a query of a
-      collection tab keeps what the table showed instead, and says **Query cancelled.** *(differs)*.
+      collection tab keeps what the table showed instead, and says **Query cancelled.**
 - [ ] A `find` that would run 30 seconds, cancelled 1 second after it started, is gone from `$currentOp` within 2
       seconds, no operation with its comment is left on the server, and the next query on the same connection works.
 - [ ] A pipeline that writes (`$out`, `$merge`) can be cancelled too, and leaves its target as it was: MongoDB writes
       the output aside and puts it in place only at the end.
 - [ ] **Cancel** takes the place of **Find**, **Run**, **Analyze** and **Draw** while what they started runs, and
       cancels only the last run started of its kind (table, schema, chart); cancelling a run that already ended kills
-      nothing *(differs)*.
+      nothing.
 - [ ] On a server that refuses `$currentOp` or `killOp`, cancelling still stops the wait at once and says
-      **Query cancelled.** *(differs)*.
+      **Query cancelled.**
 - [ ] Cancelling a plan that works in batches stops it after the batch in progress, never in the middle of one.
 - [ ] What a cancelled plan wrote is in the undo history when the plan was recorded, and undoing it puts back exactly
       what was written.

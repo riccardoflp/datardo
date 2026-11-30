@@ -57,6 +57,11 @@ function pipelineRead(tab: string): string {
   return `${tab}:pipeline`;
 }
 
+/** **Cancel** in place of **Run**: stops the run of the tab's pipeline, on the server too (`runner.cancel`). */
+export function cancelPipeline(ref: CollectionRef): void {
+  void window.datardo.stopRead(pipelineRead(ref.tab), false);
+}
+
 /** Shows a message above the table: the error line of the tab. */
 export function showError(ref: CollectionRef, line: ErrorLine): void {
   changeQuery(ref.tab, (query) => ({ ...query, error: line }));

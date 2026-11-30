@@ -4,6 +4,8 @@
  * The part of a collection tab where a query is typed and run, with the buttons that act on that query: above the
  * table in rows, or in the query pane at its right one under the other (`query.position`).
  */
+import { projectNotApplied } from './drag';
+import { isOptionsRowShown } from './find-options';
 import { text } from './text';
 import type { ErrorLine, QueryField, QueryMode, QueryState } from './types';
 
@@ -25,6 +27,13 @@ export interface BarField {
   readonly digitsOnly: boolean;
   /** `Enter` runs the query here; in **Filter** it adds a line. */
   readonly enterRuns: boolean;
+  /** What its tooltip says: what it takes, and for **Filter**, **Sort** and **Project** that a column can be dropped. */
+  readonly tip: string;
+  /**
+   * **Project** whose text is not the one the documents shown were read with (`query.drag`): its outline dashed, and
+   * the badge **not applied** with its tooltip.
+   */
+  readonly notApplied?: { readonly label: string; readonly tip: string };
 }
 
 /** A button of the bar. */
@@ -58,11 +67,16 @@ export interface BarView {
   };
   /** The five fields; none in Aggregate, where the pipeline editor takes their place. */
   readonly fields: readonly BarField[];
+  /**
+   * **Collation** and **Hint**, in the row under the others while **Options** opened it or one of them has a text
+   * (`query.find-options`); none when the row is not shown, in Aggregate, and in the Schema and Chart sections.
+   */
+  readonly optionFields: readonly BarField[];
   /** The run button, which reads **Cancel** while a query runs, and **Reset**; none in Aggregate. */
   readonly run: readonly BarButton[];
   /** The toggle of the query's place (`query.position`): its icon alone, its tooltip its name. */
   readonly toggle: BarButton;
-  /** **Builder**, **Queries**, **Explain** and **Code** in Find; **Queries** alone in Aggregate. */
+  /** **Options**, **Builder**, **Queries**, **Explain** and **Code** in Find; **Queries** alone in Aggregate. */
   readonly tools: readonly BarButton[];
   /**
    * **Update many…** and **Delete many…**, in the menu of the `⋯` button at the right end of the tools: in Find, on
@@ -108,6 +122,16 @@ const placeholders: Readonly<Record<QueryField, string>> = {
   hint: text.bar.hintPlaceholder,
 };
 
+const tips: Readonly<Record<QueryField, string>> = {
+  filter: text.bar.filterTip,
+  sort: text.bar.sortTip,
+  project: text.bar.projectTip,
+  skip: text.bar.skipTip,
+  limit: text.bar.limitTip,
+  collation: text.bar.collationTip,
+  hint: text.bar.hintTip,
+};
+
 const labels: Readonly<Record<QueryField, string>> = {
   filter: text.bar.filter,
   sort: text.bar.sort,
@@ -128,6 +152,10 @@ function fieldOf(query: QueryState, field: QueryField): BarField {
     multiline: field === 'filter',
     digitsOnly: field === 'skip' || field === 'limit',
     enterRuns: field !== 'filter',
+    tip: tips[field],
+    ...(field === 'project' && projectNotApplied(query)
+      ? { notApplied: { label: text.bar.notApplied, tip: text.bar.notAppliedTip } }
+      : {}),
   };
 }
 
@@ -139,7 +167,7 @@ function button(label: string, tip: string, element: string, icon: string): BarB
 /** The run button: **Find**, or **Cancel** in the same place while a query runs. */
 function runButton(running: boolean): BarButton {
   return running
-    ? { label: text.bar.cancel, name: text.bar.cancel, element: 'runner.cancel@list', icon: 'debug-stop' }
+    ? { ...button(text.bar.cancel, text.bar.cancelTip, 'runner.cancel@list', 'debug-stop') }
     : { ...button(text.bar.run, text.bar.runTip, 'query.run@query-bar', 'play'), name: text.bar.runName };
 }
 
@@ -164,6 +192,19 @@ function isDocuments(state: BarState): boolean {
   return (state.section ?? 'documents') === 'documents';
 }
 
+/** **Options**, pressed while the row of **Collation** and **Hint** is shown: in the Documents section only. */
+function optionsOf(state: BarState): readonly BarButton[] {
+  if (!isDocuments(state)) {
+    return [];
+  }
+  return [
+    {
+      ...button(text.bar.options, text.bar.optionsTip, 'query.find-options@query-bar', 'settings'),
+      pressed: isOptionsRowShown(state.query),
+    },
+  ];
+}
+
 function toolsOf(state: BarState): readonly BarButton[] {
   const builder: BarButton = {
     ...button(text.bar.builder, text.bar.builderTip, 'query.builder@query-bar', 'list-filter'),
@@ -173,7 +214,7 @@ function toolsOf(state: BarState): readonly BarButton[] {
     button(text.bar.explain, text.bar.explainTip, 'explain.show@query-bar', 'telescope'),
     button(text.bar.code, text.bar.codeTip, 'codegen.show@query-bar', 'code'),
   ];
-  return [builder, queriesButton, ...(isDocuments(state) ? explainAndCode : [])];
+  return [...optionsOf(state), builder, queriesButton, ...(isDocuments(state) ? explainAndCode : [])];
 }
 
 function writesOf(state: BarState): readonly BarButton[] {
@@ -191,10 +232,12 @@ function writesOf(state: BarState): readonly BarButton[] {
  *
  * The bar of a collection tab, in two rows. In Find, the row of the filter: the mode switch, **Filter**, the run
  * button (**Cancel** while a query runs) and **Reset**, the toggle of the query's place; the row of options and
- * tools: **Sort**, **Project**, **Skip**, **Limit**, then **Builder**, **Queries**, **Explain**, **Code**, and `⋯`
- * with **Update many…** and **Delete many…** on a collection that can be changed; the builder when open; the error
- * line. In Aggregate the mode switch, **Queries** and the toggle, the pipeline editor taking the place of the rest.
- * The Schema and Chart sections have neither **Explain**, **Code** nor the writes.
+ * tools: **Sort**, **Project** (marked *not applied* while its text is not the one the documents shown were read
+ * with), **Skip**, **Limit**, then **Options**, **Builder**, **Queries**, **Explain**, **Code**, and `⋯` with **Update
+ * many…** and **Delete many…** on a collection that can be changed; the builder when open; the row of **Collation**
+ * and **Hint** while **Options** opened it or one of them has a text; the error line. In Aggregate the mode switch,
+ * **Queries** and the toggle, the pipeline editor taking the place of the rest. The Schema and Chart sections have
+ * neither **Options**, its row, **Explain**, **Code** nor the writes.
  */
 export function view(state: BarState): BarView {
   const { query } = state;
@@ -213,6 +256,10 @@ export function view(state: BarState): BarView {
       ],
     },
     fields: find ? (['filter', 'sort', 'project', 'skip', 'limit'] as const).map((field) => fieldOf(query, field)) : [],
+    optionFields:
+      find && isDocuments(state) && isOptionsRowShown(query)
+        ? (['collation', 'hint'] as const).map((field) => fieldOf(query, field))
+        : [],
     run: find ? [runButton(state.running), reset] : [],
     toggle: toggleOf(place),
     tools: find ? toolsOf(state) : [queriesButton],
