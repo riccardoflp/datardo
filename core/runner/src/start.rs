@@ -101,7 +101,7 @@ impl Runner {
         let session = Session { context, cancel: options.cancel };
         let args = intent.args.unwrap_or(Json::Null);
         let result = match feature {
-            RunnableFeature::Read(read) => self.start_read(&session, read, args, ReadAfter::With).await,
+            RunnableFeature::Read(read) => self.start_kept_read(&session, read, args, &options.read).await,
             RunnableFeature::Operation(operation) => self.start_operation(&session, operation, args).await,
             RunnableFeature::Continuing(read) => self.start_continuing(&session, read, args, &options.read).await,
         };
@@ -206,6 +206,26 @@ impl Runner {
         let context = Context { feature: need.read.clone(), ..session.context.clone() };
         let session = Session { context, cancel: session.cancel.clone() };
         self.start_read(&session, feature, need.args.clone(), ReadAfter::Without).await
+    }
+
+    /// A read started with an identifier takes its slot among the continuing reads: a newer read with the same
+    /// identifier stops it, and so does `stop_read` (**Cancel** in place of **Analyze** and **Draw**, `runner.cancel`).
+    /// One started without an identifier is its own.
+    async fn start_kept_read(
+        self: &Arc<Self>,
+        session: &Session,
+        feature: ReadFeature,
+        args: Json,
+        handle: &ReadHandle,
+    ) -> Result<IntentResult, Thrown> {
+        let Some(read) = &handle.read else {
+            return self.start_read(session, feature, args, ReadAfter::With).await;
+        };
+        let (generation, cancel, _) = self.reads().take(read, session.cancel.as_ref());
+        let kept = Session { context: session.context.clone(), cancel: Some(cancel) };
+        let result = self.start_read(&kept, feature, args, ReadAfter::With).await;
+        self.reads().end(read, generation);
+        result
     }
 
     fn start_read<'a>(

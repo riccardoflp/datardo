@@ -357,6 +357,32 @@ mod tests {
             assert_eq!(reading.await.unwrap(), IntentResult::Cancelled);
         }
 
+        fn read_as(read: &str) -> StartOptions {
+            StartOptions {
+                read: crate::continuing::ReadHandle { read: Some(read.to_owned()), resume: false },
+                ..StartOptions::default()
+            }
+        }
+
+        #[tokio::test]
+        async fn stops_a_read_started_with_an_identifier_by_that_identifier_and_by_a_newer_read_of_it_alone() {
+            let (server, _answer, _told) = waiting_server();
+            let test = harness(Options { features: vec![SLOW_READ], server: Some(server), ..Options::default() });
+            let schema = tokio::spawn(test.runner.start(intent("test.read"), read_as("t-1:schema")));
+            let chart = tokio::spawn(test.runner.start(intent("test.read"), read_as("t-1:chart")));
+            settle().await;
+            // The Schema section's Cancel stops its sample, and leaves the chart of the same tab running.
+            test.runner.reads().stop("t-1:schema", false);
+            assert_eq!(schema.await.unwrap(), IntentResult::Cancelled);
+            assert!(!chart.is_finished());
+            // A newer draw stops the older one.
+            let newer = tokio::spawn(test.runner.start(intent("test.read"), read_as("t-1:chart")));
+            assert_eq!(chart.await.unwrap(), IntentResult::Cancelled);
+            test.runner.reads().stop("t-1:chart", false);
+            assert_eq!(newer.await.unwrap(), IntentResult::Cancelled);
+            assert!(!test.runner.reads().has("t-1:schema") && !test.runner.reads().has("t-1:chart"));
+        }
+
         #[tokio::test]
         async fn stops_a_plan_before_its_next_step_and_writes_how_far_it_went_in_the_log() {
             let holder: Arc<OnceLock<Arc<Runner>>> = Arc::new(OnceLock::new());

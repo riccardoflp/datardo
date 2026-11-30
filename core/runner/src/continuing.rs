@@ -49,7 +49,11 @@ impl ContinuingReads {
 
     /// Takes the slot for a new run: the run in progress under this identifier stops. Returns its generation, what
     /// stops it, and what a resume goes on with.
-    fn take(&self, read: &str, parent: Option<&CancellationToken>) -> (u64, CancellationToken, Option<Json>) {
+    pub(crate) fn take(
+        &self,
+        read: &str,
+        parent: Option<&CancellationToken>,
+    ) -> (u64, CancellationToken, Option<Json>) {
         let generation = {
             let mut generations = lock(&self.generations);
             *generations += 1;
@@ -75,7 +79,7 @@ impl ContinuingReads {
     }
 
     /// Drops the slot of an ended read, unless a newer run took it.
-    fn end(&self, read: &str, generation: u64) {
+    pub(crate) fn end(&self, read: &str, generation: u64) {
         let mut slots = lock(&self.slots);
         if slots.get(read).is_some_and(|slot| slot.generation == generation) {
             slots.remove(read);
