@@ -417,6 +417,8 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 - `npm run dev` shows Datardo's window again instead of an empty one: from the sources, the window's policy lets the
   development server start the page; a packaged Datardo keeps the policy as it was. Arguments after `--` go to
   Electron (`npm run dev -- --password-store=gnome-libsecret`).
+- After a pipeline with `$out` or `$merge`, the table keeps saying where the output went: the documents read before the
+  write no longer take its place when that read ends last.
 
 ### Security
 

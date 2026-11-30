@@ -235,6 +235,10 @@ function writesTo(stage: WriteStage): string {
  */
 async function writePipeline(ref: CollectionRef, editor: PipelineEditor, stage: WriteStage): Promise<void> {
   const result = await startOnTab(ref, 'aggregate.write-output', { tab: ref.tab, pipeline: editorJson(editor) });
+  // The write ends the reads of the tab begun before it or while it ran, the refresh its own plan asked for included:
+  // their rows, which come from before the write, would take the place of what the write says.
+  runs.set(ref.tab, (runs.get(ref.tab) ?? 0) + 1);
+  changeCollection(ref.tab, (tab) => ({ ...tab, running: false }));
   if (result.kind === 'cancelled') {
     showError(ref, { message: text.results.cancelled(stage.name), runAgain: false });
     return;
