@@ -238,7 +238,6 @@ the structure, the statistics, the names of keys and the query shapes, and opens
   server cut short from Mongoster 0.11.0 (`src/shared/profile.ts › shapeOf`, `FIELD_PATH`; `src/mcp/performance.ts ›
   commandLine`); the collation and the hint of a saved query from Mongoster 0.11.0 (`src/mcp/workspace.ts ›
   queryLines`).
-- **Differs**: (M47) a saved or recent query has no collation and no hint to give.
 
 Rules:
 
@@ -335,10 +334,9 @@ Acceptance:
   query or a command the AI did not write: not in a result, not in a count, and not in the text of an error.
 - [ ] With the setting off, the four worked examples of the slow update, the projection, the command cut short and the
   saved query give exactly their shapes: no `$2b$10$N9qo8uLOickgx2ZMRZoMye`, `$19.99`, `4242`, `7`, `users`, `mario`,
-  `it` or `by_name` in what `slow_queries`, `current_operations`, `index_advice` and `list_saved_queries` return
-  *(differs)*.
+  `it` or `by_name` in what `slow_queries`, `current_operations`, `index_advice` and `list_saved_queries` return.
 - [ ] With the setting on, `list_saved_queries` gives a saved query's collation and hint as they were saved
-  (`collation: { locale: "it", strength: 1 }`, `hint: by_name`) *(differs)*.
+  (`collation: { locale: "it", strength: 1 }`, `hint: by_name`).
 - [ ] With the setting on, every tool returns its full commands, validators, pipelines, queries, titles and error
   texts.
 - [ ] Turning the setting on makes the eight tools callable at the next request, without restarting the server.
@@ -1162,13 +1160,12 @@ the Server page; and the undo history.
 - **Settings**: none: `datardo.mcp.readData` hides none of them.
 - **Uses**: `mcp.arguments`, `mcp.refuse-write-stages`, `tab.open`, `query.run`, `aggregate.show`, `explain.show`,
   `search.show`, `watch.show`, `monitor.show`, `undo.show`, `key.show`, `key.scan`, `key.open`, `server.show`,
-  `server.slow-log`, `window.tray`.
+  `server.slow-log`, `window.tray`, `saved-query.run` (a query put in a tab already open).
 - **Ported from**: Mongoster's card mcp.tab-tools (`src/mcpTools.ts › mcpTools`, `src/mcp/workspace.ts ›
   workspaceTools`); the three tools for Redis are *New in Datardo*; the pipelines and the `system.*` collections
   refused as in Mongoster 0.9.0; the bounds of `open_search` from Mongoster 0.11.0 (`src/mcpTools.ts › slowRegex`,
   `SEARCH_DEFAULT_LIMIT`, `SEARCH_REGEX_MAX`); the collation and the hint left empty by an opened query from
   Mongoster 0.11.0 (`src/webview/main.ts › loadQuery`).
-- **Differs**: (M47) the collection tab has no **Collation** and no **Hint** to leave empty.
 
 The tools (all offered with `datardo.mcp.readData` off):
 
@@ -1231,4 +1228,5 @@ Acceptance:
 - [ ] No tool opens a console tab or a playground tab, and none fills in a command or a script for the user to run.
 - [ ] `open_query` and `open_explain` take no collation and no hint: the collection tab opens with **Collation** and
   **Hint** empty, also when it was already open with them, so that what runs is the query the AI gave
-  (`query.find-options`) *(differs)*.
+  (`query.find-options`). A tab already open is given the query as a saved query is run (`saved-query.load`): its
+  filter, sort and projection replaced, **Collation** and **Hint** emptied, and run *(Datardo's choice)*.

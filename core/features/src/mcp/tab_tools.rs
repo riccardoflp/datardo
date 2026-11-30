@@ -25,8 +25,10 @@ use super::tool::tabs::{TabOpening, collection_shows, open_tab, pipeline_memory,
 use super::types::{MCP_ACTIONS, PropertySchema, PropertyType, ToolCall, ToolEnd, ToolGroup, ToolStep};
 use crate::key::types::KNOWN_TYPES;
 use crate::palette::sources::connection_page_shows;
+use crate::saved_query::types::{FindText, QueryText, query_json};
 use crate::search::text::JsRegExp;
 use crate::settings::read::setting;
+use crate::tab::open::same_tab;
 use datardo_shared::engine_request::EngineName;
 use datardo_shared::feature::{Context, Failure};
 use datardo_shared::js::{js_number_text, json_quoted, utf16_length};
@@ -68,9 +70,32 @@ fn shows_of(target: &CollectionArgs) -> TabShows {
     collection_shows(&target.connection.saved.id, &target.database, &target.collection, is_view(target))
 }
 
+/// The app action that puts a query in a collection tab (`saved-query.run`'s step).
+const LOAD_ACTION: &str = "saved-query.load";
+
+/// A collection tab already open is given the query too, as a saved query is run (`saved-query.load`): its filter,
+/// sort and projection replaced, its **Collation** and **Hint** emptied, and run, so that what runs is the query the AI
+/// gave (`query.find-options`). A tab opened anew starts from the memory it is opened with.
+fn load_into_open_tab(session: &mut ToolSession<'_>, target: &CollectionArgs, query: &QueryArgs) -> ToolResult<()> {
+    let Some(tab) = same_tab(&session.context.state, &shows_of(target)) else {
+        return Ok(());
+    };
+    let find = FindText::new(&query.text.filter, &query.text.sort, &query.text.projection);
+    let args = json!({
+        "connection": target.connection.saved.id.as_str(),
+        "database": target.database,
+        "collection": target.collection,
+        "tab": tab.id.as_str(),
+        "query": query_json(&QueryText::Find(find)),
+    });
+    session.app(LOAD_ACTION, args)?;
+    Ok(())
+}
+
 fn open_query(session: &mut ToolSession<'_>) -> ToolResult<String> {
     let query = query_args(session)?;
     let target = collection_args(session)?;
+    load_into_open_tab(session, &target, &query)?;
     let opening = TabOpening {
         section: Some("documents".to_owned()),
         memory: Some(query_memory(&query.text.filter, &query.text.sort, &query.text.projection)),
@@ -136,6 +161,9 @@ fn open_explain(session: &mut ToolSession<'_>) -> ToolResult<String> {
             pipeline.names.join(", ")
         );
         return open_tab(session, &opening, &sentence);
+    }
+    if let Some(query) = &query {
+        load_into_open_tab(session, &target, query)?;
     }
     let memory = query.as_ref().map_or_else(
         || query_memory("", "", ""),
@@ -630,6 +658,51 @@ mod tests {
                 .find(|each| each.action == "mcp.open-tab")
                 .and_then(|open| open.args.get("intent").cloned())
                 .unwrap_or_else(|| json!({}))
+        }
+
+        /// The state with a collection tab of shop.orders open, its query bar holding a collation and a hint.
+        fn orders_open() -> datardo_shared::state::AppState {
+            let mut state = mcp_state(StateOptions::default());
+            let local = state.connections.saved[0].saved.id.clone();
+            let kept = "{\"mode\":\"find\",\"texts\":{\"filter\":\"\",\"collation\":\"{ locale: \\\"it\\\" }\",\"hint\":\"status_1\"}}";
+            state.tabs.tabs.push(datardo_shared::state::tabs::Tab {
+                id: datardo_shared::ids::TabId::from("t-orders"),
+                shows: collection_shows(&local, "shop", "orders", false),
+                section: None,
+                memory: Some(datardo_shared::state::tabs::TabMemory {
+                    query: Some(kept.to_owned()),
+                    ..datardo_shared::state::tabs::TabMemory::default()
+                }),
+                last_active: 1.0,
+                loaded: true,
+                unsaved: None,
+                draft: None,
+            });
+            state
+        }
+
+        #[test]
+        fn opens_a_query_and_its_explain_with_collation_and_hint_empty_also_in_a_tab_already_open() {
+            let args = shop_orders(json!({ "filter": "{ a: 1 }" }));
+            // A tab opened anew starts from its memory, whose collation and hint are empty.
+            let fresh = run("open_query", args.clone(), &mongo_opened("primary"));
+            assert!(fresh.apps.iter().all(|each| each.action != "saved-query.load"));
+            let memory = intent_of(&fresh)["args"]["memory"]["query"].as_str().unwrap().to_owned();
+            assert!(!memory.contains("collation") || memory.contains("\"collation\":\"\""), "{memory}");
+            // A tab already open is given the query as a saved query is run: no collation, no hint.
+            for tool in ["open_query", "open_explain"] {
+                let driven = drive(tool_step, tool, args.clone(), &mongo_opened("primary"), orders_open());
+                let load = driven.apps.iter().find(|each| each.action == "saved-query.load").unwrap();
+                assert_eq!(load.args["tab"], json!("t-orders"));
+                assert_eq!(load.args["query"]["kind"], json!("find"));
+                assert_eq!(load.args["query"]["filter"], json!("{ a: 1 }"));
+                assert!(load.args["query"].get("collation").is_none() && load.args["query"].get("hint").is_none());
+                assert_eq!(intent_of(&driven)["feature"], json!("tab.open"));
+            }
+            // A pipeline goes to the pipeline editor; nothing is loaded in the query bar.
+            let pipeline = shop_orders(json!({ "pipeline": PIPELINE }));
+            let driven = drive(tool_step, "open_explain", pipeline, &mongo_opened("primary"), orders_open());
+            assert!(driven.apps.iter().all(|each| each.action != "saved-query.load"));
         }
 
         #[test]

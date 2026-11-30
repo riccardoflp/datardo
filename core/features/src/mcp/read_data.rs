@@ -762,9 +762,8 @@ mod tests {
             assert_eq!(find, "project { a: 1, b: true, c: { $literal: ? }, d: { $cond: [\"$x\", ?, false] } }");
         }
 
-        #[test]
-        fn gives_a_saved_query_s_filter_sort_and_projection_as_their_shapes_in_list_saved_queries() {
-            let reply = json!({
+        fn saved_queries_reply() -> Json {
+            json!({
                 "connectionName": "Local",
                 "folder": null,
                 "mine": [{
@@ -777,21 +776,55 @@ mod tests {
                         "filter": "{ name: \"mario\" }",
                         "sort": "{ name: 1, n: 4242 }",
                         "projection": "{ c: { $literal: 4242 }, h: \"$2b$10$N9qo8uLOickgx2ZMRZoMye\", p: \"$a.b\" }",
+                        "collation": "{ locale: \"it\", strength: 1 }",
+                        "hint": "by_name",
                     },
                 }],
-                "recent": [],
-            });
+                "recent": [{
+                    "database": "shop",
+                    "collection": "orders",
+                    "at": 1_794_910_840_000.0,
+                    "query": { "kind": "find", "filter": "{ name: \"mario\" }", "hint": "{ name: 1 }" },
+                }],
+            })
+        }
+
+        fn saved_queries_text_with(state: AppState) -> String {
+            let reply = saved_queries_reply();
             let replies = Replies {
                 mongo: Some(Box::new(|_: &MongoRequest| Some(json!([{ "name": "orders", "type": "collection" }])))),
                 app: Some(Box::new(move |_: &str, _: &Json| Some(reply.clone()))),
                 ..Replies::default()
             };
             let args = json!({ "connection": "Local", "database": "shop", "collection": "orders" });
-            let text = answer_of(&drive(tool_step, "list_saved_queries", args, &replies, off_state()));
+            answer_of(&drive(tool_step, "list_saved_queries", args, &replies, state))
+        }
+
+        #[test]
+        fn gives_a_saved_query_s_filter_sort_and_projection_as_their_shapes_in_list_saved_queries() {
+            let text = saved_queries_text_with(off_state());
             assert!(text.contains("  filter: { name: ? }"), "{text}");
             assert!(text.contains("  sort: { name: 1, n: ? }"), "{text}");
             assert!(text.contains("  projection: { c: { $literal: ? }, h: ?, p: \"$a.b\" }"), "{text}");
             without_worked_values(&text);
+        }
+
+        #[test]
+        fn gives_a_saved_query_s_collation_as_its_shape_and_its_hint_by_name_as_a_question_mark() {
+            let text = saved_queries_text_with(off_state());
+            assert!(text.contains("  collation: { locale: ?, strength: 1 }"), "{text}");
+            assert!(text.contains("  hint: ?\n"), "{text}");
+            // A hint by the keys of an index is given as their shape.
+            assert!(text.ends_with("  hint: { name: 1 }"), "{text}");
+            assert!(!text.contains("\"it\"") && !text.contains("by_name"), "{text}");
+            without_worked_values(&text);
+        }
+
+        #[test]
+        fn gives_a_saved_query_s_collation_and_hint_as_they_were_saved_with_the_setting_on() {
+            let text = saved_queries_text_with(mcp_state(StateOptions::default()));
+            assert!(text.contains("  collation: { locale: \"it\", strength: 1 }\n  hint: by_name"), "{text}");
+            assert!(text.contains("  filter: { name: \"mario\" }"), "{text}");
         }
 
         #[test]
