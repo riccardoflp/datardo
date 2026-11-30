@@ -69,9 +69,9 @@ describe('query.bar', () => {
     ]);
   });
 
-  it('lets Queries show its icon alone in a narrow main island, keeping its name', () => {
-    const queries = shownBar().tools.find((button) => button.element === 'saved-query.show@query-bar');
-    expect(queries).toMatchObject({ name: 'Queries', tip: 'Recent and saved queries', iconAloneWhenNarrow: true });
+  it('puts the writes in the menu of a ⋯ button named More actions, which a read-only bar has not', () => {
+    expect(shownBar().more).toEqual({ label: 'More actions', tip: 'More actions' });
+    expect(shownBar({ writable: false }).more).toBeUndefined();
   });
 
   it('makes Filter, Sort and Project editors and Skip and Limit digits only', () => {
@@ -140,24 +140,28 @@ describe('query.bar', () => {
     expect([
       shown.mode.name,
       filter?.label,
-      ...[...shown.run, shown.toggle, ...shown.tools, ...shown.writes].map((button) => button.name),
+      ...[...shown.run, shown.toggle].map((button) => button.name),
       ...options.map((field) => field.label),
+      ...shown.tools.map((button) => button.name),
+      shown.more?.label,
+      ...shown.writes.map((button) => button.name),
     ]).toEqual([
       'Query mode',
       'Filter',
       'Run query',
       'Reset',
       'Query at the right of the results',
-      'Builder',
-      'Queries',
-      'Explain',
-      'Code',
-      'Update many…',
-      'Delete many…',
       'Sort',
       'Project',
       'Skip',
       'Limit',
+      'Builder',
+      'Queries',
+      'Explain',
+      'Code',
+      'More actions',
+      'Update many…',
+      'Delete many…',
     ]);
   });
 });

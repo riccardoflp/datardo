@@ -139,8 +139,10 @@ test.describe('chart.show', () => {
     const data = sectionOf(window).getByRole('group', { name: 'Data' });
     await expect(data.getByRole('button', { name: 'Filter' })).toHaveAttribute('aria-pressed', 'true');
     await window.locator('[data-feature="table.show@section-bar"]').click();
-    await barOf(window).locator('button[data-feature="query.mode@query-bar"]').click();
-    await window.getByRole('menuitemcheckbox', { name: 'Aggregate' }).click();
+    await barOf(window)
+      .getByRole('group', { name: 'Query mode' })
+      .getByRole('button', { name: 'Aggregate', exact: true })
+      .click();
     await window.locator('[data-feature="chart.show@section-bar"]').click();
     await expect(data.getByRole('button', { name: 'Pipeline' })).toHaveAttribute('aria-pressed', 'true');
     await expect(sectionOf(window).getByRole('toolbar', { name: 'Chart', exact: true })).toContainText(

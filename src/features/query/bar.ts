@@ -37,15 +37,14 @@ export interface BarButton {
   readonly pressed?: boolean;
   /** The Codicon before its name (D23); the mode switch has none. */
   readonly icon?: string;
-  /** It shows its icon alone while the main island is narrower than 900 px (**Queries**). */
-  readonly iconAloneWhenNarrow?: boolean;
 }
 
-/** An entry of the mode menu. */
+/** A choice of the mode switch, the segmented control **Find** | **Aggregate**. */
 export interface ModeEntry {
   readonly mode: QueryMode;
   readonly label: string;
   readonly tip: string;
+  /** The mode in use, pressed. */
   readonly ticked: boolean;
 }
 
@@ -65,8 +64,13 @@ export interface BarView {
   readonly toggle: BarButton;
   /** **Builder**, **Queries**, **Explain** and **Code** in Find; **Queries** alone in Aggregate. */
   readonly tools: readonly BarButton[];
-  /** **Update many…** and **Delete many…**, apart: in Find, on a collection that can be changed. */
+  /**
+   * **Update many…** and **Delete many…**, in the menu of the `⋯` button at the right end of the tools: in Find, on
+   * a collection that can be changed.
+   */
   readonly writes: readonly BarButton[];
+  /** The `⋯` button that holds the writes, when there are any. */
+  readonly more?: { readonly label: string; readonly tip: string };
   readonly builderOpen: boolean;
   /** The pipeline editor of the aggregate area is shown in place of the fields. */
   readonly pipeline: boolean;
@@ -136,10 +140,7 @@ function runButton(running: boolean): BarButton {
 }
 
 /** **Queries**, which opens the recent and saved queries of the collection (the saved-query area's). */
-const queriesButton: BarButton = {
-  ...button(text.bar.queries, text.bar.queriesTip, 'saved-query.show@query-bar', 'history'),
-  iconAloneWhenNarrow: true,
-};
+const queriesButton: BarButton = button(text.bar.queries, text.bar.queriesTip, 'saved-query.show@query-bar', 'history');
 
 /** The query above the table, as chosen: the toggle not pressed. */
 const above: BarPlace = { side: false, pressed: false, tip: text.position.toRight };
@@ -184,17 +185,19 @@ function writesOf(state: BarState): readonly BarButton[] {
 /**
  * Feature: query.bar
  *
- * The bar of a collection tab. In Find: the mode switch, **Filter**, the run button (**Cancel** while a query runs)
- * and **Reset**, the toggle of the query's place; **Builder**, **Queries**, **Explain**, **Code**, and apart **Update
- * many…** and **Delete many…** on a collection that can be changed; the builder when open; **Sort**, **Project**,
- * **Skip**, **Limit**; the error line. In Aggregate the mode switch, **Queries** and the toggle, the pipeline editor
- * taking the place of the rest. The Schema and Chart sections have neither **Explain**, **Code** nor the writes.
+ * The bar of a collection tab, in two rows. In Find, the row of the filter: the mode switch, **Filter**, the run
+ * button (**Cancel** while a query runs) and **Reset**, the toggle of the query's place; the row of options and
+ * tools: **Sort**, **Project**, **Skip**, **Limit**, then **Builder**, **Queries**, **Explain**, **Code**, and `⋯`
+ * with **Update many…** and **Delete many…** on a collection that can be changed; the builder when open; the error
+ * line. In Aggregate the mode switch, **Queries** and the toggle, the pipeline editor taking the place of the rest.
+ * The Schema and Chart sections have neither **Explain**, **Code** nor the writes.
  */
 export function view(state: BarState): BarView {
   const { query } = state;
   const find = query.mode === 'find';
   const place = state.place ?? above;
   const reset = button(text.bar.reset, text.bar.resetTip, 'query.reset@query-bar', 'discard');
+  const writes = find ? writesOf(state) : [];
   return {
     mode: {
       label: find ? text.bar.find : text.bar.aggregate,
@@ -209,7 +212,8 @@ export function view(state: BarState): BarView {
     run: find ? [runButton(state.running), reset] : [],
     toggle: toggleOf(place),
     tools: find ? toolsOf(state) : [queriesButton],
-    writes: find ? writesOf(state) : [],
+    writes,
+    ...(writes.length === 0 ? {} : { more: { label: text.bar.more, tip: text.bar.more } }),
     builderOpen: find && query.builderOpen,
     pipeline: !find,
     side: place.side,

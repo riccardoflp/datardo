@@ -41,9 +41,7 @@ deleting what it matches.
   query.drop-options and query.cancel (`docs/features/03-collection-tab.md`), `src/queryBarHtml.ts` (`#optionsToggle`,
   `#moreOptions`, `#cancel`), `src/webview/main.ts › showOptions`, `markOptions`, `setLoading`, `media/webview.css`
   (`.cancel-run`, `.option-wrap.pending`).
-- **Differs**: (M46) The mode switch is a menu, **Find ▾**; the fields have no name above them; the tools have a row of
-  their own between the filter and the fields, and **Queries** keeps only its icon under 900 px; **Update many…** and
-  **Delete many…** are buttons apart at the right end of the row of tools. (M47) The bar has no **Options** and no row
+- **Differs**: (M47) The bar has no **Options** and no row
   of **Collation** and **Hint**; **Project** is never marked *not applied*; **Cancel** has no tooltip; in the Schema
   and Chart sections the run button reads **Analyze** or **Draw** while they run, and **Cancel** is on the status line
   only.
@@ -113,7 +111,7 @@ Acceptance:
       second, **Sort**, **Project**, **Skip** and **Limit**, then **Options**, **Builder**, **Queries**, **Explain**,
       **Code** and `⋯` at the right end, whose menu holds **Update many…** and **Delete many…**. **Filter**, **Sort**,
       **Project**, **Skip** and **Limit** each have their name above them. *(differs)*
-- [ ] On a view, and through a read-only connection, the row has no `⋯`. *(differs)*
+- [ ] On a view, and through a read-only connection, the row has no `⋯`.
 - [ ] **Find** has the icon `play`, **Reset** `discard`, **Builder** `list-filter`, **Queries** `history`,
       **Explain** `telescope`, **Code** `code`, **Options** `settings`, **Update many…** `edit`, **Delete many…**
       `trash`; the mode switch has none, and the toggle has its icon `layout-sidebar-right` and no text. *(differs)*
@@ -126,7 +124,8 @@ Acceptance:
 - [ ] **Explain** shows the Explain section of the tab for the query in the bar, and **Code** its Code section; the
       toolbar of the Documents section no longer has them, nor **Update many…** and **Delete many…**.
 - [ ] In a main island 700 px wide every tool shows its name: the second row wraps, the tools going under the
-      fields. *(differs)*
+      fields. No placeholder of **Sort**, **Project**, **Skip** or **Limit** is cut: a field is never narrower than
+      its placeholder, and the row wraps instead *(Datardo's choice)*.
 - [ ] **Filter**, **Sort** and **Project** are Datardo's editor: they color what is typed (`query.highlight`) and
       suggest fields, operators and values (`query.autocomplete`). **Skip** and **Limit** take digits only.
 - [ ] **Collation** is Datardo's editor too and colors what is typed; **Hint**, on `shop.orders` with the indexes
@@ -155,9 +154,10 @@ Acceptance:
 - [ ] On a read-only connection and on a view the bar has neither **Update many…** nor **Delete many…**; the rest is
       the same, and nothing else in it writes.
 - [ ] `Ctrl+F` puts the cursor in **Filter** with its text selected. `Tab` goes through the controls in the order
-      above, and each has a name a screen reader says: *Query mode*, *Filter*, *Run query*, *Reset*, the toggle's
-      tooltip, *Builder*, *Queries*, *Explain*, *Code*, *Options*, *Update many…*, *Delete many…*, *Sort*, *Project*,
-      *Skip*, *Limit*, and, when their row is shown, *Collation* and *Hint*. *(differs)*
+      above, and each has a name a screen reader says: **Find** and **Aggregate** in the group *Query mode*, *Filter*,
+      *Run query*, *Reset*, the toggle's tooltip, *Sort*, *Project*, *Skip*, *Limit*, *Options*, *Builder*, *Queries*,
+      *Explain*, *Code*, *More actions* (whose menu holds *Update many…* and *Delete many…*), and, when their row is
+      shown, *Collation* and *Hint*. *(differs)*
 
 ### `query.position` — Put the query above or beside the results
 
@@ -295,7 +295,6 @@ switch changes which one the bar shows and the table follows.
 - **Uses**: `query.run`, `aggregate.run`, `aggregate.show`, `query.restore`.
 - **Ported from**: `src/webview/main.ts › setMode`. Mongoster's switch also has **Schema**, **Chart** and **Indexes**,
   which in Datardo are sections of the section bar.
-- **Differs**: (M46) The switch is a menu, **Find ▾**, with the mode in use ticked.
 
 Rules of the result:
 
@@ -314,7 +313,7 @@ Acceptance:
 - [ ] Switching mode clears the error line and ends the selection of rows.
 - [ ] Choosing the mode the tab is already in sends nothing to the server.
 - [ ] The switch is the segmented control **Find** | **Aggregate** with the mode in use pressed; `Left` and `Right`
-      move the focus between its two buttons, and `Enter` or `Space` chooses one. *(differs)*
+      move the focus between its two buttons, and `Enter` or `Space` chooses one.
 - [ ] In **Aggregate** the table offers no writing of documents; they are offered again in **Find**.
 - [ ] A tab closed in **Aggregate** is in **Aggregate** when it is restored at the next start.
 

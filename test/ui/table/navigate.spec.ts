@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import type { StartedApp } from '../app';
-import { editorText, fieldOf, testMongo } from '../query/collection-app';
+import { barOf, editorText, fieldOf, testMongo } from '../query/collection-app';
 import { focusedPosition, gridOf, headingOf, openTable, seedTables } from './table-app';
 
 const mongo = testMongo();
@@ -41,7 +41,7 @@ test.describe('table.navigate', () => {
   test('Tab reaches the grid in one stop from the bar; the arrows move between cells and the heading', async () => {
     test.setTimeout(120_000);
     const window = await openTable(mongo, running, 'people', 3);
-    await fieldOf(window, 'Limit').click();
+    await barOf(window).getByRole('button', { name: 'More actions' }).focus();
     await window.keyboard.press('Tab');
     for (let index = 0; index < 4 && (await focusedPosition(window)) === null; index += 1) {
       await window.keyboard.press('Tab');

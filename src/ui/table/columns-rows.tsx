@@ -94,6 +94,7 @@ function Row({
       {row.pin === undefined ? null : (
         <IconButton
           size="small"
+          className={styles['pin']}
           icon={row.pin.pinned ? 'pinned' : 'pin'}
           data-feature="table.arrange-columns@list"
           label={row.pin.pinned ? row.pin.tip : text.names.pinned(row.name)}

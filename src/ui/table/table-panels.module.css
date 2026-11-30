@@ -81,6 +81,13 @@
   flex: 1;
 }
 
+/* The pin button of a column, as large as a target must be (WCAG 2.5.8): the panel lies over the query bar, whose
+   tools can be just under it. */
+.row .pin {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
 .empty {
   color: var(--color-text-muted);
 }

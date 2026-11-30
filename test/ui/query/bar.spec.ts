@@ -4,7 +4,7 @@
  * the mode switch and Reset. Used from the keyboard alone where the cards ask, and checked for accessibility in both
  * themes.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { StartedApp } from '../app';
 import {
   barOf,
@@ -13,6 +13,7 @@ import {
   fieldOf,
   openCollection,
   setEditor,
+  startIntent,
   startWithMongo,
   testMongo,
   documentRows,
@@ -29,6 +30,7 @@ test.beforeAll(async () => {
       ...Array.from({ length: 2 }, (_each, index) => ({ n: 10 + index, status: 'new', total: 5 })),
     ];
     await db('shop').collection('orders').insertMany(orders);
+    await db('shop').createCollection('paid_orders', { viewOn: 'orders', pipeline: [{ $match: { status: 'paid' } }] });
   });
 });
 
@@ -56,12 +58,28 @@ function documents(window: Page) {
   return documentRows(window);
 }
 
+/** A button of the mode switch, the segmented control **Find** | **Aggregate**. */
+function modeButton(window: Page, name: 'Find' | 'Aggregate') {
+  return barOf(window).getByRole('group', { name: 'Query mode' }).getByRole('button', { name, exact: true });
+}
+
+/** The box of a control of the bar, drawn. */
+async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox();
+  if (box === null) {
+    throw new Error('The control is not drawn.');
+  }
+  return box;
+}
+
+const tools = ['Builder', 'Queries', 'Explain', 'Code'] as const;
+
 test.describe('query.bar', () => {
   test('a tab opened for the first time shows Find, the five empty fields and no error line, in both themes', async () => {
     test.setTimeout(120_000);
     const window = await openOrders();
     const bar = barOf(window);
-    await expect(bar.getByRole('button', { name: 'Query mode' })).toHaveText(/Find/u);
+    await expect(modeButton(window, 'Find')).toHaveAttribute('aria-pressed', 'true');
     for (const name of ['Filter', 'Sort', 'Project', 'Skip', 'Limit']) {
       await expect(fieldOf(window, name)).toBeVisible();
     }
@@ -77,29 +95,146 @@ test.describe('query.bar', () => {
   test('Tab goes through the controls in order, each with its name', async () => {
     test.setTimeout(120_000);
     const window = await openOrders();
-    await barOf(window).getByRole('button', { name: 'Query mode' }).focus();
+    await modeButton(window, 'Find').focus();
     const names: string[] = [];
     for (let index = 0; index < 15; index += 1) {
-      names.push(await window.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? ''));
+      names.push(
+        await window.evaluate(() => {
+          const focused = document.activeElement;
+          return focused?.getAttribute('aria-label') ?? focused?.textContent ?? '';
+        }),
+      );
       await window.keyboard.press('Tab');
     }
     expect(names).toEqual([
-      'Query mode, Find',
+      'Find',
+      'Aggregate',
       'Filter',
       'Run query, Find',
       'Reset',
       'Query at the right of the results',
-      'Builder',
-      'Queries',
-      'Explain',
-      'Code',
-      'Update many…',
-      'Delete many…',
       'Sort',
       'Project',
       'Skip',
       'Limit',
+      'Builder',
+      'Queries',
+      'Explain',
+      'Code',
+      'More actions',
     ]);
+  });
+
+  test('two rows: the mode switch, Filter, Find, Reset and the toggle, then the fields with their names above and the tools, ⋯ at the right end with the writes', async () => {
+    test.setTimeout(120_000);
+    const started = await startWithMongo(mongo);
+    running.push(started);
+    const window = started.window;
+    await window.setViewportSize({ width: 1920, height: 1000 });
+    await startIntent(window, 'nav.toggle-inspector', { hidden: true });
+    await startIntent(window, 'nav.toggle-explorer', { hidden: true });
+    await openCollection(window, 'shop', 'orders');
+    await expect(documents(window)).toHaveCount(6);
+    const bar = barOf(window);
+    const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+    const more = bar.getByRole('button', { name: 'More actions' });
+    const first = [
+      modeButton(window, 'Find'),
+      fieldOf(window, 'Filter'),
+      bar.getByRole('button', { name: 'Run query, Find' }),
+      bar.getByRole('button', { name: 'Reset' }),
+      bar.getByRole('button', { name: 'Query at the right of the results' }),
+    ];
+    const second = [
+      ...['Sort', 'Project', 'Skip', 'Limit'].map((name) => fieldOf(window, name)),
+      ...tools.map((name) => bar.getByRole('button', { name, exact: true })),
+      more,
+    ];
+    const top = middle(await boxOf(modeButton(window, 'Find')));
+    for (const control of first) {
+      expect(Math.abs(middle(await boxOf(control)) - top)).toBeLessThan(16);
+    }
+    const lower = middle(await boxOf(fieldOf(window, 'Sort')));
+    expect(lower).toBeGreaterThan(top + 16);
+    let left = 0;
+    for (const control of second) {
+      const box = await boxOf(control);
+      expect(Math.abs(middle(box) - lower)).toBeLessThan(16);
+      expect(box.x).toBeGreaterThan(left);
+      left = box.x;
+    }
+    for (const name of ['Filter', 'Sort', 'Project', 'Skip', 'Limit']) {
+      const label = bar.getByText(name, { exact: true });
+      await expect(label).toBeVisible();
+      expect((await boxOf(label)).y).toBeLessThan((await boxOf(fieldOf(window, name))).y);
+    }
+    await more.click();
+    const menu = window.getByRole('menu');
+    await expect(menu.getByRole('menuitem')).toHaveText(['Update many…', 'Delete many…']);
+    await expect(menu.getByRole('menuitem', { name: 'Update many…' }).locator('.codicon-edit')).toHaveCount(1);
+    await expect(menu.getByRole('menuitem', { name: 'Delete many…' }).locator('.codicon-trash')).toHaveCount(1);
+  });
+
+  test('Find, Reset and the tools have their icons, the mode switch none, the toggle its icon and no text', async () => {
+    test.setTimeout(120_000);
+    const window = await openOrders();
+    const bar = barOf(window);
+    for (const [name, icon, label] of [
+      ['Run query, Find', 'play', 'Find'],
+      ['Reset', 'discard', 'Reset'],
+      ['Builder', 'list-filter', 'Builder'],
+      ['Queries', 'history', 'Queries'],
+      ['Explain', 'telescope', 'Explain'],
+      ['Code', 'code', 'Code'],
+    ] as const) {
+      const button = bar.getByRole('button', { name, exact: true });
+      await expect(button.locator(`.codicon-${icon}`)).toHaveCount(1);
+      await expect(button).toHaveText(label);
+    }
+    await expect(bar.getByRole('group', { name: 'Query mode' }).locator('.codicon')).toHaveCount(0);
+    const toggle = bar.getByRole('button', { name: 'Query at the right of the results' });
+    await expect(toggle.locator('.codicon-layout-sidebar-right')).toHaveCount(1);
+    await expect(toggle).toHaveText('');
+  });
+
+  test('on a view the row has no ⋯, and its tools are the same', async () => {
+    test.setTimeout(120_000);
+    const started = await startWithMongo(mongo);
+    running.push(started);
+    const window = started.window;
+    await openCollection(window, 'shop', 'paid_orders', true);
+    await expect(documents(window)).toHaveCount(4);
+    const bar = barOf(window);
+    for (const name of tools) {
+      await expect(bar.getByRole('button', { name, exact: true })).toBeVisible();
+    }
+    await expect(bar.getByRole('button', { name: 'More actions' })).toHaveCount(0);
+  });
+
+  test('in a main island 700 px wide every tool shows its name, the tools going under the fields, and no placeholder is cut', async () => {
+    test.setTimeout(120_000);
+    const window = await openOrders();
+    const main = window.locator('[data-island="main"]');
+    const width = (await boxOf(main)).width;
+    await window.setViewportSize({ width: Math.round(1440 - (width - 700)), height: 900 });
+    await expect.poll(async () => Math.round((await boxOf(main)).width)).toBe(700);
+    const bar = barOf(window);
+    const fields = await Promise.all(['Sort', 'Project', 'Skip', 'Limit'].map((name) => boxOf(fieldOf(window, name))));
+    const fieldsBottom = Math.max(...fields.map((box) => box.y + box.height));
+    for (const name of tools) {
+      const button = bar.getByRole('button', { name, exact: true });
+      await expect(button).toHaveText(name);
+      expect(await button.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+      expect((await boxOf(button)).y).toBeGreaterThanOrEqual(fieldsBottom);
+    }
+    for (const placeholder of await bar.locator('.cm-placeholder').all()) {
+      const fits = await placeholder.evaluate((element) => {
+        const line = element.closest('.cm-content') ?? element;
+        const scroller = element.closest('.cm-scroller') ?? line;
+        return element.getBoundingClientRect().right <= scroller.getBoundingClientRect().right + 1;
+      });
+      expect(fits).toBe(true);
+    }
   });
 
   test('Ctrl+Enter runs from Filter, Enter adds a line there and runs from Limit, which takes digits only', async () => {
@@ -196,18 +331,35 @@ test.describe('query.autocomplete', () => {
 });
 
 test.describe('query.mode', () => {
-  test('the mode switch has Find ticked; choosing it sends nothing and leaves the bar as it was', async () => {
+  test('the mode switch has Find pressed; choosing it sends nothing and leaves the bar as it was', async () => {
     test.setTimeout(120_000);
     const window = await openOrders();
     await setEditor(window, 'Filter', '{ status: "new" }');
-    await barOf(window).getByRole('button', { name: 'Query mode' }).focus();
+    await modeButton(window, 'Find').focus();
     await window.keyboard.press('Enter');
-    const menu = window.getByRole('menu', { name: 'Query mode' });
-    await expect(menu.getByRole('menuitemcheckbox', { name: 'Find' })).toHaveAttribute('aria-checked', 'true');
-    await window.keyboard.press('Enter');
-    await expect(menu).toBeHidden();
+    await expect(modeButton(window, 'Find')).toHaveAttribute('aria-pressed', 'true');
     await expect(documents(window)).toHaveCount(6);
     expect(await editorText(window, 'Filter')).toBe('{ status: "new" }');
+  });
+
+  test('the switch is the segmented control Find | Aggregate; Left and Right move the focus, Enter or Space chooses', async () => {
+    test.setTimeout(120_000);
+    const window = await openOrders();
+    await expect(modeButton(window, 'Find')).toHaveAttribute('aria-pressed', 'true');
+    await expect(modeButton(window, 'Aggregate')).toHaveAttribute('aria-pressed', 'false');
+    await modeButton(window, 'Find').focus();
+    await window.keyboard.press('ArrowRight');
+    await expect(modeButton(window, 'Aggregate')).toBeFocused();
+    await expect(modeButton(window, 'Find')).toHaveAttribute('aria-pressed', 'true');
+    await window.keyboard.press('Space');
+    await expect(modeButton(window, 'Aggregate')).toHaveAttribute('aria-pressed', 'true');
+    await expect(fieldOf(window, 'Filter')).toHaveCount(0);
+    await modeButton(window, 'Aggregate').focus();
+    await window.keyboard.press('ArrowLeft');
+    await expect(modeButton(window, 'Find')).toBeFocused();
+    await window.keyboard.press('Enter');
+    await expect(modeButton(window, 'Find')).toHaveAttribute('aria-pressed', 'true');
+    await expect(fieldOf(window, 'Filter')).toBeVisible();
   });
 });
 

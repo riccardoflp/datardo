@@ -100,8 +100,8 @@ function zonesOf(field: BarField, dragged: FieldsInput['dragged']) {
 }
 
 /**
- * The fields, each in its box, with the zones over it while something is dragged. Its label, which a screen reader
- * already has from the box, is shown above the box in the query pane only.
+ * The fields, each in its box with its name above it (D90), and the zones over it while something is dragged. The
+ * box is at least as wide as its placeholder, so that the placeholder is never cut: the row wraps first.
  */
 export function BarFields({ input }: { readonly input: FieldsInput }): React.JSX.Element {
   return (
@@ -109,7 +109,12 @@ export function BarFields({ input }: { readonly input: FieldsInput }): React.JSX
       {input.fields.map((field) => {
         const zones = zonesOf(field, input.dragged);
         return (
-          <div key={field.field} className={styles['field']} data-field={field.field}>
+          <div
+            key={field.field}
+            className={styles['field']}
+            data-field={field.field}
+            style={{ '--placeholder-chars': String(field.placeholder.length) } as React.CSSProperties}
+          >
             <span className={styles['label']} aria-hidden="true">
               {field.label}
             </span>
