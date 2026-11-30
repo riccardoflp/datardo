@@ -10,6 +10,7 @@ import { idKey } from '../../../features/compare/types';
 import type { Inspection } from '../../../features/nav/types';
 import type { AppState } from '../../../shared/state';
 import { activeTabOf } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
 import { compareTabOf, useCompareTab } from './compare-store';
 import { openSide } from './compare-writes';
 import styles from './compare-page.module.css';
@@ -27,15 +28,13 @@ function Cell({ cell }: { readonly cell: ValueCell }): React.JSX.Element {
 
 function OpenButton(props: { readonly tab: string; readonly label: string; readonly side: 'left' | 'right' }) {
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       onClick={() => {
         openSide(props.tab, props.side);
       }}
     >
       {props.label}
-    </button>
+    </Button>
   );
 }
 
@@ -90,15 +89,13 @@ function OneSide({ tab, shown }: { readonly tab: string; readonly shown: Extract
       <div className={styles['buttons']}>
         <OpenButton tab={tab} label={shown.open.label} side={shown.open.side} />
         {copy === undefined ? null : (
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
             onClick={() => {
               void navigator.clipboard.writeText(copy.text);
             }}
           >
             {copy.label}
-          </button>
+          </Button>
         )}
       </div>
       {shown.message === undefined ? null : <p className={styles['note']}>{shown.message}</p>}

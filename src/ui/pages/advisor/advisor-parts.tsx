@@ -6,6 +6,7 @@ import type { AdviceList } from '../../../features/advisor/show';
 import type { CreateItem, IndexItem } from '../../../features/advisor/parts/advice-items';
 import type { SourcesView } from '../../../features/advisor/parts/sources';
 import type { AdvisorControl } from '../../../features/advisor/parts/words';
+import { Button } from '../../components/button';
 import { act } from './advisor-reads';
 import styles from './advisor-page.module.css';
 
@@ -15,9 +16,7 @@ export function AdvisorButton(props: { readonly tab: string; readonly control: A
   const disabled = control.kind === 'start' && !control.enabled;
   const tooltip = control.kind === 'toggle' ? undefined : control.tooltip;
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       {...(control.kind === 'start' && control.element !== undefined ? { 'data-feature': control.element } : {})}
       aria-disabled={disabled ? true : undefined}
       title={tooltip}
@@ -26,7 +25,7 @@ export function AdvisorButton(props: { readonly tab: string; readonly control: A
       }}
     >
       {control.label}
-    </button>
+    </Button>
   );
 }
 

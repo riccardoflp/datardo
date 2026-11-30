@@ -5,6 +5,8 @@
  * while it is empty, so that the table does not move when it comes and goes.
  */
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { menuClass } from '../components/menu-button';
+import { Button, type ButtonWeight } from '../components/button';
 import { selectedDocuments } from '../../features/table/selection';
 import { view, type SelectionBarView, type SelectionButton } from '../../features/table/selection-bar';
 import { text } from '../../features/table/text';
@@ -20,18 +22,25 @@ import styles from './table-panels.module.css';
 function CopyAs({ bar, props }: { readonly bar: SelectionBarView; readonly props: TablePartProps }) {
   const { collection, collectionRef, columns } = props;
   return (
+    // The kit's MenuButton has no small size: the bar's buttons are small, so that they stay on one line.
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
-        <button type="button" className={styles['button']} data-feature={bar.copyAs.element}>
+        <Button size="small" data-feature={bar.copyAs.element}>
           {bar.copyAs.label}
-        </button>
+          <span className="codicon codicon-chevron-down" aria-hidden="true" />
+        </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles['menu']} aria-label={text.names.copyAsMenu} align="start">
+        <DropdownMenu.Content
+          className={menuClass('menu')}
+          aria-label={text.names.copyAsMenu}
+          align="start"
+          sideOffset={4}
+        >
           {bar.copyAs.formats.map((each) => (
             <DropdownMenu.Item
               key={each.format}
-              className={styles['item']}
+              className={menuClass('item')}
               data-feature={bar.copyAs.element}
               title={each.description}
               onSelect={() => {
@@ -39,7 +48,7 @@ function CopyAs({ bar, props }: { readonly bar: SelectionBarView; readonly props
                 copyDocuments(collectionRef, columns, { documents, format: each.format }, bar.copyAs.element);
               }}
             >
-              {each.label}
+              <span className={menuClass('label')}>{each.label}</span>
             </DropdownMenu.Item>
           ))}
         </DropdownMenu.Content>
@@ -50,24 +59,20 @@ function CopyAs({ bar, props }: { readonly bar: SelectionBarView; readonly props
 
 function Other({
   button,
+  weight = 'secondary',
   onPress,
 }: {
   readonly button: SelectionButton | undefined;
+  readonly weight?: ButtonWeight;
   readonly onPress?: () => void;
 }): React.JSX.Element | null {
   if (button === undefined || !isBuilt(button.element)) {
     return null;
   }
   return (
-    <button
-      type="button"
-      className={styles['button']}
-      data-feature={button.element}
-      title={button.tip}
-      onClick={onPress}
-    >
+    <Button size="small" weight={weight} data-feature={button.element} title={button.tip} onClick={onPress}>
       {button.label}
-    </button>
+    </Button>
   );
 }
 
@@ -104,13 +109,14 @@ export function SelectionBar(props: TablePartProps): React.JSX.Element {
           />
           <Other
             button={bar.delete}
+            weight="danger"
             onPress={() => {
               void startOnDocuments(collectionRef, bar.delete?.element ?? '', { ids: idsOf(selected) });
             }}
           />
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
+            size="small"
+            weight="plain"
             data-feature={bar.clear.element}
             title={bar.clear.tip}
             onClick={() => {
@@ -118,7 +124,7 @@ export function SelectionBar(props: TablePartProps): React.JSX.Element {
             }}
           >
             {bar.clear.label}
-          </button>
+          </Button>
         </>
       )}
     </div>

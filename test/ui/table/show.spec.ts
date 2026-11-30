@@ -16,6 +16,7 @@ import {
   testMongo,
 } from '../query/collection-app';
 import { cellsOf, gridOf, headingOf, leafHeadings, openTable, seedTables } from './table-app';
+import { chooseOption } from '../controls';
 
 const mongo = testMongo();
 const running: StartedApp[] = [];
@@ -51,7 +52,7 @@ test.describe('table.show', () => {
   test('500 rows scroll without drawing every row, under a header that stays in place', async () => {
     test.setTimeout(120_000);
     const window = await openTable(mongo, running, 'numbers', 50);
-    await window.getByRole('group', { name: 'Paging' }).getByRole('combobox').selectOption('500');
+    await chooseOption(window.getByRole('group', { name: 'Paging' }).getByRole('combobox'), '500');
     await expect(gridOf(window)).toHaveAttribute('aria-rowcount', '501');
     const drawn = await documentRows(window).count();
     expect(drawn).toBeGreaterThan(5);
@@ -169,7 +170,7 @@ test.describe('table.rows', () => {
     test.setTimeout(120_000);
     const window = await openTable(mongo, running, 'numbers', 50);
     const paging = window.getByRole('group', { name: 'Paging' });
-    await paging.getByRole('combobox').selectOption('10');
+    await chooseOption(paging.getByRole('combobox'), '10');
     await expect(documentRows(window)).toHaveCount(10);
     await paging.getByRole('button', { name: 'Next page' }).click();
     await paging.getByRole('button', { name: 'Next page' }).click();

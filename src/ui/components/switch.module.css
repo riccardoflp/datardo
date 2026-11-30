@@ -1,0 +1,57 @@
+/* The switch of the kit (D90): 30 × 18 px; the knob at the left on a dark track, at the right on the accent. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-body);
+  cursor: pointer;
+}
+
+.label[data-disabled='true'] {
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+.switch {
+  flex: none;
+  width: var(--switch-width);
+  height: var(--switch-height);
+  margin: 0;
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-badge);
+  background-image: radial-gradient(
+    circle,
+    var(--color-text-muted) 0 calc(var(--switch-knob-size) / 2),
+    transparent calc(var(--switch-knob-size) / 2 + 0.5px)
+  );
+  background-repeat: no-repeat;
+  background-position: calc((var(--switch-height) - var(--switch-knob-size)) / 2 - var(--border-width)) 50%;
+  background-size: var(--switch-knob-size) var(--switch-knob-size);
+  cursor: inherit;
+  appearance: none;
+}
+
+.switch:checked {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  background-image: radial-gradient(
+    circle,
+    var(--color-accent-text) 0 calc(var(--switch-knob-size) / 2),
+    transparent calc(var(--switch-knob-size) / 2 + 0.5px)
+  );
+  background-position: calc(100% - (var(--switch-height) - var(--switch-knob-size)) / 2 + var(--border-width)) 50%;
+}
+
+.switch:disabled {
+  cursor: default;
+}
+
+.switch:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+.switch:checked:hover:not(:disabled) {
+  border-color: var(--color-accent-hover);
+  background-color: var(--color-accent-hover);
+}

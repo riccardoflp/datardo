@@ -16,6 +16,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import { startApp, type StartedApp } from '../app';
 import { addMongo, bothThemes, firstConnection, startIntent } from '../query/collection-app';
 import { clipboardText, closeAll, goTo } from '../table/parts-app';
+import { chooseOption } from '../controls';
 
 const shop = 'user_ui_shop';
 /** The password of this file's throwaway server, never that of anything else. */
@@ -87,7 +88,7 @@ async function openOnShop(window: Page, empty = true): Promise<void> {
   await goTo(window, 'Users and roles');
   await expect(window.getByRole('tab', { name: /Users and roles/u })).toHaveAttribute('aria-selected', 'true');
   await expect(window.getByText('Connected as root@admin')).toBeVisible();
-  await window.getByLabel('Database', { exact: true }).selectOption(shop);
+  await chooseOption(window.getByLabel('Database', { exact: true }), shop);
   if (empty) {
     await expect(window.getByText(`No users in ${shop}.`)).toBeVisible();
   }
@@ -256,7 +257,7 @@ test.describe('user.change-password', () => {
     const app = await started();
     const { window } = app;
     await goTo(window, 'Users and roles');
-    await window.getByLabel('Database', { exact: true }).selectOption('admin');
+    await chooseOption(window.getByLabel('Database', { exact: true }), 'admin');
     const table = window.locator('[data-feature="user.inspect@table"]');
     await table.getByText('root', { exact: true }).click({ button: 'right' });
     await window.getByRole('menuitem', { name: 'Password…' }).click();

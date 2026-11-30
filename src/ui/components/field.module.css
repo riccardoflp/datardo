@@ -1,0 +1,97 @@
+/* The field of the kit (D90): the label above, the hint or message under; the box 28 px high, a radius of 6 px. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.hint,
+.message {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.message {
+  color: var(--color-danger);
+}
+
+.input,
+.area {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-field);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-body);
+}
+
+.input {
+  height: var(--control-height);
+}
+
+.small {
+  height: var(--control-height-small);
+}
+
+.area {
+  padding: var(--space-1) var(--space-2);
+  resize: vertical;
+}
+
+.code {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+}
+
+.input::placeholder,
+.area::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+.input:focus-visible,
+.area:focus-visible {
+  border-color: var(--color-focus);
+  outline: var(--border-width) solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.input[aria-invalid='true'],
+.area[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.input[aria-invalid='true']:focus-visible,
+.area[aria-invalid='true']:focus-visible {
+  outline-color: var(--color-danger);
+}
+
+.input[readonly],
+.area[readonly] {
+  border-style: dashed;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.input:disabled,
+.area:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+.input:hover:not(:disabled, [readonly]),
+.area:hover:not(:disabled, [readonly]) {
+  border-color: var(--color-text-muted);
+}

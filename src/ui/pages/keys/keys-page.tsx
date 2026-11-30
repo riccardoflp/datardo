@@ -19,6 +19,7 @@ import { factsOf, pageStateOf, selectionOf } from './keys-state';
 import { changeTab, forgetClosed, freshTab, keepTab, keysTabOf, useKeysTab, type KeysTab } from './keys-store';
 import { KeysTable } from './keys-table';
 import { KeysToolbar } from './keys-toolbar';
+import { Button } from '../../components/button';
 import styles from './keys-page.module.css';
 
 type KeysShows = Extract<TabShows, { kind: 'keys' }>;
@@ -51,16 +52,14 @@ function useScans(tabId: string, shows: KeysShows, app: AppState): void {
 
 function EmptyAction(props: { readonly control: PageControl; readonly onClick: () => void }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       {...(props.control.element === undefined ? {} : { 'data-feature': props.control.element })}
       disabled={props.control.enabled === false}
       title={props.control.tooltip}
       onClick={props.onClick}
     >
       {props.control.label}
-    </button>
+    </Button>
   );
 }
 
@@ -144,10 +143,9 @@ function SelectionBar(props: { readonly tab: KeysTab; readonly tabId: string; re
     <div className={styles['selection-bar']} role="toolbar" aria-label={bar.label}>
       <span role="status">{bar.label}</span>
       {bar.entries.map((entry) => (
-        <button
+        <Button
           key={entry.label}
-          type="button"
-          className={styles['button']}
+          weight="plain"
           {...(entry.element === undefined ? {} : { 'data-feature': entry.element })}
           onClick={() => {
             if (entry.feature === 'clear') {
@@ -158,7 +156,7 @@ function SelectionBar(props: { readonly tab: KeysTab; readonly tabId: string; re
           }}
         >
           {entry.label}
-        </button>
+        </Button>
       ))}
     </div>
   );

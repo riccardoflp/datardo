@@ -12,6 +12,8 @@ import { view, type ValueRow, type ValueView } from '../../../features/value/sho
 import { hexOf, isValueType, nameText, type ValueType } from '../../../features/value/types';
 import type { Json } from '../../../shared/engine-request';
 import { featureId, type ConnectionId } from '../../../shared/ids';
+import { Button } from '../../components/button';
+import { Segmented } from '../../components/segmented';
 import { useAppState } from '../../state/store';
 import { copyCell, rowsInOrder } from './value-actions';
 import { pageRows, type PageDelta } from './value-pages';
@@ -61,25 +63,15 @@ export function ValueItemInspector({ tabId }: { readonly tabId: string }): React
     <div className={styles['inspected']}>
       {format === undefined ? null : (
         <div className={styles['buttons']}>
-          <span className={styles['formats']} role="group" aria-label="Format">
-            {formats.map(([label, each]) => (
-              <button
-                key={label}
-                type="button"
-                className={styles['button']}
-                data-feature="value.format@inspector"
-                aria-pressed={format === each}
-                onClick={() => {
-                  changeValue(tabId, (now) => ({ ...now, choices: { ...now.choices, [main]: each } }));
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </span>
-          <button
-            type="button"
-            className={styles['button']}
+          <Segmented<Format>
+            label="Format"
+            value={format}
+            choices={formats.map(([label, each]) => ({ value: each, label, element: 'value.format@inspector' }))}
+            onChange={(each) => {
+              changeValue(tabId, (now) => ({ ...now, choices: { ...now.choices, [main]: each } }));
+            }}
+          />
+          <Button
             data-feature="value.copy@inspector"
             onClick={() => {
               if (value instanceof Uint8Array) {
@@ -88,7 +80,7 @@ export function ValueItemInspector({ tabId }: { readonly tabId: string }): React
             }}
           >
             Copy
-          </button>
+          </Button>
         </div>
       )}
       <pre className={styles['full-text']}>{shown.inspector?.text}</pre>

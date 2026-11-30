@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { StartedApp } from '../app';
 import { bothThemes, firstConnection, startIntent, startWithMongo, testMongo } from '../query/collection-app';
 import { clipboardText, closeAll, goTo, gridOf } from '../table/parts-app';
+import { chooseOption, expectChosen } from '../controls';
 
 const mongo = testMongo();
 const running: StartedApp[] = [];
@@ -61,12 +62,12 @@ test.describe('search.show', () => {
     const { window } = await started();
     await goTo(window, 'Search documents');
     await expect(window.getByRole('tab', { name: /Search documents/u })).toHaveAttribute('aria-selected', 'true');
-    await expect(window.getByRole('toolbar', { name: 'Where to search' }).getByRole('combobox')).toHaveValue('');
+    await expectChosen(window.getByRole('toolbar', { name: 'Where to search' }).getByRole('combobox'), '');
     await goTo(window, 'Search documents');
     await expect(window.getByRole('tab', { name: /Search documents/u })).toHaveCount(1);
     await search(window, '   ');
     await expect(window.getByText('Type something to search.', { exact: true })).toBeVisible();
-    await window.getByRole('combobox', { name: 'Mode' }).selectOption('regex');
+    await chooseOption(window.getByRole('combobox', { name: 'Mode' }), 'regex');
     await search(window, '([');
     await expect(window.getByRole('alert').filter({ hasText: 'Invalid regular expression' })).toContainText('/([/');
     await expect(resultsOf(window)).toHaveCount(0);
@@ -97,7 +98,7 @@ test.describe('search.show', () => {
       { kind: 'collection', connection, database: 'shop', collection: 'orders' },
     );
     const scope = window.getByRole('toolbar', { name: 'Where to search' });
-    await expect(scope.getByRole('combobox')).toHaveValue('shop');
+    await expectChosen(scope.getByRole('combobox'), 'shop');
     await expect(scope.getByRole('checkbox', { name: 'orders' })).toBeChecked();
     await expect(scope.getByRole('checkbox', { name: 'All collections' })).not.toBeChecked();
     await expect(window.getByRole('checkbox', { name: 'Views' })).toBeDisabled();

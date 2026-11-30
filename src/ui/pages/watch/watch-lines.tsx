@@ -9,6 +9,7 @@ import type { EventRow, WatchPageView } from '../../../features/watch/show';
 import { showText } from '../../../features/watch/text';
 import type { WatchPage } from '../../../shared/state/watch';
 import { focusIsland } from '../../shell/focus';
+import { menuClass } from '../../components/menu-button';
 import { changeWatchTab, startOnPage } from './watch-store';
 import styles from './watch-page.module.css';
 
@@ -45,7 +46,7 @@ function LineMenu(props: {
   const entries = props.shown.lineMenu.filter((entry) => entry.element.endsWith('@item-menu'));
   return (
     <div
-      className={styles['menu']}
+      className={`${menuClass('menu')} ${styles['menu'] ?? ''}`}
       role="menu"
       aria-label={showText.lineMenu}
       style={{ left: props.at.x, top: props.at.y }}
@@ -66,7 +67,7 @@ function LineMenu(props: {
           ref={index === 0 ? first : undefined}
           type="button"
           role="menuitem"
-          className={styles['menuItem']}
+          className={`${menuClass('item')} ${styles['menuItem'] ?? ''}`}
           data-feature={entry.element}
           onClick={() => {
             void startOnPage(props.tab, entry.feature, 'item-menu', entry.args ?? { number: props.number });

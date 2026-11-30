@@ -14,6 +14,10 @@ import {
 } from '../../../features/index/search-dialog';
 import type { VectorForm } from '../../../features/index/search-form';
 import { text } from '../../../features/index/text';
+import { Button } from '../../components/button';
+import { Checkbox } from '../../components/checkbox';
+import { Field, TextInput } from '../../components/field';
+import { Select } from '../../components/select';
 import styles from './index.module.css';
 
 /** What a part of the search index dialog is given. */
@@ -31,10 +35,9 @@ export function NameAndType(props: SearchPartProps): React.JSX.Element {
   const { shown, state } = props;
   return (
     <div className={styles['field-row']}>
-      <label className={styles['option']} title={shown.name.hint}>
-        {text.searchDialog.name}
-        <input
-          className={styles['input']}
+      <Field label={text.searchDialog.name} className={styles['grow'] ?? ''}>
+        <TextInput
+          title={shown.name.hint}
           placeholder={shown.name.placeholder}
           value={shown.name.value}
           disabled={props.locked || shown.name.locked}
@@ -43,21 +46,20 @@ export function NameAndType(props: SearchPartProps): React.JSX.Element {
             props.change({ ...state, name: event.target.value });
           }}
         />
-      </label>
-      <label className={styles['option']}>
-        {text.searchDialog.type}
-        <select
-          className={styles['input']}
+      </Field>
+      <Field label={text.searchDialog.type}>
+        <Select<SearchDialogState['type']>
           value={shown.type.value}
+          options={[
+            { value: 'search', label: text.searchDialog.typeLabels.search },
+            { value: 'vectorSearch', label: text.searchDialog.typeLabels.vectorSearch },
+          ]}
           disabled={props.locked || shown.type.locked}
-          onChange={(event) => {
-            props.change(switchedType(state, event.target.value as SearchDialogState['type']));
+          onChange={(type) => {
+            props.change(switchedType(state, type));
           }}
-        >
-          <option value="search">{text.searchDialog.typeLabels.search}</option>
-          <option value="vectorSearch">{text.searchDialog.typeLabels.vectorSearch}</option>
-        </select>
-      </label>
+        />
+      </Field>
     </div>
   );
 }
@@ -76,18 +78,21 @@ function Boxes(props: {
       {props.empty === undefined ? null : <p className={styles['muted']}>{props.empty}</p>}
       <div className={styles['boxes']}>
         {props.rows.map((row) => (
-          <label key={row.path} className={styles['check']} title={row.tooltip}>
-            <input
-              type="checkbox"
-              checked={row.ticked}
-              disabled={props.locked || !row.enabled}
-              onChange={(event) => {
-                props.tick(row.path, event.target.checked);
-              }}
-            />
-            <span className={styles['code']}>{row.path}</span>
-            {row.types.length === 0 ? null : <span className={styles['muted']}>{row.types.join(', ')}</span>}
-          </label>
+          <Checkbox
+            key={row.path}
+            title={row.tooltip}
+            label={
+              <span className={styles['check']}>
+                <span className={styles['code']}>{row.path}</span>
+                {row.types.length === 0 ? null : <span className={styles['muted']}>{row.types.join(', ')}</span>}
+              </span>
+            }
+            checked={row.ticked}
+            disabled={props.locked || !row.enabled}
+            onChange={(checked) => {
+              props.tick(row.path, checked);
+            }}
+          />
         ))}
       </div>
     </fieldset>
@@ -100,9 +105,7 @@ export function SearchPart(props: SearchPartProps): React.JSX.Element {
   return (
     <>
       <div className={styles['field-row']}>
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           title={text.searchDialog.dynamicHint}
           disabled={props.locked}
           onClick={() => {
@@ -110,10 +113,8 @@ export function SearchPart(props: SearchPartProps): React.JSX.Element {
           }}
         >
           {text.searchDialog.dynamic}
-        </button>
-        <button
-          type="button"
-          className={styles['button']}
+        </Button>
+        <Button
           title={text.searchDialog.staticHint}
           disabled={props.locked}
           onClick={() => {
@@ -121,7 +122,7 @@ export function SearchPart(props: SearchPartProps): React.JSX.Element {
           }}
         >
           {text.searchDialog.static}
-        </button>
+        </Button>
       </div>
       <Boxes
         legend={text.searchDialog.fields}
@@ -146,23 +147,15 @@ function Choice(props: {
   readonly pick: (value: string) => void;
 }): React.JSX.Element {
   return (
-    <label className={styles['option']} title={props.hint}>
-      {props.label}
-      <select
-        className={styles['input']}
+    <Field label={props.label}>
+      <Select
+        title={props.hint}
         value={props.value}
+        options={props.choices.map((choice) => ({ value: choice, label: choice }))}
         disabled={props.locked}
-        onChange={(event) => {
-          props.pick(event.target.value);
-        }}
-      >
-        {props.choices.map((choice) => (
-          <option key={choice} value={choice}>
-            {choice}
-          </option>
-        ))}
-      </select>
-    </label>
+        onChange={props.pick}
+      />
+    </Field>
   );
 }
 
@@ -179,10 +172,8 @@ export function VectorPart(props: SearchPartProps): React.JSX.Element | null {
   return (
     <>
       <div className={styles['field-row']}>
-        <label className={styles['option']}>
-          {text.searchDialog.path}
-          <input
-            className={styles['input']}
+        <Field label={text.searchDialog.path} className={styles['grow'] ?? ''}>
+          <TextInput
             list={vectorPathList}
             value={vector.path}
             disabled={props.locked}
@@ -195,11 +186,10 @@ export function VectorPart(props: SearchPartProps): React.JSX.Element | null {
               <option key={path.path} value={path.path} label={path.label} />
             ))}
           </datalist>
-        </label>
-        <label className={styles['option']}>
-          {text.searchDialog.dimensions}
-          <input
-            className={`${styles['input'] ?? ''} ${styles['narrow'] ?? ''}`}
+        </Field>
+        <Field label={text.searchDialog.dimensions}>
+          <TextInput
+            className={styles['narrow']}
             inputMode="numeric"
             value={vector.numDimensions === undefined ? '' : String(vector.numDimensions)}
             disabled={props.locked}
@@ -210,7 +200,7 @@ export function VectorPart(props: SearchPartProps): React.JSX.Element | null {
               }
             }}
           />
-        </label>
+        </Field>
         <Choice
           label={text.searchDialog.similarity}
           value={vector.similarity}

@@ -3,7 +3,7 @@
  * header (`@column-menu`) and **More** of the toolbar. `Escape` closes it and gives the focus back.
  */
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import styles from './keys-page.module.css';
+import { menuClass } from '../../components/menu-button';
 
 /** An entry of a menu: its text, its identifier, and what choosing it does. */
 export interface MenuItem {
@@ -45,11 +45,11 @@ export function KeysMenu({
         <span aria-hidden="true" style={{ position: 'fixed', left: menu.x, top: menu.y, width: 0, height: 0 }} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles['menu']} aria-label={menu.label} align="start">
+        <DropdownMenu.Content className={menuClass('menu')} aria-label={menu.label} align="start">
           {menu.items.map((item, index) => (
             <DropdownMenu.Item
               key={`${item.label} ${String(index)}`}
-              className={styles['item']}
+              className={menuClass('item')}
               {...(item.element === undefined ? {} : { 'data-feature': item.element })}
               onSelect={() => {
                 item.choose();

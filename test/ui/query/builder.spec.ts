@@ -20,6 +20,7 @@ import {
   testMongo,
   documentRows,
 } from './collection-app';
+import { chooseOption, expectChosen } from '../controls';
 
 const mongo = testMongo();
 const running: StartedApp[] = [];
@@ -78,7 +79,7 @@ test.describe('query.builder', () => {
     await openBuilder(window);
     const builder = builderOf(window);
     await expect(builder.getByLabel('Field of condition 1', { exact: true })).toBeFocused();
-    await expect(builder.getByLabel('Operator of condition 1', { exact: true })).toHaveValue('eq');
+    await expectChosen(builder.getByLabel('Operator of condition 1', { exact: true }), 'eq');
     await expect(builder.getByLabel('Field of condition 2', { exact: true })).toHaveCount(0);
     await bothThemes(window);
   });
@@ -104,8 +105,8 @@ test.describe('query.builder', () => {
     await openBuilder(window);
     const builder = builderOf(window);
     await setEditor(window, 'Filter', '{ age: { $gte: 20, $lte: 30 } }');
-    await expect(builder.getByLabel('Operator of condition 1', { exact: true })).toHaveValue('gte');
-    await expect(builder.getByLabel('Operator of condition 2', { exact: true })).toHaveValue('lte');
+    await expectChosen(builder.getByLabel('Operator of condition 1', { exact: true }), 'gte');
+    await expectChosen(builder.getByLabel('Operator of condition 2', { exact: true }), 'lte');
     await expect(builder.getByLabel('Value of condition 2', { exact: true })).toHaveValue('30');
     await setEditor(window, 'Filter', '{ status: ');
     await expect(
@@ -126,12 +127,12 @@ test.describe('query.builder', () => {
     const builder = builderOf(window);
     await builder.getByLabel('Field of condition 1', { exact: true }).fill('tags');
     const operator = builder.getByLabel('Operator of condition 1', { exact: true });
-    await operator.selectOption('type');
-    await expect(builder.getByLabel('Value of condition 1', { exact: true })).toHaveValue('string');
-    await operator.selectOption('exists');
+    await chooseOption(operator, 'type');
+    await expectChosen(builder.getByLabel('Value of condition 1', { exact: true }), 'string');
+    await chooseOption(operator, 'exists');
     await expect(builder.getByLabel('Value of condition 1', { exact: true })).toHaveCount(0);
     await expect.poll(() => editorText(window, 'Filter')).toBe('{ tags: { $exists: true } }');
-    await operator.selectOption('size');
+    await chooseOption(operator, 'size');
     await builder.getByLabel('Value of condition 1', { exact: true }).fill('3');
     await expect.poll(() => editorText(window, 'Filter')).toBe('{ tags: { $size: 3 } }');
     await builder.getByLabel('Value of condition 1', { exact: true }).fill('x');

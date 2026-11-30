@@ -6,6 +6,8 @@
  * stream; then the count. `Enter` in a field reads the first page again with what it holds; what that read refuses is
  * said under the toolbar.
  */
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
 import { foundText } from '../../../features/value/count';
 import type { ValueView } from '../../../features/value/show';
 import { isValueType } from '../../../features/value/types';
@@ -32,15 +34,13 @@ function ReadButton(props: {
   readonly change: Readonly<Record<string, Json>>;
 }) {
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       data-feature={props.element}
       aria-pressed={props.pressed}
       onClick={() => void readFromToolbar(props.tabId, props.change)}
     >
       {props.label}
-    </button>
+    </Button>
   );
 }
 
@@ -54,8 +54,7 @@ function ReadField(props: {
 }) {
   const { tabId, tab, label } = props;
   return (
-    <input
-      type="text"
+    <TextInput
       className={styles['short-input']}
       placeholder={label}
       aria-label={label}
@@ -83,14 +82,9 @@ function FormButton(props: {
   readonly feature: FormWrite;
 }) {
   return (
-    <button
-      type="button"
-      className={styles['button']}
-      data-feature={props.element}
-      onClick={() => void startForm(props.tabId, props.feature)}
-    >
+    <Button data-feature={props.element} onClick={() => void startForm(props.tabId, props.feature)}>
       {props.label}
-    </button>
+    </Button>
   );
 }
 
@@ -98,9 +92,9 @@ function FormButton(props: {
 function FilterField(props: ToolbarProps & { readonly label: string; readonly element: string }) {
   const { tabId, tab, label } = props;
   return (
-    <input
+    <TextInput
       type="search"
-      className={styles['input']}
+      className={styles['filter-input']}
       placeholder={label}
       aria-label={label}
       data-feature={props.element}

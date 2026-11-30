@@ -10,6 +10,8 @@ import { savedConnection } from '../../../shared/state/connections';
 import type { Json } from '../../../shared/engine-request';
 import type { TabId } from '../../../shared/ids';
 import { mongoshValue } from '../../../shared/mongosh-value';
+import { Badge } from '../../components/badge';
+import { Button } from '../../components/button';
 import { useAppState } from '../../state/store';
 import type { IndexPlace } from './index-actions';
 import { useIndexMemory, type IndexMemory } from './index-store';
@@ -67,10 +69,8 @@ function Actions(props: {
   return (
     <div className={styles['field-row']}>
       {props.actions.map((action) => (
-        <button
+        <Button
           key={action.element}
-          type="button"
-          className={styles['button']}
           data-feature={action.element}
           title={action.tooltip}
           onClick={() => {
@@ -78,7 +78,7 @@ function Actions(props: {
           }}
         >
           {action.label}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -89,16 +89,16 @@ function CommandPart({ command }: { readonly command: string }): React.JSX.Eleme
     <section className={styles['option']}>
       <div className={styles['field-row']}>
         <h3 className={styles['heading']}>{text.inspect.command}</h3>
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
+          weight="plain"
+          size="small"
           title={text.inspect.copyHint}
           onClick={() => {
             void navigator.clipboard.writeText(command);
           }}
         >
           {text.inspect.copy}
-        </button>
+        </Button>
       </div>
       <pre className={styles['command']}>{command}</pre>
     </section>
@@ -128,9 +128,14 @@ function Shown(props: {
       {shown.kind === 'index' ? (
         <span className={styles['badges']}>
           {shown.badges.map((badge) => (
-            <span key={badge.label} className={styles['badge']} data-warning={badge.warning} title={badge.tooltip}>
+            <Badge
+              key={badge.label}
+              tone={badge.warning ? 'warning' : 'neutral'}
+              data-warning={badge.warning}
+              title={badge.tooltip}
+            >
               {badge.label}
-            </span>
+            </Badge>
           ))}
         </span>
       ) : (

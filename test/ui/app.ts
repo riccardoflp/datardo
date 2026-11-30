@@ -356,7 +356,14 @@ export async function expectAccessible(window: Page, disabledRules: readonly str
       const axe = (globalThis as unknown as { axe: AxeRunner }).axe;
       const rules = Object.fromEntries(disabled.map((rule) => [rule, { enabled: false }]));
       const results = await axe.run(document, { runOnly: { type: 'tag', values: tags }, rules });
-      return results.violations.map((violation) => `${violation.id}: ${violation.help}`);
+      // The elements in fault are named after the rule, so that a failure says where to look.
+      return results.violations.map(
+        (violation) =>
+          `${violation.id}: ${violation.help} (${violation.nodes
+            .slice(0, 3)
+            .map((node) => node.target.join(' '))
+            .join(', ')})`,
+      );
     },
     { tags: accessibilityTags, disabled: [...disabledRules] },
   );
@@ -367,5 +374,5 @@ interface AxeRunner {
   run: (
     context: Document,
     options: { runOnly: { type: 'tag'; values: string[] }; rules: Record<string, { enabled: boolean }> },
-  ) => Promise<{ violations: { id: string; help: string }[] }>;
+  ) => Promise<{ violations: { id: string; help: string; nodes: { target: string[] }[] }[] }>;
 }

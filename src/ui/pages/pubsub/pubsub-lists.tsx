@@ -14,6 +14,10 @@ import { isMenuKey, menuPoint, type OpenMenu } from './pubsub-menu';
 import { readChannels } from './pubsub-channels';
 import { readOnlyTooltip } from './pubsub-state';
 import { changePubSubTab, type PubSubTab } from './pubsub-store';
+import { Badge } from '../../components/badge';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
+import { IconButton } from '../../components/icon-button';
 import styles from './pubsub-page.module.css';
 
 type OpenAt = (menu: OpenMenu) => void;
@@ -47,9 +51,9 @@ export function SubscriptionsList(props: {
           {shown.header} <span className={styles['count']}>{shown.count}</span>
         </h2>
         {shown.unsubscribeAll === undefined ? null : (
-          <button
-            type="button"
-            className={styles['link-button']}
+          <Button
+            weight="plain"
+            size="small"
             data-feature={shown.unsubscribeAll.element}
             onClick={() => {
               if (shown.unsubscribeAll !== undefined) {
@@ -58,7 +62,7 @@ export function SubscriptionsList(props: {
             }}
           >
             {shown.unsubscribeAll.label}
-          </button>
+          </Button>
         )}
       </div>
       {shown.empty === undefined ? null : <p className={styles['note']}>{shown.empty}</p>}
@@ -91,23 +95,19 @@ export function SubscriptionsList(props: {
               );
             }}
           >
-            <span className={styles['kind']} title={item.mark}>
-              {item.mark}
-            </span>
+            <Badge title={item.mark}>{item.mark}</Badge>
             <span className={styles['entry-name']}>{item.name}</span>
             <span className={styles['count']}>{item.received}</span>
-            <button
-              type="button"
-              className={styles['row-button']}
+            <IconButton
+              icon="close"
+              size="small"
               data-feature={item.remove.element}
-              aria-label={`${item.remove.label} ${item.name}`}
-              title={item.remove.label}
+              label={`${item.remove.label} ${item.name}`}
+              tooltip={item.remove.label}
               onClick={() => {
                 act(tabId, item.remove, 'list');
               }}
-            >
-              ✕
-            </button>
+            />
           </li>
         ))}
       </ul>
@@ -159,9 +159,9 @@ function ChannelItem(props: {
         {channel.subscribers === undefined ? '' : String(channel.subscribers)}
         {channel.thisPage === undefined ? '' : ` ${channel.thisPage}`}
       </span>
-      <button
-        type="button"
-        className={styles['row-button']}
+      <Button
+        weight="plain"
+        size="small"
         data-feature="pubsub.subscribe@list"
         aria-label={`${text.channels.subscribe} ${channel.text}`}
         onClick={() => {
@@ -178,7 +178,7 @@ function ChannelItem(props: {
         }}
       >
         {text.channels.subscribe}
-      </button>
+      </Button>
     </li>
   );
 }
@@ -198,18 +198,17 @@ export function ChannelsList(props: {
     <section className={styles['list']} aria-label={text.channels.header} data-feature="pubsub.channels@list">
       <div className={styles['list-head']}>
         <h2 className={styles['list-title']}>{text.channels.header}</h2>
-        <button
-          type="button"
-          className={styles['link-button']}
+        <Button
+          weight="plain"
+          size="small"
           onClick={() => {
             void readChannels(tabId);
           }}
         >
           {text.channels.refresh}
-        </button>
+        </Button>
       </div>
-      <input
-        className={styles['input']}
+      <TextInput
         type="search"
         aria-label={text.channels.filter}
         placeholder={text.channels.filter}

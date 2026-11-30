@@ -1,0 +1,85 @@
+/* The menus of the kit (D90): raised, their entries 28 px high, the one in view on the hovered color, a check ticked. */
+.menu {
+  z-index: var(--z-suggestions);
+  display: flex;
+  flex-direction: column;
+  gap: var(--border-width);
+  min-width: var(--menu-min-width);
+  max-height: var(--radix-dropdown-menu-content-available-height, var(--menu-max-height));
+  padding: var(--space-1);
+  overflow: auto;
+  border: var(--border-width) solid var(--color-menu-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  box-shadow: 0 var(--space-3) var(--space-6) color-mix(in srgb, var(--color-shadow) 45%, transparent);
+}
+
+.item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-item);
+  outline: none;
+  cursor: default;
+  user-select: none;
+}
+
+.item[data-highlighted] {
+  background: var(--color-hover);
+}
+
+.item[data-disabled] {
+  color: var(--color-text-muted);
+}
+
+.item[data-state='open'] {
+  background: var(--color-hover);
+}
+
+.danger {
+  color: var(--color-danger);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+}
+
+.shortcut {
+  color: var(--color-text-muted);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+}
+
+.mark {
+  display: inline-flex;
+  width: var(--space-3);
+  height: var(--space-3);
+  color: var(--color-accent);
+}
+
+.mark svg {
+  width: 100%;
+  height: 100%;
+}
+
+.separator {
+  flex: none;
+  height: var(--border-width);
+  margin: var(--space-1) 0;
+  background: var(--color-border);
+}
+
+.icon-only {
+  width: var(--control-height);
+  padding: 0;
+}
+
+.chevron {
+  color: var(--color-text-muted);
+}

@@ -28,8 +28,7 @@
   gap: var(--space-0);
 }
 
-.language,
-.button {
+.language {
   min-height: var(--space-5);
   padding: var(--space-0) var(--space-2);
   border: var(--border-width) solid var(--color-control-border);
@@ -45,20 +44,8 @@
   background: var(--color-selected);
 }
 
-.button:disabled {
-  color: var(--color-text-muted);
-  cursor: default;
-}
-
-.language:hover:not([aria-selected='true']),
-.button:hover:not(:disabled) {
+.language:hover:not([aria-selected='true']) {
   background: var(--color-hover);
-}
-
-.program {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
 }
 
 .body {

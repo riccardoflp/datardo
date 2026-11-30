@@ -10,7 +10,7 @@ import { oplogLastChoices, oplogOperationChoices, type OplogLast } from '../../.
 import { countText } from '../../../features/monitor/parts/units';
 import { text } from '../../../features/monitor/text';
 import { ServerGrid } from '../server/server-grid';
-import { ErrorLine, Field } from '../server/server-parts';
+import { ChoiceField, ErrorLine, Field } from '../server/server-parts';
 import { changeChoices, select } from './monitor-changes';
 import { cellTone, ControlButton } from './monitor-parts';
 import { readPartOf } from './monitor-reads';
@@ -98,44 +98,28 @@ function OplogToolbar(props: { readonly tabId: string; readonly tab: MonitorTab;
           readOplogSoon(tabId);
         }}
       />
-      <label className={styles['field']}>
-        <span>{words.oplog.operation}</span>
-        <select
-          className={styles['input']}
-          value={tab.choices.oplogOperation}
-          onChange={(event) => {
-            const oplogOperation = oplogOperationChoices.find((each) => each === event.target.value);
-            if (oplogOperation !== undefined) {
-              changeChoices(tabId, (choices) => ({ ...choices, oplogOperation }));
-              void readPartOf(tabId, 'replication', 'oplog');
-            }
-          }}
-        >
-          {oplogOperationChoices.map((each) => (
-            <option key={each} value={each}>
-              {words.oplog.operations[each]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={styles['field']}>
-        <span>{words.oplog.last}</span>
-        <select
-          className={styles['input']}
-          value={String(tab.choices.oplogLast)}
-          onChange={(event) => {
-            const oplogLast = oplogLastChoices.find((each) => String(each) === event.target.value) as OplogLast;
-            changeChoices(tabId, (choices) => ({ ...choices, oplogLast }));
+      <ChoiceField
+        label={words.oplog.operation}
+        value={tab.choices.oplogOperation}
+        options={oplogOperationChoices.map((each) => ({ value: each, label: words.oplog.operations[each] }))}
+        onChange={(value) => {
+          const oplogOperation = oplogOperationChoices.find((each) => each === value);
+          if (oplogOperation !== undefined) {
+            changeChoices(tabId, (choices) => ({ ...choices, oplogOperation }));
             void readPartOf(tabId, 'replication', 'oplog');
-          }}
-        >
-          {oplogLastChoices.map((each) => (
-            <option key={each} value={String(each)}>
-              {countText(each)}
-            </option>
-          ))}
-        </select>
-      </label>
+          }
+        }}
+      />
+      <ChoiceField
+        label={words.oplog.last}
+        value={String(tab.choices.oplogLast)}
+        options={oplogLastChoices.map((each) => ({ value: String(each), label: countText(each) }))}
+        onChange={(value) => {
+          const oplogLast = oplogLastChoices.find((each) => String(each) === value) as OplogLast;
+          changeChoices(tabId, (choices) => ({ ...choices, oplogLast }));
+          void readPartOf(tabId, 'replication', 'oplog');
+        }}
+      />
       {props.count === undefined ? null : <span className={styles['count']}>{props.count}</span>}
     </div>
   );

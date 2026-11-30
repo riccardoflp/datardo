@@ -9,6 +9,7 @@ import { detailText } from '../../../features/history/text';
 import type { Inspection } from '../../../features/nav/types';
 import type { AppState } from '../../../shared/state';
 import { activeTabOf } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
 import { useAppState } from '../../state/store';
 import { startControl } from './history-page';
 import { historyTabOf, newestFirst, offsetMinutes, useHistoryTab, type HistoryTab } from './history-store';
@@ -88,10 +89,8 @@ export function HistoryInspector({ tabId }: { readonly tabId: string }): React.J
       <h2 className={styles['detailHeading']}>{detail.heading}</h2>
       <div className={styles['buttons']}>
         {detail.buttons.map((button) => (
-          <button
+          <Button
             key={button.element}
-            type="button"
-            className={styles['button']}
             data-feature={button.element}
             title={button.tooltip}
             aria-disabled={button.disabled === true ? true : undefined}
@@ -100,7 +99,7 @@ export function HistoryInspector({ tabId }: { readonly tabId: string }): React.J
             }}
           >
             {button.label}
-          </button>
+          </Button>
         ))}
       </div>
       {detail.notes.map((note) => (

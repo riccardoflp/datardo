@@ -10,6 +10,7 @@ import { ConnectionContextMenu, ConnectionMenuButton } from '../../connection/co
 import { startFeature } from '../../shell/intent';
 import styles from './home-page.module.css';
 import { colorAttributes } from '../../components/color';
+import { Button } from '../../components/button';
 
 /** Goes to the connection: it becomes the current one and connects if it is not connected (`nav.switch-connection`). */
 function goTo(card: CardView): void {
@@ -67,7 +68,7 @@ export function HomeCard(props: { readonly card: CardView; readonly state: AppSt
               {card.name}
             </span>
             <span data-feature="home.card-menu@home">
-              <ConnectionMenuButton connection={card.id} place="home" className={styles['iconButton']} />
+              <ConnectionMenuButton connection={card.id} place="home" />
             </span>
           </div>
           <span className={styles['muted']}>{card.engine}</span>
@@ -88,16 +89,14 @@ export function HomeCard(props: { readonly card: CardView; readonly state: AppSt
               {card.state.text}
               {card.state.line === undefined ? null : <span className={styles['reason']}>{card.state.line}</span>}
             </span>
-            <button
-              type="button"
-              className={styles['button']}
+            <Button
               data-feature={card.button.element}
               onClick={() => {
                 press(card, state);
               }}
             >
               {card.button.label}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

@@ -12,6 +12,8 @@ import { FolderMenuButton } from '../connection/folder-menu';
 import { startFeature } from './intent';
 import styles from './explorer.module.css';
 import { colorAttributes } from '../components/color';
+import { Button } from '../components/button';
+import { TextInput } from '../components/field';
 
 /** The narrowest the switcher is, in px (`nav.switch-connection`, Datardo's choice). */
 const switcherMinimum = 320;
@@ -132,8 +134,7 @@ export function ConnectionSwitcher(props: {
       role="dialog"
       aria-label={text.switcher.question}
     >
-      <input
-        className={styles['filter']}
+      <TextInput
         aria-label={shown.placeholder}
         placeholder={shown.placeholder}
         value={filter}
@@ -155,12 +156,7 @@ export function ConnectionSwitcher(props: {
             {group.folder === undefined ? null : (
               <div className={styles['folder-heading']}>
                 <div className={styles['heading']}>{group.folder}</div>
-                <FolderMenuButton
-                  folder={group.folder}
-                  place="connection-switcher"
-                  className={styles['small-button']}
-                  onChosen={onClose}
-                />
+                <FolderMenuButton folder={group.folder} place="connection-switcher" onChosen={onClose} />
               </div>
             )}
             {group.rows.map((row) => (
@@ -169,8 +165,9 @@ export function ConnectionSwitcher(props: {
           </div>
         ))}
       </div>
-      <button
-        type="button"
+      <Button
+        weight="plain"
+        icon="add"
         className={styles['add']}
         data-feature={shown.add.element}
         onClick={() => {
@@ -178,8 +175,8 @@ export function ConnectionSwitcher(props: {
           onClose();
         }}
       >
-        <span className="codicon codicon-add" aria-hidden="true" /> {shown.add.label}
-      </button>
+        {shown.add.label}
+      </Button>
     </div>
   );
 }

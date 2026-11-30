@@ -9,6 +9,7 @@ import { view as operationsView } from '../../../features/monitor/operations';
 import type { SlowQueryInspector } from '../../../features/monitor/parts/slow-query-inspector';
 import { view as slowView } from '../../../features/monitor/slow-queries';
 import { text } from '../../../features/monitor/text';
+import { Button } from '../../components/button';
 import { useAppState } from '../../state/store';
 import { changeChoices, select } from './monitor-changes';
 import { ControlButton, CopyButton } from './monitor-parts';
@@ -40,9 +41,7 @@ function SlowQuery(props: { readonly tabId: string; readonly shown: SlowQueryIns
         {shown.explain === undefined ? null : <ControlButton tab={tabId} control={shown.explain} place="inspector" />}
         <CopyButton label={shown.copyQuery.label} text={shown.copyQuery.text} />
         {showOperations === undefined ? null : (
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
             onClick={() => {
               changeChoices(tabId, (choices) => ({
                 ...choices,
@@ -53,7 +52,7 @@ function SlowQuery(props: { readonly tabId: string; readonly shown: SlowQueryIns
             }}
           >
             {showOperations.label}
-          </button>
+          </Button>
         )}
       </div>
       {shown.example === undefined ? null : <p className={styles['note']}>{shown.example}</p>}

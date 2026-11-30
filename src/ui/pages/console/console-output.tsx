@@ -15,6 +15,8 @@ import {
 } from '../../../features/console/output';
 import type { ConsoleState } from '../../../features/console/types';
 import type { Json } from '../../../shared/engine-request';
+import { Button } from '../../components/button';
+import { menuClass } from '../../components/menu-button';
 import { startFeature } from '../../shell/intent';
 import { consoleTarget, runLine } from './console-actions';
 import { changeTab, type ConsoleTab } from './console-store';
@@ -63,7 +65,7 @@ function OutputMenu(props: {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          className={styles['menu']}
+          className={menuClass('menu')}
           aria-label="Output"
           align="start"
           data-feature="console.output@item-menu"
@@ -71,7 +73,7 @@ function OutputMenu(props: {
           {menu.entries.map((entry) => (
             <DropdownMenu.Item
               key={entry.label}
-              className={styles['menu-item']}
+              className={menuClass('item')}
               data-feature={entry.element}
               onSelect={() => {
                 choose(props.console, entry);
@@ -102,9 +104,7 @@ function ItemEnd(props: {
     <>
       {item.more === undefined ? null : (
         <div className={styles['more']}>
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
             onClick={() => {
               changeTab(tabId, (state) => ({
                 ...state,
@@ -113,21 +113,19 @@ function ItemEnd(props: {
             }}
           >
             {item.more.label}
-          </button>
+          </Button>
           <span>{item.more.shownOf}</span>
         </div>
       )}
       {item.showAll === undefined ? null : (
         <div className={styles['more']}>
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
             onClick={() => {
               changeTab(tabId, (state) => ({ ...state, whole: [...state.whole, item.id] }));
             }}
           >
             {item.showAll.label}
-          </button>
+          </Button>
           <span>{item.showAll.size}</span>
         </div>
       )}
@@ -137,9 +135,7 @@ function ItemEnd(props: {
           {item.refusal.openPubSub === undefined ? null : (
             <>
               {' '}
-              <button
-                type="button"
-                className={styles['button']}
+              <Button
                 onClick={() => {
                   startFeature(item.refusal?.openPubSub?.feature ?? '', {
                     place: 'list',
@@ -148,7 +144,7 @@ function ItemEnd(props: {
                 }}
               >
                 {item.refusal.openPubSub.label}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -174,7 +170,7 @@ function Item(props: {
   const selected = tab.selected?.entry === item.id ? tab.selected : undefined;
   return (
     <li
-      className={styles['item']}
+      className={menuClass('item')}
       tabIndex={0}
       onContextMenu={(event) => {
         if (item.menu.length === 0) {
@@ -289,15 +285,14 @@ export function ConsoleOutput(props: {
         ))}
       </ol>
       {shown.newest === undefined ? null : (
-        <button
-          type="button"
-          className={`${styles['button'] ?? ''} ${styles['newest'] ?? ''}`}
+        <Button
+          className={styles['newest']}
           onClick={() => {
             changeTab(tabId, (state) => ({ ...state, scrolledUp: false }));
           }}
         >
           {shown.newest}
-        </button>
+        </Button>
       )}
       <OutputMenu
         menu={menu}

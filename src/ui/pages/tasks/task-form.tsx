@@ -8,6 +8,10 @@ import { formView, type FormView } from '../../../features/task/edit';
 import { formText } from '../../../features/task/text';
 import type { ConnectionView } from '../../../shared/connection';
 import type { TaskFormat } from '../../../shared/state/tasks';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
+import { RadioGroup } from '../../components/radio-group';
+import { Select } from '../../components/select';
 import { Field, Suggestions, useSuggestions } from './task-form-parts';
 import { WhenFields } from './task-form-when';
 import { browseFolder, changeForm, changeKind, closeForm, submitForm, type OpenForm } from './tasks-store';
@@ -26,41 +30,31 @@ function SourceFields({ open, view, connections }: FormProps): React.JSX.Element
   return (
     <>
       <fieldset className={styles['kinds']}>
-        <legend className={styles['label']}>{formText.labels.kind}</legend>
-        {(['backup', 'export'] as const).map((kind) => (
-          <label key={kind} className={styles['check']}>
-            <input
-              type="radio"
-              name="task-kind"
-              checked={form.kind === kind}
-              onChange={() => {
-                changeKind(kind, connections);
-              }}
-            />
-            {kind === 'backup' ? formText.backup : formText.exportKind}
-          </label>
-        ))}
+        <legend className={styles['legend']}>{formText.labels.kind}</legend>
+        <RadioGroup
+          label={formText.labels.kind}
+          value={form.kind}
+          choices={[
+            { value: 'backup', label: formText.backup },
+            { value: 'export', label: formText.exportKind },
+          ]}
+          onChange={(kind) => {
+            changeKind(kind, connections);
+          }}
+        />
         <span className={styles['hint']}>{view.kindHint}</span>
       </fieldset>
       <Field label={formText.labels.connection} field="connection" problem={view.problems.connection}>
-        <select
-          className={styles['input']}
+        <Select
           value={form.connection}
-          onChange={(event) => {
-            changeForm({ connection: event.target.value });
+          options={view.connections}
+          onChange={(connection) => {
+            changeForm({ connection });
           }}
-        >
-          <option value="" />
-          {view.connections.map((each) => (
-            <option key={each.value} value={each.value}>
-              {each.label}
-            </option>
-          ))}
-        </select>
+        />
       </Field>
       <Field label={formText.labels.database} field="database" problem={view.problems.database}>
-        <input
-          className={styles['input']}
+        <TextInput
           list="task-databases"
           placeholder={formText.databasePlaceholder}
           value={form.database}
@@ -71,8 +65,7 @@ function SourceFields({ open, view, connections }: FormProps): React.JSX.Element
         <Suggestions id="task-databases" names={databases} />
       </Field>
       <Field label={formText.labels.collection} field="collection" problem={view.problems.collection}>
-        <input
-          className={styles['input']}
+        <TextInput
           list="task-collections"
           placeholder={formText.collectionPlaceholder}
           value={form.collection}
@@ -90,8 +83,7 @@ function OutputFields({ open, view }: FormProps): React.JSX.Element {
   const form = open.form;
   const text = (field: 'filter' | 'projection' | 'pattern', label: string, placeholder?: string): React.JSX.Element => (
     <Field label={label} field={field} problem={view.problems[field]}>
-      <input
-        className={styles['input']}
+      <TextInput
         placeholder={placeholder}
         value={form[field]}
         onChange={(event) => {
@@ -103,19 +95,13 @@ function OutputFields({ open, view }: FormProps): React.JSX.Element {
   return (
     <>
       <Field label={formText.labels.format} field="format" problem={view.problems.format} hint={view.csvHint}>
-        <select
-          className={styles['input']}
+        <Select
           value={form.format}
-          onChange={(event) => {
-            changeForm({ format: event.target.value as TaskFormat });
+          options={view.formats}
+          onChange={(format) => {
+            changeForm({ format: format as TaskFormat });
           }}
-        >
-          {view.formats.map((each) => (
-            <option key={each.value} value={each.value}>
-              {each.label}
-            </option>
-          ))}
-        </select>
+        />
       </Field>
       {view.asksQuery ? text('filter', formText.labels.filter, formText.filterPlaceholder) : null}
       {view.asksQuery ? text('projection', formText.labels.projection, formText.projectionPlaceholder) : null}
@@ -124,18 +110,12 @@ function OutputFields({ open, view }: FormProps): React.JSX.Element {
         field="folder"
         problem={view.problems.folder}
         aside={
-          <button
-            type="button"
-            className={styles['button']}
-            data-feature="task.edit@form"
-            onClick={() => void browseFolder()}
-          >
+          <Button data-feature="task.edit@form" onClick={() => void browseFolder()}>
             {formText.browse}
-          </button>
+          </Button>
         }
       >
-        <input
-          className={styles['input']}
+        <TextInput
           value={form.folder}
           onChange={(event) => {
             changeForm({ folder: event.target.value });
@@ -175,8 +155,7 @@ export function TaskForm(props: {
     >
       <h2 className={styles['formTitle']}>{view.title}</h2>
       <Field label={formText.labels.name} field="name" problem={view.problems.name}>
-        <input
-          className={styles['input']}
+        <TextInput
           value={open.form.name}
           onChange={(event) => {
             changeForm({ name: event.target.value });
@@ -192,12 +171,10 @@ export function TaskForm(props: {
         </p>
       )}
       <div className={styles['buttons']}>
-        <button type="submit" className={styles['primary']} data-feature="task.edit@form">
+        <Button type="submit" weight="primary" data-feature="task.edit@form">
           {view.button}
-        </button>
-        <button type="button" className={styles['button']} onClick={closeForm}>
-          {view.cancel}
-        </button>
+        </Button>
+        <Button onClick={closeForm}>{view.cancel}</Button>
       </div>
     </form>
   );

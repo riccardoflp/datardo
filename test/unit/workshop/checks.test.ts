@@ -7,6 +7,7 @@ import { crateLayerProblems } from '../../../scripts/crate-layers.mjs';
 import {
   checkDependencies,
   checkFeatureModules,
+  checkOwnControls,
   checkRustFeatureModules,
   checkTodos,
 } from '../../../scripts/own-checks.mjs';
@@ -86,6 +87,21 @@ describe('the checks of the workshop', () => {
     const folder = await repository({ 'core/app/src/a.rs': '// TODO later\n// TODO Q151: the frame\n' });
     expect(checkTodos(folder)).toEqual([
       `R8.2: ${join('core', 'app', 'src', 'a.rs')}:1: a TODO names an open question (Qn).`,
+    ]);
+  });
+
+  it('fail on a control of the browser outside the kit (R10.11)', async () => {
+    const folder = await repository({
+      'src/ui/pages/a.tsx': '<select value={x}>\n<input type="checkbox" />\n<input type="text" />\n',
+      'src/ui/pages/a.module.css': '.x {\n  appearance: none;\n}\n',
+      'src/ui/components/checkbox.tsx': '<input type="checkbox" />\n<select>\n',
+      'src/ui/components/checkbox.module.css': '.x {\n  appearance: none;\n}\n',
+    });
+    const page = join('src', 'ui', 'pages', 'a.tsx');
+    expect(checkOwnControls(folder).sort()).toEqual([
+      `R10.11: ${join('src', 'ui', 'pages', 'a.module.css')}:2 sets appearance; draw it with the kit.`,
+      `R10.11: ${page}:1 renders a <select>; draw it with the kit.`,
+      `R10.11: ${page}:2 renders an <input type="checkbox">; draw it with the kit.`,
     ]);
   });
 

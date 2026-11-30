@@ -1,0 +1,10 @@
+/* The icon button of the kit (D90): a square of the height of a control, its icon in the middle. */
+.square {
+  width: var(--control-height);
+  padding: 0;
+}
+
+.small {
+  width: var(--control-height-small);
+  padding: 0;
+}

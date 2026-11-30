@@ -3,13 +3,17 @@
  * and the options row (`@toolbar`), the error line, and the documents found, grouped by collection (`@list`). The
  * search runs in the main process; the page shows it as the app's state holds it. `Esc` stops a search that runs.
  */
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { keptInput, runOfTab } from '../../../features/search/model/page';
 import { searchPage, view, type SearchPageView } from '../../../features/search/show';
 import { text } from '../../../features/search/text';
 import type { ReadLimit, SearchMode } from '../../../features/search/types';
 import type { AppState } from '../../../shared/state';
 import { activeTabOf, type TabShows } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
+import { Checkbox } from '../../components/checkbox';
+import { TextInput } from '../../components/field';
+import { Select } from '../../components/select';
 import { useAppState } from '../../state/store';
 import { refreshTree } from '../../tree/tree-reads';
 import { useTree } from '../../tree/tree-store';
@@ -64,7 +68,7 @@ function SearchRow(props: { readonly tabId: string; readonly row: SearchPageView
   const { tabId, row } = props;
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={text.window.searchRow}>
-      <input
+      <TextInput
         type="search"
         className={styles['text']}
         aria-label={text.window.text}
@@ -82,25 +86,16 @@ function SearchRow(props: { readonly tabId: string; readonly row: SearchPageView
           }
         }}
       />
-      <select
-        className={styles['input']}
+      <Select<SearchMode>
         aria-label={text.mode.label}
         title={row.mode.tooltip}
         value={row.mode.value}
-        onChange={(event) => {
-          const mode = event.target.value as SearchMode;
+        options={row.mode.choices.map((choice) => ({ value: choice.value, label: choice.label }))}
+        onChange={(mode) => {
           changeInput(tabId, (input) => ({ ...input, mode }));
         }}
-      >
-        {row.mode.choices.map((choice) => (
-          <option key={choice.value} value={choice.value}>
-            {choice.label}
-          </option>
-        ))}
-      </select>
-      <button
-        type="button"
-        className={styles['button']}
+      />
+      <Button
         onClick={() => {
           if (row.button.stops) {
             stopSearch(tabId);
@@ -110,7 +105,7 @@ function SearchRow(props: { readonly tabId: string; readonly row: SearchPageView
         }}
       >
         {row.button.label}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -118,50 +113,47 @@ function SearchRow(props: { readonly tabId: string; readonly row: SearchPageView
 function ScopeRow(props: { readonly tabId: string; readonly row: SearchPageView['scopeRow'] }) {
   const { tabId, row } = props;
   const collections = row.collections;
+  const inId = useId();
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={text.window.scopeRow}>
-      <label className={styles['field']}>
-        <span>{row.in.label}</span>
-        <select
-          className={styles['input']}
+      <span className={styles['field']}>
+        <label htmlFor={inId}>{row.in.label}</label>
+        <Select
+          id={inId}
           value={row.in.value}
-          onChange={(event) => {
-            const database = event.target.value;
+          options={row.in.choices.map((choice) => ({ value: choice.value, label: choice.label }))}
+          onChange={(database) => {
             changeInput(tabId, ({ database: _database, ...input }) =>
               database === '' ? { ...input, collections: [] } : { ...input, database, collections: [] },
             );
           }}
-        >
-          {row.in.choices.map((choice) => (
-            <option key={choice.value} value={choice.value}>
-              {choice.label}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </span>
       {collections === undefined ? null : (
         <fieldset className={styles['ticks']}>
           <legend>{collections.label}</legend>
           {collections.choices.map((choice) => (
-            <label key={choice.value === '' ? '\u0000all' : choice.value} className={styles['tick']}>
-              <input
-                type="checkbox"
-                checked={choice.ticked}
-                onChange={() => {
-                  changeInput(tabId, (input) => ({
-                    ...input,
-                    collections:
-                      choice.value === ''
-                        ? []
-                        : input.collections.includes(choice.value)
-                          ? input.collections.filter((name) => name !== choice.value)
-                          : [...input.collections, choice.value],
-                  }));
-                }}
-              />
-              <span>{choice.label}</span>
-              {choice.view ? <span className={styles['badge']}>{text.scope.view}</span> : null}
-            </label>
+            <Checkbox
+              key={choice.value === '' ? '\u0000all' : choice.value}
+              checked={choice.ticked}
+              label={
+                <>
+                  {choice.label}
+                  {choice.view ? <span className={styles['badge']}>{text.scope.view}</span> : null}
+                </>
+              }
+              onChange={() => {
+                changeInput(tabId, (input) => ({
+                  ...input,
+                  collections:
+                    choice.value === ''
+                      ? []
+                      : input.collections.includes(choice.value)
+                        ? input.collections.filter((name) => name !== choice.value)
+                        : [...input.collections, choice.value],
+                }));
+              }}
+            />
           ))}
         </fieldset>
       )}
@@ -177,22 +169,20 @@ function Check(props: {
   readonly onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className={styles['field']} title={props.tooltip}>
-      <input
-        type="checkbox"
+    <span title={props.tooltip}>
+      <Checkbox
+        label={props.label}
         checked={props.checked}
         disabled={props.enabled === false}
-        onChange={(event) => {
-          props.onChange(event.target.checked);
-        }}
+        onChange={props.onChange}
       />
-      <span>{props.label}</span>
-    </label>
+    </span>
   );
 }
 
 function OptionsRow(props: { readonly tabId: string; readonly row: SearchPageView['optionsRow'] }) {
   const { tabId, row } = props;
+  const readId = useId();
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={text.window.optionsRow}>
       <Check
@@ -219,24 +209,19 @@ function OptionsRow(props: { readonly tabId: string; readonly row: SearchPageVie
           changeInput(tabId, (input) => ({ ...input, views }));
         }}
       />
-      <label className={styles['field']}>
-        <span>{row.read.label}</span>
-        <select
-          className={styles['input']}
+      <span className={styles['field']}>
+        <label htmlFor={readId}>{row.read.label}</label>
+        <Select
+          id={readId}
           value={String(row.read.value)}
-          onChange={(event) => {
-            const read = Number(event.target.value) as ReadLimit;
+          options={row.read.choices.map((choice) => ({ value: String(choice.value), label: choice.label }))}
+          onChange={(value) => {
+            const read = Number(value) as ReadLimit;
             changeInput(tabId, (input) => ({ ...input, read }));
           }}
-        >
-          {row.read.choices.map((choice) => (
-            <option key={choice.value} value={String(choice.value)}>
-              {choice.label}
-            </option>
-          ))}
-        </select>
+        />
         <span>{row.read.after}</span>
-      </label>
+      </span>
       {row.summary === undefined ? null : (
         <span className={styles['summary']} role="status">
           {row.summary}

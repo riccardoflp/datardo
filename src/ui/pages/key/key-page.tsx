@@ -13,6 +13,7 @@ import { bytesOfHex, hexOf, nameOfText, type KeyName } from '../../../features/k
 import { featureId } from '../../../shared/ids';
 import { activeTabOf, type TabShows } from '../../../shared/state/tabs';
 import type { Target } from '../../../shared/target';
+import { Button } from '../../components/button';
 import { startFeature } from '../../shell/intent';
 import { useAppState } from '../../state/store';
 import { KeyDetails, useClock } from '../keys/key-inspector';
@@ -105,10 +106,8 @@ function KeyTabPage({ tabId, shows }: { readonly tabId: string; readonly shows: 
     <div className={styles['page']}>
       <div className={styles['toolbar']} role="toolbar" aria-label={shown.name}>
         {toolbarOf(facts.readOnly, hasExpiry).map((entry) => (
-          <button
+          <Button
             key={entry.element}
-            type="button"
-            className={styles['button']}
             data-feature={entry.element}
             {...(entry.hidden === true ? { disabled: true, style: { visibility: 'hidden' as const } } : {})}
             onClick={() => {
@@ -116,18 +115,18 @@ function KeyTabPage({ tabId, shows }: { readonly tabId: string; readonly shows: 
             }}
           >
             {entry.label}
-          </button>
+          </Button>
         ))}
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
+          weight="plain"
+          icon="refresh"
           data-feature="value.refresh@toolbar"
           aria-keyshortcuts="F5"
           title="F5"
           onClick={() => void refreshValue(tabId)}
         >
           Refresh
-        </button>
+        </Button>
       </div>
       <KeyDetails shown={shown} target={target} place="toolbar" buttons={false} />
       <ValueSection tabId={tabId} at={{ connection: shows.connection, database: shows.database, keyHex }} app={app} />

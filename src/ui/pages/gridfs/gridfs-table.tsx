@@ -7,6 +7,7 @@
 import { nextSort, type ColumnView, type FileRow, type GridFsPageView } from '../../../features/gridfs/show';
 import type { SortField } from '../../../features/gridfs/list';
 import { text } from '../../../features/gridfs/text';
+import { IconButton } from '../../components/icon-button';
 import { startControl } from './gridfs-actions';
 import { readFiles } from './gridfs-reads';
 import { changeTab, type GridFsTab } from './gridfs-store';
@@ -137,10 +138,10 @@ function Row(props: { readonly table: GridFsTableProps; readonly row: FileRow; r
         {row.idText}
       </div>
       <div role="gridcell">
-        <button
-          type="button"
-          className={styles['more']}
-          aria-label={text.page.more(row.name)}
+        <IconButton
+          icon="ellipsis"
+          size="small"
+          label={text.page.more(row.name)}
           aria-haspopup="menu"
           tabIndex={-1}
           onClick={(event) => {
@@ -149,9 +150,7 @@ function Row(props: { readonly table: GridFsTableProps; readonly row: FileRow; r
             const box = event.currentTarget.getBoundingClientRect();
             table.openRowMenu(row, box.left, box.bottom);
           }}
-        >
-          …
-        </button>
+        />
       </div>
     </div>
   );

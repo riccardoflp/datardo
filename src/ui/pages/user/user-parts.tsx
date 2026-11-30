@@ -5,8 +5,9 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import type { UserControl } from '../../../features/user/types';
 import type { Place } from '../../../shared/ids';
+import { Button } from '../../components/button';
+import { menuClass } from '../../components/menu-button';
 import { act } from './user-actions';
-import styles from '../server/server-page.module.css';
 
 /** The place of a control: the one of its element written whole (`user.delete@inspector`), or `fallback`. */
 export function placeOf(control: UserControl, fallback: Place): Place {
@@ -23,16 +24,18 @@ export function ControlButton(props: {
   readonly label?: string | undefined;
 }): React.JSX.Element {
   const { control } = props;
-  return (
-    <button
-      type="button"
-      className={props.className ?? styles['button']}
-      {...(props.label === undefined ? {} : { 'aria-label': props.label })}
-      {...(control.kind === 'start' ? { 'data-feature': control.element, title: control.tooltip } : {})}
-      onClick={() => {
-        act(control, placeOf(control, props.place));
-      }}
-    >
+  const attributes = {
+    ...(props.label === undefined ? {} : { 'aria-label': props.label }),
+    ...(control.kind === 'start' ? { 'data-feature': control.element, title: control.tooltip } : {}),
+    onClick: () => {
+      act(control, placeOf(control, props.place));
+    },
+  };
+  // The `✕` of a chip is part of the chip, drawn by it; every other control is a button of the kit.
+  return props.className === undefined ? (
+    <Button {...attributes}>{control.label}</Button>
+  ) : (
+    <button type="button" className={props.className} {...attributes}>
       {control.label}
     </button>
   );
@@ -66,11 +69,11 @@ export function RowMenu(props: { readonly menu: OpenMenu | undefined; readonly o
         <span aria-hidden="true" style={{ position: 'fixed', left: menu.x, top: menu.y, width: 0, height: 0 }} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles['menu']} aria-label={menu.label} align="start">
+        <DropdownMenu.Content className={menuClass('menu')} aria-label={menu.label} align="start">
           {menu.controls.map((control) => (
             <DropdownMenu.Item
               key={control.label}
-              className={styles['item']}
+              className={menuClass('item')}
               {...(control.kind === 'start' ? { 'data-feature': control.element, title: control.tooltip } : {})}
               onSelect={() => {
                 act(control, 'row-menu');

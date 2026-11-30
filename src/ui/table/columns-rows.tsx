@@ -5,6 +5,8 @@
  * it on its lower half.
  */
 import { useRef, useState } from 'react';
+import { IconButton } from '../components/icon-button';
+import { Checkbox } from '../components/checkbox';
 import type { LayoutChange } from '../../features/table/arrange-columns';
 import type { ColumnsRow } from '../../features/table/columns';
 import { text } from '../../features/table/text';
@@ -78,8 +80,7 @@ function Row({
         }
       }}
     >
-      <input
-        type="checkbox"
+      <Checkbox
         data-feature="table.arrange-columns@list"
         aria-label={row.key}
         checked={row.shown}
@@ -91,19 +92,17 @@ function Row({
         {row.name}
       </span>
       {row.pin === undefined ? null : (
-        <button
-          type="button"
-          className={styles['pin']}
+        <IconButton
+          size="small"
+          icon={row.pin.pinned ? 'pinned' : 'pin'}
           data-feature="table.arrange-columns@list"
-          aria-label={row.pin.pinned ? row.pin.tip : text.names.pinned(row.name)}
+          label={row.pin.pinned ? row.pin.tip : text.names.pinned(row.name)}
+          tooltip={row.pin.tip}
           aria-pressed={row.pin.pinned}
-          title={row.pin.tip}
           onClick={() => {
             props.onChange(row.pin?.pinned === true ? { kind: 'unpin', key: row.key } : { kind: 'pin', key: row.key });
           }}
-        >
-          <span className={`codicon codicon-${row.pin.pinned ? 'pinned' : 'pin'}`} aria-hidden="true" />
-        </button>
+        />
       )}
     </li>
   );
@@ -111,7 +110,7 @@ function Row({
 
 /** Moves the focus to the checkbox of the row before or after the one that has it. */
 function moveFocus(list: HTMLUListElement | null, from: Element, step: 1 | -1): void {
-  const boxes = [...(list?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? [])];
+  const boxes = [...(list?.querySelectorAll<HTMLInputElement>('input') ?? [])];
   const at = boxes.findIndex((box) => box.closest('li') === from.closest('li'));
   boxes[Math.max(0, Math.min(boxes.length - 1, at + step))]?.focus();
 }

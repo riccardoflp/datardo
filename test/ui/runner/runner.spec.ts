@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { accessible, launch, notice, read, startFeature, type Started } from './launch';
+import { chooseOption } from '../controls';
 
 let started: Started;
 
@@ -91,9 +92,9 @@ test('runner.log: the toolbar filters the lines by kind and by text', async () =
   const lines = window.getByRole('listbox', { name: 'Lines of the Log' });
   await expect(lines.getByRole('option')).toHaveCount(1);
   await expect(lines.getByRole('option')).toContainText('refused: runner.run/read-only');
-  await window.getByRole('combobox', { name: 'All kinds' }).selectOption('steps');
+  await chooseOption(window.getByRole('combobox', { name: 'All kinds' }), 'steps');
   await expect(window.getByText('No line matches.')).toBeVisible();
-  await window.getByRole('combobox', { name: 'All kinds' }).selectOption('');
+  await chooseOption(window.getByRole('combobox', { name: 'All kinds' }), '');
   await window.getByRole('searchbox', { name: 'Filter the Log' }).fill('production');
   await expect(lines.getByRole('option')).toHaveCount(1);
   for (const scheme of ['light', 'dark'] as const) {

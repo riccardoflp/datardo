@@ -19,6 +19,10 @@ import { text } from '../../../features/saved-query/text';
 import type { Json } from '../../../shared/engine-request';
 import type { Place } from '../../../shared/ids';
 import { revisionOf } from '../../../shared/state/saved-query';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
+import { IconButton } from '../../components/icon-button';
+import { menuClass } from '../../components/menu-button';
 import type { CollectionRef } from '../../query/collection-reads';
 import { useAppState } from '../../state/store';
 import { queryOfTab, setOpenList, startOnCollection, useOpenList, whereOf } from './queries-store';
@@ -50,16 +54,19 @@ function ItemMenu(props: {
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
-        <button type="button" className={styles['icon-button']} aria-label={`${text.show.more} ${props.item.name}`}>
-          <span className="codicon codicon-ellipsis" aria-hidden="true" />
-        </button>
+        <IconButton
+          icon="ellipsis"
+          size="small"
+          label={`${text.show.more} ${props.item.name}`}
+          tooltip={text.show.more}
+        />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles['menu']} data-queries-menu="" align="end">
+        <DropdownMenu.Content className={menuClass('menu')} data-queries-menu="" align="end">
           {props.item.menu.map((control) => (
             <DropdownMenu.Item
               key={control.label}
-              className={styles['menu-item']}
+              className={menuClass('item')}
               {...(control.element === undefined ? {} : { 'data-feature': control.element })}
               title={control.tooltip}
               onSelect={() => {
@@ -102,18 +109,16 @@ function SavedItem(props: {
       </span>
       {item.time === undefined ? null : <span className={styles['time']}>{item.time}</span>}
       <ItemMenu item={item} onStart={props.onStart} />
-      <button
-        type="button"
-        className={styles['icon-button']}
+      <IconButton
+        icon="trash"
+        size="small"
         data-feature={item.delete.element}
-        aria-label={`${item.delete.label} ${item.name}`}
-        title={item.delete.label}
+        label={`${item.delete.label} ${item.name}`}
+        tooltip={item.delete.label}
         onClick={() => {
           props.onStart(item.delete);
         }}
-      >
-        <span className="codicon codicon-trash" aria-hidden="true" />
-      </button>
+      />
     </li>
   );
 }
@@ -143,19 +148,17 @@ function RecentItem(props: {
         { control: item.save, icon: 'save' },
         { control: item.remove, icon: 'close' },
       ].map(({ control, icon }) => (
-        <button
+        <IconButton
           key={control.label}
-          type="button"
-          className={styles['icon-button']}
+          icon={icon}
+          size="small"
           data-feature={control.element}
-          aria-label={`${control.label} ${item.line}`}
-          title={control.label}
+          label={`${control.label} ${item.line}`}
+          tooltip={control.label}
           onClick={() => {
             props.onStart(control);
           }}
-        >
-          <span className={`codicon codicon-${icon}`} aria-hidden="true" />
-        </button>
+        />
       ))}
     </li>
   );
@@ -266,7 +269,7 @@ function QueriesList(props: {
     // The keys of the list are handled on its box, which holds the field and the items it moves between.
     <div ref={box} className={styles['list']} role="dialog" aria-label={text.commands.show} onKeyDown={keyDown}>
       <div className={styles['top']}>
-        <input
+        <TextInput
           ref={field}
           className={styles['search']}
           type="search"
@@ -277,16 +280,14 @@ function QueriesList(props: {
             setSearch(event.target.value);
           }}
         />
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature={shown.saveCurrent.element}
           onClick={() => {
             void startOnCollection(ref, 'saved-query.save', { ...whereOf(ref), ...queryOfTab(ref) }, 'list');
           }}
         >
           {shown.saveCurrent.label}
-        </button>
+        </Button>
       </div>
       <Sections collectionRef={ref} shown={shown} onRun={run} onStart={start} />
     </div>

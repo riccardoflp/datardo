@@ -8,6 +8,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { filterDelayMs } from '../../features/tree/filter';
 import type { TreeHeader } from '../../features/tree/show';
 import type { Control } from '../../features/tree/types';
+import { TextInput } from '../components/field';
+import { IconButton } from '../components/icon-button';
 import styles from './tree-island.module.css';
 
 /** What the header is given. */
@@ -32,19 +34,16 @@ function HeaderButton(props: {
 }): React.JSX.Element {
   const { control } = props;
   return (
-    <button
-      type="button"
-      className={styles['header-button']}
+    <IconButton
+      icon={props.icon}
+      label={control.label}
+      size="small"
       {...(control.element === undefined ? {} : { 'data-feature': control.element })}
       {...(props.pressed === undefined ? {} : { 'aria-pressed': props.pressed })}
-      aria-label={control.label}
-      title={control.label}
       onClick={() => {
         props.press(control);
       }}
-    >
-      <span className={`codicon codicon-${props.icon}`} aria-hidden="true" />
-    </button>
+    />
   );
 }
 
@@ -81,9 +80,10 @@ function FilterField(props: HeaderProps & { readonly field: NonNullable<TreeHead
   return (
     <div className={styles['filter']}>
       <div className={styles['filter-row']}>
-        <input
+        <TextInput
           ref={input}
           type="search"
+          size="small"
           className={styles['field']}
           data-feature="tree.filter@tree"
           aria-label={field.label}

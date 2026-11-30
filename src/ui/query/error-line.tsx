@@ -3,6 +3,7 @@
  * of the server, as the runner shows every error inside a page.
  */
 import { useState } from 'react';
+import { Button } from '../components/button';
 import { text } from '../../features/query/text';
 import type { ErrorLine as ErrorLineState } from '../../features/query/types';
 import { runFromBar } from './bar-actions';
@@ -22,28 +23,26 @@ export function ErrorLine({
     <div className={styles['error']} role="alert" data-feature="query.bar@query-bar" data-error-line="true">
       <span>{line.message}</span>
       {line.details === undefined ? null : (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
+          size="small"
           aria-expanded={open}
           onClick={() => {
             setOpen(!open);
           }}
         >
           {text.bar.details}
-        </button>
+        </Button>
       )}
       {line.runAgain ? (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
+          size="small"
           data-feature="query.run@query-bar"
           onClick={() => {
             runFromBar(collectionRef);
           }}
         >
           {text.bar.runAgain}
-        </button>
+        </Button>
       ) : null}
       {open && line.details !== undefined ? <pre className={styles['details']}>{line.details}</pre> : null}
     </div>

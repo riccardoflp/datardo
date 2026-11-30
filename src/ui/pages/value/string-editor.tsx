@@ -11,6 +11,9 @@ import type { ValueView } from '../../../features/value/show';
 import { readText } from '../../../features/value/text';
 import { typedBytes } from '../../../features/value/typed-bytes';
 import { isSameBytes } from '../../../features/value/types';
+import { Button } from '../../components/button';
+import { TextArea } from '../../components/field';
+import { Segmented } from '../../components/segmented';
 import { KeysMenu, type OpenKeysMenu } from '../keys/keys-menu';
 import { copyString, revertString, saveString, stringFormat } from './value-actions';
 import { loadMore, loadWhole } from './value-reads';
@@ -72,26 +75,20 @@ function StringToolbar(props: {
   const has = (label: string): boolean => controls.some((control) => control.label === label);
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label="Value">
-      <span className={styles['formats']} role="group" aria-label="Format">
-        {formats.map((control) => (
-          <button
-            key={control.label}
-            type="button"
-            className={styles['button']}
-            data-feature="value.format@toolbar"
-            aria-pressed={formatOf[control.label] === format}
-            onClick={() => {
-              chooseFormat(tabId, tab, formatOf[control.label] ?? 'text');
-            }}
-          >
-            {control.label}
-          </button>
-        ))}
-      </span>
+      <Segmented<Format>
+        label="Format"
+        value={format}
+        choices={formats.map((control) => ({
+          value: formatOf[control.label] ?? 'text',
+          label: control.label,
+          element: 'value.format@toolbar',
+        }))}
+        onChange={(each) => {
+          chooseFormat(tabId, tab, each);
+        }}
+      />
       {has('Save') ? (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature="value.save-string@toolbar"
           aria-keyshortcuts="Control+S"
           title="Ctrl+S"
@@ -99,23 +96,19 @@ function StringToolbar(props: {
           onClick={() => void saveString(tabId)}
         >
           Save
-        </button>
+        </Button>
       ) : null}
       {has('Revert') ? (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           disabled={tab.draft === undefined}
           onClick={() => {
             revertString(tabId);
           }}
         >
           Revert
-        </button>
+        </Button>
       ) : null}
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         data-feature="value.copy@toolbar"
         aria-haspopup="menu"
         onClick={(event) => {
@@ -133,7 +126,7 @@ function StringToolbar(props: {
         }}
       >
         Copy
-      </button>
+      </Button>
       <span className={styles['count']}>{props.shown.editor?.length}</span>
       <KeysMenu
         menu={menu}
@@ -162,7 +155,8 @@ export function StringEditor(props: {
     <>
       <StringToolbar tabId={tabId} tab={tab} shown={view} format={editor.format} whole={whole} />
       <div className={styles['editor']}>
-        <textarea
+        <TextArea
+          face="code"
           className={styles['text']}
           aria-label={`Value of ${view.count ?? ''}`.trim()}
           data-feature="value.save-string@editor"
@@ -193,16 +187,14 @@ export function StringEditor(props: {
         {editor.more.length === 0 ? null : (
           <div className={styles['buttons']}>
             {editor.more.map((control) => (
-              <button
+              <Button
                 key={control.label}
-                type="button"
-                className={styles['button']}
                 data-feature="value.read-string@toolbar"
                 disabled={tab.loadingMore}
                 onClick={() => void (control.label === editor.more[0]?.label ? loadMore(tabId) : loadWhole(tabId))}
               >
                 {control.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}

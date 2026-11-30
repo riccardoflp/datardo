@@ -6,6 +6,7 @@
 import { sizeText } from '../../../features/console/output';
 import { text } from '../../../features/console/text';
 import { shown as formatted } from '../../../features/value/format';
+import { Button } from '../../components/button';
 import { useAppState } from '../../state/store';
 import { startFeature } from '../../shell/intent';
 import { consoleTarget } from './console-actions';
@@ -28,9 +29,7 @@ export function ConsoleInspector({ tabId }: { readonly tabId: string }): React.J
     <div className={styles['inspected']}>
       <div className={styles['inspected-bar']}>
         <span>{sizeText(bytes.length)}</span>
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature="console.copy-reply@inspector"
           onClick={() => {
             startFeature('console.copy-reply', {
@@ -41,7 +40,7 @@ export function ConsoleInspector({ tabId }: { readonly tabId: string }): React.J
           }}
         >
           {text.copy.title}
-        </button>
+        </Button>
       </div>
       {value.note === undefined ? null : <p className={styles['note']}>{value.note}</p>}
       <pre className={styles['value']}>{value.text}</pre>

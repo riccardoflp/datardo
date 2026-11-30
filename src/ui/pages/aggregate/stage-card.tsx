@@ -8,6 +8,10 @@
  */
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import { useEffect, useId, useRef, useState } from 'react';
+import { menuClass } from '../../components/menu-button';
+import { IconButton as KitIconButton } from '../../components/icon-button';
+import { TextInput } from '../../components/field';
+import { Checkbox } from '../../components/checkbox';
 import type { EditorControl, PipelineEditorView, StageCard as Card } from '../../../features/aggregate/show';
 import { text } from '../../../features/aggregate/text';
 import type { FieldHint } from '../../../features/query/field-hints';
@@ -44,19 +48,15 @@ function IconButton({
   readonly collectionRef: CollectionRef;
 }) {
   return (
-    <button
-      type="button"
-      className={styles['icon']}
+    <KitIconButton
+      icon={icon}
       data-feature={control.element}
-      aria-label={control.label}
-      title={control.label}
+      label={control.label}
       disabled={control.disabled === true}
       onClick={() => {
         pressControl(collectionRef, control);
       }}
-    >
-      <span className={`codicon codicon-${icon}`} aria-hidden="true" />
-    </button>
+    />
   );
 }
 
@@ -103,8 +103,9 @@ function NameField({
   }, [asked]);
   return (
     <>
-      <input
+      <TextInput
         ref={input}
+        face="code"
         className={styles['name']}
         type="text"
         list={listId}
@@ -150,8 +151,7 @@ function CardHead({ card, collectionRef, kept }: Pick<CardProps, 'card' | 'colle
         collectionRef={collectionRef}
         {...(kept.focusName === undefined ? {} : { focus: kept.focusName })}
       />
-      <input
-        type="checkbox"
+      <Checkbox
         className={styles['check']}
         data-feature={card.enabled.element}
         aria-label={card.enabled.label}
@@ -182,11 +182,11 @@ function CardMenu({
     <ContextMenu.Root modal={false}>
       <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
       <ContextMenu.Portal>
-        <ContextMenu.Content className={styles['menu']} aria-label={text.editor.menu(card.index + 1)}>
+        <ContextMenu.Content className={menuClass('menu')} aria-label={text.editor.menu(card.index + 1)}>
           {card.menu.map((entry) => (
             <ContextMenu.Item
               key={entry.label}
-              className={styles['item']}
+              className={menuClass('item')}
               data-feature={entry.element}
               disabled={entry.disabled === true}
               onSelect={() => {

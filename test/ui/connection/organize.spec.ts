@@ -18,6 +18,7 @@ import {
   type StartedApp,
   type TestApp,
 } from '../app';
+import { chooseOption, expectChosen, openOptions } from '../controls';
 
 const password = randomBytes(12).toString('hex');
 let started: StartedApp | undefined;
@@ -200,16 +201,16 @@ test('connection.form: Custom color… of Color opens Choose a color, and Save s
   const form = window.getByRole('form', { name: 'New connection' });
   await form.locator('[data-field="name"]').fill('Cache');
   const color = form.locator('[data-field="color"]');
-  await color.selectOption('teal');
-  await color.selectOption('custom');
+  await chooseOption(color, 'teal');
+  await (await openOptions(color)).locator('[role="option"][data-value="custom"]').click();
   const dialog = window.getByRole('dialog', { name: 'Choose a color' });
   await expect(dialog.getByText('Color of Cache')).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(color).toHaveValue('teal');
-  await color.selectOption('custom');
+  await expectChosen(color, 'teal');
+  await (await openOptions(color)).locator('[role="option"][data-value="custom"]').click();
   await dialog.getByRole('textbox', { name: 'Color', exact: true }).fill('#1e90ff');
   await dialog.getByRole('button', { name: 'Apply' }).click();
-  await expect(color).toHaveValue('#1e90ff');
+  await expectChosen(color, '#1e90ff');
   await form.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(form).toBeHidden();
   await expect(window.locator('[data-card][data-color="custom"]')).toHaveCount(1);

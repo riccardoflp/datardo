@@ -6,6 +6,8 @@
  * (`aggregate.drop-condition`).
  */
 import { useEffect } from 'react';
+import { IconButton } from '../../components/icon-button';
+import { Button } from '../../components/button';
 import { fieldsForStage, tableOutput } from '../../../features/aggregate/autocomplete';
 import { view, type EditorControl, type PipelineEditorView } from '../../../features/aggregate/show';
 import { text } from '../../../features/aggregate/text';
@@ -43,9 +45,9 @@ function ControlButton({
   readonly collectionRef: CollectionRef;
 }) {
   return (
-    <button
-      type="button"
-      className={`${styles['button'] ?? ''} ${control.feature === 'aggregate.run' ? (styles['run'] ?? '') : ''}`}
+    <Button
+      weight={control.feature === 'aggregate.run' ? 'primary' : 'secondary'}
+      {...(control.icon === undefined ? {} : { icon: control.icon })}
       data-feature={control.element}
       title={control.tip}
       disabled={control.disabled === true}
@@ -53,9 +55,8 @@ function ControlButton({
         pressControl(collectionRef, control);
       }}
     >
-      {control.icon === undefined ? null : <span className={`codicon codicon-${control.icon}`} aria-hidden="true" />}
       <span>{control.label}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -98,20 +99,18 @@ function StageList({
       ))}
       {shown.add === undefined ? null : (
         <li className={styles['stage']}>
-          <button
-            type="button"
+          <IconButton
+            weight="secondary"
+            icon={shown.add.icon ?? 'add'}
             className={styles['add']}
             data-feature={shown.add.element}
-            title={shown.add.label}
-            aria-label={shown.add.label}
+            label={shown.add.label}
             onClick={() => {
               if (shown.add !== undefined) {
                 pressControl(collectionRef, shown.add);
               }
             }}
-          >
-            <span className={`codicon codicon-${shown.add.icon ?? 'add'}`} aria-hidden="true" />
-          </button>
+          />
         </li>
       )}
     </ol>

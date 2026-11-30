@@ -13,6 +13,7 @@ import {
 import type { ResultCell, ResultTable } from '../../../features/playground/results';
 import { text } from '../../../features/playground/text';
 import type { TabId } from '../../../shared/ids';
+import { Button } from '../../components/button';
 import { startFeature } from '../../shell/intent';
 import { flashCopied } from '../../table/copied-flash';
 import styles from './playground-page.module.css';
@@ -38,9 +39,7 @@ function ToolbarButton({
   readonly onPress: () => void;
 }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       data-feature={button.element}
       aria-disabled={button.disabled ? true : undefined}
       aria-pressed={button.pressed}
@@ -51,7 +50,7 @@ function ToolbarButton({
       }}
     >
       {button.label}
-    </button>
+    </Button>
   );
 }
 

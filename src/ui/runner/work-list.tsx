@@ -8,6 +8,8 @@ import { view, type WorkView } from '../../features/runner/progress';
 import { runnerText } from '../../features/runner/text';
 import type { WorkId } from '../../shared/ids';
 import { useAppState } from '../state/store';
+import { Button } from '../components/button';
+import { IconButton } from '../components/icon-button';
 import styles from './work-list.module.css';
 
 let open = false;
@@ -69,27 +71,25 @@ function Item({ item }: { readonly item: WorkView }): React.JSX.Element {
       <div className={styles['line']}>
         <span className={styles['muted']}>{item.cancelled ? runnerText.cancelled : (item.progress ?? '')}</span>
         {item.error !== undefined ? (
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
+            size="small"
             data-feature="runner.progress@list"
             onClick={() => {
               void window.datardo.dismiss({ kind: 'work', id: item.id });
             }}
           >
             {runnerText.dismiss}
-          </button>
+          </Button>
         ) : item.cancellable ? (
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
+            size="small"
             data-feature="runner.cancel@list"
             onClick={() => {
               void window.datardo.cancel(item.id as WorkId);
             }}
           >
             {runnerText.cancel}
-          </button>
+          </Button>
         ) : (
           <span className={styles['muted']}>{item.cannotCancel ?? ''}</span>
         )}
@@ -127,16 +127,14 @@ export function WorkList(): React.JSX.Element | null {
     >
       <div className={styles['line']}>
         <h2 className={styles['heading']}>{runnerText.workInProgress}</h2>
-        <button
-          type="button"
-          className={styles['button']}
-          aria-label={runnerText.close}
+        <IconButton
+          icon="close"
+          label={runnerText.close}
+          size="small"
           onClick={() => {
             setOpen(false);
           }}
-        >
-          <span className="codicon codicon-close" aria-hidden="true" />
-        </button>
+        />
       </div>
       <ul className={styles['items']}>
         {work.items.map((item) => (

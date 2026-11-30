@@ -11,6 +11,7 @@ import { connectionId } from '../../../shared/ids';
 import type { AppState } from '../../../shared/state';
 import { activeTabOf } from '../../../shared/state/tabs';
 import type { WatchPage } from '../../../shared/state/watch';
+import { Button } from '../../components/button';
 import { startFeature } from '../../shell/intent';
 import { useAppState } from '../../state/store';
 import { documentShows } from '../document/document-actions';
@@ -97,10 +98,8 @@ export function WatchInspector({ tabId }: { readonly tabId: string }): React.JSX
       </dl>
       <div className={styles['buttons']}>
         {detail.buttons.map((button) => (
-          <button
+          <Button
             key={button.element}
-            type="button"
-            className={styles['button']}
             data-feature={button.element}
             title={button.tooltip}
             onClick={() => {
@@ -108,7 +107,7 @@ export function WatchInspector({ tabId }: { readonly tabId: string }): React.JSX
             }}
           >
             {button.label}
-          </button>
+          </Button>
         ))}
       </div>
       {detail.sections.map((section) => (

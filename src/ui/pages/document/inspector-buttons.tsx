@@ -4,11 +4,14 @@
  * and the `…` menu with **Duplicate…** (`document.duplicate`) and **Delete document** (`document.delete`). A control
  * whose feature is not built is not drawn.
  */
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import type { InspectControl } from '../../../features/document/inspect';
 import { text } from '../../../features/document/text';
 import { formatsFor } from '../../../features/table/copy-as';
 import type { Document } from '../../../features/table/types';
+import { Button } from '../../components/button';
+import { IconButton } from '../../components/icon-button';
+import { MenuButton, MenuItem } from '../../components/menu-button';
+import { Segmented } from '../../components/segmented';
 import { isBuilt } from '../../query/built';
 import type { CollectionRef } from '../../query/collection-reads';
 import { changeSelection, selectCell } from '../../table/table-actions';
@@ -64,52 +67,48 @@ function pressed(props: ButtonsProps, control: InspectControl): void {
 
 function CopyAs({ props, control }: { readonly props: ButtonsProps; readonly control: InspectControl }) {
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger asChild>
-        <button type="button" className={styles['button']} data-feature={control.element}>
-          {control.label}
-        </button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles['menu']} aria-label={control.label} align="start">
-          {formatsFor(1).map((each) => (
-            <DropdownMenu.Item
-              key={each.format}
-              className={styles['item']}
-              title={each.description}
-              data-feature={control.element}
-              onSelect={() => {
-                void startOnDocuments(props.collectionRef, control.element ?? 'table.copy-as@inspector', {
-                  documents: [props.document],
-                  format: each.format,
-                });
-              }}
-            >
-              {each.label}
-            </DropdownMenu.Item>
-          ))}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    <MenuButton label={control.label} {...(control.element === undefined ? {} : { element: control.element })}>
+      {formatsFor(1).map((each) => (
+        <MenuItem
+          key={each.format}
+          title={each.description}
+          {...(control.element === undefined ? {} : { element: control.element })}
+          onSelect={() => {
+            void startOnDocuments(props.collectionRef, control.element ?? 'table.copy-as@inspector', {
+              documents: [props.document],
+              format: each.format,
+            });
+          }}
+        >
+          {each.label}
+        </MenuItem>
+      ))}
+    </MenuButton>
   );
 }
 
-function Button({ props, control }: { readonly props: ButtonsProps; readonly control: InspectControl }) {
+function ControlButton({ props, control }: { readonly props: ButtonsProps; readonly control: InspectControl }) {
   const icon = icons[control.label];
+  const onClick = (): void => {
+    pressed(props, control);
+  };
+  if (icon !== undefined) {
+    return (
+      <IconButton
+        icon={icon}
+        label={control.label}
+        {...(control.tooltip === undefined ? {} : { tooltip: control.tooltip })}
+        weight="secondary"
+        data-feature={control.element}
+        disabled={!control.enabled}
+        onClick={onClick}
+      />
+    );
+  }
   return (
-    <button
-      type="button"
-      className={styles['button']}
-      data-feature={control.element}
-      disabled={!control.enabled}
-      title={control.tooltip ?? (icon === undefined ? undefined : control.label)}
-      aria-label={icon === undefined ? undefined : control.label}
-      onClick={() => {
-        pressed(props, control);
-      }}
-    >
-      {icon === undefined ? control.label : <span className={`codicon codicon-${icon}`} aria-hidden="true" />}
-    </button>
+    <Button data-feature={control.element} disabled={!control.enabled} title={control.tooltip} onClick={onClick}>
+      {control.label}
+    </Button>
   );
 }
 
@@ -119,31 +118,21 @@ function MoreMenu({ props }: { readonly props: ButtonsProps }): React.JSX.Elemen
     return null;
   }
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger asChild>
-        <button type="button" className={styles['button']} aria-label={text.inspect.more} title={text.inspect.more}>
-          <span className="codicon codicon-ellipsis" aria-hidden="true" />
-        </button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles['menu']} aria-label={text.inspect.more} align="end">
-          {entries.map((control) => (
-            <DropdownMenu.Item
-              key={control.label}
-              className={styles['item']}
-              data-feature={control.element}
-              title={control.tooltip}
-              disabled={!control.enabled}
-              onSelect={() => {
-                pressed(props, control);
-              }}
-            >
-              {control.label}
-            </DropdownMenu.Item>
-          ))}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    <MenuButton label={text.inspect.more} icon="ellipsis" iconOnly weight="plain" align="end">
+      {entries.map((control) => (
+        <MenuItem
+          key={control.label}
+          {...(control.element === undefined ? {} : { element: control.element })}
+          {...(control.tooltip === undefined ? {} : { title: control.tooltip })}
+          disabled={!control.enabled}
+          onSelect={() => {
+            pressed(props, control);
+          }}
+        >
+          {control.label}
+        </MenuItem>
+      ))}
+    </MenuButton>
   );
 }
 
@@ -153,21 +142,14 @@ function ModeSwitch({ props }: { readonly props: ButtonsProps }): React.JSX.Elem
     ['text', text.inspect.text],
   ] as const;
   return (
-    <span className={styles['switch']} role="group" aria-label={`${text.inspect.tree} / ${text.inspect.text}`}>
-      {modes.map(([mode, label]) => (
-        <button
-          key={mode}
-          type="button"
-          className={styles['button']}
-          aria-pressed={props.memory.mode === mode}
-          onClick={() => {
-            changeInspect(props.collectionRef.tab, (before) => ({ ...before, mode }));
-          }}
-        >
-          {label}
-        </button>
-      ))}
-    </span>
+    <Segmented
+      label={`${text.inspect.tree} / ${text.inspect.text}`}
+      value={props.memory.mode}
+      choices={modes.map(([mode, label]) => ({ value: mode, label }))}
+      onChange={(mode) => {
+        changeInspect(props.collectionRef.tab, (before) => ({ ...before, mode }));
+      }}
+    />
   );
 }
 
@@ -183,7 +165,7 @@ export function InspectorButtons(props: ButtonsProps): React.JSX.Element {
             <CopyAs props={props} control={control} />
           </span>
         ) : (
-          <Button key={control.label} props={props} control={control} />
+          <ControlButton key={control.label} props={props} control={control} />
         ),
       )}
       <MoreMenu props={props} />

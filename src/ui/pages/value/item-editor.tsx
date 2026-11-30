@@ -12,6 +12,8 @@ import { rowName, type ValueRow } from '../../../features/value/show';
 import { viewText } from '../../../features/value/text';
 import { typedBytes } from '../../../features/value/typed-bytes';
 import { nameText } from '../../../features/value/types';
+import { TextArea } from '../../components/field';
+import { Segmented } from '../../components/segmented';
 import { Dialog, DialogButton } from '../../shell/dialog';
 import { cellOf, saveCell } from './value-actions';
 import { changeValue, type CellEditing } from './value-store';
@@ -85,24 +87,24 @@ function Formats(props: {
 }) {
   const { tabId, shown, row, editing } = props;
   return (
-    <span className={styles['formats']} role="group" aria-label="Format">
-      {shown.formats.map((control) => (
-        <button
-          key={control.label}
-          type="button"
-          className={styles['button']}
-          data-feature={control.element}
-          aria-pressed={formatOf[control.label] === shown.format}
-          onMouseDown={(event) => {
-            event.preventDefault();
-          }}
-          onClick={() => {
-            chooseFormat(tabId, { shown, row, editing }, control.label);
-          }}
-        >
-          {control.label}
-        </button>
-      ))}
+    <span
+      className={styles['formats']}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
+    >
+      <Segmented
+        label="Format"
+        value={shown.formats.find((control) => formatOf[control.label] === shown.format)?.label}
+        choices={shown.formats.map((control) => ({
+          value: control.label,
+          label: control.label,
+          element: control.element,
+        }))}
+        onChange={(label) => {
+          chooseFormat(tabId, { shown, row, editing }, label);
+        }}
+      />
     </span>
   );
 }
@@ -165,8 +167,9 @@ export function CellEditor(props: {
         }
       }}
     >
-      <textarea
+      <TextArea
         ref={input}
+        face="code"
         className={styles['cell-input']}
         aria-label={`${editing.column} of ${nameText(rowName(row))}`}
         data-feature={shown.save.element}
@@ -230,7 +233,8 @@ function DialogEditor(props: {
       }
     >
       <Formats tabId={tabId} shown={shown} row={row} editing={editing} />
-      <textarea
+      <TextArea
+        face="code"
         className={styles['dialog-input']}
         aria-label={shown.title}
         data-autofocus=""

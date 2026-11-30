@@ -29,25 +29,6 @@
   flex: 1;
 }
 
-.button {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-island);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.button[aria-disabled='true'] {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.button:hover {
-  background: var(--color-hover);
-}
-
 .line,
 .warning {
   margin: 0;
@@ -208,7 +189,6 @@
 }
 
 /* The focus, last: it wins over the states above. */
-.button:focus-visible,
 .table:focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: calc(-1 * var(--focus-width));

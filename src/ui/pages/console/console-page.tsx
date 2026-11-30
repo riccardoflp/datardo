@@ -11,6 +11,8 @@ import type { ConsoleState } from '../../../features/console/types';
 import type { AppState } from '../../../shared/state';
 import { savedConnection } from '../../../shared/state/connections';
 import { activeTabOf, type TabShows } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
+import { menuClass } from '../../components/menu-button';
 import { useAppState } from '../../state/store';
 import { useTree } from '../../tree/tree-store';
 import { clearOutput, readDocs, runLine, versionOf } from './console-actions';
@@ -32,21 +34,19 @@ function Toolbar(props: {
     <div className={styles['toolbar']} role="toolbar" aria-label={toolbar.database.label}>
       <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger asChild>
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
             data-feature={toolbar.database.element}
             aria-label={`${toolbar.database.label}: ${toolbar.database.value}`}
           >
             {toolbar.database.value}
-          </button>
+          </Button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content className={styles['menu']} aria-label={toolbar.database.label} align="start">
+          <DropdownMenu.Content className={menuClass('menu')} aria-label={toolbar.database.label} align="start">
             {toolbar.database.choices.map((choice) => (
               <DropdownMenu.Item
                 key={choice.label}
-                className={styles['menu-item']}
+                className={menuClass('item')}
                 onSelect={() => {
                   runLine(console.connection, choice.line, 'toolbar');
                 }}
@@ -57,16 +57,14 @@ function Toolbar(props: {
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         data-feature={toolbar.clear.element}
         onClick={() => {
           clearOutput(tabId, console.connection, 'toolbar');
         }}
       >
         {toolbar.clear.label}
-      </button>
+      </Button>
       <span className={styles['notice']}>{toolbar.notice}</span>
     </div>
   );

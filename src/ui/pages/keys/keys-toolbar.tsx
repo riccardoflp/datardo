@@ -13,6 +13,9 @@ import { databaseTarget, tabArgs } from './keys-actions';
 import { KeysMenu, type OpenKeysMenu } from './keys-menu';
 import { scanMore, scanType, scanTyped, stopScan } from './keys-reads';
 import { changeTab, takesFocus, useFocusAsks, type KeysTab } from './keys-store';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
+import { Select } from '../../components/select';
 import styles from './keys-page.module.css';
 
 /** What the toolbar is drawn with. */
@@ -52,10 +55,9 @@ function PatternField({ tabId, tab, toolbar }: ToolbarProps): React.JSX.Element 
   }, [asks, where]);
   return (
     <span className={styles['pattern']}>
-      <input
+      <TextInput
         ref={field}
-        className={styles['input']}
-        type="text"
+        className={styles['pattern-input']}
         aria-label={text.show.pattern}
         placeholder={toolbar.field.placeholder}
         data-feature={toolbar.field.element}
@@ -77,7 +79,7 @@ function PatternField({ tabId, tab, toolbar }: ToolbarProps): React.JSX.Element 
   );
 }
 
-function Button(props: {
+function ToolbarButton(props: {
   readonly control: PageControl;
   readonly onClick: () => void;
   /** Kept in its place but not seen, not reached by `Tab` and not read out: nothing beside it moves. */
@@ -85,9 +87,7 @@ function Button(props: {
 }): React.JSX.Element {
   const { control } = props;
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       {...(props.hidden === true ? { style: { visibility: 'hidden' }, tabIndex: -1, 'aria-hidden': true } : {})}
       {...(control.element === undefined ? {} : { 'data-feature': control.element })}
       disabled={control.enabled === false}
@@ -95,7 +95,7 @@ function Button(props: {
       onClick={props.onClick}
     >
       {control.label}
-    </button>
+    </Button>
   );
 }
 
@@ -106,51 +106,45 @@ export function KeysToolbar(props: ToolbarProps & { readonly keys: readonly stri
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={text.show.table}>
       <PatternField tabId={tabId} tab={tab} toolbar={toolbar} />
-      <select
-        className={styles['input']}
+      <Select
+        className={styles['type']}
         aria-label={text.show.typeFilter}
         data-feature={toolbar.type.element}
         value={toolbar.type.value}
-        onChange={(event) => {
-          scanType(tabId, event.target.value);
+        options={toolbar.type.options}
+        onChange={(type) => {
+          scanType(tabId, type);
         }}
-      >
-        {toolbar.type.options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <Button
+      />
+      <ToolbarButton
         control={toolbar.scanMore}
         onClick={() => {
           scanMore(tabId);
         }}
       />
-      <Button
+      <ToolbarButton
         control={{ label: text.show.cancel, feature: 'key.scan' }}
         hidden={!tab.scanning}
         onClick={() => {
           stopScan(tabId);
         }}
       />
-      <Button
+      <ToolbarButton
         control={toolbar.refresh}
         onClick={() => {
           startFeature('key.refresh', { place: 'toolbar', target: { kind: 'tab', tab: tabId as TabId } });
         }}
       />
       {toolbar.newKey === undefined ? null : (
-        <Button
+        <ToolbarButton
           control={toolbar.newKey}
           onClick={() => {
             startFeature('key.new', { place: 'toolbar', target: databaseTarget(tab), args: tabArgs(tab) });
           }}
         />
       )}
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
+        weight="plain"
         aria-haspopup="menu"
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
@@ -158,7 +152,7 @@ export function KeysToolbar(props: ToolbarProps & { readonly keys: readonly stri
         }}
       >
         {text.show.more}
-      </button>
+      </Button>
       {toolbar.notice === undefined ? null : (
         <span className={styles['notice']} role="status">
           {toolbar.notice}

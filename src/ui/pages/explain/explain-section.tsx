@@ -6,6 +6,7 @@
  * active again.
  */
 import { useEffect, useRef } from 'react';
+import { Button } from '../../components/button';
 import { view, type ExplainSectionState } from '../../../features/explain/show';
 import { text } from '../../../features/explain/text';
 import type { CollectionRef } from '../../query/collection-reads';
@@ -81,9 +82,7 @@ export function ExplainSection({
       />
       <div className={styles['toolbar']} role="toolbar" aria-label={text.section}>
         <h2 className={styles['title']}>{shown.title}</h2>
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature={shown.raw.element}
           disabled={!shown.raw.enabled}
           onClick={() => {
@@ -91,7 +90,7 @@ export function ExplainSection({
           }}
         >
           {shown.raw.label}
-        </button>
+        </Button>
       </div>
       <div className={styles['body']}>
         {shown.running === undefined ? null : <p className={styles['message']}>{shown.running}</p>}
@@ -99,14 +98,9 @@ export function ExplainSection({
         {shown.cancelled === undefined ? null : (
           <p className={styles['message']}>
             {shown.cancelled.text}{' '}
-            <button
-              type="button"
-              className={styles['button']}
-              data-feature={shown.cancelled.element}
-              onClick={() => void runExplain(ref, 'query-bar')}
-            >
+            <Button data-feature={shown.cancelled.element} onClick={() => void runExplain(ref, 'query-bar')}>
               {shown.cancelled.runAgain}
-            </button>
+            </Button>
           </p>
         )}
         {shown.summary === undefined ? null : (

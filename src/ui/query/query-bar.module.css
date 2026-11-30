@@ -27,98 +27,6 @@
   grid-template-columns: auto auto minmax(0, 1fr) auto;
 }
 
-.digits {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--editor-line-min-height);
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-body);
-}
-
-.digits::placeholder {
-  color: var(--color-text-muted);
-}
-
-.digits[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-
-.digits:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
-  outline-offset: calc(var(--focus-width) * -1);
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--editor-line-min-height);
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-island);
-  color: var(--color-text);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.button:hover {
-  background: var(--color-hover);
-}
-
-.button[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-selected);
-}
-
-.button[aria-disabled='true'],
-.button:disabled {
-  color: var(--color-text-muted);
-  cursor: default;
-}
-
-.run {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-accent-text);
-}
-
-.run:hover {
-  background: var(--color-accent);
-}
-
-.menu {
-  z-index: var(--z-dialog);
-  padding: var(--space-1);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-medium);
-  background: var(--color-raised);
-  color: var(--color-text);
-}
-
-.item {
-  display: flex;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-small);
-  outline: none;
-  cursor: default;
-}
-
-.item[data-highlighted] {
-  background: var(--color-selected);
-}
-
-.tick {
-  width: var(--icon-size);
-}
-
 .error {
   display: flex;
   flex-wrap: wrap;
@@ -216,37 +124,15 @@
   border-style: dashed;
 }
 
-.input,
-.select {
-  min-height: var(--editor-line-min-height);
-  padding: var(--space-0) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-canvas);
-  color: var(--color-text);
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-body);
-}
-
-.input {
+.builder-row .input {
   flex: 1 1 calc(var(--space-6) * 4);
+  width: auto;
   min-width: 0;
-}
-
-.input::placeholder {
-  color: var(--color-text-muted);
 }
 
 .note {
   margin: 0;
   color: var(--color-text-muted);
-}
-
-.button:focus-visible,
-.select:focus-visible,
-.input:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
-  outline-offset: calc(var(--focus-width) * -1);
 }
 
 /* The builder in the query pane: Condition and Clear on a line of their own, and each row on two lines, the field and

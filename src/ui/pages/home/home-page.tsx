@@ -9,7 +9,6 @@ import { useState, type KeyboardEvent } from 'react';
 import { view as homeView, type HomeButton, type WithConnections } from '../../../features/home/show';
 import { featureId } from '../../../shared/ids';
 import type { AppState } from '../../../shared/state';
-import menuStyles from '../../connection/connection-menu.module.css';
 import { FolderMenuButton } from '../../connection/folder-menu';
 import { isRunnable } from '../../query/built';
 import { startFeature } from '../../shell/intent';
@@ -18,6 +17,10 @@ import { useAppState } from '../../state/store';
 import { HomeCard } from './home-card';
 import { JumpBackIn } from './jump-back-in';
 import styles from './home-page.module.css';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
+import { IconButton } from '../../components/icon-button';
+import { menuClass } from '../../components/menu-button';
 
 /** The filter field, which typing anywhere in the page types in. */
 const filterId = 'home-filter';
@@ -44,10 +47,9 @@ function Welcome(props: {
       <p className={styles['muted']}>{shown.line}</p>
       <div className={styles['buttons']}>
         {[shown.add, shown.import].map((button, index) => (
-          <button
+          <Button
             key={button.element}
-            type="button"
-            className={index === 0 ? styles['primary'] : styles['button']}
+            weight={index === 0 ? 'primary' : 'secondary'}
             data-feature={button.element}
             disabled={!isBuilt(button)}
             onClick={() => {
@@ -55,7 +57,7 @@ function Welcome(props: {
             }}
           >
             {button.label}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -67,16 +69,14 @@ function MoreMenu({ more }: { readonly more: WithConnections['more'] }): React.J
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
-        <button type="button" className={styles['iconButton']} aria-label={more.label} title={more.label}>
-          <span className="codicon codicon-ellipsis" aria-hidden="true" />
-        </button>
+        <IconButton icon="ellipsis" label={more.label} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={menuStyles['menu']} aria-label={more.label} align="end">
+        <DropdownMenu.Content className={menuClass('menu')} aria-label={more.label} align="end">
           {more.entries.map((entry) => (
             <DropdownMenu.Item
               key={entry.element}
-              className={menuStyles['item']}
+              className={menuClass('item')}
               data-feature={entry.element}
               disabled={!isBuilt(entry)}
               onSelect={() => {
@@ -100,7 +100,7 @@ function FilterRow(props: {
   const { shown } = props;
   return (
     <div className={styles['filterRow']}>
-      <input
+      <TextInput
         id={filterId}
         type="search"
         className={styles['filter']}
@@ -138,16 +138,15 @@ function FilterRow(props: {
         </div>
       )}
       <span className={styles['grow']} />
-      <button
-        type="button"
-        className={styles['primary']}
+      <Button
+        weight="primary"
         data-feature={shown.add.element}
         onClick={() => {
           start(shown.add);
         }}
       >
         {shown.add.label}
-      </button>
+      </Button>
       <MoreMenu more={shown.more} />
     </div>
   );
@@ -203,7 +202,7 @@ function Connections(props: { readonly shown: WithConnections; readonly state: A
                 <span className={`codicon codicon-chevron-${group.collapsed ? 'right' : 'down'}`} aria-hidden="true" />
                 {group.heading}
               </button>
-              <FolderMenuButton folder={group.folder} place="home" className={styles['iconButton']} />
+              <FolderMenuButton folder={group.folder} place="home" />
             </div>
           )}
           {group.cards.length === 0 ? null : (

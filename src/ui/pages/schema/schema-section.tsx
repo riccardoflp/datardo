@@ -5,6 +5,8 @@
  * the section is shown, once the connection is connected.
  */
 import { useEffect } from 'react';
+import { Select } from '../../components/select';
+import { Button } from '../../components/button';
 import type { SampleResult } from '../../../features/schema/sample';
 import { view, type SchemaSectionState, type SchemaSectionView } from '../../../features/schema/show';
 import { text } from '../../../features/schema/text';
@@ -51,35 +53,26 @@ function Toolbar({ shown, collectionRef: ref, place }: ToolbarProps): React.JSX.
       </span>
       <label className={styles['sample']} title={toolbar.sample.hint}>
         {toolbar.sample.label}
-        <select
-          className={styles['select']}
+        <Select
+          aria-label={toolbar.sample.label}
           data-feature={toolbar.sample.element}
-          value={toolbar.sample.sizes.find((size) => size.chosen)?.size}
-          onChange={(event) => {
-            chooseSize(ref, Number(event.target.value));
+          value={toolbar.sample.sizes.find((size) => size.chosen)?.size.toString()}
+          options={toolbar.sample.sizes.map((size) => ({ value: size.size.toString(), label: size.label }))}
+          onChange={(chosen) => {
+            chooseSize(ref, Number(chosen));
           }}
-        >
-          {toolbar.sample.sizes.map((size) => (
-            <option key={size.size} value={size.size}>
-              {size.label}
-            </option>
-          ))}
-        </select>
+        />
       </label>
       {toolbar.validationRules === undefined ? null : (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           onClick={() => {
             showSection(place, 'validation', 'toolbar');
           }}
         >
           {toolbar.validationRules.label}
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         data-feature={toolbar.generate.element}
         disabled={!toolbar.generate.enabled}
         onClick={() => {
@@ -87,18 +80,16 @@ function Toolbar({ shown, collectionRef: ref, place }: ToolbarProps): React.JSX.
         }}
       >
         {toolbar.generate.label}
-      </button>
+      </Button>
       {[toolbar.expandAll, toolbar.collapseAll].map((button) => (
-        <button
+        <Button
           key={button.label}
-          type="button"
-          className={styles['button']}
           onClick={() => {
             expandFields(ref, button.next);
           }}
         >
           {button.label}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -136,14 +127,9 @@ export function SchemaSection({
           {shown.cancelled === undefined ? null : (
             <p className={styles['message']}>
               {shown.cancelled.text}{' '}
-              <button
-                type="button"
-                className={styles['button']}
-                data-feature={shown.cancelled.element}
-                onClick={() => void analyze(ref, 'toolbar')}
-              >
+              <Button data-feature={shown.cancelled.element} onClick={() => void analyze(ref, 'toolbar')}>
                 {shown.cancelled.runAgain}
-              </button>
+              </Button>
             </p>
           )}
           {shown.rows.length === 0 ? null : (

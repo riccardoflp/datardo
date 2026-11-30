@@ -7,6 +7,8 @@
  */
 import { useState } from 'react';
 import type { ItemView } from '../../../features/task/show';
+import { Button } from '../../components/button';
+import { Switch } from '../../components/switch';
 import { startFeature } from '../../shell/intent';
 import { TaskDetails } from './task-details';
 import { TaskMenu, type OpenTaskMenu } from './task-menu';
@@ -45,9 +47,7 @@ function onKey(event: React.KeyboardEvent, item: ItemView, openMenu: (menu: Open
 function RunButton({ item }: { readonly item: ItemView }): React.JSX.Element {
   const button = item.button;
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       data-feature={button.element}
       title={button.tooltip}
       onClick={(event) => {
@@ -56,16 +56,13 @@ function RunButton({ item }: { readonly item: ItemView }): React.JSX.Element {
       }}
     >
       {button.label}
-    </button>
+    </Button>
   );
 }
 
-function Switch({ item }: { readonly item: ItemView }): React.JSX.Element {
+function EnabledSwitch({ item }: { readonly item: ItemView }): React.JSX.Element {
   return (
-    <input
-      type="checkbox"
-      role="switch"
-      className={styles['switch']}
+    <Switch
       checked={item.enabled.on}
       title={item.enabled.tooltip}
       aria-label={item.enabled.tooltip}
@@ -111,7 +108,7 @@ export function TaskItem(props: { readonly item: ItemView; readonly selected: bo
       }}
     >
       <div className={styles['row']}>
-        <Switch item={item} />
+        <EnabledSwitch item={item} />
         <div className={styles['name']}>
           <button
             type="button"

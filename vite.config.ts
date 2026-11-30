@@ -25,6 +25,7 @@ export default defineConfig({
   build: {
     outDir: resolve('out/window'),
     emptyOutDir: true,
-    rolldownOptions: { input: { index: resolve('src/ui/index.html') } },
+    // The page of the kit (M45) is built beside the window's, for the screenshot test of test/ui/components.
+    rolldownOptions: { input: { index: resolve('src/ui/index.html'), kit: resolve('src/ui/kit.html') } },
   },
 });

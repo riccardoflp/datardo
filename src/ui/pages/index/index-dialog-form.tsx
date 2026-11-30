@@ -9,7 +9,12 @@ import { withTtlTyped, withTyped } from '../../../features/index/dialog';
 import { typedInput } from '../../../features/index/parts/typed-input';
 import { text } from '../../../features/index/text';
 import type { FieldHint } from '../../../features/query/field-hints';
+import { Button } from '../../components/button';
+import { Checkbox } from '../../components/checkbox';
 import { MongoshEditor } from '../../components/editor/mongosh-editor';
+import { Field, TextInput } from '../../components/field';
+import { IconButton } from '../../components/icon-button';
+import { Select } from '../../components/select';
 import styles from './index.module.css';
 
 /** What a part of the dialog is given. */
@@ -44,43 +49,31 @@ function RowButtons({ props, at }: { readonly props: DialogPartProps; readonly a
   const locked = props.shown.locked;
   return (
     <>
-      <button
-        type="button"
-        className={styles['row-button']}
-        title={text.dialog.up}
-        aria-label={text.dialog.up}
+      <IconButton
+        icon="arrow-up"
+        label={text.dialog.up}
         disabled={locked || at === 0}
         onClick={() => {
           withRows(props, moved(rows, at, -1));
         }}
-      >
-        ↑
-      </button>
-      <button
-        type="button"
-        className={styles['row-button']}
-        title={text.dialog.down}
-        aria-label={text.dialog.down}
+      />
+      <IconButton
+        icon="arrow-down"
+        label={text.dialog.down}
         disabled={locked || at === rows.length - 1}
         onClick={() => {
           withRows(props, moved(rows, at, 1));
         }}
-      >
-        ↓
-      </button>
-      <button
-        type="button"
-        className={styles['row-button']}
-        title={text.dialog.remove}
-        aria-label={text.dialog.remove}
+      />
+      <IconButton
+        icon="close"
+        label={text.dialog.remove}
         disabled={locked}
         onClick={() => {
           const left = rows.filter((_row, index) => index !== at);
           withRows(props, left.length === 0 ? [{ field: '', type: '1', weight: '' }] : left);
         }}
-      >
-        ✕
-      </button>
+      />
     </>
   );
 }
@@ -98,8 +91,8 @@ function FieldLine({ props, at }: { readonly props: DialogPartProps; readonly at
   };
   return (
     <div className={styles['field-row']}>
-      <input
-        className={styles['input']}
+      <TextInput
+        className={styles['grow']}
         aria-label={text.dialog.fieldLabel(at + 1)}
         placeholder={text.dialog.fieldPlaceholder}
         list={fieldList}
@@ -110,24 +103,18 @@ function FieldLine({ props, at }: { readonly props: DialogPartProps; readonly at
           edit({ field: event.target.value });
         }}
       />
-      <select
-        className={styles['input']}
+      <Select
         aria-label={text.dialog.typeLabel(at + 1)}
         value={row.type}
+        options={row.types}
         disabled={props.shown.locked}
-        onChange={(event) => {
-          edit({ type: event.target.value });
+        onChange={(type) => {
+          edit({ type });
         }}
-      >
-        {row.types.map((type) => (
-          <option key={type.value} value={type.value}>
-            {type.label}
-          </option>
-        ))}
-      </select>
+      />
       {row.weighted ? (
-        <input
-          className={`${styles['input'] ?? ''} ${styles['narrow'] ?? ''}`}
+        <TextInput
+          className={styles['narrow']}
           aria-label={text.dialog.weightLabel(at + 1)}
           placeholder={text.dialog.weightPlaceholder}
           inputMode="numeric"
@@ -158,9 +145,9 @@ export function FieldsPart(props: DialogPartProps): React.JSX.Element {
         ))}
       </datalist>
       <div>
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
+          weight="plain"
+          icon="add"
           title={text.dialog.addFieldHint}
           disabled={props.shown.locked}
           onClick={() => {
@@ -168,7 +155,7 @@ export function FieldsPart(props: DialogPartProps): React.JSX.Element {
           }}
         >
           {text.dialog.addField}
-        </button>
+        </Button>
       </div>
     </fieldset>
   );
@@ -186,17 +173,15 @@ function Flag(props: {
 }): React.JSX.Element {
   const form = props.part.state.form;
   return (
-    <label className={styles['check']} title={props.hint}>
-      <input
-        type="checkbox"
-        checked={form[props.flag]}
-        disabled={props.part.shown.locked}
-        onChange={(event) => {
-          withForm(props.part, { ...form, [props.flag]: event.target.checked });
-        }}
-      />
-      {props.label}
-    </label>
+    <Checkbox
+      label={props.label}
+      title={props.hint}
+      checked={form[props.flag]}
+      disabled={props.part.shown.locked}
+      onChange={(checked) => {
+        withForm(props.part, { ...form, [props.flag]: checked });
+      }}
+    />
   );
 }
 
@@ -205,20 +190,17 @@ function TtlLine(props: DialogPartProps): React.JSX.Element {
   const locked = props.shown.locked;
   return (
     <div className={styles['field-row']}>
-      <label className={styles['check']}>
-        <input
-          type="checkbox"
-          checked={form.ttl.on}
-          disabled={locked}
-          onChange={(event) => {
-            withForm(props, { ...form, ttl: { ...form.ttl, on: event.target.checked } });
-          }}
-        />
-        {text.dialog.ttl}
-      </label>
+      <Checkbox
+        label={text.dialog.ttl}
+        checked={form.ttl.on}
+        disabled={locked}
+        onChange={(checked) => {
+          withForm(props, { ...form, ttl: { ...form.ttl, on: checked } });
+        }}
+      />
       <span>{text.dialog.ttlBefore}</span>
-      <input
-        className={`${styles['input'] ?? ''} ${styles['narrow'] ?? ''}`}
+      <TextInput
+        className={styles['narrow']}
         aria-label={text.dialog.ttlValue}
         inputMode="numeric"
         value={form.ttl.value}
@@ -227,21 +209,15 @@ function TtlLine(props: DialogPartProps): React.JSX.Element {
           withForm(props, withTtlTyped(form, event.target.value));
         }}
       />
-      <select
-        className={styles['input']}
+      <Select<TtlUnit>
         aria-label={text.dialog.ttlUnit}
         value={form.ttl.unit}
+        options={ttlUnits.map((unit) => ({ value: unit, label: unit }))}
         disabled={locked}
-        onChange={(event) => {
-          withForm(props, { ...form, ttl: { ...form.ttl, unit: event.target.value as TtlUnit } });
+        onChange={(unit) => {
+          withForm(props, { ...form, ttl: { ...form.ttl, unit } });
         }}
-      >
-        {ttlUnits.map((unit) => (
-          <option key={unit} value={unit}>
-            {unit}
-          </option>
-        ))}
-      </select>
+      />
       <span>{text.dialog.ttlAfter}</span>
     </div>
   );
@@ -256,17 +232,14 @@ function TickedEditor(props: {
   const label = props.option === 'partial' ? text.dialog.partial : text.dialog.collation;
   return (
     <div className={styles['option']}>
-      <label className={styles['check']}>
-        <input
-          type="checkbox"
-          checked={ticked.on}
-          disabled={props.part.shown.locked}
-          onChange={(event) => {
-            withForm(props.part, { ...form, [props.option]: { ...ticked, on: event.target.checked } });
-          }}
-        />
-        {label}
-      </label>
+      <Checkbox
+        label={label}
+        checked={ticked.on}
+        disabled={props.part.shown.locked}
+        onChange={(checked) => {
+          withForm(props.part, { ...form, [props.option]: { ...ticked, on: checked } });
+        }}
+      />
       <MongoshEditor
         label={label}
         field={props.option}
@@ -289,10 +262,8 @@ function TickedEditor(props: {
 function NameLine(props: DialogPartProps): React.JSX.Element {
   const form = props.state.form;
   return (
-    <label className={styles['option']}>
-      {text.dialog.name}
-      <input
-        className={styles['input']}
+    <Field label={text.dialog.name}>
+      <TextInput
         placeholder={props.shown.namePlaceholder}
         value={form.name}
         disabled={props.shown.locked}
@@ -300,17 +271,15 @@ function NameLine(props: DialogPartProps): React.JSX.Element {
           withForm(props, { ...form, name: event.target.value });
         }}
       />
-    </label>
+    </Field>
   );
 }
 
 function LanguageLine(props: DialogPartProps): React.JSX.Element {
   const form = props.state.form;
   return (
-    <label className={styles['option']}>
-      {text.dialog.language}
-      <input
-        className={styles['input']}
+    <Field label={text.dialog.language}>
+      <TextInput
         placeholder={text.dialog.languagePlaceholder}
         value={form.language}
         disabled={props.shown.locked}
@@ -318,7 +287,7 @@ function LanguageLine(props: DialogPartProps): React.JSX.Element {
           withForm(props, { ...form, language: event.target.value });
         }}
       />
-    </label>
+    </Field>
   );
 }
 

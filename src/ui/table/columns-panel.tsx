@@ -5,6 +5,8 @@
  * `Space` ticks, `Alt+↑` and `Alt+↓` move the row among its siblings.
  */
 import { useEffect, useRef, useState } from 'react';
+import { TextInput } from '../components/field';
+import { Button } from '../components/button';
 import type { LayoutChange } from '../../features/table/arrange-columns';
 import { view } from '../../features/table/columns';
 import { text } from '../../features/table/text';
@@ -69,7 +71,7 @@ export function ColumnsPanel(props: TablePartProps): React.JSX.Element {
       }}
     >
       <div className={styles['panel-head']}>
-        <input
+        <TextInput
           ref={field}
           className={styles['search']}
           type="search"
@@ -84,10 +86,8 @@ export function ColumnsPanel(props: TablePartProps): React.JSX.Element {
           { button: shown.showAll, change: { kind: 'show-all' } as const },
           { button: shown.reset, change: { kind: 'reset' } as const },
         ].map((each) => (
-          <button
+          <Button
             key={each.button.label}
-            type="button"
-            className={styles['button']}
             data-feature={each.button.element}
             title={each.button.tip}
             onClick={() => {
@@ -95,7 +95,7 @@ export function ColumnsPanel(props: TablePartProps): React.JSX.Element {
             }}
           >
             {each.button.label}
-          </button>
+          </Button>
         ))}
       </div>
       {shown.empty === undefined ? (

@@ -83,7 +83,27 @@ const texts = [
 const fills: readonly (readonly [string, string])[] = [
   ['accent-text', 'accent'],
   ['accent-text', 'accent-hover'],
+  ['accent-text', 'accent-pressed'],
   ['danger-text', 'danger'],
+];
+
+/**
+ * The text of the kit's controls on their own grounds (D90): a field and a select, a badge, a tooltip, a segmented
+ * control's well and its chosen choice, a pressed button.
+ */
+const kitPairs: readonly (readonly [string, string])[] = [
+  ['text', 'field'],
+  ['text-muted', 'field'],
+  ['placeholder', 'field'],
+  ['text', 'badge'],
+  ['text-muted', 'badge'],
+  ['accent', 'selected'],
+  ['warning', 'warning-soft'],
+  ['danger', 'danger-soft'],
+  ['tooltip-text', 'tooltip'],
+  ['tooltip-key', 'tooltip'],
+  ['text', 'pressed'],
+  ['danger', 'island'],
 ];
 
 /** Where a field and the focus are drawn: never on a selected line, where a field is not shown. */
@@ -111,11 +131,11 @@ function failures(theme: Map<string, string>): string[] {
       check(text, surface, 4.5);
     }
   }
-  for (const [text, fill] of fills) {
+  for (const [text, fill] of [...fills, ...kitPairs]) {
     check(text, fill, 4.5);
   }
   for (const line of ['control-border', 'focus']) {
-    for (const surface of fieldSurfaces) {
+    for (const surface of [...fieldSurfaces, 'field']) {
       check(line, surface, 3);
     }
   }
@@ -166,7 +186,15 @@ describe('the contrast of the tokens (R10.10)', () => {
   });
 
   it('has every color both themes need', () => {
-    for (const name of [...texts, ...surfaces, ...fills.flat(), 'control-border', 'focus', 'island-border']) {
+    for (const name of [
+      ...texts,
+      ...surfaces,
+      ...fills.flat(),
+      ...kitPairs.flat(),
+      'control-border',
+      'focus',
+      'island-border',
+    ]) {
       expect(dark.has(name), `dark --color-${name}`).toBe(true);
       expect(light.has(name), `light --color-${name}`).toBe(true);
     }

@@ -8,6 +8,10 @@
 import { useEffect } from 'react';
 import { view, type PageControl, type StructurePageView } from '../../../features/structure/show';
 import { activeTabOf, type Tab } from '../../../shared/state/tabs';
+import { Badge } from '../../components/badge';
+import { Button } from '../../components/button';
+import { Checkbox } from '../../components/checkbox';
+import { Select } from '../../components/select';
 import { currentAppState, useAppState } from '../../state/store';
 import { StructureList } from './structure-list';
 import {
@@ -38,9 +42,7 @@ export function ControlButton(props: {
 }): React.JSX.Element {
   const { control, pressed, onPress } = props;
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       data-feature={control.element}
       title={control.hint}
       aria-pressed={pressed}
@@ -50,7 +52,7 @@ export function ControlButton(props: {
       }}
     >
       {control.label}
-    </button>
+    </Button>
   );
 }
 
@@ -61,9 +63,7 @@ function Sides({ tab, shown }: { readonly tab: string; readonly shown: Structure
       <span className={styles['label']}>{shown.left.label}</span>
       <code className={styles['namespace']}>{shown.left.database}</code>
       <span className={styles['muted']}>{shown.left.connection}</span>
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         title={shown.swap.hint}
         aria-label={shown.swap.hint}
         aria-disabled={shown.swap.enabled ? undefined : true}
@@ -72,48 +72,41 @@ function Sides({ tab, shown }: { readonly tab: string; readonly shown: Structure
         }}
       >
         {shown.swap.label}
-      </button>
+      </Button>
       <span className={styles['label']}>{right.label}</span>
-      <label className={styles['field']} title={right.connection.hint}>
+      <span className={styles['field']} title={right.connection.hint}>
         <span>{right.connection.label}</span>
-        <select
+        <Select
           className={styles['select']}
           aria-label={right.connection.label}
-          value={right.connection.value ?? ''}
-          onChange={(event) => {
-            if (event.target.value !== '') void chooseConnection(tab, event.target.value, undefined, 'first-time');
+          value={right.connection.value}
+          placeholder="—"
+          options={right.connections.map((each) => ({
+            value: each.id,
+            label: [each.label, ...each.notes].join(' · '),
+          }))}
+          onChange={(connection) => {
+            void chooseConnection(tab, connection, undefined, 'first-time');
           }}
-        >
-          {right.connection.value === undefined ? <option value="">—</option> : null}
-          {right.connections.map((each) => (
-            <option key={each.id} value={each.id}>
-              {[each.label, ...each.notes].join(' · ')}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={styles['field']}>
+        />
+      </span>
+      <span className={styles['field']}>
         <span>{right.database.label}</span>
-        <select
+        <Select
           className={styles['select']}
           aria-label={right.database.label}
-          value={right.database.value ?? ''}
-          onChange={(event) => {
-            if (event.target.value !== '') chooseDatabase(tab, event.target.value);
+          value={right.database.value}
+          placeholder="—"
+          options={right.databases.map((name) => ({ value: name, label: name }))}
+          onChange={(database) => {
+            chooseDatabase(tab, database);
           }}
-        >
-          {right.database.value === undefined ? <option value="">—</option> : null}
-          {right.databases.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </span>
       {right.readOnly === undefined ? null : (
-        <span className={styles['badge']} title={right.readOnly.hint}>
+        <Badge tone="warning" title={right.readOnly.hint}>
           {right.readOnly.label}
-        </span>
+        </Badge>
       )}
       {right.message === undefined ? null : <p className={styles['message']}>{right.message}</p>}
     </div>
@@ -176,16 +169,15 @@ function Toolbar({ tab, shown }: { readonly tab: string; readonly shown: Structu
           setChoice(tab, { showAll: true });
         }}
       />
-      <label className={styles['check']} title={toolbar.includeDrops.hint}>
-        <input
-          type="checkbox"
+      <span title={toolbar.includeDrops.hint}>
+        <Checkbox
+          label={toolbar.includeDrops.label}
           checked={toolbar.includeDrops.on}
-          onChange={(event) => {
-            setChoice(tab, { drops: event.target.checked });
+          onChange={(drops) => {
+            setChoice(tab, { drops });
           }}
         />
-        {toolbar.includeDrops.label}
-      </label>
+      </span>
       <span className={styles['grow']} />
       <ControlButton
         control={toolbar.copyScript}

@@ -1,0 +1,65 @@
+/* The page of the kit, laid out as the board Kit A: an island, sections in two columns, the buttons over both. */
+.page {
+  min-height: 100%;
+  padding: var(--space-5);
+  background: var(--color-canvas);
+}
+
+.title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-large);
+  font-weight: var(--font-weight-strong);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-6);
+  align-content: start;
+  max-width: 1100px;
+  padding: var(--space-6) var(--space-6);
+  border: var(--border-width) solid var(--color-island-border);
+  border-radius: var(--radius-island);
+  background: var(--color-island);
+}
+
+.section,
+.wide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.heading {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+@media (width <= 900px) {
+  .board,
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

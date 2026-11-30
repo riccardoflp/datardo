@@ -15,6 +15,7 @@ import { DocumentInspector } from '../pages/document/document-inspector';
 import { IndexInspector } from '../pages/index/index-inspector';
 import { FormattingPane } from '../table/formatting-pane';
 import { useAppState } from '../state/store';
+import { IconButton } from '../components/icon-button';
 import { startFeature } from './intent';
 import styles from './bars.module.css';
 
@@ -146,18 +147,14 @@ export function Inspector({
         ) : (
           <ViewTabs views={shown.views} />
         )}
-        <button
-          type="button"
-          className={styles['bar-button']}
+        <IconButton
+          icon="layout-sidebar-right-off"
+          label={shown.hide.label}
           data-feature="nav.toggle-inspector@inspector"
-          aria-label={shown.hide.label}
-          title={shown.hide.label}
           onClick={() => {
             startFeature(shown.hide.feature, { place: 'inspector', args: { hidden: true } });
           }}
-        >
-          <span className="codicon codicon-layout-sidebar-right-off" aria-hidden="true" />
-        </button>
+        />
       </div>
       {shown.views !== undefined && shown.views.shown === 'selection' && shown.title !== '' ? (
         <span className={styles['cut']}>{shown.title}</span>

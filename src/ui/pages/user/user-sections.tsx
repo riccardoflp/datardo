@@ -11,6 +11,7 @@ import { text } from '../../../features/user/text';
 import { roleKey, userKey, type UserControl } from '../../../features/user/types';
 import { ServerGrid, type GridCell } from '../server/server-grid';
 import { act } from './user-actions';
+import { Checkbox } from '../../components/checkbox';
 import { ControlButton, RowMenu, type OpenMenu } from './user-parts';
 import { changeUsersTab, type UsersSelection, type UsersTab } from './user-store';
 import styles from '../server/server-page.module.css';
@@ -188,16 +189,9 @@ export function RolesSection(props: {
     <div className={`${styles['section']} ${styles['filled']}`}>
       <div className={styles['toolbar']} role="toolbar" aria-label={text.sections.roles}>
         {section.create === undefined ? null : <ControlButton control={section.create} place="toolbar" />}
-        <label className={styles['field']} title={section.builtIn.tooltip}>
-          <input
-            type="checkbox"
-            checked={section.builtIn.checked}
-            onChange={(event) => {
-              props.onBuiltIn(event.target.checked);
-            }}
-          />
-          <span>{section.builtIn.label}</span>
-        </label>
+        <span title={section.builtIn.tooltip}>
+          <Checkbox label={section.builtIn.label} checked={section.builtIn.checked} onChange={props.onBuiltIn} />
+        </span>
         <span className={styles['count']} role="status">
           {section.count}
         </span>

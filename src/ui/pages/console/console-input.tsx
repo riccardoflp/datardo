@@ -12,6 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { lineWithSuggestion, suggestions } from '../../../features/console/autocomplete';
 import { inputLines, view as inputView, type InputView } from '../../../features/console/input';
 import type { CommandDoc, ConsoleState } from '../../../features/console/types';
+import { Button } from '../../components/button';
 import { hasUnclosedQuote, redisColors, redisEditorTheme } from '../../components/editor/redis-editor';
 import { browse, clearOutput, runInput, stopCommand } from './console-actions';
 import { changeTab, consoleTabOf, type ConsoleTab } from './console-store';
@@ -310,9 +311,8 @@ export function ConsoleInput(props: {
           {shown.running ? <span className={styles['spinner']} role="status" aria-label={console.running} /> : null}
         </span>
         <div ref={host} className={styles['editor']} data-invalid={hasUnclosedQuote(tab.typed) ? 'true' : undefined} />
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
+          weight="primary"
           data-feature={shown.button.element}
           onClick={() => {
             if (running) {
@@ -330,7 +330,7 @@ export function ConsoleInput(props: {
               </span>
             ))}
           </span>
-        </button>
+        </Button>
       </div>
       <Suggestions shown={shown} tabId={tabId} />
       <p className={styles['hint']} aria-live="polite" title={shown.hint?.syntax}>

@@ -7,6 +7,7 @@ import { openedOf, view } from '../../../features/connection/form';
 import type { FormOpened, FormView } from '../../../features/connection/form';
 import type { TabId } from '../../../shared/ids';
 import { activeTabOf } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
 import { useAppState } from '../../state/store';
 import { AddressPart, OplogPart, SettingsPart, type PartProps } from './form-sections';
 import { SshPart, TlsPart } from './tunnel-sections';
@@ -27,21 +28,13 @@ function Buttons(props: {
   const { test, cancel, save, saveAndConnect } = props.buttons;
   return (
     <div className={styles['buttons']}>
-      <button
-        type="button"
-        className={styles['button']}
-        data-feature={test.element}
-        disabled={test.disabled}
-        onClick={props.test}
-      >
+      <Button data-feature={test.element} disabled={test.disabled} onClick={props.test}>
         {test.label}
-      </button>
-      <button type="button" className={styles['button']} disabled={cancel.disabled} onClick={props.cancel}>
+      </Button>
+      <Button disabled={cancel.disabled} onClick={props.cancel}>
         {cancel.label}
-      </button>
-      <button
-        type="button"
-        className={styles['button']}
+      </Button>
+      <Button
         data-feature={save.element}
         disabled={save.disabled}
         onClick={() => {
@@ -49,10 +42,9 @@ function Buttons(props: {
         }}
       >
         {save.label}
-      </button>
-      <button
-        type="button"
-        className={styles['primary']}
+      </Button>
+      <Button
+        weight="primary"
         data-feature={saveAndConnect.element}
         disabled={saveAndConnect.disabled}
         onClick={() => {
@@ -60,7 +52,7 @@ function Buttons(props: {
         }}
       >
         {saveAndConnect.label}
-      </button>
+      </Button>
     </div>
   );
 }

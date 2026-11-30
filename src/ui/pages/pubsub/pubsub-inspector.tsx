@@ -12,6 +12,8 @@ import { useAppState } from '../../state/store';
 import { act } from './pubsub-actions';
 import { connectionOf, pageOfTab, readOnlyTooltip } from './pubsub-state';
 import { changePubSubTab, usePubSubTab } from './pubsub-store';
+import { Button } from '../../components/button';
+import { Segmented } from '../../components/segmented';
 import styles from './pubsub-page.module.css';
 
 /** How many characters of the value are drawn at a time (Datardo's choice). */
@@ -66,31 +68,24 @@ function Inspected(props: {
           <Lines lines={shown.channels.items.map((each) => ({ label: each.channel, value: each.received }))} />
         </>
       )}
-      <div className={styles['buttons']} role="radiogroup" aria-label={text.inspect.format}>
-        {shown.value.choices.map((each) => (
-          <button
-            key={each.format}
-            type="button"
-            role="radio"
-            className={styles['button']}
-            aria-checked={each.format === value.format}
-            disabled={!each.enabled}
-            onClick={() => {
-              changePubSubTab(tabId, (state) => ({ ...state, format: each.format }));
-            }}
-          >
-            {each.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label={text.inspect.format}
+        value={value.format}
+        choices={shown.value.choices.map((each) => ({
+          value: each.format,
+          label: each.label,
+          disabled: !each.enabled,
+        }))}
+        onChange={(format) => {
+          changePubSubTab(tabId, (state) => ({ ...state, format }));
+        }}
+      />
       {value.note === undefined ? null : <p className={styles['note']}>{value.note}</p>}
       <Value key={`${props.row}-${value.format}`} text={value.text} />
       <div className={styles['buttons']}>
         {[shown.copy, shown.publishAgain].map((entry) => (
-          <button
+          <Button
             key={entry.label}
-            type="button"
-            className={styles['button']}
             data-feature={entry.element}
             aria-disabled={entry.disabled === undefined ? undefined : true}
             title={entry.disabled}
@@ -99,7 +94,7 @@ function Inspected(props: {
             }}
           >
             {entry.label}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

@@ -9,6 +9,7 @@ import { ObjectId, Double, Int32, Long } from 'mongodb';
 import type { StartedApp } from '../app';
 import { bothThemes, editorText, openCollection, setEditor, startWithMongo, testMongo } from '../query/collection-app';
 import { closeAll, goTo } from '../table/parts-app';
+import { chooseOption } from '../controls';
 
 const mongo = testMongo();
 const running: StartedApp[] = [];
@@ -158,7 +159,7 @@ test.describe('schema.sample', () => {
   test('a filter that is not valid sends nothing and is marked; Sample at 100 reads again', async () => {
     test.setTimeout(120_000);
     const window = await showSchema('orders');
-    await sectionOf(window).getByLabel('Sample').selectOption('100');
+    await chooseOption(sectionOf(window).getByLabel('Sample'), '100');
     await expect(sectionOf(window).getByRole('status')).toContainText('All 4 documents');
     await setEditor(window, 'Filter', '{ status: ');
     await window.getByRole('search').locator('[data-feature="schema.sample@query-bar"]').click();

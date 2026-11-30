@@ -9,6 +9,9 @@ import {
   type DiagramSample,
   type DiagramView,
 } from '../../../features/relation/diagram';
+import { Select } from '../../components/select';
+import { Checkbox } from '../../components/checkbox';
+import { Button } from '../../components/button';
 import { text } from '../../../features/relation/text';
 import type { ReferenceGraph, Relation } from '../../../features/relation/types';
 import { changeOptions, exportDiagram, layOutAgain, sample } from './diagram-changes';
@@ -18,9 +21,7 @@ import styles from './diagram-page.module.css';
 function Control(props: { readonly control: DiagramControl; readonly onClick: () => void }) {
   const { control } = props;
   return (
-    <button
-      type="button"
-      className={styles['button']}
+    <Button
       title={control.hint}
       // A symbol (`−`, `+`) is named by its hint; a word is its own name, and the hint describes it.
       {...(control.label.length === 1 ? { 'aria-label': control.hint } : {})}
@@ -29,7 +30,7 @@ function Control(props: { readonly control: DiagramControl; readonly onClick: ()
       onClick={props.onClick}
     >
       {control.label}
-    </button>
+    </Button>
   );
 }
 
@@ -50,33 +51,26 @@ export function DiagramToolbar(props: {
         </span>
         <label className={styles['field']} title={shown.sample.hint}>
           <span>{shown.sample.label}</span>
-          <select
-            className={styles['input']}
+          <Select
+            aria-label={shown.sample.label}
             value={String(shown.sample.choices.find((choice) => choice.chosen)?.value ?? 100)}
-            onChange={(event) => {
-              const size = Number(event.target.value) as DiagramSample;
+            options={shown.sample.choices.map((choice) => ({ value: String(choice.value), label: choice.label }))}
+            onChange={(chosen) => {
+              const size = Number(chosen) as DiagramSample;
               changeOptions(tabId, (kept) => ({ ...kept, sample: size }));
               sample(tabId);
             }}
-          >
-            {shown.sample.choices.map((choice) => (
-              <option key={choice.value} value={String(choice.value)}>
-                {choice.label}
-              </option>
-            ))}
-          </select>
+          />
         </label>
-        <label className={styles['field']} title={shown.keysOnly.hint}>
-          <input
-            type="checkbox"
+        <span title={shown.keysOnly.hint}>
+          <Checkbox
             checked={shown.keysOnly.on}
-            onChange={(event) => {
-              const keysOnly = event.target.checked;
+            label={shown.keysOnly.label}
+            onChange={(keysOnly) => {
               layOutAgain(tabId, (kept) => ({ ...kept, keysOnly }));
             }}
           />
-          <span>{shown.keysOnly.label}</span>
-        </label>
+        </span>
         <Control
           control={controls.refresh}
           onClick={() => {

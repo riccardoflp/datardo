@@ -8,6 +8,7 @@ import { expect, test } from '@playwright/test';
 import type { StartedApp } from '../app';
 import { bothThemes, firstConnection, startIntent, startWithMongo, testMongo } from '../query/collection-app';
 import { closeAll } from '../table/parts-app';
+import { chooseOption, optionNames } from '../controls';
 
 const mongo = testMongo();
 const running: StartedApp[] = [];
@@ -50,9 +51,11 @@ test.describe('structure.show', () => {
     await startIntent(window, 'structure.show', { connection, database: 'shop' }, { kind: 'connection', connection });
     await expect(window.getByRole('tab', { name: /Structure: shop/u })).toBeVisible();
     const database = window.getByRole('combobox', { name: 'Database', exact: true });
-    await expect(database.locator('option', { hasText: 'shop_staging' })).toHaveCount(1);
-    await expect(database.locator('option', { hasText: /^(shop|admin|local|config)$/u })).toHaveCount(0);
-    await database.selectOption('shop_staging');
+    await expect
+      .poll(async () => (await optionNames(database)).filter((name) => name.includes('shop_staging')).length)
+      .toBe(1);
+    expect((await optionNames(database)).filter((name) => /^(shop|admin|local|config)$/u.test(name))).toHaveLength(0);
+    await chooseOption(database, 'shop_staging');
     await expect(window.getByRole('tab', { name: /Structure: shop ↔ shop_staging/u })).toBeVisible();
     const list = window.getByRole('grid', { name: 'Structure: shop ↔ shop_staging' });
     await expect(list.getByRole('row', { name: /index status_1/u })).toBeVisible({ timeout: 30_000 });

@@ -12,7 +12,8 @@ import type { ConnectionId } from '../../shared/ids';
 import { savedConnection, type ConnectionsState } from '../../shared/state/connections';
 import { startFeature } from '../shell/intent';
 import { useAppState } from '../state/store';
-import styles from './connection-menu.module.css';
+import { IconButton } from '../components/icon-button';
+import { menuClass } from '../components/menu-button';
 
 function start(entry: Extract<MenuEntry, { kind: 'item' }>, props: ConnectionMenuProps): void {
   startFeature(entry.feature, {
@@ -65,24 +66,28 @@ export function ConnectionMenuButton(
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
-        <button type="button" className={props.className} data-feature={menu.element} aria-label={menu.label}>
-          <span className="codicon codicon-ellipsis" aria-hidden="true" />
-        </button>
+        <IconButton
+          icon="ellipsis"
+          label={menu.label}
+          size="small"
+          {...(props.className === undefined ? {} : { className: props.className })}
+          data-feature={menu.element}
+        />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          className={styles['menu']}
+          className={menuClass('menu')}
           aria-label={menu.label}
           align="end"
           onCloseAutoFocus={keepFocus}
         >
           {menu.entries.map((entry, index) =>
             entry.kind === 'separator' ? (
-              <DropdownMenu.Separator key={`separator ${String(index)}`} className={styles['separator']} />
+              <DropdownMenu.Separator key={`separator ${String(index)}`} className={menuClass('separator')} />
             ) : (
               <DropdownMenu.Item
                 key={entry.element}
-                className={styles['item']}
+                className={menuClass('item')}
                 data-feature={entry.element}
                 onSelect={() => {
                   chosen.current = true;
@@ -120,18 +125,18 @@ export function ConnectionContextMenu(
       <ContextMenu.Trigger asChild>{props.children}</ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Content
-          className={styles['menu']}
+          className={menuClass('menu')}
           aria-label={menu.label}
           data-feature={menu.element}
           onCloseAutoFocus={keepFocus}
         >
           {menu.entries.map((entry, index) =>
             entry.kind === 'separator' ? (
-              <ContextMenu.Separator key={`separator ${String(index)}`} className={styles['separator']} />
+              <ContextMenu.Separator key={`separator ${String(index)}`} className={menuClass('separator')} />
             ) : (
               <ContextMenu.Item
                 key={entry.element}
-                className={styles['item']}
+                className={menuClass('item')}
                 data-feature={entry.element}
                 onSelect={() => {
                   chosen.current = true;

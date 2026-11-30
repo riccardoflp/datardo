@@ -9,6 +9,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { createClient } from 'redis';
 import { expectAccessible, startApp, type StartedApp } from '../app';
+import { chooseOption } from '../controls';
 
 const redisUrl = process.env['DATARDO_TEST_REDIS_URL'] ?? 'redis://127.0.0.1:6390';
 /** The database of the shared Redis these tests may use (testing.md): only the keys of this run are written. */
@@ -114,7 +115,7 @@ test.describe('key.show', () => {
     await openKeys(window);
     await expect(row(window, `${prefix}:orders:1`)).toBeVisible();
     await expect(grid(window).getByRole('row')).toHaveCount(5);
-    await window.getByRole('combobox', { name: 'Type' }).selectOption('hash');
+    await chooseOption(window.getByRole('combobox', { name: 'Type' }), 'hash');
     await expect(row(window, `${prefix}:users:7`)).toBeVisible();
     await expect(grid(window).getByRole('row')).toHaveCount(2);
     await bothThemes(window);

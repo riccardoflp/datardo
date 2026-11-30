@@ -6,6 +6,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { view, type SettingGroup } from '../../../features/settings/page';
 import { settingsText } from '../../../features/settings/text';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
 import { startFeature } from '../../shell/intent';
 import { useAppState } from '../../state/store';
 import { openAbout } from '../../window/about';
@@ -23,7 +25,7 @@ function groupElement(root: HTMLElement | null, group: string): HTMLElement | un
 function showGroup(root: HTMLElement | null, group: string): void {
   const element = groupElement(root, group);
   element?.scrollIntoView({ block: 'start' });
-  element?.querySelector<HTMLElement>('input, select, button[role="switch"]')?.focus();
+  element?.querySelector<HTMLElement>('input, [role="combobox"]')?.focus();
 }
 
 function Group({ group, disabled }: { readonly group: SettingGroup; readonly disabled: boolean }): React.JSX.Element {
@@ -85,8 +87,8 @@ export function SettingsPage(): React.JSX.Element {
           </p>
         )}
         <div className={styles['toolbar']}>
-          <input
-            className={styles['input']}
+          <TextInput
+            className={styles['filter']}
             type="search"
             value={filter}
             placeholder={settingsText.filter}
@@ -95,9 +97,7 @@ export function SettingsPage(): React.JSX.Element {
               setFilter(event.target.value);
             }}
           />
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
             data-feature="settings.reset@toolbar"
             disabled={!page.canResetAll}
             onClick={() => {
@@ -105,38 +105,32 @@ export function SettingsPage(): React.JSX.Element {
             }}
           >
             {settingsText.resetAll}
-          </button>
+          </Button>
         </div>
         {page.empty === undefined ? null : (
           <div className={styles['empty']}>
             <p>{page.empty}</p>
-            <button
-              type="button"
-              className={styles['button']}
+            <Button
               onClick={() => {
                 setFilter('');
               }}
             >
               {settingsText.clearFilter}
-            </button>
+            </Button>
           </div>
         )}
         {page.groups.map((group) => (
           <Group key={group.title} group={group} disabled={page.disabled} />
         ))}
         <div className={styles['bottom']}>
-          <button type="button" className={styles['button']} onClick={openAbout}>
-            {settingsText.aboutDatardo}
-          </button>
-          <button
-            type="button"
-            className={styles['button']}
+          <Button onClick={openAbout}>{settingsText.aboutDatardo}</Button>
+          <Button
             onClick={() => {
               startFeature('window.open-data-folder');
             }}
           >
             {settingsText.openDataFolder}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

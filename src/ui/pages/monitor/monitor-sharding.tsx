@@ -10,7 +10,7 @@ import { isWordColumn, unsortedColumns, type CollectionColumn } from '../../../f
 import { view, type ClusterView } from '../../../features/monitor/sharding';
 import { text } from '../../../features/monitor/text';
 import { ServerGrid, type GridColumn } from '../server/server-grid';
-import { ErrorLine, Field } from '../server/server-parts';
+import { ChoiceField, ErrorLine, Field } from '../server/server-parts';
 import { changeChoices, select } from './monitor-changes';
 import { cellTone, ControlButton } from './monitor-parts';
 import { readPartOf } from './monitor-reads';
@@ -205,21 +205,19 @@ function EventsToolbar(props: { readonly tabId: string; readonly tab: MonitorTab
           readEventsSoon(tabId);
         }}
       />
-      <label className={styles['field']}>
-        <span>{words.events.show}</span>
-        <select
-          className={styles['input']}
-          value={tab.choices.eventsScope}
-          onChange={(event) => {
-            const eventsScope = event.target.value === 'every' ? 'every' : 'balancer';
-            changeChoices(tabId, (choices) => ({ ...choices, eventsScope }));
-            void readPartOf(tabId, 'sharding', 'sharding-events');
-          }}
-        >
-          <option value="balancer">{words.events.scopes.balancer}</option>
-          <option value="every">{words.events.scopes.every}</option>
-        </select>
-      </label>
+      <ChoiceField
+        label={words.events.show}
+        value={tab.choices.eventsScope}
+        options={[
+          { value: 'balancer', label: words.events.scopes.balancer },
+          { value: 'every', label: words.events.scopes.every },
+        ]}
+        onChange={(value) => {
+          const eventsScope = value === 'every' ? 'every' : 'balancer';
+          changeChoices(tabId, (choices) => ({ ...choices, eventsScope }));
+          void readPartOf(tabId, 'sharding', 'sharding-events');
+        }}
+      />
       {props.count === undefined ? null : <span className={styles['count']}>{props.count}</span>}
     </div>
   );

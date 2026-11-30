@@ -11,6 +11,8 @@ import { filterWaitMs, view, type FileRow, type GridFsPageView } from '../../../
 import type { BucketRef } from '../../../features/gridfs/types';
 import type { AppState } from '../../../shared/state';
 import { activeTabOf } from '../../../shared/state/tabs';
+import { Button } from '../../components/button';
+import { TextInput } from '../../components/field';
 import { useAppState } from '../../state/store';
 import { startControl } from './gridfs-actions';
 import { FileMenu, type OpenFileMenu } from './gridfs-menu';
@@ -72,7 +74,7 @@ function Toolbar(props: { readonly tabId: string; readonly tab: GridFsTab; reado
   const upload = page.toolbar.upload;
   return (
     <div className={styles['toolbar']} role="toolbar" aria-label={page.title}>
-      <input
+      <TextInput
         type="search"
         className={styles['filter']}
         aria-label={page.toolbar.filter.placeholder}
@@ -89,9 +91,7 @@ function Toolbar(props: { readonly tabId: string; readonly tab: GridFsTab; reado
       </span>
       <span className={styles['spacer']} />
       {upload?.kind === 'start' ? (
-        <button
-          type="button"
-          className={styles['button']}
+        <Button
           data-feature={upload.element}
           title={upload.tooltip}
           onClick={() => {
@@ -99,18 +99,16 @@ function Toolbar(props: { readonly tabId: string; readonly tab: GridFsTab; reado
           }}
         >
           {upload.label}
-        </button>
+        </Button>
       ) : null}
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         title={page.toolbar.refresh.tooltip}
         onClick={() => {
           readAgain(tabId);
         }}
       >
         {page.toolbar.refresh.label}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -126,27 +124,23 @@ function Pager(props: { readonly tabId: string; readonly page: GridFsPageView })
   };
   return (
     <div className={styles['pager']} role="navigation" aria-label={pager.range}>
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         disabled={!pager.previous.enabled}
         onClick={() => {
           go(-1);
         }}
       >
         {pager.previous.label}
-      </button>
+      </Button>
       <span>{pager.range}</span>
-      <button
-        type="button"
-        className={styles['button']}
+      <Button
         disabled={!pager.next.enabled}
         onClick={() => {
           go(1);
         }}
       >
         {pager.next.label}
-      </button>
+      </Button>
     </div>
   );
 }

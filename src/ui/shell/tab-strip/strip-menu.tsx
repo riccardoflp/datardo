@@ -5,7 +5,7 @@
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import type { MenuEntry } from '../../../features/tab/menu';
 import { startFeature } from '../intent';
-import styles from './tab-strip.module.css';
+import { menuClass } from '../../components/menu-button';
 
 /** The entries of a menu, drawn in a portal over the window. */
 function Entries({
@@ -17,14 +17,14 @@ function Entries({
 }): React.JSX.Element {
   return (
     <ContextMenu.Portal>
-      <ContextMenu.Content className={styles['menu']} aria-label={label} data-feature="tab.menu@tab-menu">
+      <ContextMenu.Content className={menuClass('menu')} aria-label={label} data-feature="tab.menu@tab-menu">
         {entries.map((entry, index) =>
           entry.kind === 'separator' ? (
-            <ContextMenu.Separator key={`separator ${String(index)}`} className={styles['menu-separator']} />
+            <ContextMenu.Separator key={`separator ${String(index)}`} className={menuClass('separator')} />
           ) : (
             <ContextMenu.Item
               key={`${entry.element} ${entry.label}`}
-              className={styles['menu-item']}
+              className={menuClass('item')}
               data-feature={entry.element}
               disabled={entry.disabled}
               onSelect={() => {
@@ -32,7 +32,7 @@ function Entries({
               }}
             >
               <span>{entry.label}</span>
-              {entry.key === undefined ? null : <span className={styles['menu-key']}>{entry.key}</span>}
+              {entry.key === undefined ? null : <span className={menuClass('shortcut')}>{entry.key}</span>}
             </ContextMenu.Item>
           ),
         )}

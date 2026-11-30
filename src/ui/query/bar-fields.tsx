@@ -4,6 +4,7 @@
  * query from any of them, `Enter` from all but **Filter**. While something of the table is dragged, the zones of
  * `query.drag` cover **Filter**, **Sort** and **Project**; in the query pane those over **Filter** go two by two.
  */
+import { TextInput } from '../components/field';
 import { filterMostHeight, type BarField } from '../../features/query/bar';
 import type { DragView, Dragged } from '../../features/query/drag';
 import type { FieldHint } from '../../features/query/field-hints';
@@ -36,8 +37,8 @@ function runOf(input: FieldsInput): () => void {
 function DigitsField({ field, input }: { readonly field: BarField; readonly input: FieldsInput }) {
   const { collectionRef } = input;
   return (
-    <input
-      className={styles['digits']}
+    <TextInput
+      face="code"
       type="text"
       inputMode="numeric"
       aria-label={field.label}

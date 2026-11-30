@@ -6,7 +6,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import type { GridControl } from '../../../features/gridfs/types';
 import { startControl } from './gridfs-actions';
-import styles from './gridfs-page.module.css';
+import { menuClass } from '../../components/menu-button';
 
 /** Where the menu is open, with which entries. */
 export interface OpenFileMenu {
@@ -41,11 +41,11 @@ export function FileMenu({
         <span aria-hidden="true" style={{ position: 'fixed', left: menu.x, top: menu.y, width: 0, height: 0 }} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles['menu']} aria-label={menu.label} align="start">
+        <DropdownMenu.Content className={menuClass('menu')} aria-label={menu.label} align="start">
           {menu.controls.map((control) => (
             <DropdownMenu.Item
               key={control.label}
-              className={styles['item']}
+              className={menuClass('item')}
               {...(control.kind === 'start' ? { 'data-feature': control.element } : {})}
               title={control.kind === 'start' ? control.tooltip : undefined}
               onSelect={() => {

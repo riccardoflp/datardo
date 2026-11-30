@@ -9,6 +9,7 @@ import type { Answers } from '../../shared/feature';
 import type { Question } from '../../shared/question';
 import { autoFocusAttribute, Dialog, DialogButton } from '../shell/dialog';
 import { ChoiceList } from './choice-list';
+import { Field, TextInput } from '../components/field';
 import styles from './runner.module.css';
 
 /** What the dialog is given: the question, and where the answer goes; `undefined` cancels. */
@@ -104,21 +105,14 @@ interface FieldControlProps {
 
 function FieldControl({ shown, first, filter, onFilter, onChange, onAnswer }: FieldControlProps): React.JSX.Element {
   const { field } = shown;
-  const id = `question-${field.key}`;
   if (field.kind === 'text') {
-    const problemId = `${id}-problem`;
     const selection = field.selection;
     return (
-      <div className={styles['field']}>
-        <label htmlFor={id}>{field.label}</label>
-        <input
-          id={id}
-          className={styles['input']}
+      <Field label={field.label} message={shown.problem}>
+        <TextInput
           type={field.secret === true ? 'password' : 'text'}
           value={typeof shown.value === 'string' ? shown.value : ''}
           placeholder={field.placeholder}
-          aria-invalid={shown.problem !== undefined}
-          aria-describedby={shown.problem === undefined ? undefined : problemId}
           onChange={(event) => {
             onChange(event.target.value);
           }}
@@ -127,12 +121,7 @@ function FieldControl({ shown, first, filter, onFilter, onChange, onAnswer }: Fi
             : { 'data-select-start': selection.start, 'data-select-end': selection.end })}
           {...(first ? { [autoFocusAttribute]: '' } : {})}
         />
-        {shown.problem === undefined ? null : (
-          <p id={problemId} className={styles['problem']} role="alert">
-            {shown.problem}
-          </p>
-        )}
-      </div>
+      </Field>
     );
   }
   return (

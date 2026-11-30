@@ -8,6 +8,9 @@ import type { RowView } from '../../../features/undo/show';
 import { detailsText } from '../../../features/undo/text';
 import { entryTarget } from '../../../features/undo/types';
 import type { UndoEntry } from '../../../shared/state/undo';
+import { Button } from '../../components/button';
+import { IconButton } from '../../components/icon-button';
+import { menuClass } from '../../components/menu-button';
 import { startFeature } from '../../shell/intent';
 import { toggleRow } from './undo-page-store';
 import styles from './undo-page.module.css';
@@ -17,7 +20,7 @@ const cellCount = 6;
 
 function Item({ item }: { readonly item: DetailItem }): React.JSX.Element {
   return (
-    <li className={styles['item']}>
+    <li className={menuClass('item')}>
       <div className={styles['itemHead']}>
         <code>{item.name}</code> <span>{item.what}</span>
         {item.changedSince ? <span className={styles['changed']}>{detailsText.changedSince}</span> : null}
@@ -106,9 +109,8 @@ export function UndoRow({ row, entry }: { readonly row: RowView; readonly entry:
         <td title={row.changesTooltip}>{row.changes}</td>
         <td>{row.size ?? ''}</td>
         <td className={styles['actions']}>
-          <button
-            type="button"
-            className={styles['button']}
+          <Button
+            size="small"
             data-feature={row.undo.element}
             disabled={!row.undo.enabled}
             title={row.undo.tooltip}
@@ -118,20 +120,17 @@ export function UndoRow({ row, entry }: { readonly row: RowView; readonly entry:
             }}
           >
             {row.undo.label}
-          </button>
-          <button
-            type="button"
-            className={styles['button']}
+          </Button>
+          <IconButton
+            icon="close"
+            size="small"
             data-feature={row.remove.element}
-            title={row.remove.tooltip}
-            aria-label={row.remove.tooltip}
+            label={row.remove.tooltip ?? row.remove.label}
             onClick={(event) => {
               event.stopPropagation();
               startFeature('undo.remove', { place: 'table', args: { operation: row.id } });
             }}
-          >
-            {row.remove.label}
-          </button>
+          />
         </td>
       </tr>
       {row.expanded && row.details !== undefined ? (

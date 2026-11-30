@@ -124,9 +124,9 @@ core/
 src/
   ui/           The window. shell/ draws the window (top bar, rail, explorer, main island, inspector island,
                 status line, dialogs, notifications); pages/ has one folder per area that has a page; components/
-                has the pieces pages share (table, editor, tree, menu, form fields); theme/ has the tokens and the
-                themes; state/ mirrors the core's state; bridge/ reaches the core (tauri.ts, and codec.ts for bytes
-                and big integers).
+                has the pieces pages share (editor, tree) and the kit of controls every page draws with (D88);
+                kit/ is the page that shows the kit; theme/ has the tokens and the themes; state/ mirrors the
+                core's state; bridge/ reaches the core (tauri.ts, and codec.ts for bytes and big integers).
   features/,    The TypeScript the window calls while it draws (D76): the Views, the texts of the interface, the
   shared/       types of what crosses the bridge, the tokenizers of the editor, the reducer of the mirror.
   main/         playground/ only: the runtime of a playground's script (script.ts and what it uses), which

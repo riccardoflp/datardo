@@ -1,0 +1,82 @@
+/* The checkbox of the kit (D90): 16 px, a radius of 4 px, a border of 1.5 px at 3:1; the accent with a tick when on. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--font-size-body);
+  cursor: pointer;
+}
+
+.label[data-disabled='true'] {
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+.text {
+  min-width: 0;
+}
+
+.box {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: var(--check-size);
+  height: var(--check-size);
+}
+
+.input {
+  width: var(--check-size);
+  height: var(--check-size);
+  margin: 0;
+  border: var(--check-border-width) solid var(--color-control-border);
+  border-radius: var(--radius-small);
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.input:checked,
+.input[data-mixed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.input:disabled {
+  cursor: default;
+}
+
+.box:has(.input:disabled) {
+  opacity: var(--opacity-disabled);
+}
+
+.label[data-disabled='true'] .box:has(.input:disabled) {
+  opacity: 1;
+}
+
+.mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--check-mark-size);
+  height: var(--check-mark-size);
+  color: var(--color-accent-text);
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.input:checked + .mark,
+.input[data-mixed='true'] + .mark {
+  opacity: 1;
+}
+
+.input:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+.input:checked:hover:not(:disabled),
+.input[data-mixed='true']:hover:not(:disabled) {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}

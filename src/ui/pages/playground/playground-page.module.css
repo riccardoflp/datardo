@@ -26,37 +26,6 @@
   padding: var(--space-1) 0;
 }
 
-.button {
-  display: inline-flex;
-  gap: var(--space-1);
-  align-items: center;
-  min-height: var(--space-5);
-  padding: var(--space-0) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-small);
-  background: var(--color-island);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.button:hover {
-  background: var(--color-hover);
-}
-
-.button[aria-pressed='true'] {
-  background: var(--color-selected);
-}
-
-.button[aria-disabled='true'] {
-  color: var(--color-text-muted);
-  cursor: default;
-}
-
-.button[aria-disabled='true']:hover {
-  background: var(--color-island);
-}
-
 .split {
   display: grid;
   flex: 1;
@@ -262,7 +231,6 @@
 }
 
 /* The focus of every control of the page, last so that it is drawn over their other states. */
-.button:focus-visible,
 .run-button:focus-visible,
 .link:focus-visible,
 .split-line:focus-visible,

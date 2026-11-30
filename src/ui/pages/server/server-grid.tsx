@@ -7,6 +7,7 @@
 import { useRef, useState } from 'react';
 import type { SortDirection } from '../../../features/server/clients';
 import type { Tone } from '../../../features/server/types';
+import { IconButton } from '../../components/icon-button';
 import styles from './server-page.module.css';
 
 /** The height of a row, in px. */
@@ -156,19 +157,17 @@ function Row(props: { readonly grid: ServerGridProps; readonly row: GridRow; rea
       ))}
       {grid.menuButton === undefined ? null : (
         <div role="gridcell" className={styles['cell']}>
-          <button
-            type="button"
-            className={styles['row-button']}
-            aria-label={`${grid.menuButton} ${row.cells[0]?.text ?? ''}`}
+          <IconButton
+            icon="ellipsis"
+            size="small"
+            label={`${grid.menuButton} ${row.cells[0]?.text ?? ''}`}
             onClick={(event) => {
               event.stopPropagation();
               const box = event.currentTarget.getBoundingClientRect();
               grid.onSelect(row.id);
               grid.onMenu?.(row.id, box.left, box.bottom);
             }}
-          >
-            …
-          </button>
+          />
         </div>
       )}
     </div>

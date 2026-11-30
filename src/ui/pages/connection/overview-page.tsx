@@ -13,6 +13,8 @@ import { startFeature } from '../../shell/intent';
 import { useAppState } from '../../state/store';
 import styles from './connection-pages.module.css';
 import { colorAttributes } from '../../components/color';
+import { Badge } from '../../components/badge';
+import { Button } from '../../components/button';
 
 async function readServer(args: Json): Promise<Loaded<ServerInfo>> {
   const result = await window.datardo.start({
@@ -73,9 +75,9 @@ function Server({
       {section.kind === 'failed' ? (
         <p className={styles['error']} role="alert">
           {section.error}{' '}
-          <button type="button" className={styles['button']} onClick={retry}>
+          <Button size="small" onClick={retry}>
             {section.retry}
-          </button>
+          </Button>
         </p>
       ) : null}
       {section.kind === 'loaded' ? <Rows rows={section.rows} /> : null}
@@ -118,20 +120,18 @@ function Header({
         {page.name} <span className={styles['engine']}>{page.engine}</span>
       </h1>
       <span className={styles['muted']}>{page.state}</span>
-      {page.readOnly === undefined ? null : <span className={styles['badge']}>{page.readOnly}</span>}
+      {page.readOnly === undefined ? null : <Badge tone="warning">{page.readOnly}</Badge>}
       <div className={styles['toolbar']} role="toolbar" aria-label={page.name}>
         {page.buttons.map((button) => (
-          <button
+          <Button
             key={button.element}
-            type="button"
-            className={styles['button']}
             data-feature={button.element}
             onClick={() => {
               press(button);
             }}
           >
             {button.label}
-          </button>
+          </Button>
         ))}
       </div>
     </header>

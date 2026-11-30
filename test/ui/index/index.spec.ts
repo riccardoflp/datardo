@@ -6,6 +6,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import type { StartedApp } from '../app';
+import { chooseOption } from '../controls';
 import { bothThemes, openCollection, startWithMongo, testMongo } from '../query/collection-app';
 import { clearClipboard, clipboardText, closeAll, goTo } from '../table/parts-app';
 
@@ -83,7 +84,7 @@ test.describe('index.dialog', () => {
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Field 1', { exact: true }).fill('createdAt');
     await dialog.getByLabel('TTL: after how long').fill('2');
-    await dialog.getByLabel('TTL: unit').selectOption('hours');
+    await chooseOption(dialog.getByRole('combobox', { name: 'TTL: unit' }), 'hours');
     await expect(dialog.getByRole('checkbox', { name: 'TTL' })).toBeChecked();
     await expect(dialog).toContainText(
       'db.getCollection("orders").createIndex({ createdAt: 1 }, { expireAfterSeconds: 7200 })',

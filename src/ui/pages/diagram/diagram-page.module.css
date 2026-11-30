@@ -21,29 +21,6 @@
   gap: var(--space-1);
 }
 
-.input,
-.button {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-small);
-  background: var(--color-island);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.button {
-  cursor: pointer;
-}
-
-.button:disabled {
-  color: var(--color-text-muted);
-  cursor: default;
-}
-
-.button:hover:not(:disabled) {
-  background: var(--color-hover);
-}
-
 .count,
 .state,
 .muted-line {

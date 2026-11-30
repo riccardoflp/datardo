@@ -6,7 +6,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useRef } from 'react';
 import type { Control, MenuEntry } from '../../features/tree/types';
-import styles from './tree-island.module.css';
+import { menuClass } from '../components/menu-button';
 
 /** Where the menu is open: on which line, at which point of the window, with which entries. */
 export interface OpenMenu {
@@ -55,7 +55,7 @@ export function TreeMenu({ menu, onChoose, onClose }: TreeMenuProps): React.JSX.
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          className={styles['menu']}
+          className={menuClass('menu')}
           aria-label={menu.label}
           data-feature={menu.element}
           align="start"
@@ -65,11 +65,11 @@ export function TreeMenu({ menu, onChoose, onClose }: TreeMenuProps): React.JSX.
         >
           {menu.entries.map((entry, index) =>
             entry.kind === 'separator' ? (
-              <DropdownMenu.Separator key={`separator ${String(index)}`} className={styles['separator']} />
+              <DropdownMenu.Separator key={`separator ${String(index)}`} className={menuClass('separator')} />
             ) : (
               <DropdownMenu.Item
                 key={`${entry.control.label} ${String(index)}`}
-                className={styles['item']}
+                className={menuClass('item')}
                 {...(entry.control.element === undefined ? {} : { 'data-feature': entry.control.element })}
                 onSelect={() => {
                   chosen.current = entry.control;
