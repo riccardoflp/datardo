@@ -80,7 +80,8 @@ export function targetKey(target: TabShows, platform: Platform = 'linux'): strin
       if (target.edits !== undefined) {
         return `page:${target.page}:${target.edits}`;
       }
-      return target.engine === undefined ? `page:${target.page}` : `page:${target.page}:new:${target.engine}`;
+      // One form for a new connection, whatever its engine: the engine is chosen in it.
+      return target.engine === undefined ? `page:${target.page}` : `page:${target.page}:new`;
     case 'collection':
       return `collection:${JSON.stringify([target.connection, target.database, target.collection])}`;
     case 'document':

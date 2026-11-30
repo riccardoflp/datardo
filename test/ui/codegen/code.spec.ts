@@ -86,8 +86,10 @@ test.describe('codegen.show', () => {
     test.setTimeout(120_000);
     const { window } = await showCode();
     await window.locator('[data-feature="table.show@section-bar"]').click();
-    await barOf(window).locator('button[data-feature="query.mode@query-bar"]').click();
-    await window.getByRole('menuitemcheckbox', { name: 'Aggregate' }).click();
+    await barOf(window)
+      .getByRole('group', { name: 'Query mode' })
+      .getByRole('button', { name: 'Aggregate', exact: true })
+      .click();
     await window.locator('[data-feature="codegen.show@query-bar"]').first().click();
     await expect(sectionOf(window).getByRole('heading')).toHaveText(/^Code · orders · aggregate \(\d+ stages?\)$/u);
   });

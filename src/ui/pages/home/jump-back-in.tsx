@@ -1,13 +1,15 @@
 /**
  * `home.jump-back-in` and `home.forget-recent`: the things used last, drawn from what
- * `src/features/home/jump-back-in.ts` returns. An item opens what it names (`palette.open-result`); **Clear** and
- * **Remove from Jump back in** in an item's menu forget recent places.
+ * `src/features/home/jump-back-in.ts` returns, as the board Home A of D90 draws them: one row that wraps, the heading,
+ * a chip for each place (the dot of its connection, the icon of its kind, its title; its whole path as its tooltip),
+ * then **Clear**. A chip opens what it names (`palette.open-result`); **Clear** and **Remove from Jump back in** in a
+ * chip's menu forget recent places. `Left` and `Right` move between the chips.
  */
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import type { JumpBackIn as JumpBackInView, JumpItem } from '../../../features/home/jump-back-in';
 import { openArgs } from '../../../features/palette/open-result';
 import { startFeature } from '../../shell/intent';
-import styles from './home-page.module.css';
+import styles from './jump-back-in.module.css';
 import { colorAttributes } from '../../components/color';
 import { Button } from '../../components/button';
 import { menuClass } from '../../components/menu-button';
@@ -24,8 +26,10 @@ function Item(props: { readonly item: JumpItem; readonly part: JumpBackInView })
         <li>
           <button
             type="button"
-            className={styles['jump']}
+            className={styles['chip']}
             data-feature={item.file === undefined ? 'home.jump-back-in@home' : item.file.element}
+            aria-label={item.spoken}
+            title={item.tooltip}
             {...colorAttributes(item.color)}
             onClick={() => {
               if (item.file === undefined) {
@@ -35,11 +39,9 @@ function Item(props: { readonly item: JumpItem; readonly part: JumpBackInView })
               }
             }}
           >
-            <span className={`codicon codicon-${item.icon}`} aria-hidden="true" />
-            <span className={styles['jumpTitle']}>{item.title}</span>
-            <span className={styles['dot']} aria-hidden="true" />
-            <span className={styles['muted']}>{item.connection}</span>
-            <span className={styles['jumpPath']}>{item.path}</span>
+            <span className={styles['dot']} data-dot aria-hidden="true" />
+            <span className={`codicon codicon-${item.icon} ${styles['icon'] ?? ''}`} aria-hidden="true" />
+            <span className={styles['title']}>{item.title}</span>
           </button>
         </li>
       </ContextMenu.Trigger>
@@ -60,30 +62,42 @@ function Item(props: { readonly item: JumpItem; readonly part: JumpBackInView })
   );
 }
 
-/** **Jump back in**. */
+/** `Left` and `Right` move the focus to the chip before or after. */
+function moveBetweenChips(event: React.KeyboardEvent<HTMLUListElement>): void {
+  const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+  if (step === 0) {
+    return;
+  }
+  const chips = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button')];
+  const next = chips[chips.findIndex((chip) => chip === document.activeElement) + step];
+  if (next !== undefined) {
+    event.preventDefault();
+    next.focus();
+  }
+}
+
+/** **Jump back in**: one row of chips between its heading and **Clear**. */
 export function JumpBackIn({ part }: { readonly part: JumpBackInView }): React.JSX.Element {
   return (
-    <section className={styles['section']} aria-labelledby="home-jump-back-in">
-      <div className={styles['sectionHead']}>
-        <h2 id="home-jump-back-in" className={styles['heading']}>
-          {part.heading}
-        </h2>
-        <Button
-          weight="plain"
-          size="small"
-          data-feature={part.clear.element}
-          onClick={() => {
-            forget({ all: true });
-          }}
-        >
-          {part.clear.label}
-        </Button>
-      </div>
-      <ul className={styles['jumps']}>
+    <section className={styles['row']} aria-labelledby="home-jump-back-in">
+      <h2 id="home-jump-back-in" className={styles['heading']}>
+        {part.heading}
+      </h2>
+      <ul className={styles['chips']} onKeyDown={moveBetweenChips}>
         {part.items.map((item) => (
           <Item key={item.key} item={item} part={part} />
         ))}
       </ul>
+      <Button
+        weight="plain"
+        size="small"
+        data-feature={part.clear.element}
+        onClick={() => {
+          forget({ all: true });
+        }}
+      >
+        {part.clear.label}
+      </Button>
     </section>
   );
 }

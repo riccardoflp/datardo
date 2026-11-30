@@ -1,8 +1,9 @@
 /**
  * Feature: home.jump-back-in
  *
- * The things used last, to go on from where the work stopped: the first 8 recent places, most recent first, each with
- * the icon of its kind, its title, the dot and the name of its connection, and its path without the connection.
+ * The things used last, to go on from where the work stopped: one row of the first 8 recent places, most recent
+ * first, each a chip with the dot of its connection, the icon of its kind and its title; its whole path, connection
+ * first, is its tooltip and what a screen reader says after its title.
  * Opening one opens it on the section it had and connects its connection if needed; the filter of the cards does not
  * change this part.
  */
@@ -26,6 +27,8 @@ export interface JumpItem {
   readonly color?: ConnectionColor;
   /** Its path without the connection: `shop / orders`. */
   readonly path: string;
+  /** Its whole path, connection first: `Local / shop / orders`, its tooltip. */
+  readonly tooltip: string;
   /** What a click or `Enter` opens: `tab.open` on the section it had (its tab, when it is open). */
   readonly opens: OpenTarget;
   /** A playground's file that is not open: opened by `playground.open-file` with its path, and no dialog. */
@@ -78,8 +81,9 @@ export function view(state: AppState): JumpBackIn | undefined {
         connection: entry.connection.name,
         ...(entry.connection.color === undefined ? {} : { color: entry.connection.color }),
         path: entry.pathInConnection,
+        tooltip: `${entry.connection.name} / ${entry.pathInConnection}`,
         opens,
-        spoken: `${entry.title}, ${entry.connection.name}, ${entry.pathInConnection}`,
+        spoken: `${entry.title}, ${entry.connection.name} / ${entry.pathInConnection}`,
         menuLabel: text.jumpBackIn.menu(entry.title),
       };
     }),

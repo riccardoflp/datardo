@@ -13,6 +13,7 @@ import type { ConnectionId } from '../../shared/ids';
 import { ConnectionMenuButton } from '../connection/connection-menu';
 import { TreeIsland } from '../tree/tree-island';
 import { Button } from '../components/button';
+import { IconButton } from '../components/icon-button';
 import { startFeature } from './intent';
 import styles from './explorer.module.css';
 import { colorAttributes } from '../components/color';
@@ -41,40 +42,58 @@ function Current(props: {
   const target = current === undefined ? undefined : onConnection(current.id);
   return (
     <>
-      <button
-        type="button"
-        className={styles['current']}
-        data-feature={switcherElement}
-        data-focus-first
-        aria-haspopup="dialog"
-        onClick={props.openSwitcher}
-      >
-        <span className={styles['first-line']}>
+      <div className={styles['island-row']}>
+        <button
+          type="button"
+          className={styles['current']}
+          data-feature={switcherElement}
+          data-focus-first
+          aria-haspopup="dialog"
+          onClick={props.openSwitcher}
+        >
           <span className={styles['dot']} data-dot={island.dot} aria-hidden="true" />
-          <span className={styles['name']} title={island.nameTooltip}>
-            {island.name}
+          <span className={styles['lines']}>
+            <span className={styles['first-line']}>
+              <span className={styles['name']} title={island.nameTooltip}>
+                {island.name}
+              </span>
+              {island.readOnly === undefined ? null : <span className={styles['badge']}>{island.readOnly}</span>}
+            </span>
+            <span
+              className={styles['second-line']}
+              data-slow={island.slow ? 'true' : undefined}
+              title={island.lineTooltip}
+            >
+              {island.line}
+            </span>
           </span>
-          {island.readOnly === undefined ? null : <span className={styles['badge']}>{island.readOnly}</span>}
-          <span className="codicon codicon-chevron-down" aria-hidden="true" />
-        </span>
-        <span className={styles['second-line']} data-slow={island.slow ? 'true' : undefined} title={island.lineTooltip}>
-          {island.line}
-        </span>
-      </button>
-      <div className={styles['island-buttons']}>
-        {island.buttons.map((button) => (
-          <Button
-            key={button.label}
+        </button>
+        <div className={styles['island-buttons']}>
+          {island.buttons.map((button) => (
+            <Button
+              key={button.label}
+              size="small"
+              data-feature={button.element}
+              onClick={() => {
+                startFeature(button.feature, {
+                  place: 'connection-island',
+                  ...(target === undefined ? {} : { target }),
+                });
+              }}
+            >
+              {button.label}
+            </Button>
+          ))}
+          <IconButton
+            icon="unfold"
+            label={island.switcher.label}
             size="small"
-            data-feature={button.element}
-            onClick={() => {
-              startFeature(button.feature, { place: 'connection-island', ...(target === undefined ? {} : { target }) });
-            }}
-          >
-            {button.label}
-          </Button>
-        ))}
-        {current === undefined ? null : <ConnectionMenuButton connection={current.id} place="connection-island" />}
+            aria-haspopup="dialog"
+            data-feature={island.switcher.element}
+            onClick={props.openSwitcher}
+          />
+          {current === undefined ? null : <ConnectionMenuButton connection={current.id} place="connection-island" />}
+        </div>
       </div>
       {island.linked.map((row) => (
         <div key={row.kind === 'connection' ? row.connection : 'more'} className={styles['linked-row']}>
@@ -153,9 +172,11 @@ function ConnectionIsland(props: { readonly input: NavInput; readonly openSwitch
           aria-haspopup="dialog"
           onClick={props.openSwitcher}
         >
-          <span className={styles['first-line']}>
-            <span className={styles['name']}>{island.heading}</span>
-            <span className="codicon codicon-chevron-down" aria-hidden="true" />
+          <span className={styles['lines']}>
+            <span className={styles['first-line']}>
+              <span className={styles['name']}>{island.heading}</span>
+              <span className="codicon codicon-chevron-down" aria-hidden="true" />
+            </span>
           </span>
         </button>
       ) : (

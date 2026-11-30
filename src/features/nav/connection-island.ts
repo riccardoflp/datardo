@@ -1,8 +1,8 @@
 /**
  * Feature: nav.connection-island
  *
- * The first island of the explorer: the current connection and its state, one button that opens the connection
- * switcher, the buttons its state needs, and the connection's menu.
+ * The first island of the explorer, one row (D90): the dot of the current connection, its name over its state, which
+ * open the connection switcher, the buttons its state needs, **Switch connection** and the connection's menu.
  */
 import { currentOf } from './current-connection';
 import { view as linkedRows, type LinkedRow } from './linked-connection';
@@ -33,6 +33,8 @@ export interface CurrentConnectionView {
   /** Whether the latency of the line is shown in the warning color. */
   readonly slow: boolean;
   readonly buttons: readonly IslandButton[];
+  /** **Switch connection**: the sign of the switcher alone, its name its tooltip. */
+  readonly switcher: { readonly label: string; readonly element: typeof switcherElement };
   readonly menu: { readonly label: string; readonly element: 'connection.menu@connection-island' };
   readonly linked: readonly LinkedRow[];
 }
@@ -47,7 +49,7 @@ export type ConnectionIslandView =
   | { readonly kind: 'none-current'; readonly heading: string }
   | CurrentConnectionView;
 
-/** The button that opens the connection switcher, as wide as the island. */
+/** The two lines and **Switch connection**, which open the connection switcher. */
 export const switcherElement = 'nav.switch-connection@connection-island';
 /** The island itself. */
 export const islandElement = 'nav.connection-island@connection-island';
@@ -63,7 +65,7 @@ function firstLine(reason: string): string {
 function stateLine(
   input: NavInput,
   connection: SavedConnection,
-): Omit<CurrentConnectionView, 'kind' | 'name' | 'nameTooltip' | 'dot' | 'menu' | 'linked'> {
+): Omit<CurrentConnectionView, 'kind' | 'name' | 'nameTooltip' | 'dot' | 'menu' | 'switcher' | 'linked'> {
   const engine = text.engines[connection.engine];
   const status = connection.status;
   switch (status.kind) {
@@ -130,6 +132,7 @@ ${undoText.notKept}`
     dot: dotOf(current.status),
     ...(current.readOnly ? { readOnly: text.connection.readOnly } : {}),
     ...stateLine(input, current),
+    switcher: { label: text.connection.switcher, element: switcherElement },
     menu: { label: text.connection.menu, element: 'connection.menu@connection-island' },
     linked: linkedRows(input),
   };

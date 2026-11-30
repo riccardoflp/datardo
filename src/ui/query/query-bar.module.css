@@ -1,27 +1,30 @@
 /* query.bar: each part of the bar is a cell of one grid, placed by name, so that the query above the table and the
-   query in the pane at its right (query.position) are the same elements in another layout. Above the table: the mode
-   switch, Filter, the run button and Reset, the toggle; the tools, the writes apart at the right; the builder; Sort,
-   Project, Skip and Limit, which wrap on a narrow island; the error line. The rows are spaced by margins, not by a
-   gap, so that a row with nothing in it takes no room. */
+   query in the pane at its right (query.position) are the same elements in another layout. Above the table, as the
+   board Query A of D90 draws it, two rows: the mode switch, Filter, the run button and Reset, the toggle; then Sort,
+   Project, Skip and Limit, and the tools after them, which go under the fields when the row does not fit; the
+   builder; the error line. Every field has its name above it. The rows are spaced by margins, not by a gap, so that a
+   row with nothing in it takes no room. */
 .bar {
+  /* The room of a field's name above its box: the buttons of the first row sit level with the box of Filter. */
+  --label-room: calc(var(--font-size-label) * var(--line-height) + var(--space-1));
+
   display: grid;
   grid-template-areas:
     'mode filter run toggle'
-    'tools tools writes writes'
-    'builder builder builder builder'
     'options options options options'
+    'builder builder builder builder'
     'pipeline pipeline pipeline pipeline'
     'error error error error';
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: start;
   column-gap: var(--space-2);
-  padding: var(--space-1) var(--space-3) var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-3);
   border-bottom: var(--border-width) solid var(--color-border);
 }
 
 .bar[data-mode='aggregate'] {
   grid-template-areas:
-    'mode tools . toggle'
+    'mode options . toggle'
     'pipeline pipeline pipeline pipeline'
     'error error error error';
   grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -167,7 +170,7 @@
 
 /* The places of the parts in the grid of the bar, after the rules of the parts themselves. */
 .bar > * {
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .mode {
@@ -185,30 +188,50 @@
   grid-area: toggle;
 }
 
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  grid-area: tools;
-  gap: var(--space-1);
+/* Above the table, the controls of the first row sit level with the box of Filter, under its name. */
+.bar:not([data-side='true'], [data-mode='aggregate']) > :is(.mode, .run-group, .toggle) {
+  padding-top: var(--label-room);
 }
 
-.writes {
+/* The row of options and tools: the fields, then the tools at the right, which wrap under the fields when the row
+   does not fit. */
+.options {
   display: flex;
-  grid-area: writes;
-  justify-self: end;
+  flex-wrap: wrap;
+  grid-area: options;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+
+.fields {
+  display: flex;
+  flex: 1 1 calc(var(--fields-chars) * 1ch + 4 * var(--space-6) + 3 * var(--space-2));
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+}
+
+.tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.tool-buttons {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
 }
 
 .bar > .builder {
   grid-area: builder;
-}
-
-.options {
-  display: flex;
-  flex-wrap: wrap;
-  grid-area: options;
-  align-items: flex-start;
-  gap: var(--space-2);
 }
 
 .pipeline {
@@ -220,10 +243,22 @@
   grid-area: error;
 }
 
+/* A field: its name above its box, which is at least as wide as its placeholder (in the font of the editor), so that
+   the placeholder is never cut: the row wraps first. */
 .field {
   position: relative;
-  flex: 1 1 calc(var(--space-6) * 5);
+  display: flex;
+  flex: 1 1 calc(var(--placeholder-chars) * 1ch + var(--space-6));
+  flex-direction: column;
+  gap: var(--space-1);
   min-width: 0;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+}
+
+/* The text of the fields in the code font at the size of a label, as the board draws it. */
+.box > :first-child {
+  font-size: inherit;
 }
 
 .bar > .field[data-field='filter'] {
@@ -232,14 +267,13 @@
 
 .field[data-field='skip'],
 .field[data-field='limit'] {
-  flex: 0 1 calc(var(--space-6) * 3);
+  flex: 0 1 calc(10ch + var(--space-6));
 }
 
-/* The label of a field is shown above its box in the query pane only: a screen reader has it from the box. */
 .label {
-  display: none;
   color: var(--color-text-muted);
-  font-size: var(--font-size-small);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-label);
 }
 
 .box {
@@ -252,12 +286,10 @@
   grid-template-areas:
     'mode toggle'
     'filter filter'
-    'tools tools'
-    'builder builder'
     'options options'
+    'builder builder'
     'run run'
-    'error error'
-    'writes writes';
+    'error error';
   grid-template-columns: minmax(0, 1fr) auto;
   padding: var(--space-1) var(--space-2) var(--space-2);
   border-bottom: none;
@@ -266,30 +298,27 @@
 .bar[data-side='true'][data-mode='aggregate'] {
   grid-template-areas:
     'mode toggle'
-    'tools tools'
+    'options options'
     'pipeline pipeline'
     'error error';
-}
-
-.bar[data-side='true'] > * {
-  margin-top: var(--space-2);
-}
-
-.bar[data-side='true'] .label {
-  display: block;
 }
 
 .bar[data-side='true'] .mode {
   justify-self: start;
 }
 
-.bar[data-side='true'] .options {
+.bar[data-side='true'] .fields {
   display: grid;
+  flex-basis: 100%;
   grid-template-areas:
     'sort sort'
     'project project'
     'skip limit';
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.bar[data-side='true'] .tools {
+  margin-left: 0;
 }
 
 .bar[data-side='true'] .field[data-field='sort'] {
@@ -315,12 +344,6 @@
 
 .bar[data-side='true'] .run-group > :first-child {
   flex: 1;
-}
-
-.bar[data-side='true'] .writes {
-  justify-self: stretch;
-  padding-top: var(--space-2);
-  border-top: var(--border-width) solid var(--color-border);
 }
 
 .bar[data-side='true'] .field[data-field='filter'] .zones {

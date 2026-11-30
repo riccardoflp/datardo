@@ -1,5 +1,4 @@
 /* connection.form and connection.overview: the connection form, and the Overview page of a connection. */
-.form,
 .page {
   display: flex;
   flex-direction: column;
@@ -10,8 +9,168 @@
   overflow: auto;
 }
 
+/* The connection form, as the board Form A of D90 draws it: the index of the sections at the left, the sections
+   scrolling between the heading and the footer, the footer always in sight. */
 .form {
-  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.form-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.index {
+  display: flex;
+  flex: 0 0 var(--form-index-width);
+  flex-direction: column;
+  gap: var(--space-0);
+  padding: var(--space-5) var(--space-3);
+  overflow-y: auto;
+  border-right: var(--border-width) solid var(--color-border);
+}
+
+.index .index-entry {
+  justify-content: space-between;
+  width: 100%;
+  font-weight: var(--font-weight-normal);
+  color: var(--color-text-muted);
+}
+
+.index .index-entry[aria-current='location'] {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.index-dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+}
+
+.sections {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: var(--form-width);
+  padding: var(--space-5) var(--space-5) var(--space-6);
+}
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.form-section:last-of-type {
+  border-bottom: none;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-strong);
+}
+
+/* The fields of a section in two columns; the long ones, the lists of choices and the checkboxes take both. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+
+.grid > .wide,
+.grid
+  > :has(
+    [data-field='name'],
+    [data-field='connection-string'],
+    [data-field='queries-folder'],
+    [data-field='ssh-private-key'],
+    input[type='checkbox']
+  ) {
+  grid-column: 1 / -1;
+}
+
+/* The engine of a new connection: two cards side by side, the chosen one framed in the accent. */
+.engines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.form-section .engines {
+  align-items: stretch;
+}
+
+.engines > label {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-well-border);
+  border-radius: var(--radius-medium);
+}
+
+.engines > label:has(input:checked) {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) var(--tint-ground), var(--color-island));
+}
+
+.engine-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+}
+
+.engine-name {
+  font-weight: var(--font-weight-strong);
+}
+
+/* The footer: Test connection and its result, then Cancel, Save and Save and connect at the right. */
+.footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+  background: color-mix(in srgb, var(--color-canvas) 50%, var(--color-island));
+}
+
+.result {
+  flex: 1 1 calc(var(--space-6) * 6);
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.result[data-result='ok'] {
+  color: var(--color-success);
+}
+
+.result[data-result='refused'] {
+  color: var(--color-danger);
+}
+
+.footer-buttons {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 
 .heading {
@@ -21,6 +180,10 @@
   margin: 0;
   font-size: var(--font-size-large);
   font-weight: var(--font-weight-strong);
+}
+
+.form .heading {
+  font-size: var(--font-size-heading);
 }
 
 .engine,

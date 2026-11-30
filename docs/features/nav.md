@@ -327,8 +327,6 @@ onto another connection.
   `tree.drag`, `transfer.paste`.
 - **Ported from**: *New in Datardo*. Dropping on a connection: Mongoster 0.12.0's tree.drag, where every connection
   is a node of the same tree.
-- **Differs**: (M46) The island is one button as wide as itself, of two lines with the sign of the switcher at the
-  right end of the first, and the `…` button after it; it has no **Switch connection** button.
 
 Acceptance:
 
@@ -347,7 +345,6 @@ Acceptance:
 - [ ] The `⋯` button shows the entries of `connection.menu`, in its order.
 - [ ] With Local connected, the island is one row: the dot, `Local` over `MongoDB 8.0 · rs0 · 4 ms`, then **Switch
   connection** and `⋯`, and no taller than those two lines; **Switch connection** opens the connection switcher.
-  *(differs)*
 - [ ] A read-only connection shows **Read-only** beside its name in every state.
 - [ ] A click anywhere on the island that is not one of its buttons opens the connection switcher.
 - [ ] With no connection current the island reads **Choose a connection**, and a click opens the connection

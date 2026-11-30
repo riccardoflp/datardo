@@ -3,7 +3,6 @@
 //! their keys are equal. The key never holds a secret, the text of a query or a value.
 
 use crate::nav::pin::hex_of_text;
-use datardo_shared::engine_request::EngineName;
 use datardo_shared::feature::Platform;
 use datardo_shared::js::{js_number_text, js_trim, json_quoted, json_text, string_to_number};
 use datardo_shared::json::Json;
@@ -106,16 +105,11 @@ fn playground_key(connection: &str, title: &str, file: Option<&String>, platform
 #[must_use]
 pub fn target_key(target: &TabShows, platform: Platform) -> String {
     match target {
+        // One form for a new connection, whatever its engine: the engine is chosen in it.
         TabShows::App { page, edits, engine, .. } => match (edits, engine) {
             (Some(edits), _) => format!("page:{page}:{edits}"),
             (None, None) => format!("page:{page}"),
-            (None, Some(engine)) => {
-                let engine = match engine {
-                    EngineName::Mongodb => "mongodb",
-                    EngineName::Redis => "redis",
-                };
-                format!("page:{page}:new:{engine}")
-            }
+            (None, Some(_)) => format!("page:{page}:new"),
         },
         TabShows::Collection { connection, database, collection, .. } => format!(
             "collection:{}",
@@ -285,7 +279,7 @@ mod tests {
     fn writes_the_keys_as_the_typescript_does() {
         let shows = |value: Json| -> TabShows { serde_json::from_value(value).unwrap() };
         let cases: [(Json, &str); 9] = [
-            (json!({ "kind": "app", "page": "connection-form", "engine": "redis" }), "page:connection-form:new:redis"),
+            (json!({ "kind": "app", "page": "connection-form", "engine": "redis" }), "page:connection-form:new"),
             (json!({ "kind": "app", "page": "connection-form", "edits": "c-1" }), "page:connection-form:c-1"),
             (
                 json!({ "kind": "collection", "connection": "c\"1", "database": "shop", "collection": "orders" }),

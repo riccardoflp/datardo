@@ -57,6 +57,7 @@ export const text = {
     updateManyTip: 'Update every document matching the filter',
     deleteMany: 'Delete many…',
     deleteManyTip: 'Delete every document matching the filter',
+    more: 'More actions',
     reset: 'Reset',
     resetTip: 'Clear filter, sort and projection',
     run: 'Find',

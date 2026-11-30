@@ -1,5 +1,5 @@
 /**
- * The pipeline editor driven through the window (M19): **Aggregate** in the mode menu shows the editor; **+** adds a
+ * The pipeline editor driven through the window (M19): **Aggregate** in the mode switch shows the editor; **+** adds a
  * stage whose name is focused and selected, and renaming it changes its template; **Run** shows the output in the table
  * with its count; the number of a stage shows its output and **show full pipeline** the whole one; **Edit as text** and
  * back; a stage that does not build is marked and its message shown above the table; a `$out` asks its confirmation; a
@@ -68,12 +68,14 @@ function statusOf(window: Page) {
   return window.getByRole('contentinfo');
 }
 
-/** Opens `shop.orders` and switches it to Aggregate with the mode menu. */
+/** Opens `shop.orders` and switches it to Aggregate with the mode switch. */
 async function aggregateOrders(window: Page): Promise<void> {
   await openCollection(window, 'shop', 'orders');
   await expect(documentRows(window)).toHaveCount(4);
-  await barOf(window).locator('button[data-feature="query.mode@query-bar"]').click();
-  await window.getByRole('menuitemcheckbox', { name: 'Aggregate' }).click();
+  await barOf(window)
+    .getByRole('group', { name: 'Query mode' })
+    .getByRole('button', { name: 'Aggregate', exact: true })
+    .click();
   await expect(editorOf(window)).toBeVisible();
 }
 
@@ -288,12 +290,11 @@ test.describe('aggregate.show', () => {
     await expect(enabled).not.toBeChecked();
     await cardOf(window, 1).getByRole('button', { name: 'Show the output up to this stage' }).click();
     await expect(lineOf(window)).toHaveText('Output of stage 1 ($match) · show full pipeline');
-    const mode = barOf(window).locator('button[data-feature="query.mode@query-bar"]');
-    await mode.click();
-    await window.getByRole('menuitemcheckbox', { name: 'Find' }).click();
+    const mode = (name: 'Find' | 'Aggregate') =>
+      barOf(window).getByRole('group', { name: 'Query mode' }).getByRole('button', { name, exact: true });
+    await mode('Find').click();
     await expect(editorOf(window)).toBeHidden();
-    await mode.click();
-    await window.getByRole('menuitemcheckbox', { name: 'Aggregate' }).click();
+    await mode('Aggregate').click();
     await expect(editorOf(window).locator('[data-stage]')).toHaveCount(3);
     await expect(cardOf(window, 2).getByRole('checkbox')).not.toBeChecked();
     await expect(lineOf(window)).toHaveText('Output of stage 1 ($match) · show full pipeline');

@@ -3,8 +3,8 @@
 //! click on a segment opens a menu of what could be in its place. When it does not fit, the segments between the
 //! connection and the last one become `…`.
 
-use super::text::page_title;
 use super::types::{SavedConnection, find_connection};
+use crate::tab::title::app_title;
 use datardo_shared::state::tabs::TabShows;
 use serde::{Deserialize, Serialize};
 
@@ -70,7 +70,13 @@ pub fn path_segments(tab: &TabShows, connections: &[SavedConnection]) -> Vec<Pat
         connection_segment(find_connection(connections, Some(connection)), connection.as_str())
     };
     match tab {
-        TabShows::App { page, .. } => vec![PathSegment::new(page_title(page), SegmentMenu::None)],
+        // The tab's title: **Home**, **Settings**, or **New connection** for the form of a new connection.
+        TabShows::App { page, edits, .. } => {
+            let names = |id: &datardo_shared::ids::ConnectionId| {
+                find_connection(connections, Some(id)).map(|connection| connection.name.clone())
+            };
+            vec![PathSegment::new(app_title(page, edits.as_ref(), &names), SegmentMenu::None)]
+        }
         TabShows::Collection { connection, database, collection, view } => vec![
             first(connection),
             PathSegment::new(database, SegmentMenu::MongodbDatabase),
@@ -190,6 +196,28 @@ mod tests {
             let console = TabShows::Console { connection: cache_local().id };
             assert_eq!(labels(&path_segments(&console, &connections)), "Cache local / Console");
             assert_eq!(labels(&path_segments(&app("home"), &connections)), "Home");
+        }
+
+        #[test]
+        fn the_path_of_a_connection_form_is_the_title_of_its_tab_never_connection_form() {
+            let connections = connections();
+            let new = TabShows::App {
+                page: "connection-form".to_owned(),
+                edits: None,
+                engine: Some(datardo_shared::engine_request::EngineName::Mongodb),
+                folder: None,
+            };
+            assert_eq!(labels(&path_segments(&new, &connections)), "New connection");
+            let edits = TabShows::App {
+                page: "connection-form".to_owned(),
+                edits: Some(local().id),
+                engine: None,
+                folder: None,
+            };
+            assert_eq!(
+                labels(&path_segments(&edits, &connections)),
+                crate::tab::text::titles::edit_connection("Local")
+            );
         }
 
         #[test]

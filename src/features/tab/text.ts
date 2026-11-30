@@ -9,12 +9,15 @@ export const text = {
     allTabs: 'All tabs',
     close: (title: string) => `Close ${title}`,
     unsaved: 'unsaved changes',
-    collapsedLabel: (name: string, count: number) => `${name}, ${String(count)} ${count === 1 ? 'tab' : 'tabs'}`,
+    /** The number of the tabs of a collapsed group, in its chip. */
+    count: (count: number) => `${String(count)} ${count === 1 ? 'tab' : 'tabs'}`,
+    /** After the name of a read-only connection's group, in its chip. */
+    readOnly: 'read-only',
     /** The state a group's dot says. */
     states: { filled: 'connected', ring: 'not connected', error: 'failed' },
   },
   kinds: {
-    app: 'app tab',
+    app: 'page tab',
     collection: 'collection tab',
     document: 'document tab',
     keys: 'keys tab',

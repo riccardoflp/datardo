@@ -75,6 +75,11 @@ pub fn actions(services: &Arc<Services>) -> Vec<(&'static str, AppAction)> {
                 let tab = tab_of(services, args)?;
                 let section = fields(args).get("section").and_then(Json::as_str).map(str::to_owned);
                 let memory = read_memory(fields(args).get("memory"));
+                if let Some(shows) = read_tab_shows(fields(args).get("shows"))
+                    && shows != tab.shows
+                {
+                    services.state.dispatch(AppEvent::Tabs(TabsEvent::ShowsChanged { tab: tab.id.clone(), shows }));
+                }
                 if section.is_some() || memory.is_some() {
                     services.state.dispatch(AppEvent::Tabs(TabsEvent::Changed {
                         tab: tab.id.clone(),

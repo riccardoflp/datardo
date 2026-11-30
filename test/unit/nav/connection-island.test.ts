@@ -70,6 +70,12 @@ describe('nav.connection-island', () => {
     expect(island(local)).toMatchObject({ menu: { element: 'connection.menu@connection-island' } });
   });
 
+  it('has Switch connection, which opens the switcher as the two lines do', () => {
+    expect(island(local)).toMatchObject({
+      switcher: { label: 'Switch connection', element: 'nav.switch-connection@connection-island' },
+    });
+  });
+
   it('shows Read-only beside the name of a read-only connection in every state', () => {
     const statuses: ConnectionStatus[] = [
       { kind: 'not-connected' },

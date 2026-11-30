@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   initialForm,
+  isUntouched,
   openedOf,
   refusedField,
   view,
+  withEngine,
   withPasswordMoved,
   type FormState,
 } from '../../../src/features/connection/form';
@@ -197,6 +199,41 @@ describe('connection.form', () => {
     expect(view({ opened, connections: state, form: { ...form, readOnly: false } }).fields['read-only']?.element).toBe(
       'connection.allow-changes@form',
     );
+  });
+
+  it('offers the engine of a new connection as two cards, and of a saved one only its name beside the heading', () => {
+    const shown = view(stateOf(initialForm({ engine: 'mongodb' }, connections)));
+    expect(shown.engines?.choices.map((choice) => [choice.value, choice.label, choice.description])).toEqual([
+      ['mongodb', 'MongoDB', '4.2 or later: standalone, replica set, sharded cluster, Atlas'],
+      ['redis', 'Redis', '6.2 or later: standalone or one replica'],
+    ]);
+    const opened = { engine: 'mongodb', edits: local.id } as const;
+    const saved = view(stateOf(initialForm(opened, connections), { opened }));
+    expect(saved.engines).toBeUndefined();
+  });
+
+  it('chooses Redis after the name Cache was typed: the address of Redis, Cache kept, redis-oplog gone from the index', () => {
+    const typed = { ...initialForm({ engine: 'mongodb' }, connections), name: 'Cache' };
+    expect(isUntouched(typed, undefined)).toBe(false);
+    expect(isUntouched(initialForm({ engine: 'mongodb' }, connections), undefined)).toBe(true);
+    const redis = withEngine(typed, 'redis');
+    expect([redis.engine, redis.name, redis.host, redis.port]).toEqual(['redis', 'Cache', 'localhost', '6379']);
+    const shown = view(stateOf(redis));
+    expect(shown.index.entries.map((entry) => entry.label)).toEqual(['Engine and address', 'TLS / SSL', 'SSH tunnel']);
+    expect(shown.sections.oplog).toBeUndefined();
+    expect(view(stateOf(typed)).index.entries.map((entry) => entry.label)).toEqual([
+      'Engine and address',
+      'TLS / SSL',
+      'SSH tunnel',
+      'redis-oplog',
+    ]);
+  });
+
+  it('puts a dot beside a section whose checkbox is on, and reads Not tested yet before any test', () => {
+    const form = initialForm({ engine: 'mongodb' }, connections);
+    const on = view(stateOf({ ...form, tls: { ...form.tls, on: true } }));
+    expect(on.index.entries.filter((entry) => entry.on).map((entry) => entry.section)).toEqual(['tls']);
+    expect(on.notTested).toBe('Not tested yet');
   });
 
   it('knows the form a tab shows', () => {

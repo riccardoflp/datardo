@@ -110,6 +110,11 @@ fn given(request: &OpenRequest) -> JsonObject {
     given
 }
 
+/// The form of a new connection, whose engine and folder are not part of what tells it apart.
+fn is_new_form(shows: &TabShows) -> bool {
+    matches!(shows, TabShows::App { edits: None, engine: Some(_), .. })
+}
+
 /// The plan for a request: make the tab that shows it active, or open a new one.
 #[must_use]
 pub fn plan_of(state: &AppState, request: &OpenRequest) -> Outcome {
@@ -123,6 +128,10 @@ pub fn plan_of(state: &AppState, request: &OpenRequest) -> Outcome {
         let mut args = JsonObject::new();
         args.insert("tab".to_owned(), Json::from(open.id.as_str()));
         args.extend(given(request));
+        if is_new_form(&shows) && open.shows != shows {
+            // The form of a new connection is one: it takes the engine and the folder asked (`connection.add`).
+            args.insert("shows".to_owned(), to_json(&shows));
+        }
         let step = app_step(&text::steps::activate(&step_name(state, &open.shows)), "tab.activate", Json::Object(args));
         return run(app_plan(text::plans::OPEN, vec![step], Vec::new()));
     }
@@ -182,6 +191,20 @@ mod tests {
             let second = h.open(&collection("products", "shop", None), false);
             assert_eq!(Harness::step_texts(&second), ["make the tab shop.products of Local active"]);
             assert_eq!(h.titles(), ["Home", "orders", "users", "products", "Keys"]);
+        }
+
+        #[test]
+        fn the_form_of_a_new_connection_is_one_asked_again_for_redis_it_is_shown_and_takes_redis() {
+            let mut h = Harness::new();
+            let form =
+                |engine: &str| json!({ "shows": { "kind": "app", "page": "connection-form", "engine": engine } });
+            h.start(FEATURE, form("mongodb"));
+            h.start(FEATURE, json!({ "shows": { "kind": "app", "page": "home" } }));
+            let again = h.start(FEATURE, form("redis"));
+            assert_eq!(Harness::step_texts(&again).len(), 1);
+            assert_eq!(h.titles(), ["New connection", "Home"]);
+            assert_eq!(to_json(&h.tab("New connection").shows)["engine"], "redis");
+            assert_eq!(h.active().as_deref(), Some("New connection"));
         }
 
         #[test]

@@ -83,15 +83,12 @@ The things used last, to go on from where the work stopped.
   - `Left` and `Right` move between the items.
 - **Uses**: `palette.recent`, `tab.open`, `tab.title`, `home.forget-recent`, `playground.open-file`.
 - **Ported from**: *New in Datardo*.
-- **Differs**: (M46) The heading is above the places, with **Clear** at its right; each place is a card of two lines,
-  its icon, title, dot and the name of its connection, then its path without the connection (`shop / orders`).
 
 Acceptance:
 
 - [ ] After the tabs of `orders` and then `users` of Local were active, **Jump back in** starts with `users`, then
   `orders`, each a chip with the dot of Local, whose tooltip is `Local / shop / users` or `Local / shop / orders`.
-  *(differs)*
-- [ ] **Jump back in** with 3 places is one row: the heading, the 3 chips and **Clear**. *(differs)*
+- [ ] **Jump back in** with 3 places is one row: the heading, the 3 chips and **Clear**.
 - [ ] A click on `orders` after a restart opens its collection tab and connects Local.
 - [ ] With 12 recent places, 8 are shown.
 - [ ] On a first run, with no recent place, Home shows no **Jump back in**.

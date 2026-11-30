@@ -1,21 +1,23 @@
 /**
- * The query bar of a collection tab (`query.bar`). Above the table: the mode switch, **Filter**, the run button and
- * **Reset**, the toggle of the query's place; **Builder**, **Queries**, **Explain**, **Code**, and apart **Update
- * many…** and **Delete many…**; the builder when open; **Sort**, **Project**, **Skip**, **Limit**; the error line. In
- * the query pane at the right of the table (`query.position`) the same controls are one under the other, each label
- * above its box. Every part keeps its place in the page in both layouts, so that moving the query keeps the focus and
- * the cursor. While a cell or a column header of the table is dragged, the zones of `query.drag` cover the fields.
+ * The query bar of a collection tab (`query.bar`), as the board Query A of D90 draws it. Above the table, two rows:
+ * the mode switch, **Filter**, the run button and **Reset**, the toggle of the query's place; then **Sort**,
+ * **Project**, **Skip**, **Limit**, and the tools **Builder**, **Queries**, **Explain**, **Code** and `⋯` (**Update
+ * many…**, **Delete many…**), which go under the fields when the row does not fit; the builder when open; the error
+ * line. Every field has its name above it. In the query pane at the right of the table (`query.position`) the same
+ * controls are one under the other. Every part keeps its place in the page in both layouts, so that moving the query
+ * keeps the focus and the cursor. While a cell or a column header of the table is dragged, the zones of `query.drag`
+ * cover the fields.
  */
 import { useEffect } from 'react';
 import { view, type BarField } from '../../features/query/bar';
 import { view as dragView } from '../../features/query/drag';
 import { BarFields, type FieldsInput } from './bar-fields';
-import { BarButtons, type RunInstead } from './bar-buttons';
+import { BarButtons, MoreButton, type RunInstead } from './bar-buttons';
 import type { CollectionRef } from './collection-reads';
 import type { CollectionTab } from './collection-store';
 import { draggedOver, endDrag, useDragged } from './drag-data';
 import { ErrorLine } from './error-line';
-import { ModeMenu } from './mode-menu';
+import { ModeSwitch } from './mode-switch';
 import { QueryBuilder } from './query-builder';
 import { useQueryPlace } from './query-layout';
 import styles from './query-bar.module.css';
@@ -40,6 +42,17 @@ function useDragEnd(): void {
 /** Some fields of the bar, or nothing when there are none (in Aggregate). */
 function Fields({ input, fields }: { readonly input: FieldsInput; readonly fields: readonly BarField[] }) {
   return fields.length === 0 ? null : <BarFields input={{ ...input, fields }} />;
+}
+
+/**
+ * The room the fields of the second row ask for together: each as wide as its placeholder (Skip and Limit 10
+ * characters), so that the tools stay on their row only while no placeholder is cut.
+ */
+function fieldsRoom(fields: readonly BarField[]): React.CSSProperties {
+  const chars = fields
+    .filter((field) => field.field !== 'filter')
+    .reduce((sum, field) => sum + (field.digitsOnly ? 10 : field.placeholder.length), 0);
+  return { '--fields-chars': String(chars) } as React.CSSProperties;
 }
 
 /** The query bar. */
@@ -96,19 +109,25 @@ export function QueryBar({
       }}
     >
       <div className={styles['mode']}>
-        <ModeMenu mode={bar.mode} collectionRef={collectionRef} />
+        <ModeSwitch mode={bar.mode} collectionRef={collectionRef} />
       </div>
       <Fields input={input} fields={bar.fields.filter((field) => field.field === 'filter')} />
       <BarButtons buttons={bar.run} className={styles['run-group'] ?? ''} {...buttons} />
       <BarButtons buttons={[bar.toggle]} className={styles['toggle'] ?? ''} {...buttons} />
-      <BarButtons buttons={bar.tools} className={styles['tools'] ?? ''} {...buttons} />
-      <BarButtons buttons={bar.writes} className={styles['writes'] ?? ''} {...buttons} />
-      {bar.builderOpen ? <QueryBuilder collectionRef={collectionRef} collection={collection} /> : null}
-      {bar.fields.length === 0 ? null : (
-        <div className={styles['options']}>
-          <Fields input={input} fields={bar.fields.filter((field) => field.field !== 'filter')} />
+      <div className={styles['options']}>
+        {bar.fields.length <= 1 ? null : (
+          <div className={styles['fields']} style={fieldsRoom(bar.fields)}>
+            <Fields input={input} fields={bar.fields.filter((field) => field.field !== 'filter')} />
+          </div>
+        )}
+        <div className={styles['tools']}>
+          <BarButtons buttons={bar.tools} className={styles['tool-buttons'] ?? ''} {...buttons} />
+          {bar.more === undefined ? null : (
+            <MoreButton more={bar.more} writes={bar.writes} collectionRef={collectionRef} />
+          )}
         </div>
-      )}
+      </div>
+      {bar.builderOpen ? <QueryBuilder collectionRef={collectionRef} collection={collection} /> : null}
       {bar.pipeline ? <div className={styles['pipeline']}>{pipeline}</div> : null}
       {bar.errorLine === undefined ? null : (
         <ErrorLine key={bar.errorLine.message} line={bar.errorLine} collectionRef={collectionRef} />

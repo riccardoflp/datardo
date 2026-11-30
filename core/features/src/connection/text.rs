@@ -154,11 +154,6 @@ pub mod test_text {
 #[allow(missing_docs)]
 pub mod plan_text {
     pub const ADD_TITLE: &str = "Add connection";
-    pub const WHICH_ENGINE: &str = "Which engine?";
-    pub const MONGO_CHOICE: &str = "MongoDB";
-    pub const MONGO_DESCRIPTION: &str = "4.2 or later: standalone, replica set, sharded cluster, Atlas";
-    pub const REDIS_CHOICE: &str = "Redis";
-    pub const REDIS_DESCRIPTION: &str = "6.2 or later: standalone or one replica";
     pub const OPEN: &str = "Open";
     pub const EDIT_TITLE: &str = "Edit connection…";
     pub const WHICH_CONNECTION: &str = "Which connection?";
