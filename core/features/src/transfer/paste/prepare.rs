@@ -13,14 +13,16 @@ use crate::manage::name_rules::{NameKind, name_error, name_rules};
 use crate::transfer::ask::destination::NEW_DATABASE;
 use crate::transfer::text::{copy_text, destination_text};
 use crate::transfer::types::answer_text;
-use crate::tree::copy::tree_clipboard;
+use crate::tree::copy::{nodes_of, text as tree_copy_text, tree_clipboard};
 use crate::tree::list_databases::list_databases_args;
 use crate::tree::paste_plan::{
-    ExistingKind, ExistingMode, Holds, PasteAction, PasteItem, PasteSource, TreeClipboard, copy_name, paste_plan,
+    self, ExistingKind, ExistingMode, Holds, NotTogether, PasteAction, PasteItem, PasteSource, TreeClipboard,
+    copy_name, paste_plan,
 };
 use datardo_shared::connection::{ConnectionStateName, ConnectionView};
 use datardo_shared::engine_request::EngineName;
-use datardo_shared::feature::{Answers, Context, Outcome, ask, need_read};
+use datardo_shared::feature::{Answers, Context, Outcome, ask, need_read, refuse};
+use datardo_shared::ids::ConnectionId;
 use datardo_shared::json::{Json, to_json};
 use datardo_shared::question::{Choice, Field, PickOne, Question, TextField, TextRule};
 use datardo_shared::state::connections::saved_connection;
@@ -75,14 +77,42 @@ pub struct Prepared {
     pub mode: Option<ExistingMode>,
 }
 
-/// What was dragged (`args.dragged`), or what the tree clipboard holds.
+/// What was dragged (`args.dragged`), or what the tree clipboard holds. A drag of the tree (`tree.drag`) gives the nodes
+/// dragged, `{ connection, nodes: [{ database, collection?, view?, bucket? }] }`, which are taken as **Copy** takes them;
+/// the next database of a paste gives what is left of the clipboard, as the core remembers it.
 #[must_use]
 pub fn clipboard_of(context: &Context, answers: &Answers) -> Option<TreeClipboard> {
-    let dragged = answers.get("args").and_then(|args| args.get("dragged"));
-    match dragged {
-        Some(dragged) => serde_json::from_value(dragged.clone()).ok(),
+    match dragged_of(answers) {
+        Some(Ok(dragged)) => dragged,
+        Some(Err(_)) => None,
         None => tree_clipboard(&context.state),
     }
+}
+
+/// What was dragged, when something was: a clipboard, none for what cannot be read, or why the nodes dragged do not go
+/// together.
+fn dragged_of(answers: &Answers) -> Option<Result<Option<TreeClipboard>, NotTogether>> {
+    let dragged = answers.get("args").and_then(|args| args.get("dragged"))?;
+    let connection = dragged.get("connection").and_then(Json::as_str);
+    match (connection, dragged.get("nodes")) {
+        (Some(connection), Some(nodes)) => {
+            let nodes = nodes_of(Some(nodes));
+            Some(paste_plan::clipboard_of(&ConnectionId::from(connection), &nodes, false).map(Some))
+        }
+        _ => Some(Ok(serde_json::from_value(dragged.clone()).ok())),
+    }
+}
+
+/// The refusal of nodes dragged that do not go together (`tree.drag`), which a drop pastes (a drop never moves).
+#[must_use]
+pub fn dragged_refusal(answers: &Answers) -> Option<Outcome> {
+    let Some(Err(why)) = dragged_of(answers) else { return None };
+    Some(match why {
+        NotTogether::SeveralDatabases => {
+            refuse("transfer.paste/drag-several-databases", tree_copy_text::DRAG_SEVERAL_DATABASES)
+        }
+        NotTogether::Mixed | NotTogether::NoNode => refuse("transfer.paste/drag-mixed", tree_copy_text::DRAG_MIXED),
+    })
 }
 
 fn is_connected(context: &Context, connection: &ConnectionView) -> Result<(), String> {

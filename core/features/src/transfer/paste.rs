@@ -11,10 +11,10 @@ pub mod steps;
 pub mod summary;
 pub mod text;
 
-use self::prepare::{Prepared, Refusals, prepare, remaining};
+use self::prepare::{Prepared, Refusals, dragged_refusal, prepare, remaining};
 use self::steps::{Pasting, paste_steps};
 use crate::transfer::text::counted;
-use crate::transfer::types::insert_undo;
+use crate::transfer::types::{BatchKind, insert_undo};
 use crate::tree::paste_plan::PasteAction;
 use datardo_shared::feature::{
     After, Answers, Context, Danger, Decided, OperationFeature, Outcome, Plan, Undo, refuse, run,
@@ -91,13 +91,15 @@ fn paste_undo(context: &Context, prepared: &Prepared, pasting: &Pasting<'_>) -> 
     let mut kept: Vec<Json> = Vec::new();
     let mut cannot: Option<String> = None;
     for item in pasting.written().into_iter().filter(|item| !item.view) {
-        if !matches!(item.action, PasteAction::Create | PasteAction::Append) {
-            continue;
-        }
+        let kind = match item.action {
+            PasteAction::Create | PasteAction::Append => BatchKind::Inserted,
+            PasteAction::Replace => BatchKind::Replaced,
+            PasteAction::Drop | PasteAction::Skip { .. } => continue,
+        };
         let title = text::undo_title(&prepared.source.saved.name, &prepared.source_database, &item.source);
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let count = pasting.count_of(item) as usize;
-        match insert_undo(context, &prepared.destination, count, &pasting.to(item), &title, None)? {
+        match insert_undo(context, &prepared.destination, count, &pasting.to(item), &title, Some(kind))? {
             Undo::Keeps { keeps } => kept.push(keeps),
             Undo::Cannot { cannot: why } => cannot = cannot.or(Some(why)),
         }
@@ -159,6 +161,9 @@ fn paste_plan(context: &Context, prepared: &Prepared) -> Decided<Plan> {
 /// # Errors
 /// When a setting of the undo history is not declared, which the schema rules out.
 pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
+    if let Some(refused) = dragged_refusal(answers) {
+        return Ok(refused);
+    }
     match prepare(context, answers, &refusals()) {
         Err(outcome) => Ok(outcome),
         Ok(prepared) => Ok(run(paste_plan(context, &prepared)?)),

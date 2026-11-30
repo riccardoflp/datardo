@@ -253,10 +253,10 @@ impl Running<'_> {
     async fn run_fed_steps(&self, plan: &Plan, indexes: &[usize]) -> Result<(), Thrown> {
         let own;
         let (tally, replaced) = match self.fed {
-            Some(fed) => (&fed.tally, fed.replaced.as_ref()),
+            Some(fed) => (&fed.tally, fed.replaced.as_slice()),
             None => {
                 own = FedTally::new(self.runner.now());
-                (&own, None)
+                (&own, &[][..])
             }
         };
         if let Some(observer) = self.observer {

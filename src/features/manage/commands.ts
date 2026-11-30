@@ -13,6 +13,7 @@ export const commands: readonly Command[] = [
   command('manage.create-database', text.commands.createDatabase),
   command('manage.create-collection', text.commands.createCollection),
   command('manage.rename-collection', text.commands.renameCollection),
+  command('manage.rename-database', text.commands.renameDatabase),
   command('manage.drop-collection', text.commands.dropCollection),
   command('manage.drop-database', text.commands.dropDatabase),
   command('manage.definition', text.commands.definition),
@@ -47,6 +48,8 @@ export function isOffered(state: AppState, id: string): boolean {
       return writable;
     case 'manage.rename-collection':
       return writable && shows !== undefined && !view;
+    case 'manage.rename-database':
+      return writable && !['admin', 'local', 'config'].includes(shows?.database ?? '');
     case 'manage.drop-collection':
       return writable && shows !== undefined;
     case 'manage.definition':

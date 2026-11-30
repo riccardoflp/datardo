@@ -10,6 +10,7 @@
 )]
 
 use crate::manage::name_rules::{NameKind, name_error, name_rules};
+use crate::manage::types::{pick_database, place_of};
 use crate::task::types::nothing_to_do;
 use crate::transfer::r#move::{move_steps, touched};
 use crate::transfer::paste::prepare::{HIDDEN_DATABASES, Refusals, prepare};
@@ -33,6 +34,8 @@ use serde_json::json;
 pub mod text {
     /// The command.
     pub const COMMAND: &str = "Rename database…";
+    /// The title of the pick of Go to, with no tab of a database.
+    pub const PICK_TITLE: &str = "Rename database";
     /// The label of the name.
     pub const NEW_NAME: &str = "New name";
     /// The same name typed.
@@ -163,11 +166,39 @@ fn refused_first(context: &Context, database: &str) -> Option<Outcome> {
     None
 }
 
-/// Feature: manage.rename-database — on a database: its new name, then its collections and views moved.
+/// From Go to, the database of the active tab, or the one picked; none while it is asked, or with no connection.
+fn on_database(context: &Context, answers: &Answers) -> Result<Context, Outcome> {
+    if matches!(context.target, Target::Database { .. }) {
+        return Ok(context.clone());
+    }
+    let Some(place) = place_of(context, answers) else {
+        return Err(nothing_to_do(text::COMMAND.to_owned(), ""));
+    };
+    if place.connection.saved.read_only {
+        let name = place.database.as_deref().unwrap_or_default();
+        return Err(refuse("manage.rename-database/read-only", text::read_only(&place.connection.saved.name, name)));
+    }
+    if let Some(picking) = pick_database(&place, answers, text::PICK_TITLE) {
+        return Err(picking);
+    }
+    let target = Target::Database {
+        connection: place.connection.saved.id.clone(),
+        database: place.database.clone().unwrap_or_default(),
+    };
+    Ok(Context { target, ..context.clone() })
+}
+
+/// Feature: manage.rename-database — on a database: its new name, then its collections and views moved. From Go to,
+/// on the database of the active tab, or on one picked first.
 ///
 /// # Errors
 /// When a setting is not declared, which the schema rules out.
 pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
+    let context = match on_database(context, answers) {
+        Ok(context) => context,
+        Err(outcome) => return Ok(outcome),
+    };
+    let context = &context;
     let Target::Database { connection, database } = &context.target else {
         return Ok(nothing_to_do(text::COMMAND.to_owned(), ""));
     };
@@ -228,6 +259,21 @@ mod manage_rename_database {
             ("listed", listed(&[("orders", "collection"), ("paid", "view"), ("people", "collection")], &[])),
             ("details", details(&[("orders", 2500.0), ("people", 3.0)])),
         ]
+    }
+
+    #[test]
+    fn go_to_with_no_tab_of_a_database_asks_for_the_database_then_renames_the_one_picked() {
+        let context = context_on(Target::App, "manage.rename-database", default_state());
+        let started = adding(&Answers::new(), &[("args", json!({ "connection": "c-local" }))]);
+        let reading = to_json(&plan(&context, &started).unwrap());
+        assert_eq!(reading["kind"], "read");
+        let databases = json!([{ "name": "shop" }, { "name": "crm" }]);
+        let asked = to_json(&plan(&context, &adding(&started, &[("databases", databases.clone())])).unwrap());
+        assert_eq!(asked["question"]["title"], text::PICK_TITLE);
+        let picked = adding(&started, &[("databases", databases), ("database", json!("shop"))]);
+        let more: Vec<(&str, Json)> = answers();
+        let renamed = plan_of(Ok(plan(&context, &adding(&picked, &more)).unwrap()));
+        assert!(renamed.title.starts_with("Rename the database shop of Local to store"));
     }
 
     #[test]

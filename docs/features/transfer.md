@@ -422,7 +422,7 @@ buckets to a database, whole and several at once, on the same connection or on a
 
 - **Kind**: Operation
 - **Engine**: MongoDB
-- **Function**: `core/features/src/transfer/paste/mod.rs › plan(context, answers)`
+- **Function**: `core/features/src/transfer/paste.rs › plan(context, answers)`
 - **Entry points**: **Paste** in the context menu of the heading **Databases**, a database, a collection, a view, a
   time series collection or a GridFS bucket (`@tree-menu`); `Ctrl+V` while the tree island has the focus, on the node
   with the focus (`tree.keyboard`); a drop of nodes of the tree (`tree.drag`: `@tree`, `@connection-switcher`), with
@@ -484,7 +484,9 @@ buckets to a database, whole and several at once, on the same connection or on a
   \<error\>* (`/not-connected`); a database without collections: *The database \<database\> has no collections to
   copy.* (`/empty-database`); everything skipped: *Nothing to paste: everything exists in \<connection\> ›
   \<database\>.* (`/nothing-left`); *The connection \<name\> is read-only: nothing can be pasted on it.*
-  (`/read-only`). An error outside a collection's copy: *Paste failed: \<error\>*.
+  (`/read-only`); dropped nodes that do not go together (`tree.drag`), with a warning: *Drag only databases or only
+  collections at a time.* (`/drag-mixed`), *Drag the collections of one database at a time.*
+  (`/drag-several-databases`). An error outside a collection's copy: *Paste failed: \<error\>*.
 - **Commands**: `transfer.paste`.
 - **Settings**: `datardo.undo.enabled`, `datardo.undo.maxDocumentsPerOperation`, `datardo.undo.maxOperationSizeMb`.
 - **Uses**: `tree.copy`, `tree.paste-plan`, `tree.drag`, `transfer.copy-collection`, `transfer.move`,
@@ -498,8 +500,6 @@ buckets to a database, whole and several at once, on the same connection or on a
   **Append** and *In existing collections, documents with the same _id are replaced.* for **Replace matching**
   *(Datardo's choice)*. Each collection is a group of steps (D31), so that one that fails stops only itself; the
   runner names it in the message (`FedTotals.failedGroups`).
-- **Differs**: (M49) a collection written with **Replace matching** is not recorded in the undo history, and the
-  confirmation says why when nothing pasted can be undone.
 
 Acceptance:
 
@@ -540,8 +540,8 @@ or name, leaving nothing where they were.
 - **Kind**: Operation
 - **Engine**: MongoDB
 - **Function**: `core/features/src/transfer/move.rs › plan(context, answers)`
-- **Entry points**: **Paste** in the context menu of a node (`@tree-menu`) and `Ctrl+V` (`tree.keyboard`), after
-  `tree.cut`; on another connection, made current in the connection switcher. Go to does not list it.
+- **Entry points**: **Paste** in the context menu of a node (`@tree-menu`) and `Ctrl+V` (`@tree`, `tree.keyboard`),
+  after `tree.cut`; on another connection, made current in the connection switcher. Go to does not list it.
 - **Offered when**: as `transfer.paste`, with the tree clipboard holding what **Cut** put there.
 - **Asks**: what `transfer.paste` asks, saying **Move** for **Paste** (**Move the database \<database\> on
   \<connection\>**, **Move on \<connection\>: database**).
@@ -550,15 +550,20 @@ or name, leaving nothing where they were.
   1. on the same connection, for a collection that is new in the destination or replaces a dropped one:
      `db.adminCommand({ renameCollection: "shop.people", to: "crm.people", dropTarget: <true with Drop and recreate>
      })`, which takes the indexes and options along and copies no document;
-  2. a collection the server refuses to rename (a time series collection, a lack of rights), one appended or
-     replaced into an existing collection, and every collection moved to another connection: the steps of
-     `transfer.paste`, then `db.<collection>.drop()` of the source, only when its copy wrote every document;
+  2. a collection the server does not rename (a time series collection), one appended or replaced into an existing
+     collection, and every collection moved to another connection: the steps of `transfer.paste`, then
+     `db.<collection>.drop()` of the source, only when its copy wrote every document. A collection the server refuses
+     to rename for lack of rights fails, named in the message with the server's error, and stays where it was
+     *(Datardo's choice)*: the plan is decided before it runs, and the copy that would take the rename's place reads
+     its documents from a feed, which a step run in place of a failed one cannot do;
   3. a view: created in the destination, then `db.<view>.drop()` from the source;
   4. a moved database left without collections but `system.` ones: `db.getSiblingDB("shop").dropDatabase()`;
   5. `move what Datardo keeps for shop.people to crm.people` (an app step), for each one moved: the recent queries,
      the saved queries *for me*, the column layout with its expanded columns, the pin and the formatting rules; its
      color and its exclusion from searches follow on the same connection and are forgotten on the old one otherwise
-     (`tree.color-of`, `tree.excluded`). A dropped database loses its color, its exclusions and its formatting rules,
+     (`tree.color-of`, `tree.excluded`). Where the destination already keeps recent queries or a column layout of its
+     own for that name, those stay; a saved query whose name the destination already has is kept as `<name>
+     (<database>.<collection>)` *(Datardo's choice)*. A pin moved to another connection goes at the end of its pins. A dropped database loses its color, its exclusions and its formatting rules,
      as `manage.drop-database` says.
 - **Danger**: Confirm: **Move \<the database shop | shop.orders | 3 collections of shop\> from \<source connection\>
   into \<connection\> › \<database\>?**, with the lines of `transfer.paste`, *The server moves each collection whole;
@@ -582,7 +587,8 @@ or name, leaving nothing where they were.
   \<connection\> › \<database\>.* (`/same-place`); a database of the server: *The database \<admin | local | config\>
   is the server's own: it can't be moved.* (`/server-database`); *The connection \<name\> is read-only: …*
   (`/read-only`).
-- **Commands**: `transfer.move`, which `Ctrl+V` starts in place of `transfer.paste` when the tree clipboard was cut.
+- **Commands**: `transfer.move`, which the key Ctrl+V of the tree starts in place of `transfer.paste` when the tree
+  clipboard was cut.
 - **Uses**: `tree.cut`, `tree.paste-plan`, `transfer.paste`, `oplog.publish`, `connection.read-only`,
   `manage.rename-collection`, `manage.drop-database`, `tree.color-of`, `tree.excluded`, `saved-query.recent`,
   `table.columns`, `nav.pin`, `table.add-format-rule`, `tab.close`, `tree.refresh`, `runner.confirm`,
@@ -592,10 +598,6 @@ or name, leaving nothing where they were.
   moveCollectionState`, `src/shared/paste.ts` (`colorsAfterMove`, `exclusionsAfterMove`). The copy of a collection
   moved fails when one of its documents is not written (a fed step marked `whole`), which stops its group before the
   drop of the source.
-- **Differs**: (M49) a collection moved to another database or connection takes along only its formatting rules,
-  and its open tabs are closed: its recent and saved queries *for me*, its column layout, its pin, its color and its
-  exclusion from searches stay under the old name; a collection the server refuses to rename for lack of rights
-  fails, named in the message, instead of being copied then dropped.
 
 Acceptance:
 

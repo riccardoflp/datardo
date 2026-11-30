@@ -38,7 +38,7 @@ use datardo_storage::queries_folder::{
 };
 use datardo_storage::saved_queries::{
     SavedQueriesFile, SavedQueriesKind, StoredSavedQuery, saved_queries_file, saved_query_of, stored_query_of,
-    with_collection_queries, with_collection_renamed,
+    with_collection_queries, with_collection_renamed, with_queries_moved, without_collection,
 };
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -296,6 +296,37 @@ impl SavedQueries {
         }
         Flushable::flush(store.as_ref()).map_err(|error| io_thrown(&error))?;
         changed(services, connection);
+        Ok(())
+    }
+
+    /// The queries saved *for me* of a collection moved to another database or connection (`transfer.move`) follow
+    /// it; one whose name is taken there is kept under `<name> (<database>.<collection>)`.
+    ///
+    /// # Errors
+    /// When a file is of a newer Datardo, or cannot be written.
+    pub fn move_collection(
+        &self,
+        services: &Arc<Services>,
+        from: (&ConnectionId, &str, &str),
+        to: (&ConnectionId, &str, &str),
+    ) -> Result<(), Thrown> {
+        let (source, target) = (self.store(services, from.0)?, self.store(services, to.0)?);
+        let (without, moved) = source.read(|file| without_collection(file, from.1, from.2));
+        if moved.is_empty() {
+            return Ok(());
+        }
+        let newer = || Thrown::message("The saved queries were written by a newer Datardo and were not moved.");
+        if from.0 == to.0 {
+            if !source.change(|_| with_queries_moved(&without, &moved, to.1, to.2)) {
+                return Err(newer());
+            }
+        } else if !target.change(|file| with_queries_moved(file, &moved, to.1, to.2)) || !source.set(without) {
+            return Err(newer());
+        }
+        for (store, connection) in [(&source, from.0), (&target, to.0)] {
+            Flushable::flush(store.as_ref()).map_err(|error| io_thrown(&error))?;
+            changed(services, connection);
+        }
         Ok(())
     }
 

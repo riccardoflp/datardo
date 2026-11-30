@@ -152,6 +152,25 @@ pub fn with_collection_renamed(
     )
 }
 
+/// What the file keeps of a collection, its recent queries and its columns; none when it keeps nothing of it.
+#[must_use]
+pub fn collection_kept_in(state: &ConnectionStateFile, database: &str, collection: &str) -> Option<JsonObject> {
+    let kept = field(&field(&field(state, "collections"), database), collection);
+    (!kept.is_empty()).then_some(kept)
+}
+
+/// The state with what a collection keeps replaced, or removed for none (`transfer.move`, to another database or
+/// connection); the objects of the database and of `collections` are removed when nothing is left in them.
+#[must_use]
+pub fn with_collection_kept(
+    state: &ConnectionStateFile,
+    database: &str,
+    collection: &str,
+    kept: Option<JsonObject>,
+) -> ConnectionStateFile {
+    with_collection(state, database, collection, kept.unwrap_or_default())
+}
+
 /// The field of the file that keeps the commands of the console (`console.history`).
 const CONSOLE_HISTORY_FIELD: &str = "consoleHistory";
 
@@ -413,5 +432,20 @@ mod tests {
             Some(StoredPlaygroundTarget { database: "shop".to_owned() })
         );
         assert!(with_playground_target(&state, "/p/a.js", None).get("playgrounds").is_none());
+    }
+
+    mod transfer_move {
+        use super::*;
+
+        #[test]
+        fn what_shop_people_keeps_is_taken_whole_and_given_to_crm_people() {
+            let state = with_recent_queries(&ConnectionStateFile::default(), "shop", "people", &[recent()]);
+            let kept = collection_kept_in(&state, "shop", "people").unwrap();
+            let without = with_collection_kept(&state, "shop", "people", None);
+            assert_eq!(without.get("collections"), None);
+            let given = with_collection_kept(&without, "crm", "people", Some(kept));
+            assert_eq!(recent_queries_in(&given, "crm", "people"), [recent()]);
+            assert_eq!(collection_kept_in(&given, "shop", "people"), None);
+        }
     }
 }
