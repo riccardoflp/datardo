@@ -5,6 +5,7 @@
  * the toolbar of the Documents section.
  */
 import { arrangedColumns } from './layout';
+import { text as queryText } from '../query/text';
 import { text } from './text';
 import type { ColumnLayout, ColumnNode } from './types';
 
@@ -13,6 +14,8 @@ export interface ColumnsState {
   readonly columns: readonly ColumnNode[];
   readonly layout: ColumnLayout;
   readonly search: string;
+  /** The tab is in Find: the panel has **Project visible** (`query.project-visible`). */
+  readonly find?: boolean;
 }
 
 /** A row of the panel. */
@@ -34,6 +37,8 @@ export interface ColumnsView {
   readonly search: { readonly placeholder: string; readonly text: string };
   readonly showAll: { readonly label: string; readonly tip: string; readonly element: string };
   readonly reset: { readonly label: string; readonly tip: string; readonly element: string };
+  /** In Find, **Project visible**, which writes the visible columns into **Project** (`query.project-visible`). */
+  readonly projectVisible?: { readonly label: string; readonly tip: string; readonly element: string };
   readonly rows: readonly ColumnsRow[];
   /** Rows are dragged to move their columns, but not while a search is typed. */
   readonly draggable: boolean;
@@ -94,6 +99,15 @@ export function view(state: ColumnsState): ColumnsView {
     search: { placeholder: text.columns.search, text: state.search },
     showAll: { label: text.columns.showAll, tip: text.columns.showAllTip, element: 'table.arrange-columns@list' },
     reset: { label: text.columns.reset, tip: text.columns.resetTip, element: 'table.arrange-columns@list' },
+    ...(state.find === true
+      ? {
+          projectVisible: {
+            label: queryText.projectVisible.panelEntry,
+            tip: queryText.projectVisible.tip,
+            element: 'query.project-visible@list',
+          },
+        }
+      : {}),
     rows,
     draggable: state.search.trim() === '',
     ...(rows.length === 0 ? { empty: text.columns.none } : {}),

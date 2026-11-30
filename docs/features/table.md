@@ -427,7 +427,6 @@ remembers of the columns for each collection.
 - **Ported from**: `src/webview/columnsUi.ts › ColumnsPanel`, `src/collectionPanel.ts` (`layoutKey`, `columnsKey`, the
   `saveLayout` and `saveColumns` messages); README, **Arrange the columns**. **Project visible**: Mongoster 0.11.0
   (query.project-visible, `src/collectionHtml.ts` (`#columnsProject`)).
-- **Differs**: (M47) The panel has no **Project visible**.
 
 What it shows: a panel under the button, with
 
@@ -459,7 +458,6 @@ Acceptance:
       the widths. Neither changes which columns are expanded.
 - [ ] In **Find**, **Project visible** with `email` and `tags` hidden writes into **Project** every other column of the
       page and marks it **not applied**; the panel stays open. In **Aggregate** the panel has no **Project visible**.
-      *(differs)*
 - [ ] A column hidden in `shop.people` is hidden when the collection is opened again after a restart, and in
       **Aggregate** when the output has a field of that name.
 - [ ] A hidden column that is not in the page shown is not listed, and is still hidden when a page has it.
@@ -1259,7 +1257,6 @@ What can be done with a column and with its field in the documents.
   header. **Format cells…** and **Color by this field**: Mongoster 0.9.0 and 0.10.0 (query.format-rules,
   `src/webview/main.ts › showColumnMenu`). **Project visible columns**, after **Columns…**: Mongoster 0.11.0
   (query.project-visible, `src/webview/columnsUi.ts › ColumnMenu.open`).
-- **Differs**: (M47) The menu has no **Project visible columns**.
 
 In order:
 
@@ -1291,7 +1288,7 @@ Acceptance:
 - [ ] In **Aggregate** the menu has no **Sort**, no **Project** and no **Project visible columns**: a click on the
       header sorts there, and **Add to filter** adds its condition to the pipeline, both the aggregate area's.
 - [ ] In **Find**, the menu of `name` has **Project visible columns** after **Columns…**, with its tooltip; choosing it
-      writes the visible columns into **Project**, marked **not applied**, and runs nothing. *(differs)*
+      writes the visible columns into **Project**, marked **not applied**, and runs nothing.
 - [ ] **Project** › **include** on `total` writes `{ total: 1 }` in **Project**, marks it **not applied** and runs
       nothing; **Sort** › **▼ descending** runs the query.
 - [ ] The menu of the row number column has **Columns…** and **Reset all columns** only.

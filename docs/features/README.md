@@ -567,7 +567,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`query.add-condition`](query.md#queryadd-condition--add-a-condition-to-the-filter) | Add a condition to the filter | Derivation | M9 | Built |
 | [`query.add-sort`](query.md#queryadd-sort--add-a-field-to-the-sort) | Add a field to the sort | Derivation | M9, M40 (changed) | Built |
 | [`query.add-projection`](query.md#queryadd-projection--add-a-field-to-the-projection) | Add a field to the projection | Derivation | M9, M40 (changed), M47 (changed) | Built |
-| [`query.project-visible`](query.md#queryproject-visible--put-the-visible-columns-into-project) | Put the visible columns into Project | Derivation | M47 | Specified |
+| [`query.project-visible`](query.md#queryproject-visible--put-the-visible-columns-into-project) | Put the visible columns into Project | Derivation | M47 | Built |
 
 ## References
 
@@ -722,7 +722,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`table.rows`](table.md#tablerows--the-rows-of-the-table) | The rows of the table | Derivation | M10, M41 (changed) | Built |
 | [`table.expand`](table.md#tableexpand--expand-a-field-into-columns-or-sub-rows) | Expand a field into columns or sub-rows | Operation | M10 | Built |
 | [`table.collapse`](table.md#tablecollapse--collapse-an-expanded-field) | Collapse an expanded field | Operation | M10 | Built |
-| [`table.columns`](table.md#tablecolumns--the-columns-layout) | The columns' layout | View | M10, M47 (changed) | Differs |
+| [`table.columns`](table.md#tablecolumns--the-columns-layout) | The columns' layout | View | M10, M47 (changed) | Built |
 | [`table.arrange-columns`](table.md#tablearrange-columns--hide-show-move-pin-and-resize-columns) | Hide, show, move, pin and resize columns | Operation | M10 | Built |
 | [`table.layout`](table.md#tablelayout--the-columns-in-the-order-of-their-layout) | The columns in the order of their layout | Derivation | M10 | Built |
 | [`table.sort`](table.md#tablesort--sort-from-a-column-header) | Sort from a column header | Derivation | M10 | Built |
@@ -737,7 +737,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`table.copy-path`](table.md#tablecopy-path--copy-a-field-path) | Copy a field path | Operation | M10 | Built |
 | [`table.row-menu`](table.md#tablerow-menu--the-context-menu-of-a-row) | The context menu of a row | View | M10 | Built |
 | [`table.cell-menu`](table.md#tablecell-menu--the-context-menu-of-a-cell) | The context menu of a cell | View | M10 | Built |
-| [`table.column-menu`](table.md#tablecolumn-menu--the-context-menu-of-a-column-header) | The context menu of a column header | View | M10, M41 (changed), M42 (changed), M47 (changed) | Differs |
+| [`table.column-menu`](table.md#tablecolumn-menu--the-context-menu-of-a-column-header) | The context menu of a column header | View | M10, M41 (changed), M42 (changed), M47 (changed) | Built |
 | [`table.refresh`](table.md#tablerefresh--refresh-the-documents) | Refresh the documents | Read | M10 | Built |
 | [`table.match`](table.md#tablematch--whether-a-document-matches-a-filter) | Whether a document matches a filter | Derivation | M41 | Built |
 | [`table.format-table`](table.md#tableformat-table--what-colors-each-row-and-cell) | What colors each row and cell | Derivation | M41 | Built |

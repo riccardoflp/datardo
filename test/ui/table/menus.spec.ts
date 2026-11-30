@@ -154,4 +154,24 @@ test.describe('table.column-menu', () => {
       'Reset all columns',
     ]);
   });
+
+  test('in Find, the menu of name has Project visible columns after Columns…, with its tooltip; it writes Project, marked not applied, and runs nothing', async () => {
+    test.setTimeout(120_000);
+    const { window } = await startOnPeople(mongo, running);
+    await headerOf(window, 'name').click({ button: 'right' });
+    const menu = window.getByRole('menu', { name: 'Menu of the column name' });
+    const names = await menu.getByRole('menuitem').allTextContents();
+    expect(names.indexOf('Project visible columns')).toBe(names.indexOf('Columns…') + 1);
+    const entry = menu.getByRole('menuitem', { name: 'Project visible columns' });
+    await expect(entry).toHaveAttribute(
+      'title',
+      'Write the visible columns into Project, so that the query reads only those fields; Find runs it',
+    );
+    await entry.click();
+    await expect
+      .poll(() => editorText(window, 'Project'))
+      .toBe('{ _id: 1, name: 1, address: 1, items: 1, tags: 1, score: 1, email: 1 }');
+    await expect(window.getByRole('search').getByText('not applied', { exact: true })).toBeVisible();
+    await expect(gridOf(window).locator('tbody tr')).toHaveCount(3);
+  });
 });
