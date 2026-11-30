@@ -94,7 +94,9 @@ fn playground_parts(title: &str, file: Option<&str>) -> (String, Option<String>)
     (last_part(file).to_owned(), folder_of(file).map(str::to_owned))
 }
 
-fn app_title(page: &str, edits: Option<&ConnectionId>, names: ConnectionNames<'_>) -> String {
+/// The title of a tab of the app: its page's, or for a connection form **New connection** or the connection's.
+#[must_use]
+pub fn app_title(page: &str, edits: Option<&ConnectionId>, names: ConnectionNames<'_>) -> String {
     if page != "connection-form" {
         return page_title(page);
     }

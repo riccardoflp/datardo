@@ -38,6 +38,15 @@ describe('nav.path', () => {
     expect(labels(pathSegments({ kind: 'app', page: 'home' }, connections))).toBe('Home');
   });
 
+  it('writes the title of the tab for a connection form, never Connection-form', () => {
+    expect(labels(pathSegments({ kind: 'app', page: 'connection-form', engine: 'mongodb' }, connections))).toBe(
+      'New connection',
+    );
+    expect(labels(pathSegments({ kind: 'app', page: 'connection-form', edits: local.id }, connections))).toMatch(
+      /Local$/u,
+    );
+  });
+
   it('a click on the connection segment opens the connection switcher; the segment of an app tab is no button', () => {
     expect(view(input({ connections, activeTab: ordersTab })).segments[0]?.menu).toBe('connection');
     expect(view(input()).segments).toEqual([{ label: 'Home', menu: 'none' }]);

@@ -5,6 +5,7 @@
  * opens a menu of what could be in its place. When it does not fit, the segments between the connection and the last
  * one become `…`.
  */
+import { text as tabText } from '../tab/text';
 import { pageTitle } from './text';
 import { findConnection, type NavInput, type SavedConnection, type TabShows } from './types';
 
@@ -40,10 +41,20 @@ function connectionSegment(connection: SavedConnection | undefined, fallback: st
   return { label: connection?.name ?? fallback, menu: 'connection' };
 }
 
+/** The title of a tab of the app: its page's, or for a connection form **New connection** or the connection's. */
+function appTitle(tab: Extract<TabShows, { kind: 'app' }>, connections: readonly SavedConnection[]): string {
+  if (tab.page !== 'connection-form') {
+    return pageTitle(tab.page);
+  }
+  return tab.edits === undefined
+    ? tabText.titles.newConnection
+    : tabText.titles.editConnection(findConnection(connections, tab.edits)?.name ?? tab.edits);
+}
+
 /** The segments of the path of what a tab shows. */
 export function pathSegments(tab: TabShows, connections: readonly SavedConnection[]): readonly PathSegment[] {
   if (tab.kind === 'app') {
-    return [{ label: pageTitle(tab.page), menu: 'none' }];
+    return [{ label: appTitle(tab, connections), menu: 'none' }];
   }
   const first = connectionSegment(findConnection(connections, tab.connection), tab.connection);
   switch (tab.kind) {
