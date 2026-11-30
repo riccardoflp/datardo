@@ -8,7 +8,7 @@
 import type { Json } from '../../shared/engine-request';
 import { hexByte, laidOut, quoted } from './layout';
 import { escapedSlashes, isoText, javascriptNumber, keyText } from './mongosh';
-import { codeValue, type CodeQuery, type CodeTarget, type CodeValue } from './source';
+import { codeValue, collationOf, hintOf, type CodeQuery, type CodeTarget, type CodeValue } from './source';
 
 const indent = '  ';
 
@@ -107,6 +107,16 @@ function linesOf(query: CodeQuery, target: CodeTarget, needs: Set<string>): { de
   if (query.sort !== undefined) {
     declarations.push(`const sort = ${nodejsValue(query.sort, 0, needs)};`);
     options.push('sort');
+  }
+  const collation = collationOf(query.collation);
+  if (collation !== undefined) {
+    declarations.push(`const collation = ${nodejsValue(collation, 0, needs)};`);
+    options.push('collation');
+  }
+  const hint = hintOf(query.hint);
+  if (hint !== undefined) {
+    declarations.push(`const hint = ${nodejsValue(hint, 0, needs)};`);
+    options.push('hint');
   }
   const second = options.length === 0 ? '' : `, { ${options.join(', ')} }`;
   return { declarations, call: `${collection}.find(filter${second})` };

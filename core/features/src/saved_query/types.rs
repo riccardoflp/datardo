@@ -36,7 +36,9 @@ use std::sync::LazyLock;
 pub use crate::aggregate::types::Stage;
 pub use datardo_shared::state::nav::SavedQueryPlace;
 
-/// A find as typed in the query bar: its filter, sort and projection in mongosh syntax.
+/// A find as typed in the query bar: its filter, sort and projection in mongosh syntax, and the collation and the
+/// hint of **Options** (`query.find-options`), each written only when it is not empty, so that a find kept before
+/// them reads the same.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 pub struct FindText {
     /// The filter.
@@ -45,13 +47,31 @@ pub struct FindText {
     pub sort: String,
     /// The projection.
     pub projection: String,
+    /// The collation; empty for none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub collation: String,
+    /// The hint: the name of an index or its keys; empty for none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub hint: String,
 }
 
 impl FindText {
-    /// A find of a filter, a sort and a projection.
+    /// A find of a filter, a sort and a projection, without a collation and a hint.
     #[must_use]
     pub fn new(filter: &str, sort: &str, projection: &str) -> Self {
-        Self { filter: filter.to_owned(), sort: sort.to_owned(), projection: projection.to_owned() }
+        Self {
+            filter: filter.to_owned(),
+            sort: sort.to_owned(),
+            projection: projection.to_owned(),
+            collation: String::new(),
+            hint: String::new(),
+        }
+    }
+
+    /// The same find with this collation and this hint.
+    #[must_use]
+    pub fn with_options(self, collation: &str, hint: &str) -> Self {
+        Self { collation: collation.to_owned(), hint: hint.to_owned(), ..self }
     }
 }
 
@@ -313,6 +333,8 @@ pub fn read_query_text(value: Option<&Json>) -> Option<QueryText> {
             filter: text_of(fields, "filter"),
             sort: text_of(fields, "sort"),
             projection: text_of(fields, "projection"),
+            collation: text_of(fields, "collation"),
+            hint: text_of(fields, "hint"),
         }));
     }
     let (Some("pipeline"), Some(Json::Array(stages))) = (kind, fields.get("stages")) else {
@@ -328,14 +350,16 @@ pub fn query_json(query: &QueryText) -> Json {
     to_json(query)
 }
 
-/// A query as it is kept (`saved-query.recent`, `saved-query.save`): a find's texts without the spaces around them;
+/// A query as it is kept (`saved-query.recent`, `saved-query.save`): a find's texts, its collation and its hint
+/// included, without the spaces around them;
 /// a pipeline's stages with their names trimmed, their bodies as typed and whether they are enabled.
 #[must_use]
 pub fn kept_query(query: &QueryText) -> QueryText {
     match query {
-        QueryText::Find(find) => {
-            QueryText::Find(FindText::new(js_trim(&find.filter), js_trim(&find.sort), js_trim(&find.projection)))
-        }
+        QueryText::Find(find) => QueryText::Find(
+            FindText::new(js_trim(&find.filter), js_trim(&find.sort), js_trim(&find.projection))
+                .with_options(js_trim(&find.collation), js_trim(&find.hint)),
+        ),
         QueryText::Pipeline(pipeline) => QueryText::Pipeline(PipelineText {
             stages: pipeline
                 .stages
@@ -346,10 +370,12 @@ pub fn kept_query(query: &QueryText) -> QueryText {
     }
 }
 
-/// Whether a find has nothing typed: its filter, sort and projection are all empty.
+/// Whether a find has nothing typed: its filter, sort, projection, collation and hint are all empty.
 #[must_use]
 pub fn is_empty_find(query: &FindText) -> bool {
-    js_trim(&query.filter).is_empty() && js_trim(&query.sort).is_empty() && js_trim(&query.projection).is_empty()
+    [&query.filter, &query.sort, &query.projection, &query.collation, &query.hint]
+        .iter()
+        .all(|text| js_trim(text).is_empty())
 }
 
 /// A saved query for me as JSON, for the arguments of `saved-query.set-mine` (without its place).

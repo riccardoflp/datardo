@@ -131,8 +131,6 @@ having been saved.
   (`runQuery`, `runAggregate`, `moveCollectionState`). The collation and the hint are Mongoster 0.11.0's:
   query.find-options (`docs/features/03-collection-tab.md`), `src/queryHistory.ts` (`record`, `normalize`,
   `sameQuery`).
-- **Differs**: (M47) A find is kept without a collation or a hint, and two finds that differ only by them are
-  taken as the same.
 
 Rules:
 
@@ -163,10 +161,10 @@ Acceptance:
 - [ ] Running the same filter with another sort adds a second recent query.
 - [ ] Running `{ name: "mario" }` with the collation `{ locale: "it", strength: 1 }` and the hint `by_city` adds a
       recent query holding both, which is not the same as `{ name: "mario" }` alone; running it again with the
-      collation typed `{locale:'it',strength:1}` leaves one. *(differs)*
+      collation typed `{locale:'it',strength:1}` leaves one.
 - [ ] A recent query kept with no `collation` and no `hint` is the same as one run with both empty: running it again
       leaves one.
-- [ ] A find with only the collation `{ locale: "it" }` is added. *(differs)*
+- [ ] A find with only the collation `{ locale: "it" }` is added.
 - [ ] With 50 recent queries, a 51st that is new leaves 50, without the one that ran longest ago.
 - [ ] A find with everything empty is not added; a pipeline whose stages are all disabled is not added.
 - [ ] A query the server refuses is not added.
@@ -261,8 +259,6 @@ Keeps the query or the pipeline of the tab, or a recent one, under a name: for m
 - **Ported from**: `src/savedQueryActions.ts` (`save`, `askPlace`, `saveInProject`), `src/projectQueries.ts` (`save`),
   `src/queryHistory.ts` (`save`), `src/webview/history.ts` (`saveCurrent`), Mongoster's decision D15; the collation
   and the hint, Mongoster 0.11.0 (`src/savedQueryActions.ts`, `src/history.ts`).
-- **Differs**: (M47) the collation and the hint of the tab are not saved, and a query with only a collation or a hint
-  is refused as empty.
 
 Rules:
 
@@ -293,9 +289,9 @@ Acceptance:
       it.
 - [ ] **Save current** with the filter `{ name: "mario" }`, the collation `{ locale: "it", strength: 1 }` and the hint
       `name_1`, named *Mario*, **In the folder**: the file holds `collation` and `hint` as `saved-query.file-format`
-      writes them, and running it again fills both *(differs)*.
+      writes them, and running it again fills both.
 - [ ] **Save current** with an empty filter, sort and projection and the collation `{ locale: "it" }` saves the query
-      *(differs)*.
+     .
 - [ ] **Save query in the folder…** from Go to asks the name and not where.
 - [ ] On a read-only connection a query is saved, for me and in the folder.
 - [ ] With a queries folder that cannot be written, the save says *Could not save the query in the folder:* and the
@@ -352,7 +348,6 @@ The text of a file in the queries folder: JSON that reads well and gives small d
 - **Ported from**: `src/shared/savedQueries.ts` (`serializeProjectQuery`, `textValue`), Mongoster's decision D15
   (`docs/08-decisions.md`). `collation` and `hint` are Mongoster 0.11.0's: query.find-options
   (`docs/features/03-collection-tab.md`), `src/shared/savedQueries.ts` (`FIND_KEYS`, `serializeProjectQuery`).
-- **Differs**: (M47) A file has no `collation` and no `hint`.
 
 Rules:
 
@@ -447,9 +442,8 @@ Worked examples:
 Acceptance:
 
 - [ ] The first three worked examples give exactly these files, byte for byte, with `\n` line ends and one at the end.
-- [ ] The find *Mario* and the find *Italian* give exactly the files above. *(differs)*
+- [ ] The find *Mario* and the find *Italian* give exactly the files above.
 - [ ] A file written by Mongoster 0.11.0 for a find with a collation and a hint has the same bytes as Datardo's.
-      *(differs)*
 - [ ] A file written by Datardo and read by `saved-query.parse-file` gives back the same query, and writing that again
       gives the same bytes.
 - [ ] A file written by Mongoster 0.8.0 for the same query has the same bytes, and a folder shared by Datardo and
@@ -469,8 +463,6 @@ Reads one file of the queries folder, or says what is wrong with it.
 - **Ported from**: `src/shared/savedQueries.ts` (`parseProjectQuery`, `QueryFileError`). `collation` and `hint`, and
   the message of a file that has them with a `pipeline`, are Mongoster 0.11.0's: query.find-options
   (`docs/features/03-collection-tab.md`), `src/shared/savedQueries.ts › parseProjectQuery`.
-- **Differs**: (M47) `collation` and `hint` are ignored as fields the format does not name, and a file with them and a
-  `pipeline` is read as the pipeline.
 
 Rules:
 
@@ -520,13 +512,12 @@ Acceptance:
 
 - [ ] Each row of the table gives exactly its message, and the first four worked examples their results.
 - [ ] The last two worked examples give their results, and the rows that name `collation` and `hint` their messages.
-      *(differs)*
 - [ ] A file saved with a byte order mark is read.
 - [ ] A file with `"filter": ["{", "  a: 1", "}"]` gives the filter on three lines.
 - [ ] A file with an extra field `"owner": "ada"` is read, and the field is ignored.
 - [ ] The file *Mario* gives the collation and the hint; `"hint": 1` gives *"hint" must be a string or an array of
       lines.*; `"pipeline": []` with `"collation": "{ locale: \"it\" }"` gives *it has both a "pipeline" and
-      "filter", "sort", "projection", "collation" or "hint": keep one or the other.* *(differs)*
+      "filter", "sort", "projection", "collation" or "hint": keep one or the other.*
 - [ ] A file whose filter is `{ a: ` is read and listed; running it marks the filter as invalid, as `query.run` does
       for a filter typed so.
 
@@ -649,7 +640,6 @@ Puts a saved or recent query back in its collection tab and runs it.
 - **Uses**: `tab.open`, `query.bar`, `query.run`, `aggregate.show`, `aggregate.run`, `saved-query.connection-list`.
 - **Ported from**: `src/webview/history.ts` (`choose`), `src/webview/main.ts` (`loadQuery`); the collation and the
   hint, Mongoster 0.11.0 (`loadQuery`).
-- **Differs**: (M47) a find fills neither **Collation** nor **Hint**, and the row of the options is not opened.
 
 Rules:
 
@@ -661,7 +651,7 @@ Acceptance:
 - [ ] Running the saved find *Paid this month* replaces the filter, the sort and the projection of the tab with its
       three texts as saved, an empty one emptying its field, and shows its first page.
 - [ ] Running a saved find with the collation `{ locale: "it", strength: 1 }` and the hint `name_1` fills both, opens
-      the row of the options and runs with them; running one without them afterwards empties both *(differs)*.
+      the row of the options and runs with them; running one without them afterwards empties both.
 - [ ] Running a saved pipeline from a tab in **Find** switches the tab to **Aggregate** with its stages, disabled ones
       disabled, and runs it.
 - [ ] Running a saved find from a tab in **Aggregate** switches the tab to **Find**; the pipeline of the tab is kept.

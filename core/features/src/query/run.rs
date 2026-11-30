@@ -6,12 +6,14 @@
 //! `count: true` its count follows (`query.count`), and when the page asked for is past the end of the result, the last
 //! page that has documents; each call sends what it read as it comes.
 
+use super::find_options::{FaultKind, FindOptions, Hint, find_options};
 use super::format::{Layout, formatted_value, key_text};
 use super::mongosh::ejson::{JsonObject, is_json_object, subdocument};
 use super::parse::{id_of_time, parsed_value};
 use super::restore::{page_of, restored_query};
 use super::text;
 use super::types::{DEFAULT_PAGE_SIZE, ErrorLine, PageSize, QueryField, QueryTexts, page_size_of};
+use crate::runner::kill::with_run_comment;
 use crate::settings::read::setting;
 use crate::table::page_window::{PageAsked, PageWindow, page_window};
 use crate::table::types::Document;
@@ -42,16 +44,19 @@ pub struct CheckedQuery {
     pub skip: f64,
     /// **Limit**, absent when empty.
     pub limit: Option<f64>,
+    /// The collation and the hint (`query.find-options`).
+    pub options: FindOptions,
 }
 
 /// The query of the bar, or why it is refused and which fields are outlined.
 #[derive(Clone, PartialEq, Debug)]
 pub enum QueryCheck {
     /// The query to send.
-    Ok(CheckedQuery),
+    Ok(Box<CheckedQuery>),
     /// Why it is refused.
     Refused {
-        /// The code of the refusal, written whole: `query.run/syntax`, `query.run/skip`, `query.run/limit`.
+        /// The code of the refusal, written whole: `query.run/syntax`, `query.run/skip`, `query.run/limit`,
+        /// `query.run/collation`, `query.run/hint`.
         code: &'static str,
         /// The message.
         message: &'static str,
@@ -114,9 +119,13 @@ fn whole_number(written: &str) -> Option<f64> {
 
 /// The query of the bar's texts as `query.run` sends it, or its refusal: a field that is not mongosh syntax or not an
 /// object (`/syntax`), a **Skip** that is not a whole number, 0 or more (`/skip`), a **Limit** that is not a whole
-/// number, 1 or more (`/limit`). Every field at fault is outlined; the message is the first refusal's.
+/// number, 1 or more (`/limit`), a collation without a locale (`/collation`), a hint in quotes that is not a name
+/// (`/hint`). Every field at fault is outlined; the message is the first refusal's.
 #[must_use]
 pub fn checked_query(texts: &QueryTexts, now: f64) -> QueryCheck {
+    let options = find_options(&texts.collation, &texts.hint);
+    let faults = options.as_ref().err().cloned().unwrap_or_default();
+    let fault_of = |kind: FaultKind| faults.iter().find(|fault| fault.kind == kind);
     let filter = object_of(&texts.filter, now);
     let sort = object_of(&texts.sort, now);
     let projection = object_of(&texts.project, now);
@@ -130,13 +139,14 @@ pub fn checked_query(texts: &QueryTexts, now: f64) -> QueryCheck {
             .filter(|(_, written)| matches!(written, Written::Invalid))
             .map(|(field, _)| field)
             .collect();
-    let syntax = !invalid.is_empty();
+    let syntax = !invalid.is_empty() || fault_of(FaultKind::Syntax).is_some();
     if skip.is_none() {
         invalid.push(QueryField::Skip);
     }
     if limit_bad {
         invalid.push(QueryField::Limit);
     }
+    invalid.extend(faults.iter().map(|fault| fault.field));
     if syntax {
         return QueryCheck::Refused { code: "query.run/syntax", message: text::run::SYNTAX, invalid };
     }
@@ -146,17 +156,24 @@ pub fn checked_query(texts: &QueryTexts, now: f64) -> QueryCheck {
     if limit_bad {
         return QueryCheck::Refused { code: "query.run/limit", message: text::run::LIMIT, invalid };
     }
+    if let Some(fault) = fault_of(FaultKind::Collation) {
+        return QueryCheck::Refused { code: "query.run/collation", message: fault.message, invalid };
+    }
+    if let Some(fault) = fault_of(FaultKind::Hint) {
+        return QueryCheck::Refused { code: "query.run/hint", message: fault.message, invalid };
+    }
     let object = |written: Written| match written {
         Written::Object(object) => Some(object),
         Written::Empty | Written::Invalid => None,
     };
-    QueryCheck::Ok(CheckedQuery {
+    QueryCheck::Ok(Box::new(CheckedQuery {
         filter: object(filter).unwrap_or_default(),
         sort: object(sort),
         projection: object(projection),
         skip,
         limit,
-    })
+        options: options.unwrap_or_default(),
+    }))
 }
 
 fn text_of<'a>(fields: Option<&'a JsonObject>, name: &str) -> &'a str {
@@ -199,7 +216,7 @@ pub fn run_args(args: &Json, context: Option<&Context>) -> RunArgs {
     }
 }
 
-/// The time limit of a query, in ms, from `datardo.query.timeLimitSeconds`.
+/// The time limit of a query, in ms, from `datardo.query.timeLimitSeconds`; `0` is no limit.
 ///
 /// # Errors
 /// When the setting is not declared, which the schema Datardo is built with rules out.
@@ -222,7 +239,9 @@ pub(crate) fn whole_count(ms: f64) -> u64 {
     ms as u64
 }
 
-/// The `find` of one page: the filter, then the projection, the sort, the page's `skip` and `limit`, and `maxTimeMS`.
+/// The `find` of one page: the filter, then the projection, the sort, the collation, the hint, the page's `skip` and
+/// `limit`, and `maxTimeMS`, which a time limit of 0 leaves out. It carries the comment of its run
+/// (`runner.cancel`).
 #[must_use]
 pub fn find_request(
     database: &str,
@@ -238,18 +257,44 @@ pub fn find_request(
     if let Some(sort) = &query.sort {
         options.insert("sort".to_owned(), Json::Object(sort.clone()));
     }
+    insert_find_options(&mut options, &query.options);
     options.insert("skip".to_owned(), js_number(window.skip));
     options.insert("limit".to_owned(), js_number(window.limit));
-    options.insert("maxTimeMS".to_owned(), js_number(time_limit_ms));
+    if time_limit_ms > 0.0 {
+        options.insert("maxTimeMS".to_owned(), js_number(time_limit_ms));
+    }
+    with_run_comment(&mut options);
     MongoRequest {
         database: database.to_owned(),
         collection: Some(collection.to_owned()),
         method: "find".to_owned(),
         arguments: vec![Json::Object(query.filter.clone()), Json::Object(options)],
         limit: Some(whole_count(window.limit)),
-        time_limit_ms: Some(whole_count(time_limit_ms)),
+        time_limit_ms: (time_limit_ms > 0.0).then(|| whole_count(time_limit_ms)),
         session: None,
     }
+}
+
+/// Puts the collation and the hint, those there are, in the options of a find or a count.
+pub fn insert_find_options(options: &mut JsonObject, find: &FindOptions) {
+    if let Some(collation) = &find.collation {
+        options.insert("collation".to_owned(), Json::Object(collation.clone()));
+    }
+    if let Some(hint) = &find.hint {
+        options.insert("hint".to_owned(), hint.to_json());
+    }
+}
+
+/// The collation and the hint as the Log writes them after the sort: `.collation({ locale: "it", strength: 1 })`,
+/// `.hint("by_city")` or `.hint({ city: 1 })`.
+#[must_use]
+pub fn find_options_text(find: &FindOptions) -> String {
+    let collation = find.collation.as_ref().map(|collation| format!(".collation({})", one_line(collation)));
+    let hint = find.hint.as_ref().map(|hint| match hint {
+        Hint::Name(name) => format!(".hint({})", json_quoted(name)),
+        Hint::Keys(keys) => format!(".hint({})", one_line(keys)),
+    });
+    format!("{}{}", collation.unwrap_or_default(), hint.unwrap_or_default())
 }
 
 /// How a collection is written in mongosh: `db.orders`, or `db.getCollection("2024 orders")`.
@@ -266,27 +311,30 @@ fn one_line(value: &JsonObject) -> String {
     formatted_value(&Json::Object(value.clone()), Layout::OneLine, None)
 }
 
-/// What the Log records of a `find`: `db.orders.find({ status: "paid" }, { total: 1 }).sort({ createdAt: -1 }).skip(50).limit(50).maxTimeMS(60000)`.
+/// What the Log records of a `find`: `db.orders.find({ status: "paid" }, { total: 1 }).sort({ createdAt: -1 }).skip(50).limit(50).maxTimeMS(60000)`,
+/// with the collation and the hint after the sort, and no `maxTimeMS` with a time limit of 0.
 #[must_use]
 pub fn find_text(collection: &str, query: &CheckedQuery, window: &PageWindow, time_limit_ms: f64) -> String {
     let projection = query.projection.as_ref().map(|projection| format!(", {}", one_line(projection)));
     let sort = query.sort.as_ref().map(|sort| format!(".sort({})", one_line(sort)));
+    let limit =
+        if time_limit_ms > 0.0 { format!(".maxTimeMS({})", js_number_text(time_limit_ms)) } else { String::new() };
     format!(
-        "{}.find({}{}){}.skip({}).limit({}).maxTimeMS({})",
+        "{}.find({}{}){}{}.skip({}).limit({}){limit}",
         collection_text(collection),
         one_line(&query.filter),
         projection.unwrap_or_default(),
         sort.unwrap_or_default(),
+        find_options_text(&query.options),
         js_number_text(window.skip),
         js_number_text(window.limit),
-        js_number_text(time_limit_ms),
     )
 }
 
 /// Feature: query.run
 ///
-/// The `find` of the page asked for, with the time limit of `datardo.query.timeLimitSeconds`; or the refusal of a
-/// field at fault. `ISODate()` and `ObjectId()` stand for `args.at`, the time the query is run.
+/// The `find` of the page asked for, with the collation and the hint of the bar and the time limit of
+/// `datardo.query.timeLimitSeconds`, none when it is 0; or the refusal of a field at fault. `ISODate()` and `ObjectId()` stand for `args.at`, the time the query is run.
 ///
 /// # Errors
 /// When the setting of the time limit is not declared.
@@ -298,6 +346,8 @@ pub fn request(context: &Context, args: &Json) -> Decided<ReadStart> {
             let refused = match code {
                 "query.run/skip" => refuse("query.run/skip", message),
                 "query.run/limit" => refuse("query.run/limit", message),
+                "query.run/collation" => refuse("query.run/collation", message),
+                "query.run/hint" => refuse("query.run/hint", message),
                 _ => refuse("query.run/syntax", message),
             };
             return Ok(ReadStart::Outcome(refused));
@@ -361,7 +411,8 @@ pub fn is_time_limit(code: Option<&Json>, message: &str) -> bool {
         || ["maxtimemsexpired", "exceeded time limit", "timed out"].iter().any(|words| lowered.contains(words))
 }
 
-/// The error line of a failure: the time limit with the seconds of the setting, or the server's own words.
+/// The error line of a failure: the time limit with the seconds of the setting and its name, or the server's own
+/// words.
 #[must_use]
 pub fn failure_line(code: Option<&Json>, message: &str, time_limit_ms: f64) -> ErrorLine {
     if is_time_limit(code, message) {
@@ -473,14 +524,16 @@ pub fn next(_context: &Context, result: &Json, args: &Json) -> ReadStep {
             None => ReadNext::End,
         }
     } else {
-        let filter = run_args(args, None).texts.filter;
+        let texts = run_args(args, None).texts;
         let shown = js_number(shown);
         ReadNext::Continue(following(
             args,
             call,
             &[
                 ("step", Json::from("count")),
-                ("filter", Json::from(filter)),
+                ("filter", Json::from(texts.filter)),
+                ("collation", Json::from(texts.collation)),
+                ("hint", Json::from(texts.hint)),
                 ("exact", Json::Bool(false)),
                 ("shown", shown),
             ],
@@ -619,7 +672,10 @@ pub(crate) mod tests {
             assert_eq!(request.method, "find");
             assert_eq!(request.limit, Some(50));
             assert_eq!(request.time_limit_ms, Some(60_000));
-            assert_eq!(request.arguments, vec![json!({}), json!({ "skip": 0, "limit": 50, "maxTimeMS": 60_000 })]);
+            assert_eq!(
+                request.arguments,
+                vec![json!({}), json!({ "skip": 0, "limit": 50, "maxTimeMS": 60_000, "comment": "datardo:run" })]
+            );
         }
 
         #[test]
@@ -644,6 +700,7 @@ pub(crate) mod tests {
                         "skip": 50,
                         "limit": 50,
                         "maxTimeMS": 60_000,
+                        "comment": "datardo:run",
                     }),
                 ]
             );
@@ -654,7 +711,14 @@ pub(crate) mod tests {
                 .map(|options| options.keys().cloned().collect::<Vec<_>>());
             assert_eq!(
                 options,
-                Some(vec!["projection".into(), "sort".into(), "skip".into(), "limit".into(), "maxTimeMS".into()])
+                Some(vec![
+                    "projection".into(),
+                    "sort".into(),
+                    "skip".into(),
+                    "limit".into(),
+                    "maxTimeMS".into(),
+                    "comment".into()
+                ])
             );
         }
 
@@ -731,13 +795,84 @@ pub(crate) mod tests {
         }
 
         #[test]
-        fn sends_maxtimems_of_the_setting_and_says_the_seconds_when_the_server_stops_the_query() {
+        fn says_the_seconds_and_the_name_of_the_setting_when_the_server_stops_the_query_at_its_time_limit() {
+            assert_eq!(
+                failure_line(Some(&json!(50)), "operation exceeded time limit", 60_000.0).message,
+                "Stopped after 60 seconds, the time limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow the query."
+            );
+        }
+
+        #[test]
+        fn sends_maxtimems_of_the_setting_and_none_when_it_is_0() {
             let request = sent(run_of(&[], 1.0, json!({ "datardo.query.timeLimitSeconds": 5 })));
             assert_eq!(request.time_limit_ms, Some(5000));
             assert_eq!(request.arguments.get(1).and_then(|options| options.get("maxTimeMS")), Some(&json!(5000)));
+            let unlimited = sent(run_of(&[], 1.0, json!({ "datardo.query.timeLimitSeconds": 0 })));
+            assert_eq!(unlimited.time_limit_ms, None);
+            assert_eq!(unlimited.arguments.get(1).and_then(|options| options.get("maxTimeMS")), None);
+            let QueryCheck::Ok(query) = checked_query(&empty_texts(), NOW) else { panic!() };
             assert_eq!(
-                failure_line(Some(&json!(50)), "operation exceeded time limit", 60_000.0).message,
-                "The server took longer than 60 seconds."
+                find_text("orders", &query, &run_window(&query, 1.0, 50.0), 0.0),
+                "db.orders.find({}).skip(0).limit(50)"
+            );
+        }
+
+        #[test]
+        fn sends_the_collation_and_the_hint_after_the_sort() {
+            let fields = [
+                (QueryField::Filter, "{ name: \"mario\" }"),
+                (QueryField::Collation, "{ locale: \"it\", strength: 1 }"),
+                (QueryField::Hint, "by_city"),
+            ];
+            let QueryCheck::Ok(query) = checked_query(&texts(&fields), NOW) else { panic!() };
+            assert_eq!(
+                find_text("people", &query, &run_window(&query, 1.0, 50.0), 0.0),
+                "db.people.find({ name: \"mario\" }).collation({ locale: \"it\", strength: 1 }).hint(\"by_city\").skip(0).limit(50)"
+            );
+            assert_eq!(
+                find_text("people", &query, &run_window(&query, 1.0, 50.0), 60_000.0),
+                "db.people.find({ name: \"mario\" }).collation({ locale: \"it\", strength: 1 }).hint(\"by_city\").skip(0).limit(50).maxTimeMS(60000)"
+            );
+            let request = sent(run_of(&fields, 1.0, json!({})));
+            let options = request.arguments.get(1).cloned().unwrap_or_default();
+            assert_eq!(options["collation"], json!({ "locale": "it", "strength": { "$numberInt": "1" } }));
+            assert_eq!(options["hint"], json!("by_city"));
+            let keys = sent(run_of(&[(QueryField::Hint, "{ city: 1 }")], 1.0, json!({})));
+            assert_eq!(keys.arguments[1]["hint"], json!({ "city": { "$numberInt": "1" } }));
+        }
+
+        #[test]
+        fn refuses_a_collation_without_a_locale_and_outlines_collation() {
+            let refused = outcome(run_first(&[(QueryField::Collation, "{ strength: 2 }")]));
+            assert_eq!(
+                refused,
+                json!({
+                    "kind": "refuse",
+                    "code": "query.run/collation",
+                    "message": "Collation needs a locale, e.g. { locale: \"en\", strength: 2 }",
+                })
+            );
+            let checked = checked_query(&texts(&[(QueryField::Collation, "{ strength: 2 }")]), NOW);
+            assert!(matches!(checked, QueryCheck::Refused { invalid, .. } if invalid == vec![QueryField::Collation]));
+            assert_eq!(outcome(run_first(&[(QueryField::Hint, "''")]))["code"], "query.run/hint");
+            let syntax = checked_query(&texts(&[(QueryField::Hint, "{ a: ")]), NOW);
+            assert!(matches!(
+                syntax,
+                QueryCheck::Refused { code: "query.run/syntax", invalid, .. } if invalid == vec![QueryField::Hint]
+            ));
+        }
+
+        #[test]
+        fn counts_with_the_collation_and_the_hint_of_the_page() {
+            let args = json!({
+                "texts": to_json(&texts(&[(QueryField::Collation, "{ locale: \"en\" }"), (QueryField::Hint, "by_city")])),
+                "page": 1, "pageSize": 50, "at": NOW, "count": true,
+            });
+            let (_, count) = call(&documents(3), &args);
+            let count = count.unwrap();
+            assert_eq!(
+                (count["collation"].clone(), count["hint"].clone()),
+                (json!("{ locale: \"en\" }"), json!("by_city"))
             );
         }
 

@@ -4,14 +4,17 @@
 //! core makes it outside the runner; and the requests of a Read's start sent one after the other.
 
 use crate::connections::thrown;
-use crate::ports::reply_of;
+use crate::ports::{EnginesPort, reply_of};
 use crate::services::Services;
+use datardo_features::runner::kill::carries_run_comment;
 use datardo_runner::Thrown;
-use datardo_runner::ports::{CancellationToken, StateHolder};
+use datardo_runner::kill::send_killing;
+use datardo_runner::ports::{CancellationToken, Engines, StateHolder};
 use datardo_shared::engine_request::ConnectionRequest;
 use datardo_shared::feature::{Context, Outcome, ReadRequest, ReadStart, StartedBy};
 use datardo_shared::json::Json;
 use datardo_shared::target::Target;
+use std::sync::Arc;
 use std::time::Duration;
 
 /// How long a cursor is given to close once its read no longer needs it.
@@ -29,6 +32,11 @@ pub async fn send(
 ) -> Result<Json, Thrown> {
     if cancel.is_cancelled() {
         return Err(Thrown::cancelled());
+    }
+    if carries_run_comment(&request.request) {
+        // The read of a sample: sent with the comment of its run, and its operations killed when it is cancelled.
+        let engines: Arc<dyn Engines> = Arc::new(EnginesPort(Arc::clone(&services.engines)));
+        return send_killing(&engines, request, cancel).await.map(|reply| reply.to_json());
     }
     match services.engines.send(request, cancel).await {
         Ok(reply) => Ok(reply_of(reply).to_json()),

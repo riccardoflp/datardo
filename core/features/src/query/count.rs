@@ -3,20 +3,24 @@
 //!
 //! Says how many documents the query matches, so that the paging and the status line can show *1–50 of 1,204*: the
 //! count the collection keeps of itself for an empty filter on a collection, an exact count otherwise or on a click.
+//! An exact count goes with the collation and the hint of the query (`query.find-options`); the estimate does not,
+//! since they change neither which documents an empty filter matches nor how many.
 
+use super::find_options::FindOptions;
 use super::format::{Layout, formatted_value};
 use super::mongosh::ejson::{JsonObject, number_of};
 use super::run::{
-    QueryCheck, checked_query, collection_text, failure_of, query_time_limit_ms, text_or_target, whole_count,
+    QueryCheck, checked_query, collection_text, failure_of, insert_find_options, query_time_limit_ms, text_or_target,
+    whole_count,
 };
 use super::types::{QueryField, empty_texts};
+use crate::runner::kill::with_run_comment;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, FailedRequests, Failure, ReadFeature, ReadRequest, ReadStart, Reply};
 use datardo_shared::ids::ConnectionId;
 use datardo_shared::js::js_number_text;
 use datardo_shared::json::{Json, js_number, serialize_js_number, to_json};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// How long a count started with a query may take, in ms (Mongoster's 10 seconds).
 pub const COUNT_TIME_LIMIT_MS: f64 = 10_000.0;
@@ -42,6 +46,10 @@ pub struct CountArgs {
     pub collection: String,
     /// The text of **Filter** as `query.run` read it.
     pub filter: String,
+    /// The texts of **Collation** and **Hint** as `query.run` read them.
+    pub collation: String,
+    /// The text of **Hint**.
+    pub hint: String,
     /// The time the query was run, which `ISODate()` stands for.
     pub at: f64,
     /// What the query runs on.
@@ -79,6 +87,8 @@ pub fn count_args(args: &Json, context: Option<&Context>) -> CountArgs {
         database: text_or_target(fields, "database", context),
         collection: text_or_target(fields, "collection", context),
         filter: field("filter").and_then(Json::as_str).unwrap_or_default().to_owned(),
+        collation: field("collation").and_then(Json::as_str).unwrap_or_default().to_owned(),
+        hint: field("hint").and_then(Json::as_str).unwrap_or_default().to_owned(),
         at: field("at").and_then(Json::as_f64).unwrap_or_else(|| context.map_or(0.0, |context| context.now)),
         kind: match field("kind").and_then(Json::as_str) {
             Some("view") => CountedKind::View,
@@ -95,15 +105,25 @@ pub fn is_estimate(asked: &CountArgs, filter: &JsonObject) -> bool {
     filter.is_empty() && asked.kind == CountedKind::Collection && !asked.exact
 }
 
-/// The request of a count: `estimatedDocumentCount` for an empty filter on a collection, `countDocuments` otherwise.
+/// The request of a count: `estimatedDocumentCount` for an empty filter on a collection, `countDocuments` otherwise,
+/// with the collation and the hint of the query. A count beside a page has 10 seconds; one asked for with a click the
+/// time limit of the query, none when it is 0. It carries the comment of its run (`runner.cancel`).
 #[must_use]
-pub fn count_request(asked: &CountArgs, filter: &JsonObject, query_limit_ms: f64) -> MongoRequest {
+pub fn count_request(asked: &CountArgs, filter: &JsonObject, find: &FindOptions, query_limit_ms: f64) -> MongoRequest {
     let time_limit_ms = if asked.exact { query_limit_ms } else { COUNT_TIME_LIMIT_MS };
-    let options = json!({ "maxTimeMS": js_number(time_limit_ms) });
-    let (method, arguments) = if is_estimate(asked, filter) {
-        ("estimatedDocumentCount", vec![options])
+    let estimate = is_estimate(asked, filter);
+    let mut options = JsonObject::new();
+    if !estimate {
+        insert_find_options(&mut options, find);
+    }
+    if time_limit_ms > 0.0 {
+        options.insert("maxTimeMS".to_owned(), js_number(time_limit_ms));
+    }
+    with_run_comment(&mut options);
+    let (method, arguments) = if estimate {
+        ("estimatedDocumentCount", vec![Json::Object(options)])
     } else {
-        ("countDocuments", vec![Json::Object(filter.clone()), options])
+        ("countDocuments", vec![Json::Object(filter.clone()), Json::Object(options)])
     };
     MongoRequest {
         database: asked.database.clone(),
@@ -111,16 +131,34 @@ pub fn count_request(asked: &CountArgs, filter: &JsonObject, query_limit_ms: f64
         method: method.to_owned(),
         arguments,
         limit: None,
-        time_limit_ms: Some(whole_count(time_limit_ms)),
+        time_limit_ms: (time_limit_ms > 0.0).then(|| whole_count(time_limit_ms)),
         session: None,
     }
 }
 
-/// What the Log records of a count: `db.orders.countDocuments({ status: "paid" }, { maxTimeMS: 10000 })`.
+/// What the Log records of a count: `db.orders.countDocuments({ status: "paid" }, { maxTimeMS: 10000 })`, without the
+/// comment of its run.
 #[must_use]
 pub fn count_text(request: &MongoRequest) -> String {
-    let arguments: Vec<String> =
-        request.arguments.iter().map(|each| formatted_value(each, Layout::OneLine, None)).collect();
+    let last = request.arguments.len().saturating_sub(1);
+    let arguments: Vec<String> = request
+        .arguments
+        .iter()
+        .enumerate()
+        .filter_map(|(index, each)| {
+            let mut shown = each.clone();
+            if index == last
+                && let Some(options) = shown.as_object_mut()
+            {
+                options.remove("comment");
+                // Options left with nothing are not written: `countDocuments({})`.
+                if options.is_empty() && index > 0 {
+                    return None;
+                }
+            }
+            Some(formatted_value(&shown, Layout::OneLine, None))
+        })
+        .collect();
     format!(
         "{}.{}({})",
         collection_text(request.collection.as_deref().unwrap_or_default()),
@@ -129,10 +167,14 @@ pub fn count_text(request: &MongoRequest) -> String {
     )
 }
 
-/// The filter of the arguments, as `query.run` read it.
-fn checked_filter(asked: &CountArgs) -> Option<JsonObject> {
-    match checked_query(&empty_texts().with(QueryField::Filter, &asked.filter), asked.at) {
-        QueryCheck::Ok(query) => Some(query.filter),
+/// The filter, the collation and the hint of the arguments, as `query.run` read them.
+fn checked_filter(asked: &CountArgs) -> Option<(JsonObject, FindOptions)> {
+    let texts = empty_texts()
+        .with(QueryField::Filter, &asked.filter)
+        .with(QueryField::Collation, &asked.collation)
+        .with(QueryField::Hint, &asked.hint);
+    match checked_query(&texts, asked.at) {
+        QueryCheck::Ok(query) => Some((query.filter, query.options)),
         QueryCheck::Refused { .. } => None,
     }
 }
@@ -146,10 +188,10 @@ fn checked_filter(asked: &CountArgs) -> Option<JsonObject> {
 /// When the filter is not one `query.run` has read, and when the setting of the time limit is not declared.
 pub fn request(context: &Context, args: &Json) -> Decided<ReadStart> {
     let asked = count_args(args, Some(context));
-    let Some(filter) = checked_filter(&asked) else {
+    let Some((filter, find)) = checked_filter(&asked) else {
         return Err(Failure::new("query.count is started only with a filter query.run has read."));
     };
-    let count = count_request(&asked, &filter, query_time_limit_ms(context)?);
+    let count = count_request(&asked, &filter, &find, query_time_limit_ms(context)?);
     Ok(ReadStart::Request(ReadRequest::Engine {
         requests: vec![ConnectionRequest {
             connection: ConnectionId::from(asked.connection),
@@ -170,7 +212,7 @@ pub fn count_of(reply: Option<&Json>, args: &Json) -> Decided<Count> {
     }
     let count = number_of(reply);
     let asked = count_args(args, None);
-    let estimated = checked_filter(&asked).is_some_and(|filter| is_estimate(&asked, &filter));
+    let estimated = checked_filter(&asked).is_some_and(|(filter, _)| is_estimate(&asked, &filter));
     let Some(count) = count else {
         return Err(Failure::new("The server answered the count with something that is not a number."));
     };
@@ -214,6 +256,7 @@ mod tests {
     use super::*;
     use crate::query::run::tests::sent;
     use crate::query::testing::context_with_settings;
+    use serde_json::json;
 
     fn counted(args: Json) -> MongoRequest {
         sent(request(&context_with_settings("query.count", json!({})), &args))
@@ -266,6 +309,39 @@ mod tests {
                 count_text(&counted(json!({ "filter": "", "exact": true }))),
                 "db.orders.countDocuments({}, { maxTimeMS: 60000 })"
             );
+        }
+
+        #[test]
+        fn counts_with_the_collation_and_the_hint_of_the_query() {
+            let request = counted(json!({
+                "filter": "{ name: \"mario\" }",
+                "collation": "{ locale: \"en\", strength: 2 }",
+                "hint": "by_city",
+            }));
+            assert_eq!(
+                count_text(&request),
+                "db.orders.countDocuments({ name: \"mario\" }, { collation: { locale: \"en\", strength: 2 }, hint: \"by_city\", maxTimeMS: 10000 })"
+            );
+            assert_eq!(request.arguments[1]["comment"], json!(crate::runner::kill::RUN_COMMENT));
+        }
+
+        #[test]
+        fn estimates_an_empty_filter_with_a_hint_without_it() {
+            let with_filter = counted(json!({ "filter": "{ city: \"Rome\" }", "hint": "by_city" }));
+            assert_eq!(with_filter.arguments[1]["hint"], json!("by_city"));
+            let empty = counted(json!({ "filter": "", "hint": "by_city", "collation": "{ locale: \"en\" }" }));
+            assert_eq!(empty.method, "estimatedDocumentCount");
+            assert_eq!(count_text(&empty), "db.orders.estimatedDocumentCount({ maxTimeMS: 10000 })");
+        }
+
+        #[test]
+        fn counts_on_a_click_without_maxtimems_when_the_setting_is_0_and_beside_a_page_with_its_10_seconds() {
+            let context = context_with_settings("query.count", json!({ "datardo.query.timeLimitSeconds": 0 }));
+            let clicked = sent(request(&context, &json!({ "filter": "", "exact": true })));
+            assert_eq!(count_text(&clicked), "db.orders.countDocuments({})");
+            assert_eq!(clicked.time_limit_ms, None);
+            let beside = sent(request(&context, &json!({ "filter": "" })));
+            assert_eq!(beside.time_limit_ms, Some(10_000));
         }
 
         #[test]

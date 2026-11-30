@@ -9,7 +9,16 @@ import type { Json } from '../../shared/engine-request';
 import { codeWidth, fitsOnOneLine, hexByte, indentation, laidOut, quoted } from './layout';
 import { defaultUri } from './nodejs';
 import { isoText } from './mongosh';
-import { codeValue, type CodeQuery, type CodeTarget, type CodeValue } from './source';
+import {
+  codeValue,
+  collationFields,
+  hintOf,
+  strengths,
+  type CodeQuery,
+  type CodeTarget,
+  type CodeValue,
+  type CollationFields,
+} from './source';
 
 const indent = '    ';
 const largestInt = 2_147_483_647;
@@ -147,7 +156,59 @@ function linesOf(query: CodeQuery, level: number, needs: Set<string>): { declara
     declarations.push(`Document sort = ${javaValue(query.sort, level, needs)};`);
     call += '.sort(sort)';
   }
+  const collation = collationFields(query.collation);
+  if (collation !== undefined) {
+    declarations.push(`Collation collation = ${javaCollation(collation, needs)};`);
+    call += '.collation(collation)';
+  }
+  const hint = hintOf(query.hint);
+  if (typeof hint === 'string') {
+    call += `.hintString(${quoted(hint)})`;
+  } else if (hint !== undefined) {
+    declarations.push(`Document hint = ${javaValue(hint, level, needs)};`);
+    call += '.hint(hint)';
+  }
   return { declarations, call };
+}
+
+/** `Collation.builder()…build()` of the Java driver, with the imports of the types of its options. */
+function javaCollation(collation: CollationFields, needs: Set<string>): string {
+  const model = (name: string): void => {
+    needs.add(`com.mongodb.client.model.${name}`);
+  };
+  model('Collation');
+  const calls = [`.locale(${quoted(collation.locale)})`];
+  if (collation.caseLevel !== undefined) {
+    calls.push(`.caseLevel(${collation.caseLevel})`);
+  }
+  if (collation.caseFirst !== undefined) {
+    model('CollationCaseFirst');
+    calls.push(`.collationCaseFirst(CollationCaseFirst.${collation.caseFirst.toUpperCase()})`);
+  }
+  if (collation.strength !== undefined) {
+    model('CollationStrength');
+    calls.push(`.collationStrength(CollationStrength.${(strengths[collation.strength - 1] ?? '').toUpperCase()})`);
+  }
+  if (collation.numericOrdering !== undefined) {
+    calls.push(`.numericOrdering(${collation.numericOrdering})`);
+  }
+  if (collation.alternate !== undefined) {
+    model('CollationAlternate');
+    calls.push(
+      `.collationAlternate(CollationAlternate.${collation.alternate === 'shifted' ? 'SHIFTED' : 'NON_IGNORABLE'})`,
+    );
+  }
+  if (collation.maxVariable !== undefined) {
+    model('CollationMaxVariable');
+    calls.push(`.collationMaxVariable(CollationMaxVariable.${collation.maxVariable.toUpperCase()})`);
+  }
+  if (collation.normalization !== undefined) {
+    calls.push(`.normalization(${collation.normalization})`);
+  }
+  if (collation.backwards !== undefined) {
+    calls.push(`.backwards(${collation.backwards})`);
+  }
+  return `Collation.builder()${calls.join('')}.build()`;
 }
 
 const clientImports = [

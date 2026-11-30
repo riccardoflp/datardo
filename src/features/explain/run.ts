@@ -10,14 +10,17 @@
 import type { Json } from '../../shared/engine-request';
 import type { Makers } from '../aggregate/mongosh/helpers';
 import { valueOf } from '../aggregate/mongosh/parse';
+import { findOptions, type FindOptions } from '../query/find-options';
 import { text } from './text';
 import { isJsonDocument, type ExplainKind, type ExplainSummary, type IndexKey, type JsonDocument } from './types';
 
-/** The texts of the query bar, as typed. */
+/** The texts of the query bar, as typed, with the collation and the hint of its options (`query.find-options`). */
 export interface QueryTexts {
   readonly filter: string;
   readonly sort: string;
   readonly projection: string;
+  readonly collation?: string;
+  readonly hint?: string;
 }
 
 /** A field of the query bar that a refusal marks. */
@@ -30,6 +33,8 @@ export type ReadQuery =
       readonly filter: JsonDocument;
       readonly sort?: JsonDocument;
       readonly projection?: JsonDocument;
+      /** The collation and the hint, explained with the find. */
+      readonly options: FindOptions;
     }
   | { readonly ok: false; readonly field: QueryField; readonly message: string };
 
@@ -60,7 +65,10 @@ function readText(typed: string | undefined, makers: Makers): ReadText {
     : { ok: false, message: text.refusals.mustBeObject };
 }
 
-/** The filter, the sort and the projection of the texts of the bar; an empty filter is `{}`. */
+/**
+ * The filter, the sort and the projection of the texts of the bar, then the collation and the hint; an empty filter
+ * is `{}`. The first field that is not valid is the one marked.
+ */
 export function readQuery(texts: Partial<QueryTexts>, makers: Makers): ReadQuery {
   const fields: readonly QueryField[] = ['filter', 'sort', 'projection'];
   const read: Partial<Record<QueryField, JsonDocument>> = {};
@@ -73,11 +81,19 @@ export function readQuery(texts: Partial<QueryTexts>, makers: Makers): ReadQuery
       read[field] = result.value;
     }
   }
+  const options = findOptions(texts.collation ?? '', texts.hint ?? '');
+  if (!options.ok) {
+    const [fault] = options.faults;
+    if (fault !== undefined) {
+      return { ok: false, field: fault.field, message: fault.message };
+    }
+  }
   const { filter = {}, sort, projection } = read;
   return {
     ok: true,
     filter,
     ...(sort === undefined ? {} : { sort }),
     ...(projection === undefined ? {} : { projection }),
+    options: options.ok ? options.options : {},
   };
 }

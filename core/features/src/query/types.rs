@@ -16,7 +16,8 @@ pub enum QueryMode {
     Aggregate,
 }
 
-/// The five fields of the query bar.
+/// The fields of the query bar: the five of its row, and **Collation** and **Hint** of the row **Options** opens
+/// (`query.find-options`).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 #[allow(missing_docs)]
@@ -24,6 +25,8 @@ pub enum QueryField {
     Filter,
     Sort,
     Project,
+    Collation,
+    Hint,
     Skip,
     Limit,
 }
@@ -36,13 +39,16 @@ impl QueryField {
             Self::Filter => "filter",
             Self::Sort => "sort",
             Self::Project => "project",
+            Self::Collation => "collation",
+            Self::Hint => "hint",
             Self::Skip => "skip",
             Self::Limit => "limit",
         }
     }
 }
 
-/// The texts of the five fields.
+/// The texts of the fields. **Collation** and **Hint** are read as empty where they are missing, as in what was kept
+/// before they existed.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct QueryTexts {
     /// **Filter**.
@@ -55,6 +61,12 @@ pub struct QueryTexts {
     pub skip: String,
     /// **Limit**.
     pub limit: String,
+    /// **Collation**, after the five fields of the bar as the window writes them (`emptyTexts`).
+    #[serde(default)]
+    pub collation: String,
+    /// **Hint**.
+    #[serde(default)]
+    pub hint: String,
 }
 
 impl QueryTexts {
@@ -65,6 +77,8 @@ impl QueryTexts {
             QueryField::Filter => &self.filter,
             QueryField::Sort => &self.sort,
             QueryField::Project => &self.project,
+            QueryField::Collation => &self.collation,
+            QueryField::Hint => &self.hint,
             QueryField::Skip => &self.skip,
             QueryField::Limit => &self.limit,
         }
@@ -77,6 +91,8 @@ impl QueryTexts {
             QueryField::Filter => &mut self.filter,
             QueryField::Sort => &mut self.sort,
             QueryField::Project => &mut self.project,
+            QueryField::Collation => &mut self.collation,
+            QueryField::Hint => &mut self.hint,
             QueryField::Skip => &mut self.skip,
             QueryField::Limit => &mut self.limit,
         };
@@ -85,9 +101,19 @@ impl QueryTexts {
     }
 }
 
-/// The fields in the order of the bar.
-pub const QUERY_FIELDS: [QueryField; 5] =
-    [QueryField::Filter, QueryField::Sort, QueryField::Project, QueryField::Skip, QueryField::Limit];
+/// The fields in the order of the bar: its row, then **Collation** and **Hint**.
+pub const QUERY_FIELDS: [QueryField; 7] = [
+    QueryField::Filter,
+    QueryField::Sort,
+    QueryField::Project,
+    QueryField::Skip,
+    QueryField::Limit,
+    QueryField::Collation,
+    QueryField::Hint,
+];
+
+/// The fields of the row **Options** opens (`query.find-options`).
+pub const OPTION_FIELDS: [QueryField; 2] = [QueryField::Collation, QueryField::Hint];
 
 /// Every field empty: every document, in the order of the server, every field.
 #[must_use]
@@ -148,6 +174,10 @@ pub struct QueryState {
     pub page_size: PageSize,
     /// Whether the builder is open.
     pub builder_open: bool,
+    /// Whether **Options** opened the row of **Collation** and **Hint**; the row is shown too while one of them has a
+    /// text (`query.find-options`).
+    #[serde(default)]
+    pub options_open: bool,
     /// The error line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<ErrorLine>,
@@ -157,7 +187,7 @@ pub struct QueryState {
     pub selection: Selection,
 }
 
-/// A tab's query when nothing is kept: Find, empty fields, page 1, page size 50, the builder closed.
+/// A tab's query when nothing is kept: Find, empty fields, page 1, page size 50, the builder and the options closed.
 #[must_use]
 pub fn initial_query() -> QueryState {
     QueryState {
@@ -167,6 +197,7 @@ pub fn initial_query() -> QueryState {
         page: 1.0,
         page_size: DEFAULT_PAGE_SIZE,
         builder_open: false,
+        options_open: false,
         error: None,
         invalid: Vec::new(),
         selection: empty_selection(),

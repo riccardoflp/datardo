@@ -96,6 +96,8 @@ impl Engines for EnginesPort {
                 Ok(datardo_engines::EngineReply::Mongo(json)) => Ok(EngineReply::Mongo(json)),
                 Ok(datardo_engines::EngineReply::Redis(reply)) => Ok(EngineReply::Redis(reply)),
                 Ok(datardo_engines::EngineReply::Console(answer)) => Ok(EngineReply::Console(answer)),
+                // What a cancel stopped is a cancel, as `core/app` wires the engines.
+                Err(_) if cancel.is_cancelled() => Err(Thrown::cancelled()),
                 Err(error) => Err(Thrown::Error(error.to_json())),
             }
         })
@@ -431,5 +433,243 @@ mod transfer_import {
         assert!(counted["firstError"].as_str().unwrap().contains("E11000"));
         assert_eq!(live.find(database).await.as_array().unwrap().len(), 2500);
         assert!(live.state.get().runner.log.iter().any(|line| line.text == "[test.write] 2498 changed"));
+    }
+}
+
+/// Sends a request on the connection `local` through the runner's engines, as a feature's read is sent.
+async fn sent_by_runner(live: &Live, request: MongoRequest, cancel: &CancellationToken) -> Result<EngineReply, Thrown> {
+    let request =
+        ConnectionRequest { connection: ConnectionId::from("local"), request: EngineRequest::Mongodb(request) };
+    live.runner.ports().engines.send(&request, cancel).await
+}
+
+/// The operations of Datardo's runs still on the server in `database`: those whose comment starts with `datardo:`.
+async fn operations_of_runs(live: &Live, database: &str) -> Vec<Json> {
+    let datardo = json!({ "$regex": "^datardo:" });
+    let listed = MongoRequest {
+        collection: None,
+        ..mongo(
+            "admin",
+            "runCommand",
+            vec![json!({
+                "aggregate": int(1),
+                "pipeline": [
+                    { "$currentOp": { "allUsers": false, "idleCursors": false } },
+                    { "$match": {
+                        "ns": { "$regex": format!("^{database}\\.") },
+                        "$or": [{ "command.comment": datardo }, { "cursor.originatingCommand.comment": datardo }],
+                    } },
+                ],
+                "cursor": {},
+            })],
+        )
+    };
+    let request =
+        ConnectionRequest { connection: ConnectionId::from("local"), request: EngineRequest::Mongodb(listed) };
+    match live.clients.send(&request, &CancellationToken::new()).await {
+        Ok(datardo_engines::EngineReply::Mongo(reply)) => {
+            reply["cursor"]["firstBatch"].as_array().cloned().unwrap_or_default()
+        }
+        other => panic!("$currentOp failed: {other:?}"),
+    }
+}
+
+/// Waits until no operation of Datardo's runs is on the server, at most `within`; whether none is left.
+async fn none_left_within(live: &Live, database: &str, within: Duration) -> bool {
+    let until = Instant::now() + within;
+    loop {
+        if operations_of_runs(live, database).await.is_empty() {
+            return true;
+        }
+        if Instant::now() > until {
+            return false;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+async fn seeded(live: &Live, database: &str, count: i32) {
+    let documents: Vec<Json> = (1..=count).map(|n| json!({ "_id": int(n) })).collect();
+    let seed = step(database, "insertMany", vec![Json::Array(documents)], None);
+    assert_eq!(live.start(&plan(vec![seed], false)).await, IntentResult::Done);
+}
+
+mod runner_cancel {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_find_of_30_seconds_cancelled_after_1_second_is_gone_from_the_server_within_2_seconds_and_the_next_query_works()
+     {
+        let Some(uri) = mongod().await else { return };
+        let live = Live::open(&uri).await;
+        let database = "runner_cancel_find";
+        seeded(&live, database, 1).await;
+        let slow = MongoRequest {
+            limit: Some(50),
+            ..mongo(
+                database,
+                "find",
+                vec![
+                    json!({ "$expr": { "$function": {
+                        "body": "function() { sleep(30000); return true; }", "args": [], "lang": "js" } } }),
+                    json!({ "comment": "datardo:run" }),
+                ],
+            )
+        };
+        let cancel = CancellationToken::new();
+        let stopping = cancel.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            stopping.cancel();
+        });
+        let begun = Instant::now();
+        let reply = sent_by_runner(&live, slow, &cancel).await;
+        assert!(reply.is_err(), "{reply:?}");
+        assert!(begun.elapsed() < Duration::from_secs(3), "the wait stops at once");
+        assert!(
+            none_left_within(&live, database, Duration::from_secs(2)).await,
+            "{:?}",
+            operations_of_runs(&live, database).await
+        );
+        let next = MongoRequest {
+            limit: Some(50),
+            ..mongo(database, "find", vec![json!({}), json!({ "comment": "datardo:run" })])
+        };
+        let found = sent_by_runner(&live, next, &CancellationToken::new()).await;
+        assert!(
+            matches!(found, Ok(EngineReply::Mongo(Json::Array(ref documents))) if documents.len() == 1),
+            "{found:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_pipeline_that_writes_is_cancelled_too_and_leaves_its_target_as_it_was() {
+        let Some(uri) = mongod().await else { return };
+        let live = Live::open(&uri).await;
+        let database = "runner_cancel_out";
+        seeded(&live, database, 3).await;
+        let target = MongoRequest {
+            collection: Some("paid".to_owned()),
+            ..mongo(database, "insertMany", vec![json!([{ "_id": "kept" }])])
+        };
+        let request =
+            ConnectionRequest { connection: ConnectionId::from("local"), request: EngineRequest::Mongodb(target) };
+        assert!(live.clients.send(&request, &CancellationToken::new()).await.is_ok());
+        let slow = json!({ "$match": { "$expr": { "$function": {
+            "body": "function() { sleep(10000); return true; }", "args": [], "lang": "js" } } } });
+        let written = step(
+            database,
+            "aggregate",
+            vec![json!([slow, { "$out": "paid" }]), json!({ "allowDiskUse": true, "comment": "datardo:run" })],
+            None,
+        );
+        let runner = Arc::clone(&live.runner);
+        let cancelling = tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            runner.cancel_latest()
+        });
+        let ended = live.start(&plan(vec![written], false)).await;
+        assert!(cancelling.await.unwrap(), "a plan of one step that carries its comment can be cancelled");
+        assert_eq!(ended, IntentResult::Cancelled);
+        assert!(
+            none_left_within(&live, database, Duration::from_secs(2)).await,
+            "{:?}",
+            operations_of_runs(&live, database).await
+        );
+        let paid = ConnectionRequest {
+            connection: ConnectionId::from("local"),
+            request: EngineRequest::Mongodb(MongoRequest {
+                collection: Some("paid".to_owned()),
+                limit: Some(10),
+                ..mongo(database, "find", vec![json!({})])
+            }),
+        };
+        match live.clients.send(&paid, &CancellationToken::new()).await {
+            Ok(datardo_engines::EngineReply::Mongo(documents)) => assert_eq!(documents, json!([{ "_id": "kept" }])),
+            other => panic!("find failed: {other:?}"),
+        }
+    }
+}
+
+mod runner_error {
+    use super::*;
+    use datardo_features::query::run::failure_line;
+
+    #[tokio::test]
+    async fn a_find_stopped_by_the_time_limit_of_the_setting_names_the_setting() {
+        let Some(uri) = mongod().await else { return };
+        let live = Live::open(&uri).await;
+        let database = "runner_error_time_limit";
+        seeded(&live, database, 64).await;
+        // What `query.run` sends with `datardo.query.timeLimitSeconds` at 2: `maxTimeMS` 2000 and the time limit.
+        let slow = MongoRequest {
+            limit: Some(64),
+            time_limit_ms: Some(2000),
+            ..mongo(
+                database,
+                "find",
+                vec![
+                    json!({ "$where": "sleep(300) || true" }),
+                    json!({ "maxTimeMS": int(2000), "comment": "datardo:run" }),
+                ],
+            )
+        };
+        let failed = sent_by_runner(&live, slow, &CancellationToken::new()).await;
+        let Err(Thrown::Error(error)) = failed else { panic!("Expected the time limit, got {failed:?}") };
+        let line = failure_line(error.get("code"), error["message"].as_str().unwrap_or_default(), 2000.0);
+        assert_eq!(
+            line.message,
+            "Stopped after 2 seconds, the time limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow the query."
+        );
+    }
+}
+
+mod transfer_export {
+    use super::*;
+    use datardo_features::transfer::export::{ExportWriterArgs, export_request};
+
+    fn writer_args(database: &str, query: Json) -> ExportWriterArgs {
+        let mut args = json!({
+            "task": null, "connection": "local", "database": database, "collection": "orders", "format": "jsonl",
+            "filter": "", "projection": "", "batchSize": 1000,
+        });
+        args.as_object_mut().unwrap().extend(query.as_object().cloned().unwrap());
+        serde_json::from_value(args).unwrap()
+    }
+
+    async fn exported(live: &Live, args: &ExportWriterArgs) -> Result<EngineReply, Thrown> {
+        let request = MongoRequest { limit: Some(1000), ..export_request(args).unwrap() };
+        sent_by_runner(live, request, &CancellationToken::new()).await
+    }
+
+    #[tokio::test]
+    async fn exports_the_documents_of_a_query_with_its_collation_and_reads_with_its_hint() {
+        let Some(uri) = mongod().await else { return };
+        let live = Live::open(&uri).await;
+        let database = "transfer_export_collation";
+        let names = json!([{ "name": "mario" }, { "name": "Mario" }, { "name": "MARIO" }, { "name": "luigi" }]);
+        assert_eq!(
+            live.start(&plan(vec![step(database, "insertMany", vec![names], None)], false)).await,
+            IntentResult::Done
+        );
+        let index = step(database, "createIndex", vec![json!({ "status": int(1) })], None);
+        assert_eq!(live.start(&plan(vec![index], false)).await, IntentResult::Done);
+        let query = json!({ "filter": "{ name: \"mario\" }", "collation": "{ locale: \"en\", strength: 2 }" });
+        let found = exported(&live, &writer_args(database, query)).await;
+        assert!(
+            matches!(found, Ok(EngineReply::Mongo(Json::Array(ref documents))) if documents.len() == 3),
+            "{found:?}"
+        );
+        let hinted = exported(&live, &writer_args(database, json!({ "hint": "status_1" }))).await;
+        assert!(
+            matches!(hinted, Ok(EngineReply::Mongo(Json::Array(ref documents))) if documents.len() == 4),
+            "{hinted:?}"
+        );
+        let Err(Thrown::Error(error)) =
+            exported(&live, &writer_args(database, json!({ "hint": "no_such_index" }))).await
+        else {
+            panic!("Expected MongoDB's error")
+        };
+        assert!(error["message"].as_str().unwrap_or_default().contains("hint"), "{error}");
     }
 }

@@ -8,7 +8,7 @@
 import { useEffect } from 'react';
 import { switchedMode } from '../../../features/query/mode';
 import { restoredQuery, restoredState } from '../../../features/query/restore';
-import { readQueryText } from '../../../features/saved-query/types';
+import { readQueryText, withFindLoaded } from '../../../features/saved-query/types';
 import type { Json } from '../../../shared/engine-request';
 import type { TabId } from '../../../shared/ids';
 import type { QueryLoad } from '../../../shared/state/saved-query';
@@ -29,11 +29,8 @@ export function applyLoad(ref: CollectionRef, loaded: Json, kept: string | undef
   changeCollection(ref.tab, (before) => {
     const base = before.started ? before.query : restoredState(restoredQuery(kept));
     const { error: _gone, ...moved } = switchedMode(base, query.kind === 'find' ? 'find' : 'aggregate');
-    const texts =
-      query.kind === 'find'
-        ? { ...moved.texts, filter: query.filter, sort: query.sort, project: query.projection }
-        : moved.texts;
-    return { ...before, started: true, query: { ...moved, texts, invalid: [], page: 1 } };
+    const loaded = query.kind === 'find' ? withFindLoaded(moved, query) : moved;
+    return { ...before, started: true, query: { ...loaded, invalid: [], page: 1 } };
   });
   if (query.kind === 'pipeline') {
     changeDraft(ref.tab, () => ({ stages: query.stages }));

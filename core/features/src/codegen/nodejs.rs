@@ -7,7 +7,7 @@
 
 use super::layout::{LayoutStyle, laid_out, quoted};
 use super::mongosh::{escaped_slashes, iso_text, javascript_number, key_text};
-use super::source::{CodeQuery, CodeTarget, CodeValue, code_value, hex_number};
+use super::source::{CodeQuery, CodeTarget, CodeValue, code_value, collation_of, hex_number, hint_of};
 use datardo_shared::js::js_number_text;
 use datardo_shared::json::Json;
 use std::collections::BTreeSet;
@@ -99,7 +99,7 @@ fn lines_of(query: &CodeQuery, target: &CodeTarget, needs: &mut Needs) -> (Vec<S
             vec![format!("const pipeline = {};", nodejs_value(&Json::Array(pipeline.clone()), 0, needs))],
             format!("{collection}.aggregate(pipeline)"),
         ),
-        CodeQuery::Find { filter, projection, sort } => {
+        CodeQuery::Find { filter, projection, sort, collation, hint } => {
             let mut declarations =
                 vec![format!("const filter = {};", nodejs_value(&Json::Object(filter.clone()), 0, needs))];
             let mut options: Vec<&str> = Vec::new();
@@ -111,6 +111,15 @@ fn lines_of(query: &CodeQuery, target: &CodeTarget, needs: &mut Needs) -> (Vec<S
             if let Some(sort) = sort {
                 declarations.push(format!("const sort = {};", nodejs_value(&Json::Object(sort.clone()), 0, needs)));
                 options.push("sort");
+            }
+            if let Some(collation) = collation_of(collation.as_ref()) {
+                declarations
+                    .push(format!("const collation = {};", nodejs_value(&Json::Object(collation.clone()), 0, needs)));
+                options.push("collation");
+            }
+            if let Some(hint) = hint_of(hint.as_ref()) {
+                declarations.push(format!("const hint = {};", nodejs_value(hint, 0, needs)));
+                options.push("hint");
             }
             let second = if options.is_empty() { String::new() } else { format!(", {{ {} }}", options.join(", ")) };
             (declarations, format!("{collection}.find(filter{second})"))
@@ -238,7 +247,10 @@ const cursor = client.db(\"shop\").collection(\"orders\").aggregate(pipeline);
                 "b": { "$numberDecimal": "0.10" },
                 "c": { "$regularExpression": { "pattern": "^a", "options": "x" } }
             }));
-            let code = nodejs_code(&CodeQuery::Find { filter, projection: None, sort: None }, &program());
+            let code = nodejs_code(
+                &CodeQuery::Find { filter, projection: None, sort: None, collation: None, hint: None },
+                &program(),
+            );
             assert_eq!(
                 code.split('\n').next().unwrap(),
                 "import { MongoClient, BSONRegExp, Decimal128, Long } from \"mongodb\";"
@@ -251,6 +263,8 @@ const cursor = client.db(\"shop\").collection(\"orders\").aggregate(pipeline);
                 filter: find_filter(),
                 projection: Some(document(json!({ "total": 1 }))),
                 sort: None,
+                collation: None,
+                hint: None,
             };
             assert!(nodejs_code(&query, &lines()).ends_with(".find(filter, { projection });\n"));
         }

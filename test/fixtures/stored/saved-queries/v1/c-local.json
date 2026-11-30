@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "queries": [
+    {
+      "name": "Paid",
+      "description": "Kept before the collation and the hint",
+      "database": "shop",
+      "collection": "people",
+      "query": {
+        "kind": "find",
+        "filter": "{ status: \"paid\" }",
+        "sort": "",
+        "projection": ""
+      },
+      "at": 1763000000000
+    },
+    {
+      "name": "Mario",
+      "database": "shop",
+      "collection": "people",
+      "query": {
+        "kind": "find",
+        "filter": "{ name: \"mario\" }",
+        "sort": "",
+        "projection": "",
+        "collation": "{ locale: \"it\", strength: 1 }",
+        "hint": "name_1"
+      },
+      "at": 1763000000001
+    }
+  ]
+}

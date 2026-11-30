@@ -1,0 +1,6 @@
+{
+  "name": "Italian",
+  "database": "shop",
+  "collection": "people",
+  "collation": "{ locale: \"it\" }"
+}

@@ -43,7 +43,14 @@ export interface TabQuery {
   readonly database: string;
   readonly collection: string;
   readonly mode: 'find' | 'aggregate';
-  readonly texts: { readonly filter: string; readonly sort: string; readonly project: string };
+  readonly texts: {
+    readonly filter: string;
+    readonly sort: string;
+    readonly project: string;
+    /** The collation and the hint of **Options**, as typed; none when the tab has none. */
+    readonly collation?: string;
+    readonly hint?: string;
+  };
   /** The pipeline of the editor, as `editorJson` gives it. */
   readonly pipeline: Json;
 }
@@ -73,6 +80,8 @@ export function codeOfTab(ask: CodeAsk, tab: TabQuery, makers: Makers): CodeResu
     filter: parsedText(tab.texts.filter, makers),
     projection: parsedText(tab.texts.project, makers),
     sort: parsedText(tab.texts.sort, makers),
+    collation: parsedText(tab.texts.collation ?? '', makers),
+    hint: tab.texts.hint ?? '',
   });
 }
 

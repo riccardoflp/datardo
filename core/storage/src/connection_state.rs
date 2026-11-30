@@ -376,6 +376,27 @@ mod tests {
         }
 
         #[test]
+        fn reads_the_file_recorded_at_version_1_with_a_recent_find_kept_before_the_collation_and_one_with_both() {
+            let folder = folder();
+            let recorded = std::fs::read_to_string(fixture("stored/state/v1/c-local.json")).unwrap();
+            put(&folder.path().join("state").join("c-local.json"), recorded.clone());
+            let mut store = Store::new(folder.path(), kind());
+            assert_eq!(store.load().unwrap(), Found::Current);
+            let recent = recent_queries_in(store.get(), "shop", "people");
+            let mario = crate::saved_queries::tests::the_saved_queries_file::mario();
+            assert_eq!(
+                recent,
+                [StoredRecentQuery { query: mario, at: 9.0 }, StoredRecentQuery { query: paid().query, at: 5.0 }]
+            );
+            let again = with_recent_queries(store.get(), "shop", "people", &recent);
+            let kept: Json = serde_json::from_str(&recorded).unwrap();
+            assert_eq!(
+                Json::Object(again)["collections"]["shop"]["people"]["recentQueries"],
+                kept["collections"]["shop"]["people"]["recentQueries"]
+            );
+        }
+
+        #[test]
         fn carries_the_recent_queries_of_a_collection_to_its_new_name() {
             let state = with_recent_queries(&JsonObject::new(), "shop", "orders", &[recent()]);
             let renamed = with_collection_renamed(&state, "shop", "orders", "sales");

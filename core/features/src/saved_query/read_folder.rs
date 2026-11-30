@@ -73,7 +73,7 @@ fn is_safe_path(file: &str) -> bool {
 }
 
 enum FileRead {
-    Query(FolderSavedQuery),
+    Query(Box<FolderSavedQuery>),
     Skipped(SkippedFile),
 }
 
@@ -90,7 +90,7 @@ fn file_read(value: &Json) -> Option<FileRead> {
         _ => return Some(FileRead::Skipped(SkippedFile { file, message: text::file::TOO_LARGE.to_owned() })),
     };
     Some(match parsed_query_file(content) {
-        Ok(query) => FileRead::Query(FolderSavedQuery::of(query, file)),
+        Ok(query) => FileRead::Query(Box::new(FolderSavedQuery::of(query, file))),
         Err(message) => FileRead::Skipped(SkippedFile { file, message }),
     })
 }
@@ -114,7 +114,7 @@ pub fn folder_queries_of(reading: Option<&Json>, reported: Option<&Json>) -> Fol
     let mut skipped = Vec::new();
     for read in files.iter().filter_map(file_read) {
         match read {
-            FileRead::Query(query) => queries.push(query),
+            FileRead::Query(query) => queries.push(*query),
             FileRead::Skipped(file) => skipped.push(file),
         }
     }

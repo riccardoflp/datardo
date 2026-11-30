@@ -9,7 +9,16 @@ import type { Json } from '../../shared/engine-request';
 import { longSuffixed } from './java';
 import { codeWidth, fitsOnOneLine, hexByte, indentation, quoted } from './layout';
 import { defaultUri } from './nodejs';
-import { codeValue, type CodeQuery, type CodeTarget, type CodeValue } from './source';
+import {
+  codeValue,
+  collationFields,
+  hintOf,
+  strengths,
+  type CodeQuery,
+  type CodeTarget,
+  type CodeValue,
+  type CollationFields,
+} from './source';
 
 const indent = '    ';
 
@@ -134,7 +143,20 @@ function linesOf(query: CodeQuery): { declarations: string[]; call: string } {
     };
   }
   const declarations = [`var filter = ${csharpValue(query.filter, 0)};`];
-  let call = 'collection.Find(filter)';
+  // The fluent find has no collation or hint of its own: they go in the options of Find.
+  const options: string[] = [];
+  const collation = collationFields(query.collation);
+  if (collation !== undefined) {
+    options.push(`Collation = ${csharpCollation(collation)}`);
+  }
+  const hint = hintOf(query.hint);
+  if (hint !== undefined) {
+    options.push(`Hint = ${csharpValue(hint, 0)}`);
+  }
+  if (options.length > 0) {
+    declarations.push(`var options = new FindOptions { ${options.join(', ')} };`);
+  }
+  let call = options.length > 0 ? 'collection.Find(filter, options)' : 'collection.Find(filter)';
   if (query.sort !== undefined) {
     declarations.push(`var sort = ${csharpValue(query.sort, 0)};`);
     call += '.Sort(sort)';
@@ -144,6 +166,37 @@ function linesOf(query: CodeQuery): { declarations: string[]; call: string } {
     call += '.Project(projection)';
   }
   return { declarations, call: `${call}.ToList()` };
+}
+
+/** `new Collation("it", strength: …)` of the .NET driver. */
+function csharpCollation(collation: CollationFields): string {
+  const args = [quoted(collation.locale)];
+  if (collation.caseLevel !== undefined) {
+    args.push(`caseLevel: ${collation.caseLevel}`);
+  }
+  if (collation.caseFirst !== undefined) {
+    const name = `${collation.caseFirst.charAt(0).toUpperCase()}${collation.caseFirst.slice(1)}`;
+    args.push(`caseFirst: CollationCaseFirst.${name}`);
+  }
+  if (collation.strength !== undefined) {
+    args.push(`strength: CollationStrength.${strengths[collation.strength - 1] ?? ''}`);
+  }
+  if (collation.numericOrdering !== undefined) {
+    args.push(`numericOrdering: ${collation.numericOrdering}`);
+  }
+  if (collation.alternate !== undefined) {
+    args.push(`alternate: CollationAlternate.${collation.alternate === 'shifted' ? 'Shifted' : 'NonIgnorable'}`);
+  }
+  if (collation.maxVariable !== undefined) {
+    args.push(`maxVariable: CollationMaxVariable.${collation.maxVariable === 'punct' ? 'Punctuation' : 'Space'}`);
+  }
+  if (collation.normalization !== undefined) {
+    args.push(`normalization: ${collation.normalization}`);
+  }
+  if (collation.backwards !== undefined) {
+    args.push(`backwards: ${collation.backwards}`);
+  }
+  return `new Collation(${args.join(', ')})`;
 }
 
 /** Feature: codegen.csharp — the lines, or the whole program, for the .NET driver. */

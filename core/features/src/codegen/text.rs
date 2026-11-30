@@ -39,6 +39,9 @@ pub const PROJECT_NOT_OBJECT: &str = "Project must be an object";
 /// *Sort must be an object*
 pub const SORT_NOT_OBJECT: &str = "Sort must be an object";
 
+/// *Collation must be an object*
+pub const COLLATION_NOT_OBJECT: &str = "Collation must be an object";
+
 /// *Copy code*
 pub const COPY_PLAN: &str = "Copy code";
 

@@ -212,9 +212,14 @@ Stops something that is running: a query, a scan, an export, a plan between two 
 - **Plan**: no step. The work's token is cancelled, and the wait for it stops at once. Every operation a query of a
   collection tab sends to MongoDB (the find or the pipeline, its count, the explain, the analysis of a schema, the
   pipeline of a chart) carries a comment of its own, `datardo:<uuid>`; cancelling it also sends `killOp` for each of
-  the user's own operations with that comment still on the server, matched by `command.comment` or
+  the user's own operations with that comment still on the server, matched by `command.comment`,
+  `command.explain.comment` (an explain carries the comment in the command it explains) or
   `cursor.originatingCommand.comment`. Listing and killing one's own operations needs no role. An operation that
-  already ended, or is not the user's, is passed over.
+  already ended, or is not the user's, is passed over; a server that refuses `$currentOp` or `killOp`, or does not
+  answer within 5 seconds, is left as it is, since the wait has already stopped.
+  The features write the mark `datardo:run` in place of the comment, and the runner gives each run its own uuid
+  there (`core/runner/src/kill.rs › KillOnCancel`), so that the features stay pure; a plan of one step that carries
+  the mark is cancelled as a query is, not left to end.
 - **Danger**: None.
 - **Read-only**: Allowed, because it writes nothing to a deployment.
 - **Undo**: Cannot be undone: there is nothing to put back. What a cancelled plan had already written stays, and is
@@ -228,19 +233,18 @@ Stops something that is running: a query, a scan, an export, a plan between two 
 - **Ported from**: *New in Datardo*; Mongoster's `Cancel` of its progress notifications does the same per feature.
   Stopping the query on the server, from Mongoster 0.11.0's card query.cancel (`src/queryRunner.ts › QueryRun.cancel`,
   `killOperations`; `src/collectionPanel.ts › begin`, `cancel`).
-- **Differs**: (M47) cancelling stops only the wait: no comment is put on a query's operations and no `killOp` is
-  sent, so a find or a pipeline goes on on the server until it ends or reaches its time limit; **Cancel** is offered
-  in place of **Find** alone, and **Run**, **Analyze** and **Draw** are cancelled only from the status line.
+- **Differs**: (M47) **Cancel** is offered in place of **Find** alone, and **Run**, **Analyze** and **Draw** are
+  cancelled only from the status line; a cancelled query of a collection tab says *Cancelled*, not **Query
+  cancelled.**, **Analysis cancelled.** or **Chart cancelled.**
 
 Acceptance:
 
 - [ ] Cancelling a read stops waiting for it at once, and its page shows *Cancelled* with **Run again**; a query of a
       collection tab keeps what the table showed instead, and says **Query cancelled.** *(differs)*.
 - [ ] A `find` that would run 30 seconds, cancelled 1 second after it started, is gone from `$currentOp` within 2
-      seconds, no operation with its comment is left on the server, and the next query on the same connection works
-      *(differs)*.
+      seconds, no operation with its comment is left on the server, and the next query on the same connection works.
 - [ ] A pipeline that writes (`$out`, `$merge`) can be cancelled too, and leaves its target as it was: MongoDB writes
-      the output aside and puts it in place only at the end *(differs)*.
+      the output aside and puts it in place only at the end.
 - [ ] **Cancel** takes the place of **Find**, **Run**, **Analyze** and **Draw** while what they started runs, and
       cancels only the last run started of its kind (table, schema, chart); cancelling a run that already ended kills
       nothing *(differs)*.
@@ -294,8 +298,7 @@ words, with the original under it.
   by its time limit from Mongoster 0.11.0's card query.timeout (`src/queryRunner.ts › QueryRun.describe`).
 - **Differs**: (M44) a connection string in an error's text loses only its password, and only up to the first `@`
   after it: the user stays (`mongodb://ada:***@db1`), a connection string with a user and no password keeps it, and a
-  password with an `@` in it leaves its end in the text (`redis://:***@ss@cache:6379`). (M47) a query stopped by its
-  time limit says *The server took longer than <n> seconds.*, which does not name the setting.
+  password with an `@` in it leaves its end in the text (`redis://:***@ss@cache:6379`).
 
 Rules of the result:
 
@@ -332,7 +335,7 @@ Acceptance:
       ada@example.com about mongodb://h/` are left as they are.
 - [ ] With `datardo.query.timeLimitSeconds` at 2, a find that takes 300 ms for each of 64 documents is stopped, and
       its message is *Stopped after 2 seconds, the time limit of the setting datardo.query.timeLimitSeconds. Raise
-      it, or narrow the query.* *(differs)*.
+      it, or narrow the query.*.
 - [ ] A `MaxTimeMSExpired` of a read whose time limit of 45 seconds is its feature's own, not the setting's, says *The
       server took longer than 45 seconds.*, without naming the setting.
 - [ ] An error inside a page (a query that fails) is shown in the page, under the control that caused it, with

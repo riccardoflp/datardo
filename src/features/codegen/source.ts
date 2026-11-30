@@ -17,15 +17,20 @@ import {
   type JsonDocument,
   type ParsedText,
 } from '../chart/types';
+import { idOfTime, parsedValue } from '../query/parse';
 import { text } from './text';
 
-/** A find, with its filter and the projection and sort there are; or an aggregate with its stages. */
+/** A find, with its filter and the projection, sort, collation and hint there are; or an aggregate with its stages. */
 export type CodeQuery =
   | {
       readonly kind: 'find';
       readonly filter: JsonDocument;
       readonly projection?: JsonDocument;
       readonly sort?: JsonDocument;
+      /** A collation, `{ locale: "it", strength: 1 }`. */
+      readonly collation?: JsonDocument;
+      /** The name of an index, or its keys (`{ status: 1 }`). */
+      readonly hint?: string | JsonDocument;
     }
   | { readonly kind: 'aggregate'; readonly pipeline: readonly Json[] };
 
@@ -40,7 +45,16 @@ export interface CodeTarget {
 
 /** What the Code section was shown on: the query bar, the pipeline, or a chart. */
 export type CodeSource = { readonly database: string; readonly collection: string } & (
-  | { readonly kind: 'find'; readonly filter: ParsedText; readonly projection: ParsedText; readonly sort: ParsedText }
+  | {
+      readonly kind: 'find';
+      readonly filter: ParsedText;
+      readonly projection: ParsedText;
+      readonly sort: ParsedText;
+      /** The collation of **Options** as parsed; nothing typed when the tab has none. */
+      readonly collation?: ParsedText;
+      /** The hint of **Options** as typed: the name of an index, quoted or not, or its keys. */
+      readonly hint?: string;
+    }
   | { readonly kind: 'aggregate'; readonly stages: readonly EditorStage[] }
   | { readonly kind: 'chart'; readonly chart: ChartOptions; readonly source: ChartSource }
 );
@@ -81,23 +95,128 @@ function partOf(parsed: ParsedText, notObject: string, keepEmpty = false): Part 
   }
 }
 
+/**
+ * The hint as typed (Mongoster 0.11.0's `hintValue`): the keys of an index (`{ status: 1 }`), or its name, quoted or
+ * not (`status_1`, `"status_1"`); undefined when nothing is typed; the message for a text that is neither.
+ */
+export function hintValue(
+  typed: string,
+): { readonly ok: true; readonly hint?: string | JsonDocument } | { readonly ok: false; readonly message: string } {
+  const trimmed = typed.trim();
+  if (trimmed === '') {
+    return { ok: true };
+  }
+  if (!/^[{"'`]/.test(trimmed)) {
+    return { ok: true, hint: trimmed };
+  }
+  const parsed = parsedValue(trimmed, 0, () => idOfTime(0));
+  if (!parsed.ok) {
+    return { ok: false, message: parsed.error.message };
+  }
+  const value = parsed.value;
+  if (trimmed.startsWith('{') ? isPlainDocument(value) : typeof value === 'string' && value !== '') {
+    return { ok: true, hint: value as string | JsonDocument };
+  }
+  return { ok: false, message: text.hintNotIndex };
+}
+
+/** The hint worth passing: a name that is not blank, or keys that are not `{}`. */
+export function hintOf(hint: string | JsonDocument | undefined): string | JsonDocument | undefined {
+  if (typeof hint === 'string') {
+    return hint.trim() === '' ? undefined : hint;
+  }
+  return hint !== undefined && Object.keys(hint).length > 0 ? hint : undefined;
+}
+
+/** The collation worth passing: a document that is not `{}`. */
+export function collationOf(collation: JsonDocument | undefined): JsonDocument | undefined {
+  return collation !== undefined && Object.keys(collation).length > 0 ? collation : undefined;
+}
+
+/**
+ * The options of a collation that the typed drivers (Java, C#, Go) have a name for, each only with a value of its
+ * type: those languages take a collation as an object of their own, so an option they do not know, or a value that is
+ * not one of the option's, is left out rather than written as code that does not compile.
+ */
+export interface CollationFields {
+  readonly locale: string;
+  readonly caseLevel?: boolean;
+  readonly caseFirst?: 'upper' | 'lower' | 'off';
+  readonly strength?: 1 | 2 | 3 | 4 | 5;
+  readonly numericOrdering?: boolean;
+  readonly alternate?: 'non-ignorable' | 'shifted';
+  readonly maxVariable?: 'punct' | 'space';
+  readonly normalization?: boolean;
+  readonly backwards?: boolean;
+}
+
+/** The names of the strengths of a collation, from 1. */
+export const strengths = ['Primary', 'Secondary', 'Tertiary', 'Quaternary', 'Identical'] as const;
+
+/** The options of a collation the typed drivers have a name for; undefined without a `locale` that is a text. */
+export function collationFields(collation: JsonDocument | undefined): CollationFields | undefined {
+  const given = collationOf(collation);
+  const locale = given?.['locale'];
+  if (given === undefined || typeof locale !== 'string' || locale === '') {
+    return undefined;
+  }
+  const oneOf = <T extends string>(value: Json | undefined, values: readonly T[]): T | undefined =>
+    values.find((each) => each === value);
+  const flag = (key: string): boolean | undefined => {
+    const value = given[key];
+    return typeof value === 'boolean' ? value : undefined;
+  };
+  const strengthValue = given['strength'];
+  const number =
+    isJsonDocument(strengthValue) && typedKey(strengthValue) !== undefined
+      ? Number(Object.values(strengthValue)[0])
+      : strengthValue;
+  const fields: { -readonly [key in keyof CollationFields]: CollationFields[key] } = { locale };
+  const caseLevel = flag('caseLevel');
+  const caseFirst = oneOf(given['caseFirst'], ['upper', 'lower', 'off'] as const);
+  const strength = ([1, 2, 3, 4, 5] as const).find((each) => each === number);
+  const numericOrdering = flag('numericOrdering');
+  const alternate = oneOf(given['alternate'], ['non-ignorable', 'shifted'] as const);
+  const maxVariable = oneOf(given['maxVariable'], ['punct', 'space'] as const);
+  const normalization = flag('normalization');
+  const backwards = flag('backwards');
+  if (caseLevel !== undefined) fields.caseLevel = caseLevel;
+  if (caseFirst !== undefined) fields.caseFirst = caseFirst;
+  if (strength !== undefined) fields.strength = strength;
+  if (numericOrdering !== undefined) fields.numericOrdering = numericOrdering;
+  if (alternate !== undefined) fields.alternate = alternate;
+  if (maxVariable !== undefined) fields.maxVariable = maxVariable;
+  if (normalization !== undefined) fields.normalization = normalization;
+  if (backwards !== undefined) fields.backwards = backwards;
+  return fields;
+}
+
 function findResult(source: Extract<CodeSource, { kind: 'find' }>): CodeResult {
   const filter = partOf(source.filter, text.filterNotObject, true);
   const projection = partOf(source.projection, text.projectNotObject);
   const sort = partOf(source.sort, text.sortNotObject);
-  for (const part of [filter, projection, sort]) {
+  const collation = partOf(source.collation ?? { kind: 'empty' }, text.collationNotObject);
+  for (const part of [filter, projection, sort, collation]) {
     if (part.kind === 'invalid') {
       return part;
     }
   }
+  const typedHint = hintValue(source.hint ?? '');
+  if (!typedHint.ok) {
+    return { kind: 'invalid', message: text.invalid(typedHint.message) };
+  }
   const value = (part: Part): JsonDocument | undefined => (part.kind === 'document' ? part.value : undefined);
   const projectionValue = value(projection);
   const sortValue = value(sort);
+  const collationValue = value(collation);
+  const hint = hintOf(typedHint.hint);
   const query: CodeQuery = {
     kind: 'find',
     filter: value(filter) ?? {},
     ...(projectionValue === undefined ? {} : { projection: projectionValue }),
     ...(sortValue === undefined ? {} : { sort: sortValue }),
+    ...(collationValue === undefined ? {} : { collation: collationValue }),
+    ...(hint === undefined ? {} : { hint }),
   };
   return { kind: 'code', query, database: source.database, collection: source.collection, title: text.titles.find };
 }

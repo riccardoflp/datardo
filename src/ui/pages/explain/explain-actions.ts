@@ -4,7 +4,12 @@
  * **Create…** of the suggested index, which opens the index dialog with its keys (`index.create`). Only the last explain
  * of a tab is shown; a query refused before anything is sent marks its field in the bar.
  */
-import { readQuery, type ExplainResult, type QueryField } from '../../../features/explain/run';
+import {
+  readQuery,
+  type ExplainResult,
+  type QueryField,
+  type QueryTexts as ExplainTexts,
+} from '../../../features/explain/run';
 import { indexKeysDocument } from '../../../features/explain/show';
 import type { IndexKey } from '../../../features/explain/types';
 import { editorJson } from '../../../features/aggregate/types';
@@ -19,21 +24,39 @@ import { createIndex } from '../index/row-actions';
 import { changeExplainMemory, explainMemoryOf } from './explain-store';
 
 /** The field of the bar of a field of the query: the projection is **Project**. */
-const barFields: Readonly<Record<QueryField, BarField>> = { filter: 'filter', sort: 'sort', projection: 'project' };
+const barFields: Readonly<Record<QueryField, BarField>> = {
+  filter: 'filter',
+  sort: 'sort',
+  projection: 'project',
+  collation: 'collation',
+  hint: 'hint',
+};
+
+function textsOf(texts: Readonly<Record<BarField, string>>): Required<ExplainTexts> {
+  return {
+    filter: texts.filter,
+    sort: texts.sort,
+    projection: texts.project,
+    collation: texts.collation,
+    hint: texts.hint,
+  };
+}
 
 function argsOf(ref: CollectionRef): Json {
   const { query } = collectionOf(ref.tab);
-  const texts = { filter: query.texts.filter, sort: query.texts.sort, projection: query.texts.project };
+  const texts = textsOf(query.texts);
   return { tab: ref.tab, mode: query.mode, query: texts, pipeline: editorJson(pipelineOf(ref.tab).draft) };
 }
 
 /** Marks the field of the bar that is not valid, as the run of the query would. */
 function markInvalid(ref: CollectionRef): void {
   const { texts } = collectionOf(ref.tab).query;
-  const read = readQuery({ filter: texts.filter, sort: texts.sort, projection: texts.project }, { now: Date.now() });
+  const read = readQuery(textsOf(texts), { now: Date.now() });
   if (!read.ok) {
     const field = barFields[read.field];
-    changeQuery(ref.tab, (query) => ({ ...query, invalid: [field] }));
+    // A field of the options at fault opens their row, as the run of the query does.
+    const opens = field === 'collation' || field === 'hint';
+    changeQuery(ref.tab, (query) => ({ ...query, invalid: [field], optionsOpen: query.optionsOpen || opens }));
   }
 }
 

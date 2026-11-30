@@ -364,9 +364,6 @@ one page of the result in the table.
   was fixed at 60 seconds. The collation and the hint are Mongoster 0.11.0's query.find-options (`src/queries.ts ›
   findOptions`). The documents reach the window with every BSON type kept, as canonical Extended JSON, which differs
   from Mongoster: it sends them relaxed (`relaxEjson`).
-- **Differs**: (M47) The find is sent without a collation or a hint; `datardo.query.timeLimitSeconds` goes from 1 to
-  3,600, so a find always has a `maxTimeMS`; a query stopped at the limit says *The server took longer than 60
-  seconds.*, without the name of the setting.
 
 What is sent, as the Log records it; a part whose field is empty is left out, and `skip` and `limit` are the page's,
 as `table.page-window` gives them:
@@ -402,19 +399,19 @@ Acceptance:
 - [ ] An error of the server is shown on the error line in the server's words, for example *unknown operator: $foo*,
       and the table keeps the documents it showed before.
 - [ ] A query the server stops at the time limit shows *Stopped after 60 seconds, the time limit of the setting
-      datardo.query.timeLimitSeconds. Raise it, or narrow the query.*, with the number of the setting. *(differs)*
+      datardo.query.timeLimitSeconds. Raise it, or narrow the query.*, with the number of the setting.
 - [ ] With `datardo.query.timeLimitSeconds` at 5 the query is sent with `maxTimeMS(5000)`; at 0 it is sent without
-      `maxTimeMS`, and a find of 90 seconds runs to its end. *(differs)*
+      `maxTimeMS`, and a find of 90 seconds runs to its end.
 - [ ] With the collation `{ locale: "en", strength: 2 }`, the filter `{ name: "mario" }` on a collection holding
-      `mario`, `Mario`, `MARIO` and `luigi` shows 3 documents; without it, 1. *(differs)*
+      `mario`, `Mario`, `MARIO` and `luigi` shows 3 documents; without it, 1.
 - [ ] With the hint `by_city`, the find is sent with `.hint("by_city")` and the server uses that index; with the hint
-      `no_such_index` the server's error is on the error line and the table keeps the documents it showed. *(differs)*
+      `no_such_index` the server's error is on the error line and the table keeps the documents it showed.
 - [ ] The collation `{ strength: 2 }` sends nothing, outlines **Collation**, opens its row when it was closed, and
-      shows *Collation needs a locale, e.g. { locale: "en", strength: 2 }* (`query.run/collation`). *(differs)*
+      shows *Collation needs a locale, e.g. { locale: "en", strength: 2 }* (`query.run/collation`).
 - [ ] A query that runs longer than 400 ms shows as work in progress on the status line, with **Cancel** there and in
       the bar; cancelling it shows *Cancelled* with **Run again** and leaves the table as it was.
 - [ ] A find of 30 seconds cancelled after 1 is gone from `$currentOp` within 2 seconds (`runner.cancel`), the next
-      query on the same connection runs, and a cancelled query is not added to the recent queries. *(differs)*
+      query on the same connection runs, and a cancelled query is not added to the recent queries.
 - [ ] Running a query while another of the same tab is still running cancels the first: the table never shows the
       result of a query older than the last one run.
 - [ ] A query that succeeds is the first of the recent queries of the collection; one that is refused or fails is not
@@ -441,8 +438,6 @@ Says how many documents the query matches, so that the paging and the status lin
 - **Ported from**: `src/collectionPanel.ts › countDocuments`, `src/webview/main.ts › renderStatus`. The collation and
   the hint of the count are Mongoster 0.11.0's: query.find-options (`docs/features/03-collection-tab.md`),
   `src/queryRunner.ts › countFind`.
-- **Differs**: (M47) `countDocuments` is sent without the collation and the hint of the query; the count asked for
-  with a click always has a `maxTimeMS`, since the setting cannot be 0.
 
 What is sent:
 
@@ -468,11 +463,10 @@ Acceptance:
 - [ ] With an empty filter on a view, `countDocuments({})` is sent.
 - [ ] Among `mario`, `Mario`, `MARIO` and `luigi`, `{ name: "mario" }` counts 1; with the collation `{ locale: "en",
       strength: 2 }` it counts 3, and `countDocuments` is sent with `collation: { locale: "en", strength: 2 }`.
-      *(differs)*
 - [ ] With the hint `by_city` and the filter `{ city: "Rome" }`, `countDocuments` is sent with `hint: "by_city"`; with
-      an empty filter and the same hint, `estimatedDocumentCount` is sent, without it. *(differs)*
+      an empty filter and the same hint, `estimatedDocumentCount` is sent, without it.
 - [ ] With `datardo.query.timeLimitSeconds` at 0, a click on an estimated total sends `db.orders.countDocuments({})`
-      without `maxTimeMS`; the count beside a page keeps its 10 seconds. *(differs)*
+      without `maxTimeMS`; the count beside a page keeps its 10 seconds.
 - [ ] An estimated total has the tooltip *Estimated: the count the collection keeps of itself. Click to count
       exactly.*; an exact one has no tooltip and is not a button.
 - [ ] A click on an estimated total of 1,204 sends `db.orders.countDocuments({}, { maxTimeMS: 60000 })` and, when it
@@ -587,7 +581,6 @@ Empties the bar and shows the collection again from its first document.
 - **Ported from**: `src/webview/main.ts` (the `reset` button). Clearing **Skip** and **Limit** too is *New in
   Datardo*, with the fields. Clearing **Collation** and **Hint** is Mongoster 0.11.0's: query.find-options
   (`docs/features/03-collection-tab.md`), `src/webview/main.ts` (the `reset` button).
-- **Differs**: (M47) The bar has no **Collation** and no **Hint** to empty.
 
 Rules of the result:
 
@@ -604,7 +597,7 @@ Acceptance:
       shows the first 50 documents of the collection.
 - [ ] **Reset** removes the outline of a field that was invalid and empties the error line.
 - [ ] With the collation `{ locale: "it", strength: 1 }` and the hint `status_1`, **Reset** empties both, and the
-      query it runs is sent without `collation` and `hint`. *(differs)*
+      query it runs is sent without `collation` and `hint`.
 - [ ] **Reset** keeps the page size, the hidden and pinned columns and the expanded columns.
 - [ ] The query that was in the bar is still in the recent queries.
 - [ ] **Reset** with everything already empty runs the empty query again: it is also a way to read the collection
@@ -623,7 +616,6 @@ A collection tab comes back as it was left: its mode, its query, its page.
 - **Ported from**: `src/webview/main.ts` (`QueryState`, `vscode.setState`, the boot at the end of the file). The
   collation, the hint and whether their row is open are Mongoster 0.11.0's: query.find-options
   (`docs/features/03-collection-tab.md`), `src/webview/main.ts` (`QueryState.collation`, `hint`, `options`).
-- **Differs**: (M47) Neither a collation nor a hint is kept, nor whether their row is open.
 
 Rules of the result:
 
@@ -651,7 +643,7 @@ Acceptance:
 - [ ] A tab with nothing kept opens in **Find** with empty fields, page 1 and page size 50.
 - [ ] A tab closed after running `{ name: "mario" }` with the collation `{ locale: "it", strength: 1 }` and the hint
       `by_city` opens at the next start with the three texts, the row of **Collation** and **Hint** shown, and runs
-      with both. *(differs)*
+      with both.
 - [ ] A tab kept with no `collation` and no `hint` opens with both empty and their row closed.
 - [ ] Kept data with a page size of 37 opens with page size 50.
 - [ ] The builder is open in a restored tab when it was open, and shows the rows of the restored filter.
@@ -1308,8 +1300,7 @@ one on **Project** waits for **Find**.
   and the mark *not applied*, are Mongoster 0.11.0's: query.drop-options (`docs/features/03-collection-tab.md`),
   `src/shared/dropZones.ts › optionApplied`, `src/webview/queryDrop.ts › QueryDrop.setOption`, `src/webview/main.ts ›
   markOptions`, `media/webview.css` (`.option-wrap.pending`).
-- **Differs**: (M47) A drop on **Project**, **✕ remove** too, runs the query at once, and **Project** is never marked
-  *not applied*.
+- **Differs**: (M47) **Project** is never drawn *not applied* (`query.bar`): `projectNotApplied` says when it is.
 
 The zones. Each shows its label and the field, written `items[].sku` for a field of the elements of an expanded array:
 
@@ -1343,7 +1334,9 @@ What a drop runs:
 - While the text of **Project**, without the spaces around it, is not the one the documents shown were read with
   (after a drop, **Project visible columns** or typing), **Project** is marked **not applied** (`query.bar`); the mark
   goes when a query run with that text shows its documents. In **Aggregate**, which has no **Project**, nothing is
-  marked.
+  marked. The text compared is the one of the query last run, kept when the run begins
+  (`src/features/query/drag.ts › projectNotApplied`): the mark goes as **Find** starts, and an empty text is applied
+  before the first run.
 
 Above the table the zones of each field are side by side over it. In the query pane, the zones over **Filter** go two
 by two, on as many lines as they need, over the filter, which is at least 60 px high there, so that no label is cut;
@@ -1374,13 +1367,13 @@ Acceptance:
       page.
 - [ ] Dropping the header `total` on **include** writes `{ total: 1 }` in **Project**, marks it **not applied**, sends
       nothing and leaves the table as it was; dropping `status` on **include** then writes `{ total: 1, status: 1 }`.
-      **Find**, or `Enter` in **Project**, runs the query with that projection and the mark goes. *(differs)*
+      **Find**, or `Enter` in **Project**, runs the query with that projection and the mark goes.
 - [ ] Dragging a cell of `total` with the projection `{ total: 1 }` shows **✕ remove** over **Project**; dropping it
       there empties **Project**, sends nothing, and marks **Project** **not applied** while the documents shown were
-      read with `{ total: 1 }`. *(differs)*
+      read with `{ total: 1 }`.
 - [ ] **✕ remove** over **Sort** runs the query, as **▲ ascending** and **▼ descending** do.
 - [ ] With the documents read with `{ total: 1 }`, the text `{ total: 1, name: 1 }` in **Project** is not applied, and
-      neither is an empty one; `  { total: 1 } ` is applied. *(differs)*
+      neither is an empty one; `  { total: 1 } ` is applied.
 - [ ] Dragging the `qty` of the second element of `items`, in an expanded array, shows `items[].qty` over **Sort**
       with the tooltip *items.qty: -1 (after the fields already in the sort)* on **▼ descending**; dropping it there
       writes `{ "items.qty": -1 }`.
@@ -1491,8 +1484,6 @@ it.
 - **Ported from**: `src/shared/query.ts › mergeProjection`. A cell as well as a header: Mongoster 0.9.0,
   `src/shared/dropZones.ts › projectionZones`. A result that waits for **Find**: Mongoster 0.11.0, query.drop-options
   (`docs/features/03-collection-tab.md`), `src/shared/dropZones.ts › projectionZones` (`runs: false`).
-- **Differs**: (M47) The result written in **Project**, from a drop or from **Project** of a column header's menu,
-  runs the query at once.
 
 Rules of the result:
 
@@ -1522,7 +1513,7 @@ Acceptance:
 - [ ] An entry written `false` counts as an exclusion: `{ name: false }` + `age`, `1` gives `{ age: 1 }`.
 - [ ] No result is a projection MongoDB refuses for mixing inclusions and exclusions or for a path collision.
 - [ ] **Project** › **include** in the menu of the header `email`, with **Project** empty, writes `{ email: 1 }`, marks
-      **Project** **not applied** and sends nothing to the server. *(differs)*
+      **Project** **not applied** and sends nothing to the server.
 
 ### `query.project-visible` — Put the visible columns into Project
 

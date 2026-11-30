@@ -49,9 +49,12 @@ fn same_stage(first: &Stage, second: &Stage) -> bool {
 pub fn same_query(first: &QueryText, second: &QueryText) -> bool {
     match (first, second) {
         (QueryText::Find(first), QueryText::Find(second)) => {
+            // A missing collation or hint is an empty one (Mongoster 0.11.0's `sameQuery`).
             comparable(&first.filter) == comparable(&second.filter)
                 && comparable(&first.sort) == comparable(&second.sort)
                 && comparable(&first.projection) == comparable(&second.projection)
+                && comparable(&first.collation) == comparable(&second.collation)
+                && comparable(&first.hint) == comparable(&second.hint)
         }
         (QueryText::Pipeline(first), QueryText::Pipeline(second)) => {
             first.stages.len() == second.stages.len()
@@ -139,7 +142,7 @@ mod tests {
             answers_with, answers_with_more, app_args, context_on_local, find, list_json, now, paid, pipeline, plan_of,
             query_args, step_texts,
         };
-        use crate::saved_query::types::query_json;
+        use crate::saved_query::types::{FindText, query_json};
         use datardo_shared::json::js_number;
         use serde_json::json;
 
@@ -195,6 +198,45 @@ mod tests {
                 recent_after(&outcome),
                 json!([recent(&again, now()), recent(&find("{ a: 1 }", "", ""), now() - 9000.0)])
             );
+        }
+
+        fn mario(collation: &str, hint: &str) -> QueryText {
+            QueryText::Find(FindText::new("{ name: \"mario\" }", "", "").with_options(collation, hint))
+        }
+
+        #[test]
+        fn keeps_a_find_with_its_collation_and_its_hint_apart_from_the_find_alone_and_once_whatever_its_spaces() {
+            let with_both = mario("{ locale: \"it\", strength: 1 }", "by_city");
+            let list = list_json(vec![], vec![RecentQuery { query: mario("", ""), at: now() - 5000.0 }]);
+            let outcome = planned(&answers_with_more(&query_args(&with_both), &json!({ "list": list })));
+            let kept = recent_after(&outcome);
+            assert_eq!(kept.as_array().map(Vec::len), Some(2));
+            assert_eq!(
+                kept[0]["query"],
+                json!({ "kind": "find", "filter": "{ name: \"mario\" }", "sort": "", "projection": "",
+                        "collation": "{ locale: \"it\", strength: 1 }", "hint": "by_city" })
+            );
+            let list = list_json(vec![], vec![RecentQuery { query: with_both, at: now() - 5000.0 }]);
+            let again = mario("{locale:'it',strength:1}", "by_city");
+            let outcome = planned(&answers_with_more(&query_args(&again), &json!({ "list": list })));
+            assert_eq!(recent_after(&outcome), json!([recent(&again, now())]));
+        }
+
+        #[test]
+        fn takes_a_recent_find_kept_without_a_collation_and_a_hint_as_one_run_with_both_empty() {
+            let before: Json = json!({ "kind": "find", "filter": "{ name: \"mario\" }", "sort": "", "projection": "" });
+            let kept = read_query_text(Some(&before)).unwrap();
+            assert!(same_query(&kept, &mario("", "  ")));
+            assert_eq!(query_json(&mario("", "")), before);
+        }
+
+        #[test]
+        fn adds_a_find_with_only_the_collation() {
+            let only = QueryText::Find(FindText::new("", "", "").with_options("{ locale: \"it\" }", ""));
+            assert!(is_remembered(&only));
+            let outcome =
+                planned(&answers_with_more(&query_args(&only), &json!({ "list": list_json(vec![], vec![]) })));
+            assert_eq!(recent_after(&outcome), json!([recent(&only, now())]));
         }
 
         #[test]

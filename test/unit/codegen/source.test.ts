@@ -137,3 +137,147 @@ describe('codegen.source', () => {
     expect(code).toContain('.collection("paidOrders")');
   });
 });
+
+describe('codegen.source', () => {
+  /** The filter `{ name: "mario" }` with a collation and a hint as typed in **Options**. */
+  const withOptions = (collation: ParsedText, hint: string): CodeSource => ({
+    ...on,
+    kind: 'find',
+    filter: value({ name: 'mario' }),
+    projection: empty,
+    sort: empty,
+    collation,
+    hint,
+  });
+  const italian = value({ locale: 'it', strength: int(1) });
+  const languages = ['mongosh', 'nodejs', 'python', 'java', 'csharp', 'go'] as const;
+  const codeIn = (language: (typeof languages)[number], source: CodeSource, program = false): string => {
+    const result = codeQuery(source);
+    if (result.kind !== 'code') {
+      throw new Error(result.message);
+    }
+    return generatedCode(language, result.query, { ...on, program });
+  };
+
+  it('gives a find with the collation and the hint, and its mongosh line', () => {
+    const source = withOptions(italian, 'status_1');
+    expect(codeQuery(source)).toEqual({
+      kind: 'code',
+      query: {
+        kind: 'find',
+        filter: { name: 'mario' },
+        collation: { locale: 'it', strength: int(1) },
+        hint: 'status_1',
+      },
+      ...on,
+      title: 'find',
+    });
+    expect(codeIn('mongosh', source)).toBe(
+      'db.getCollection("orders").find({ name: "mario" }).collation({ locale: "it", strength: 1 }).hint("status_1");\n',
+    );
+    expect(codeQuery(withOptions(italian, '"status_1"'))).toEqual(codeQuery(source));
+  });
+
+  it('writes the collation and the hint in Python, Java, C#, Go and Node.js', () => {
+    const source = withOptions(italian, 'status_1');
+    const python = codeIn('python', source);
+    expect(python).toContain('collation = {"locale": "it", "strength": 1}\n');
+    expect(python).toContain('hint = "status_1"\n');
+    expect(python).toContain('cursor = client["shop"]["orders"].find(query, collation=collation, hint=hint)');
+    const java = codeIn('java', source);
+    expect(java).toContain(
+      'Collation collation = Collation.builder().locale("it").collationStrength(CollationStrength.PRIMARY).build();',
+    );
+    expect(java).toContain('collection.find(filter).collation(collation).hintString("status_1")');
+    const whole = codeIn('java', source, true);
+    expect(whole).toContain('import com.mongodb.client.model.Collation;\n');
+    expect(whole).toContain('import com.mongodb.client.model.CollationStrength;\n');
+    const csharp = codeIn('csharp', source);
+    expect(csharp).toContain(
+      'var options = new FindOptions { Collation = new Collation("it", strength: CollationStrength.Primary), Hint = "status_1" };',
+    );
+    expect(csharp).toContain('collection.Find(filter, options).ToList()');
+    const go = codeIn('go', source);
+    expect(go).toContain('collation := &options.Collation{Locale: "it", Strength: 1}\n');
+    expect(go).toContain('hint := "status_1"\n');
+    expect(go).toContain('opts := options.Find().SetCollation(collation).SetHint(hint)');
+    const nodejs = codeIn('nodejs', source);
+    expect(nodejs).toContain('const collation = { locale: "it", strength: 1 };\nconst hint = "status_1";\n');
+    expect(nodejs).toContain('.find(filter, { collation, hint })');
+  });
+
+  it('writes a hint by keys as pairs in Python and as a document in mongosh', () => {
+    const source = withOptions(empty, '{ status: 1 }');
+    expect(codeIn('python', source)).toContain('hint = [("status", 1)]\n');
+    expect(codeIn('mongosh', source)).toMatch(/\.hint\(\{ status: 1 \}\);\n$/);
+    expect(codeIn('java', source)).toContain('Document hint = new Document("status", 1);');
+    expect(codeIn('csharp', source)).toContain('Hint = new BsonDocument("status", 1) };');
+    expect(codeIn('go', source)).toContain('hint := bson.D{{Key: "status", Value: 1}}');
+  });
+
+  it('writes only the named options of a collation in Java, C# and Go, and the collation as typed in mongosh', () => {
+    const odd = withOptions(value({ locale: 'it', strength: int(7), colour: 'red' }), '');
+    expect(codeIn('java', odd)).toContain('Collation.builder().locale("it").build()');
+    expect(codeIn('go', odd)).toContain('&options.Collation{Locale: "it"}');
+    expect(codeIn('csharp', odd)).toContain('new Collation("it")');
+    expect(codeIn('mongosh', odd)).toMatch(/\.collation\(\{ locale: "it", strength: 7, colour: "red" \}\);\n$/);
+    const full = withOptions(
+      value({
+        locale: 'en',
+        caseLevel: true,
+        caseFirst: 'upper',
+        strength: int(2),
+        numericOrdering: true,
+        alternate: 'shifted',
+        maxVariable: 'punct',
+        normalization: false,
+        backwards: true,
+      }),
+      '',
+    );
+    expect(codeIn('java', full)).toContain(
+      'Collation.builder().locale("en").caseLevel(true).collationCaseFirst(CollationCaseFirst.UPPER).collationStrength(CollationStrength.SECONDARY).numericOrdering(true).collationAlternate(CollationAlternate.SHIFTED).collationMaxVariable(CollationMaxVariable.PUNCT).normalization(false).backwards(true).build()',
+    );
+    expect(codeIn('csharp', full)).toContain(
+      'new Collation("en", caseLevel: true, caseFirst: CollationCaseFirst.Upper, strength: CollationStrength.Secondary, numericOrdering: true, alternate: CollationAlternate.Shifted, maxVariable: CollationMaxVariable.Punctuation, normalization: false, backwards: true)',
+    );
+    expect(codeIn('go', full)).toContain(
+      '&options.Collation{Locale: "en", CaseLevel: true, CaseFirst: "upper", Strength: 2, NumericOrdering: true, Alternate: "shifted", MaxVariable: "punct", Normalization: false, Backwards: true}',
+    );
+    const noLocale = withOptions(value({ strength: int(1) }), '');
+    for (const language of ['java', 'csharp', 'go'] as const) {
+      expect(codeIn(language, noLocale)).toBe(codeIn(language, withOptions(empty, '')));
+    }
+  });
+
+  /** The Python program is checked here, not run: the unit tests start no Python and no driver. */
+  it('passes the same collation and hint to find in the Python program as the query sends', () => {
+    const whole = codeIn('python', withOptions(italian, 'status_1'), true);
+    expect(whole).toContain('collection = client["shop"]["orders"]\n');
+    expect(whole).toContain('collation = {"locale": "it", "strength": 1}\nhint = "status_1"\n');
+    expect(whole).toContain('for doc in collection.find(query, collation=collation, hint=hint):\n');
+  });
+
+  it('leaves out an empty collation and hint, and keys that are empty', () => {
+    const none = codeQuery(withOptions(empty, ''));
+    expect(codeQuery(withOptions(value({}), '  '))).toEqual(none);
+    expect(codeQuery(withOptions(empty, '{}'))).toEqual(none);
+    expect(codeQuery(find(value({ name: 'mario' })))).toEqual(none);
+    const name = 'a"); db.dropDatabase(); ("';
+    for (const language of languages) {
+      expect(codeIn(language, withOptions(empty, JSON.stringify(name)))).toContain(JSON.stringify(name));
+    }
+  });
+
+  it('says a collation that is not a document and a hint that is no name are invalid', () => {
+    expect(codeQuery(withOptions(value('it'), ''))).toEqual({
+      kind: 'invalid',
+      message: 'Invalid query: Collation must be an object',
+    });
+    expect(codeQuery(withOptions(empty, '""'))).toEqual({
+      kind: 'invalid',
+      message: 'Invalid query: Hint must be the name of an index or its keys, e.g. { status: 1 }',
+    });
+    expect(codeQuery(withOptions(empty, '{ status: ')).kind).toBe('invalid');
+  });
+});

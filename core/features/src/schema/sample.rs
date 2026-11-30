@@ -22,6 +22,7 @@
 use crate::aggregate::mongosh::parse::value_of;
 use crate::aggregate::run::whole_json;
 use crate::aggregate::types::{PipelinePlace, makers_of, place_of};
+use crate::runner::kill::RUN_COMMENT;
 use crate::schema::text;
 use crate::schema::types::{JsonDocument, SchemaSummary};
 use datardo_shared::engine_request::MongoRequest;
@@ -147,9 +148,9 @@ fn milliseconds_json(milliseconds: u64) -> Json {
 #[must_use]
 pub fn count_request(place: &PipelinePlace, filter: &JsonDocument) -> MongoRequest {
     if filter.is_empty() && !place.view {
-        on_collection(place, "estimatedDocumentCount", vec![], COUNT_TIME_LIMIT_MS)
+        on_collection(place, "estimatedDocumentCount", vec![json!({ "comment": RUN_COMMENT })], COUNT_TIME_LIMIT_MS)
     } else {
-        let options = json!({ "maxTimeMS": milliseconds_json(COUNT_TIME_LIMIT_MS) });
+        let options = json!({ "maxTimeMS": milliseconds_json(COUNT_TIME_LIMIT_MS), "comment": RUN_COMMENT });
         on_collection(place, "countDocuments", vec![Json::Object(filter.clone()), options], COUNT_TIME_LIMIT_MS)
     }
 }
@@ -160,7 +161,11 @@ fn reading_request(place: &PipelinePlace, filter: &JsonDocument, stage: Json, si
         pipeline.push(json!({ "$match": filter }));
     }
     pipeline.push(stage);
-    let options = json!({ "allowDiskUse": true, "maxTimeMS": milliseconds_json(DOCUMENTS_TIME_LIMIT_MS) });
+    let options = json!({
+        "allowDiskUse": true,
+        "maxTimeMS": milliseconds_json(DOCUMENTS_TIME_LIMIT_MS),
+        "comment": RUN_COMMENT,
+    });
     MongoRequest {
         limit: Some(size),
         ..on_collection(place, "aggregate", vec![Json::Array(pipeline), options], DOCUMENTS_TIME_LIMIT_MS)
@@ -297,8 +302,8 @@ mod tests {
             assert_eq!(
                 sent_for(&json!({ "filter": "", "size": 1000 }), 52_310.0, false),
                 vec![
-                    "estimatedDocumentCount()",
-                    "aggregate([{ $sample: { size: 1000 } }], { allowDiskUse: true, maxTimeMS: 120000 })",
+                    "estimatedDocumentCount({ comment: \"datardo:run\" })",
+                    "aggregate([{ $sample: { size: 1000 } }], { allowDiskUse: true, maxTimeMS: 120000, comment: \"datardo:run\" })",
                 ]
             );
             let work = work_of(request(&context_on("schema.sample", false), &json!({})).unwrap());
@@ -312,8 +317,8 @@ mod tests {
             assert_eq!(
                 sent_for(&json!({ "filter": "{ status: \"paid\" }" }), 300.0, false),
                 vec![
-                    "countDocuments({ status: \"paid\" }, { maxTimeMS: 60000 })",
-                    "aggregate([{ $match: { status: \"paid\" } }, { $limit: 1000 }], { allowDiskUse: true, maxTimeMS: 120000 })",
+                    "countDocuments({ status: \"paid\" }, { maxTimeMS: 60000, comment: \"datardo:run\" })",
+                    "aggregate([{ $match: { status: \"paid\" } }, { $limit: 1000 }], { allowDiskUse: true, maxTimeMS: 120000, comment: \"datardo:run\" })",
                 ]
             );
         }
@@ -331,17 +336,17 @@ mod tests {
         #[test]
         fn counts_with_count_documents_on_a_view_with_an_empty_filter() {
             let work = work_of(request(&context_in_tab("schema.sample", true), &json!({ "filter": "" })).unwrap());
-            assert_eq!(written(&work.count), "countDocuments({}, { maxTimeMS: 60000 })");
+            assert_eq!(written(&work.count), "countDocuments({}, { maxTimeMS: 60000, comment: \"datardo:run\" })");
             let collection =
                 work_of(request(&context_in_tab("schema.sample", false), &json!({ "filter": "" })).unwrap());
-            assert_eq!(written(&collection.count), "estimatedDocumentCount()");
+            assert_eq!(written(&collection.count), "estimatedDocumentCount({ comment: \"datardo:run\" })");
         }
 
         #[test]
         fn reads_again_with_sample_of_100_when_sample_is_changed_to_100() {
             assert_eq!(
                 sent_for(&json!({ "size": 100 }), 52_310.0, false)[1],
-                "aggregate([{ $sample: { size: 100 } }], { allowDiskUse: true, maxTimeMS: 120000 })"
+                "aggregate([{ $sample: { size: 100 } }], { allowDiskUse: true, maxTimeMS: 120000, comment: \"datardo:run\" })"
             );
             assert_eq!(
                 [json!(100), json!(10_000), json!(5), json!("100")].map(|size| sample_size(Some(&size))),

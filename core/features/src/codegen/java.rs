@@ -8,7 +8,10 @@
 use super::layout::{CODE_WIDTH, LayoutStyle, fits_on_one_line, indentation, laid_out, quoted};
 use super::mongosh::iso_text;
 use super::nodejs::{DEFAULT_URI, Needs};
-use super::source::{CodeQuery, CodeTarget, CodeValue, code_value, hex_number};
+use super::source::{
+    CaseFirst, CodeQuery, CodeTarget, CodeValue, CollationFields, STRENGTHS, code_value, collation_fields, hex_number,
+    hint_of,
+};
 use datardo_shared::js::js_number_text;
 use datardo_shared::js::{is_integer, utf16_length};
 use datardo_shared::json::Json;
@@ -146,13 +149,56 @@ fn pipeline_text(pipeline: &[Json], level: usize, needs: &mut Needs) -> String {
     )
 }
 
+/// `Collation.builder()…build()` of the Java driver, with the imports of the types of its options.
+fn java_collation(collation: &CollationFields, needs: &mut Needs) -> String {
+    needs.insert("com.mongodb.client.model.Collation");
+    let mut calls = vec![format!(".locale({})", quoted(&collation.locale))];
+    if let Some(case_level) = collation.case_level {
+        calls.push(format!(".caseLevel({case_level})"));
+    }
+    if let Some(case_first) = collation.case_first {
+        needs.insert("com.mongodb.client.model.CollationCaseFirst");
+        let name = match case_first {
+            CaseFirst::Upper => "UPPER",
+            CaseFirst::Lower => "LOWER",
+            CaseFirst::Off => "OFF",
+        };
+        calls.push(format!(".collationCaseFirst(CollationCaseFirst.{name})"));
+    }
+    if let Some(strength) = collation.strength {
+        needs.insert("com.mongodb.client.model.CollationStrength");
+        let name = STRENGTHS[usize::from(strength - 1)].to_uppercase();
+        calls.push(format!(".collationStrength(CollationStrength.{name})"));
+    }
+    if let Some(numeric_ordering) = collation.numeric_ordering {
+        calls.push(format!(".numericOrdering({numeric_ordering})"));
+    }
+    if let Some(shifted) = collation.alternate_shifted {
+        needs.insert("com.mongodb.client.model.CollationAlternate");
+        let name = if shifted { "SHIFTED" } else { "NON_IGNORABLE" };
+        calls.push(format!(".collationAlternate(CollationAlternate.{name})"));
+    }
+    if let Some(punct) = collation.max_variable_punct {
+        needs.insert("com.mongodb.client.model.CollationMaxVariable");
+        let name = if punct { "PUNCT" } else { "SPACE" };
+        calls.push(format!(".collationMaxVariable(CollationMaxVariable.{name})"));
+    }
+    if let Some(normalization) = collation.normalization {
+        calls.push(format!(".normalization({normalization})"));
+    }
+    if let Some(backwards) = collation.backwards {
+        calls.push(format!(".backwards({backwards})"));
+    }
+    format!("Collation.builder(){}.build()", calls.concat())
+}
+
 fn lines_of(query: &CodeQuery, level: usize, needs: &mut Needs) -> (Vec<String>, String) {
     match query {
         CodeQuery::Aggregate { pipeline } => (
             vec![format!("List<Document> pipeline = {};", pipeline_text(pipeline, level, needs))],
             "collection.aggregate(pipeline)".to_owned(),
         ),
-        CodeQuery::Find { filter, projection, sort } => {
+        CodeQuery::Find { filter, projection, sort, collation, hint } => {
             let mut declarations =
                 vec![format!("Document filter = {};", java_value(&Json::Object(filter.clone()), level, needs))];
             let mut call = "collection.find(filter)".to_owned();
@@ -167,6 +213,18 @@ fn lines_of(query: &CodeQuery, level: usize, needs: &mut Needs) -> (Vec<String>,
                 declarations
                     .push(format!("Document sort = {};", java_value(&Json::Object(sort.clone()), level, needs)));
                 call.push_str(".sort(sort)");
+            }
+            if let Some(collation) = collation_fields(collation.as_ref()) {
+                declarations.push(format!("Collation collation = {};", java_collation(&collation, needs)));
+                call.push_str(".collation(collation)");
+            }
+            match hint_of(hint.as_ref()) {
+                Some(Json::String(name)) => call.push_str(&format!(".hintString({})", quoted(name))),
+                Some(keys) => {
+                    declarations.push(format!("Document hint = {};", java_value(keys, level, needs)));
+                    call.push_str(".hint(hint)");
+                }
+                None => {}
             }
             (declarations, call)
         }
@@ -325,6 +383,8 @@ AggregateIterable<Document> results = collection.aggregate(pipeline);
                 filter: find_filter(),
                 projection: None,
                 sort: Some(document(json!({ "at": int(1) }))),
+                collation: None,
+                hint: None,
             };
             assert!(java_code(&query, &lines()).ends_with("collection.find(filter).sort(sort);\n"));
         }
@@ -340,8 +400,11 @@ AggregateIterable<Document> results = collection.aggregate(pipeline);
         fn writes_3000000000_as_3000000000l_and_number_long_5_as_5l() {
             let filter = document(json!({ "a": { "$numberDouble": "3000000000" }, "b": { "$numberLong": "5" } }));
             assert!(
-                java_code(&CodeQuery::Find { filter, projection: None, sort: None }, &lines())
-                    .contains("Document filter = new Document(\"a\", 3000000000L).append(\"b\", 5L);")
+                java_code(
+                    &CodeQuery::Find { filter, projection: None, sort: None, collation: None, hint: None },
+                    &lines()
+                )
+                .contains("Document filter = new Document(\"a\", 3000000000L).append(\"b\", 5L);")
             );
         }
 

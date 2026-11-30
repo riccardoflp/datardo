@@ -76,8 +76,6 @@ What the code is made from: the values of the query bar, of the pipeline or of a
   `code` callback of the chart), `src/shared/codegen.ts` (`CodeQuery`, `CodeTarget`); the collation and the hint from
   Mongoster 0.11.0 (`src/shared/codegen.ts › hintValue`, `hintOf`, `collationFields`, `javaCollation`,
   `csharpCollation`, `goCollation`, and the `shell`, `javascript`, `python`, `java`, `csharp` and `go` of a find).
-- **Differs**: (M47) a find has no collation and no hint, since the query bar has neither: the code is the filter,
-  the projection and the sort alone.
 
 Output: a find, with a filter, an optional projection, an optional sort, an optional collation and an optional hint;
 or an aggregate, with its stages; the names of the database and of the collection, or the view, of the tab; and the
@@ -149,13 +147,11 @@ Acceptance:
 - [ ] The last worked example gives its find and its mongosh line; in Python `collation = {"locale": "it", "strength":
       1}`, `hint = "status_1"` and `cursor = client["shop"]["orders"].find(query, collation=collation, hint=hint)`;
       in Java `.collation(collation).hintString("status_1")`; in C# the `FindOptions` above; in Go `opts :=
-      options.Find().SetCollation(collation).SetHint(hint)` *(differs)*.
-- [ ] The hint `{ status: 1 }` is `hint = [("status", 1)]` in Python and `.hint({ status: 1 })` in mongosh
-      *(differs)*.
+      options.Find().SetCollation(collation).SetHint(hint)`.
+- [ ] The hint `{ status: 1 }` is `hint = [("status", 1)]` in Python and `.hint({ status: 1 })` in mongosh.
 - [ ] The collation `{ locale: "it", strength: 7, colour: "red" }` is `Collation.builder().locale("it").build()` in
-      Java and `&options.Collation{Locale: "it"}` in Go, and is written as typed in mongosh *(differs)*.
-- [ ] A query run with that collation and hint, and the Python program generated from it, give the same documents
-      *(differs)*.
+      Java and `&options.Collation{Locale: "it"}` in Go, and is written as typed in mongosh.
+- [ ] A query run with that collation and hint, and the Python program generated from it, give the same documents.
 - [ ] A filter typed and not yet run is the one written as code.
 - [ ] The code of a chart of a pipeline shown up to its second stage has two stages before the chart's.
 - [ ] On the tab of a view, the name written in the code is the view's.

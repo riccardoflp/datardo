@@ -69,7 +69,6 @@ file, to read elsewhere or to import again.
   check that the path is the file just written is *New in Datardo*. The collation and the hint: Mongoster 0.11.0
   (query.find-options; `src/transfer.ts › exportSource`, `src/queries.ts › findOptions`, `src/webview/main.ts ›
   exportRows`).
-- **Differs**: (M47) the export of a query sends neither a collation nor a hint: the query has none.
 
 Acceptance:
 
@@ -95,13 +94,12 @@ Acceptance:
 - [ ] With the pipeline shown up to a `$merge` stage, nothing is asked and the message names `$merge`.
 - [ ] The export works on a read-only connection.
 - [ ] Among `mario`, `Mario`, `MARIO` and `luigi`, **Export** of the query `{ name: "mario" }` with the collation `{
-  locale: "en", strength: 2 }` offers *All results (3 documents)* and exports the 3. *(differs)*
+  locale: "en", strength: 2 }` offers *All results (3 documents)* and exports the 3.
 - [ ] **Export** of a query with the hint `status_1` reads with `.hint("status_1")`; with the hint `no_such_index` it
-  says *Export failed:* and MongoDB's error, and writes no file. *(differs)*
+  says *Export failed:* and MongoDB's error, and writes no file.
 - [ ] **Export N documents…** of 2 selected rows of a query with a collation and a hint reads `{ _id: { $in: [<the 2
-  ids>] } }` with the collation and without the hint. *(differs)*
+  ids>] } }` with the collation and without the hint.
 - [ ] **Export collection…** from the tree, while the collection tab has a collation, reads with no collation.
-  *(differs)*
 
 ### `transfer.csv-write` — Documents as CSV
 

@@ -1259,8 +1259,7 @@ What can be done with a column and with its field in the documents.
   header. **Format cells…** and **Color by this field**: Mongoster 0.9.0 and 0.10.0 (query.format-rules,
   `src/webview/main.ts › showColumnMenu`). **Project visible columns**, after **Columns…**: Mongoster 0.11.0
   (query.project-visible, `src/webview/columnsUi.ts › ColumnMenu.open`).
-- **Differs**: (M47) The menu has no **Project visible columns**, and **Project** › **include**, **exclude** and **✕
-  remove** run the query at once.
+- **Differs**: (M47) The menu has no **Project visible columns**.
 
 In order:
 
@@ -1294,7 +1293,7 @@ Acceptance:
 - [ ] In **Find**, the menu of `name` has **Project visible columns** after **Columns…**, with its tooltip; choosing it
       writes the visible columns into **Project**, marked **not applied**, and runs nothing. *(differs)*
 - [ ] **Project** › **include** on `total` writes `{ total: 1 }` in **Project**, marks it **not applied** and runs
-      nothing; **Sort** › **▼ descending** runs the query. *(differs)*
+      nothing; **Sort** › **▼ descending** runs the query.
 - [ ] The menu of the row number column has **Columns…** and **Reset all columns** only.
 - [ ] The menu opens and is used with the keyboard as that of a row.
 - [ ] **Format cells…** is in the menu of every column but the row number, in **Find** and in **Aggregate**, on a view

@@ -19,6 +19,8 @@ export const text = {
   filterNotObject: 'Filter must be an object',
   projectNotObject: 'Project must be an object',
   sortNotObject: 'Sort must be an object',
+  collationNotObject: 'Collation must be an object',
+  hintNotIndex: 'Hint must be the name of an index or its keys, e.g. { status: 1 }',
   copyPlan: 'Copy code',
   copyStep: (language: string, collection: string) => `copy the ${language} code of ${collection} to the clipboard`,
   copied: 'Copied to the clipboard',

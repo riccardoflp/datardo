@@ -143,6 +143,18 @@ describe('codegen.show', () => {
     );
     const invalid = codeOfTab({ kind: 'query' }, { ...tab, texts: { ...tab.texts, filter: '[1]' } }, noMakers);
     expect(invalid).toEqual({ kind: 'invalid', message: 'Invalid query: Filter must be an object' });
+    const options = { ...tab.texts, collation: "{ locale: 'it', strength: 1 }", hint: 'status_1' };
+    const withOptions = codeOfTab({ kind: 'query' }, { ...tab, texts: options }, noMakers);
+    expect(withOptions.kind === 'code' && withOptions.query).toMatchObject({
+      collation: { locale: 'it', strength: int(1) },
+      hint: 'status_1',
+    });
+    const chartedWithOptions = codeOfTab(
+      { kind: 'chart', options: chart, mode: 'filter' },
+      { ...tab, texts: options },
+      noMakers,
+    );
+    expect(chartedWithOptions).toEqual(charted);
   });
 
   it('keeps the language and Full program with the tab, and reads them back', () => {

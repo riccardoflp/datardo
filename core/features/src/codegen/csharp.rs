@@ -8,7 +8,10 @@
 use super::java::long_suffixed;
 use super::layout::{CODE_WIDTH, fits_on_one_line, indentation, quoted};
 use super::nodejs::DEFAULT_URI;
-use super::source::{CodeQuery, CodeTarget, CodeValue, code_value, hex_number};
+use super::source::{
+    CaseFirst, CodeQuery, CodeTarget, CodeValue, CollationFields, STRENGTHS, code_value, collation_fields, hex_number,
+    hint_of,
+};
 use datardo_shared::js::js_number_text;
 use datardo_shared::js::{date_parts, utf16_length};
 use datardo_shared::json::Json;
@@ -124,9 +127,22 @@ fn lines_of(query: &CodeQuery) -> (Vec<String>, String) {
             vec![format!("var pipeline = {};", pipeline_text(pipeline))],
             "collection.Aggregate<BsonDocument>(pipeline).ToList()".to_owned(),
         ),
-        CodeQuery::Find { filter, projection, sort } => {
+        CodeQuery::Find { filter, projection, sort, collation, hint } => {
             let mut declarations = vec![format!("var filter = {};", csharp_value(&Json::Object(filter.clone()), 0))];
-            let mut call = "collection.Find(filter)".to_owned();
+            // The fluent find has no collation or hint of its own: they go in the options of Find.
+            let mut options = Vec::new();
+            if let Some(collation) = collation_fields(collation.as_ref()) {
+                options.push(format!("Collation = {}", csharp_collation(&collation)));
+            }
+            if let Some(hint) = hint_of(hint.as_ref()) {
+                options.push(format!("Hint = {}", csharp_value(hint, 0)));
+            }
+            let mut call = if options.is_empty() {
+                "collection.Find(filter)".to_owned()
+            } else {
+                declarations.push(format!("var options = new FindOptions {{ {} }};", options.join(", ")));
+                "collection.Find(filter, options)".to_owned()
+            };
             if let Some(sort) = sort {
                 declarations.push(format!("var sort = {};", csharp_value(&Json::Object(sort.clone()), 0)));
                 call.push_str(".Sort(sort)");
@@ -138,6 +154,41 @@ fn lines_of(query: &CodeQuery) -> (Vec<String>, String) {
             (declarations, format!("{call}.ToList()"))
         }
     }
+}
+
+/// `new Collation("it", strength: …)` of the .NET driver.
+fn csharp_collation(collation: &CollationFields) -> String {
+    let mut args = vec![quoted(&collation.locale)];
+    if let Some(case_level) = collation.case_level {
+        args.push(format!("caseLevel: {case_level}"));
+    }
+    if let Some(case_first) = collation.case_first {
+        let name = match case_first {
+            CaseFirst::Upper => "Upper",
+            CaseFirst::Lower => "Lower",
+            CaseFirst::Off => "Off",
+        };
+        args.push(format!("caseFirst: CollationCaseFirst.{name}"));
+    }
+    if let Some(strength) = collation.strength {
+        args.push(format!("strength: CollationStrength.{}", STRENGTHS[usize::from(strength - 1)]));
+    }
+    if let Some(numeric_ordering) = collation.numeric_ordering {
+        args.push(format!("numericOrdering: {numeric_ordering}"));
+    }
+    if let Some(shifted) = collation.alternate_shifted {
+        args.push(format!("alternate: CollationAlternate.{}", if shifted { "Shifted" } else { "NonIgnorable" }));
+    }
+    if let Some(punct) = collation.max_variable_punct {
+        args.push(format!("maxVariable: CollationMaxVariable.{}", if punct { "Punctuation" } else { "Space" }));
+    }
+    if let Some(normalization) = collation.normalization {
+        args.push(format!("normalization: {normalization}"));
+    }
+    if let Some(backwards) = collation.backwards {
+        args.push(format!("backwards: {backwards}"));
+    }
+    format!("new Collation({})", args.join(", "))
 }
 
 /// Feature: codegen.csharp — the lines, or the whole program, for the .NET driver.
@@ -221,7 +272,7 @@ var results = collection.Aggregate<BsonDocument>(pipeline).ToList();
 ";
 
     fn find(filter: Json) -> CodeQuery {
-        CodeQuery::Find { filter: document(filter), projection: None, sort: None }
+        CodeQuery::Find { filter: document(filter), projection: None, sort: None, collation: None, hint: None }
     }
 
     mod codegen_csharp {
@@ -261,6 +312,8 @@ var results = collection.Aggregate<BsonDocument>(pipeline).ToList();
                 filter: find_filter(),
                 projection: Some(document(json!({ "total": 1 }))),
                 sort: None,
+                collation: None,
+                hint: None,
             };
             assert!(csharp_code(&query, &lines()).ends_with("collection.Find(filter).Project(projection).ToList();\n"));
         }

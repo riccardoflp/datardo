@@ -6,7 +6,16 @@
  * small functions its values need; a full program connects, runs it, reads every result and prints each.
  */
 import type { Json } from '../../shared/engine-request';
-import { base64Bytes, codeValue, type CodeQuery, type CodeTarget, type CodeValue } from './source';
+import {
+  base64Bytes,
+  codeValue,
+  collationFields,
+  hintOf,
+  type CodeQuery,
+  type CodeTarget,
+  type CodeValue,
+  type CollationFields,
+} from './source';
 import { hexByte, indentation, laidOut, quoted } from './layout';
 import { defaultUri } from './nodejs';
 
@@ -150,6 +159,36 @@ export function goValue(json: Json, level: number, needs: GoNeeds): string {
   return scalarText(value, needs);
 }
 
+/** `&options.Collation{Locale: "it", …}` of the Go driver. */
+function goCollation(collation: CollationFields): string {
+  const fields = [`Locale: ${quoted(collation.locale)}`];
+  if (collation.caseLevel !== undefined) {
+    fields.push(`CaseLevel: ${collation.caseLevel}`);
+  }
+  if (collation.caseFirst !== undefined) {
+    fields.push(`CaseFirst: ${quoted(collation.caseFirst)}`);
+  }
+  if (collation.strength !== undefined) {
+    fields.push(`Strength: ${collation.strength}`);
+  }
+  if (collation.numericOrdering !== undefined) {
+    fields.push(`NumericOrdering: ${collation.numericOrdering}`);
+  }
+  if (collation.alternate !== undefined) {
+    fields.push(`Alternate: ${quoted(collation.alternate)}`);
+  }
+  if (collation.maxVariable !== undefined) {
+    fields.push(`MaxVariable: ${quoted(collation.maxVariable)}`);
+  }
+  if (collation.normalization !== undefined) {
+    fields.push(`Normalization: ${collation.normalization}`);
+  }
+  if (collation.backwards !== undefined) {
+    fields.push(`Backwards: ${collation.backwards}`);
+  }
+  return `&options.Collation{${fields.join(', ')}}`;
+}
+
 function linesOf(query: CodeQuery, level: number, needs: GoNeeds): { declarations: string[]; call: string } {
   if (query.kind === 'aggregate') {
     const stages = query.pipeline.map((stage) => goValue(stage, level + 1, needs));
@@ -165,6 +204,16 @@ function linesOf(query: CodeQuery, level: number, needs: GoNeeds): { declaration
   if (query.sort !== undefined) {
     declarations.push(`sort := ${goValue(query.sort, level, needs)}`);
     setters.push('.SetSort(sort)');
+  }
+  const collation = collationFields(query.collation);
+  if (collation !== undefined) {
+    declarations.push(`collation := ${goCollation(collation)}`);
+    setters.push('.SetCollation(collation)');
+  }
+  const hint = hintOf(query.hint);
+  if (hint !== undefined) {
+    declarations.push(`hint := ${goValue(hint, level, needs)}`);
+    setters.push('.SetHint(hint)');
   }
   if (setters.length === 0) {
     return { declarations, call: 'collection.Find(ctx, filter)' };

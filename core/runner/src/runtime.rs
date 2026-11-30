@@ -27,6 +27,9 @@ impl Runner {
     /// The runner of these ports.
     #[must_use]
     pub fn new(ports: RunnerPorts) -> Arc<Self> {
+        // A query of a collection tab that is cancelled is stopped on the server too (`runner.cancel`).
+        let engines = Arc::new(crate::kill::KillOnCancel { inner: ports.engines }) as Arc<dyn crate::ports::Engines>;
+        let ports = RunnerPorts { engines, ..ports };
         let work = WorkRegistry::new(Arc::clone(&ports.state), Arc::clone(&ports.clock));
         let publishing = PublishQueue::new(ports.clone());
         Arc::new(Self { ports, work, queue: ConnectionQueue::new(), publishing, reads: ContinuingReads::default() })
