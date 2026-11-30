@@ -201,6 +201,13 @@
   background: var(--color-selected);
 }
 
+/* The row of a connection that takes what is dragged over it (`tree.drag`). */
+.row[data-drop-target='true'] {
+  outline: var(--focus-width) dashed var(--color-focus);
+  outline-offset: calc(var(--focus-width) * -1);
+  background: var(--color-selected);
+}
+
 .add {
   flex: none;
   justify-content: flex-start;

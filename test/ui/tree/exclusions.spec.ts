@@ -178,7 +178,7 @@ test.describe('tree.select', () => {
     await expect(window.getByRole('tab', { name: /orders/u })).toHaveCount(0);
     await node(window, 'users, 2 documents, collection').click({ button: 'right' });
     const menu = window.getByRole('menu');
-    await expect(menu.getByRole('menuitem')).toHaveText(['Exclude from searches']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['Cut', 'Copy', 'Exclude from searches']);
     await menu.getByRole('menuitem', { name: 'Exclude from searches' }).click();
     await expect(node(window, 'orders, excluded, 3 documents, collection')).toBeVisible();
     await expect(node(window, 'users, excluded, 2 documents, collection')).toBeVisible();
@@ -202,7 +202,7 @@ test.describe('tree.select', () => {
     }
     await bothThemes(window);
     await window.keyboard.press('Shift+F10');
-    await expect(window.getByRole('menu').getByRole('menuitem')).toHaveText(['Exclude from searches']);
+    await expect(window.getByRole('menu').getByRole('menuitem')).toHaveText(['Cut', 'Copy', 'Exclude from searches']);
     await window.keyboard.press('Escape');
     await expect(node(window, 'users, 2 documents, collection')).toBeFocused();
     await window.keyboard.press('Escape');

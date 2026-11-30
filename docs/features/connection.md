@@ -1131,8 +1131,6 @@ The entries offered on a saved connection, the same wherever the connection is s
   which offers them on the connection's node of its tree. **Cut**, **Copy** and **Paste** come from the group
   `0_clipboard` of the context menu of a connection in Mongoster 0.12.0 (`mongoster.cutNode`, `mongoster.copyNode`,
   `mongoster.pasteNode`).
-- **Differs**: (M49) the menu has no **Cut**, **Copy** or **Paste**: it starts with the group of **Connect**, then
-  **Edit connection…**.
 
 What it shows, in this order, with a line between the groups:
 
@@ -1167,9 +1165,9 @@ Acceptance:
       excluded, the menu shows **Include in searches** in its place, also on a read-only connection.
 - [ ] Every connection, read-only ones included, shows **Cut** and **Copy** after **Open overview**, then
       **Paste** only while a connection is on the clipboard: none before the first **Copy**, none for databases or
-      collections copied in the tree, none after the **Paste** that moved a cut connection *(differs)*.
+      collections copied in the tree, none after the **Paste** that moved a cut connection.
 - [ ] **Copy** on Production puts `Production` on the system's clipboard; **Paste** on the connection island, with
-      Production copied, makes `Production copy` in the folder of the current connection *(differs)*.
+      Production copied, makes `Production copy` in the folder of the current connection.
 
 ### `connection.folder-menu` — The menu of a folder
 
@@ -1185,7 +1183,6 @@ The entries offered on a folder of connections.
 - **Ported from**: the context menu of a folder in Mongoster (`package.json`, `view/item/context` with `viewItem ==
   folder`). **Paste** comes from the context menu of a folder in Mongoster 0.12.0 (`mongoster.pasteNode`, group
   `0_clipboard`).
-- **Differs**: (M49) the menu has no **Paste**.
 
 What it shows, in this order: **Paste**, while the clipboard holds a connection (`connection.paste`); **Add
 connection**; **Rename folder…**, **Remove folder (keep connections)**; **Import connections…**, **Export
@@ -1199,7 +1196,7 @@ Acceptance:
 - [ ] Connections with no folder are listed first, under no heading and with no such menu.
 - [ ] With Production copied, the menu of the folder `Live` starts with **Paste**, which makes `Production copy` in
       `Live`; after Production was cut, the same **Paste** moves Production to `Live`. With nothing copied, or with
-      collections copied in the tree, the menu starts with **Add connection** *(differs)*.
+      collections copied in the tree, the menu starts with **Add connection**.
 
 ### `connection.set-color` — Set the color of a connection
 

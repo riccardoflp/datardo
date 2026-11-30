@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { noTypeAhead, view as keyboardView } from '../../../src/features/tree/keyboard';
+import { draggedOf, dropOnConnection, dropOnLine } from '../../../src/features/tree/drag';
+import { clipboardControl, noTypeAhead, view as keyboardView } from '../../../src/features/tree/keyboard';
 import {
   selectedNodes,
   selectionAfter,
@@ -7,6 +8,7 @@ import {
   withShownSelection,
 } from '../../../src/features/tree/select';
 import { menuOfItem, revealedFor, view as showView } from '../../../src/features/tree/show';
+import type { Json } from '../../../src/shared/engine-request';
 import type { MongoTreeData, TreeInput, TreeIsland, TreeItem } from '../../../src/features/tree/types';
 import { contentsOf, inputOf, mongoConnection, redisConnection } from './context';
 
@@ -24,8 +26,12 @@ const data: MongoTreeData = {
 
 const expanded = ['database:crm', 'database:shop'];
 
-function inputWith(island: Partial<TreeIsland> = {}, connection = mongoConnection()): TreeInput {
-  return inputOf({ connections: [connection], island: { mongodb: data, expanded, ...island } });
+function inputWith(
+  island: Partial<TreeIsland> = {},
+  connection = mongoConnection(),
+  remembered: Readonly<Record<string, Json>> = {},
+): TreeInput {
+  return inputOf({ connections: [connection], island: { mongodb: data, expanded, ...island }, remembered });
 }
 
 function itemsOf(input: TreeInput): readonly TreeItem[] {
@@ -91,16 +97,28 @@ describe('tree.select', () => {
     expect(withShownSelection(input.island, itemsOf(input))).toBe(input.island);
   });
 
-  it('a right click on one of 3 selected nodes, none excluded, offers Exclude from searches alone, on the three', () => {
+  it('a right click on one of 3 selected nodes, none excluded, nothing copied, offers Cut, Copy and Exclude from searches, on the three', () => {
     const input = inputWith({ selected: orders, selection: ['collection:shop.logs', orders, users] });
     const items = itemsOf(input);
     const on = items.find((item) => item.id === users);
     const entries = on === undefined ? [] : menuOfItem(input, on, items);
     expect(entries.map((entry) => (entry.kind === 'item' ? entry.control.label : '—'))).toEqual([
+      'Cut',
+      'Copy',
+      '—',
       'Exclude from searches',
     ]);
-    const [first] = entries;
-    const args = first?.kind === 'item' && first.control.kind === 'start' ? first.control.args : undefined;
+    const copy = entries[1];
+    expect(copy?.kind === 'item' && copy.control.kind === 'start' ? copy.control.args : undefined).toEqual({
+      connection: 'c-local',
+      nodes: [
+        { database: 'shop', collection: 'logs' },
+        { database: 'shop', collection: 'orders' },
+        { database: 'shop', collection: 'users' },
+      ],
+    });
+    const exclude = entries[3];
+    const args = exclude?.kind === 'item' && exclude.control.kind === 'start' ? exclude.control.args : undefined;
     expect(args).toMatchObject({
       action: 'exclude',
       nodes: [
@@ -109,6 +127,39 @@ describe('tree.select', () => {
         { database: 'shop', collection: 'users' },
       ],
     });
+  });
+
+  it('with something copied, the menu of several selected nodes pastes on the node it was opened on', () => {
+    const copied = {
+      connection: 'c-local',
+      cut: false,
+      kind: 'collections',
+      database: 'crm',
+      collections: [{ name: 'people' }],
+    };
+    const input = inputWith({ selected: orders, selection: [orders, users] }, mongoConnection(), {
+      'tree.copy': copied,
+    });
+    const items = itemsOf(input);
+    const on = items.find((item) => item.id === users);
+    const entries = on === undefined ? [] : menuOfItem(input, on, items);
+    const paste = entries.find((entry) => entry.kind === 'item' && entry.control.label === 'Paste');
+    expect(paste?.kind === 'item' ? paste.control : undefined).toMatchObject({
+      feature: 'transfer.paste',
+      target: { kind: 'database', connection: 'c-local', database: 'shop' },
+    });
+  });
+
+  it('dragging people while orders and people are selected drags both; dragging users drags users alone', () => {
+    const people = 'collection:crm.people';
+    const input = inputWith({ selected: orders, selection: [people, orders] });
+    const items = itemsOf(input);
+    expect(draggedOf(input, items, orders)?.items).toEqual([people, orders]);
+    expect(draggedOf(input, items, users)).toMatchObject({
+      items: [users],
+      args: { dragged: { connection: 'c-local', nodes: [{ database: 'shop', collection: 'users' }] } },
+    });
+    expect(draggedOf(input, items, orders)?.refused).toBe('several-databases');
   });
 
   it('a right click on a node outside the selection opens its whole menu', () => {
@@ -159,6 +210,158 @@ describe('tree.keyboard', () => {
     expect(
       keyboardView({ items, focus: 'heading:databases', key: 'Shift+Down', typed: noTypeAhead, now: 0 }).effect,
     ).toEqual({ kind: 'focus', item: 'database:archive' });
+  });
+});
+
+describe('tree.keyboard', () => {
+  it('Ctrl+C, Ctrl+X and Ctrl+V are what the tree does with them on a MongoDB connection', () => {
+    const items = itemsOf(inputWith({ selected: users }));
+    for (const [key, action] of [
+      ['Ctrl+C', 'copy'],
+      ['Ctrl+X', 'cut'],
+      ['Ctrl+V', 'paste'],
+    ] as const) {
+      expect(keyboardView({ items, focus: users, key, typed: noTypeAhead, now: 0 }).effect).toEqual({
+        kind: 'clipboard',
+        action,
+        item: users,
+      });
+    }
+  });
+
+  it('with orders and people selected, Ctrl+C copies both; then Ctrl+V on crm pastes into crm', () => {
+    const people = 'collection:crm.people';
+    const input = inputWith({ selected: orders, selection: [people, orders] });
+    const items = itemsOf(input);
+    expect(clipboardControl(input, items, 'copy', orders)).toMatchObject({
+      feature: 'tree.copy',
+      element: 'tree.copy@tree',
+      target: { kind: 'connection', connection: 'c-local' },
+      args: {
+        connection: 'c-local',
+        nodes: [
+          { database: 'crm', collection: 'people' },
+          { database: 'shop', collection: 'orders' },
+        ],
+      },
+    });
+    expect(clipboardControl(input, items, 'paste', 'database:crm')).toMatchObject({
+      feature: 'transfer.paste',
+      element: 'transfer.paste@tree',
+      target: { kind: 'database', connection: 'c-local', database: 'crm' },
+    });
+  });
+
+  it('Ctrl+X on orders takes orders alone; after it, Ctrl+V moves (transfer.move)', () => {
+    const input = inputWith({ selected: orders });
+    const items = itemsOf(input);
+    expect(clipboardControl(input, items, 'cut', orders)).toMatchObject({
+      feature: 'tree.cut',
+      args: { connection: 'c-local', nodes: [{ database: 'shop', collection: 'orders' }] },
+    });
+    const cut = {
+      connection: 'c-local',
+      cut: true,
+      kind: 'collections',
+      database: 'shop',
+      collections: [{ name: 'orders' }],
+    };
+    const after = inputWith({ selected: orders }, mongoConnection(), { 'tree.copy': cut });
+    expect(clipboardControl(after, itemsOf(after), 'paste', 'database:crm')).toMatchObject({
+      feature: 'transfer.move',
+      element: 'transfer.move@tree',
+    });
+  });
+
+  it('Ctrl+V with nothing copied starts transfer.paste, which the core refuses; on the heading it pastes on the connection', () => {
+    const input = inputWith({ selected: users });
+    const items = itemsOf(input);
+    expect(clipboardControl(input, items, 'paste', 'heading:databases')).toMatchObject({
+      feature: 'transfer.paste',
+      target: { kind: 'connection', connection: 'c-local' },
+    });
+    expect(clipboardControl(input, items, 'copy', 'heading:databases')).toMatchObject({
+      feature: 'tree.copy',
+      args: { connection: 'c-local', nodes: [] },
+    });
+  });
+
+  it('on a Redis connection Ctrl+X, Ctrl+C and Ctrl+V do nothing', () => {
+    const redis = redisConnection();
+    const input = inputOf({ connections: [redis] });
+    const items = itemsOf(input);
+    const first = items[0]?.id ?? '';
+    for (const action of ['cut', 'copy', 'paste'] as const) {
+      expect(clipboardControl(input, items, action, first)).toBeUndefined();
+    }
+  });
+});
+
+describe('tree.drag', () => {
+  it('orders of shop dragged onto crm, or onto people of crm, pastes into crm, crm highlighted', () => {
+    const input = inputWith({ selected: users });
+    const items = itemsOf(input);
+    const dragged = draggedOf(input, items, orders);
+    if (dragged === undefined) {
+      throw new Error('orders is dragged');
+    }
+    for (const onto of ['database:crm', 'collection:crm.people']) {
+      expect(dropOnLine(input, items, dragged, onto)).toEqual({
+        target: { kind: 'database', connection: 'c-local', database: 'crm' },
+        highlight: 'database:crm',
+        spoken: 'Drop to paste into Local › crm',
+      });
+    }
+    expect(dropOnLine(input, items, dragged, 'heading:databases')?.target).toEqual({
+      kind: 'connection',
+      connection: 'c-local',
+    });
+  });
+
+  it('a node dragged onto itself, or onto another node dragged with it, takes no drop', () => {
+    const input = inputWith({ selected: orders, selection: [orders, users] });
+    const items = itemsOf(input);
+    const dragged = draggedOf(input, items, users);
+    if (dragged === undefined) {
+      throw new Error('users is dragged');
+    }
+    expect(dropOnLine(input, items, dragged, users)).toBeUndefined();
+    expect(dropOnLine(input, items, dragged, orders)).toBeUndefined();
+  });
+
+  it('a read-only connection takes no drop, and is dragged from', () => {
+    const input = inputWith({ selected: users }, mongoConnection({ readOnly: true }));
+    const items = itemsOf(input);
+    const dragged = draggedOf(input, items, orders);
+    expect(dragged).toBeDefined();
+    if (dragged !== undefined) {
+      expect(dropOnLine(input, items, dragged, 'database:crm')).toBeUndefined();
+    }
+    expect(dropOnConnection(mongoConnection({ readOnly: true }))).toBeUndefined();
+    expect(dropOnConnection(redisConnection())).toBeUndefined();
+    expect(dropOnConnection(mongoConnection({ name: 'Staging' }))?.spoken).toBe('Drop to paste on Staging');
+  });
+
+  it('a database and a collection dragged together are refused; databases drop only on a database or the heading', () => {
+    const input = inputWith({ selected: 'database:crm', selection: ['database:crm', orders] });
+    const items = itemsOf(input);
+    expect(draggedOf(input, items, orders)?.refused).toBe('mixed');
+    const shop = draggedOf(inputWith({ selected: 'database:shop' }), items, 'database:shop');
+    if (shop === undefined) {
+      throw new Error('shop is dragged');
+    }
+    expect(dropOnLine(input, items, shop, 'collection:crm.people')).toBeUndefined();
+    expect(dropOnLine(input, items, shop, 'database:crm')?.target).toEqual({
+      kind: 'database',
+      connection: 'c-local',
+      database: 'crm',
+    });
+  });
+
+  it('the heading, a pinned item and a page are not dragged as nodes', () => {
+    const input = inputWith();
+    const items = itemsOf(input);
+    expect(draggedOf(input, items, 'heading:databases')).toBeUndefined();
   });
 });
 

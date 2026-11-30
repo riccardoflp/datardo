@@ -328,8 +328,7 @@ onto another connection.
 - **Ported from**: *New in Datardo*. Dropping on a connection: Mongoster 0.12.0's tree.drag, where every connection
   is a node of the same tree.
 - **Differs**: (M46) The island is one button as wide as itself, of two lines with the sign of the switcher at the
-  right end of the first, and the `…` button after it; it has no **Switch connection** button. (M49) A drag resting
-  on the island opens nothing, and the connection switcher takes no drop.
+  right end of the first, and the `…` button after it; it has no **Switch connection** button.
 
 Acceptance:
 
@@ -355,11 +354,10 @@ Acceptance:
   switcher.
 - [ ] `shop.orders` of Local dragged onto the island and held there for 600 ms opens the connection switcher; dropped
   on the row of Staging, it asks **Paste on Staging: database**, Local stays current, and the switcher closes.
-  *(differs)*
 - [ ] During that drag, the rows of Cache local (Redis) and of Production (read-only) take no drop, and a drop on them
-  pastes nothing. *(differs)*
+  pastes nothing.
 - [ ] A drag that passes over the island in less than 600 ms opens nothing; `Escape` while the switcher is open for a
-  drag closes it and drops nothing. *(differs)*
+  drag closes it and drops nothing.
 
 ### `nav.ping` — The latency of the current connection
 

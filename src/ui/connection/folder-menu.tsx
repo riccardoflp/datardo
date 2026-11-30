@@ -5,7 +5,9 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useRef } from 'react';
 import { view, type FolderMenuPlace } from '../../features/connection/folder-menu';
+import { connectionClipboardOf } from '../../features/connection/parts/clipboard';
 import { startFeature } from '../shell/intent';
+import { useAppState } from '../state/store';
 import { IconButton } from '../components/icon-button';
 import { menuClass } from '../components/menu-button';
 
@@ -20,7 +22,8 @@ export interface FolderMenuProps {
 
 /** The `…` button of a folder's heading, which opens its menu. */
 export function FolderMenuButton(props: FolderMenuProps): React.JSX.Element {
-  const menu = view({ folder: props.folder, place: props.place });
+  const clipboard = connectionClipboardOf(useAppState().runner);
+  const menu = view({ folder: props.folder, place: props.place, clipboard });
   // An entry chosen leaves the focus where its feature puts it (a form, a dialog), not on the trigger.
   const chosen = useRef(false);
   return (

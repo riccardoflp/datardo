@@ -334,6 +334,8 @@ test('the menu of the current connection, from the … button of the connection 
   await expect(menu.getByRole('menuitem')).toHaveText([
     'Disconnect',
     'Open overview',
+    'Cut',
+    'Copy',
     'Edit connection…',
     'Duplicate',
     'Copy connection string',

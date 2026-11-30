@@ -44,3 +44,20 @@
 .row[data-tone='error'] {
   color: var(--color-danger);
 }
+
+/* The line that takes what is dragged over it. */
+.row[data-drop-target='true'] {
+  outline: var(--focus-width) dashed var(--color-focus);
+  outline-offset: calc(var(--focus-width) * -1);
+  background: var(--color-selected);
+}
+
+/* What a screen reader hears of a drag, never seen. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

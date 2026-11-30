@@ -1,20 +1,17 @@
 /**
  * `home.show`: the Home page, drawn from what `src/features/home/show.ts` returns: the welcome with no saved
  * connection; otherwise the row of the filter (`home.filter`), **Jump back in** and the cards by folder
- * (`home.connections`). Typing a character with the focus in the page types it in the filter. With the focus on a
- * card, the arrow keys move between the cards, across the groups.
+ * (`home.connections`, `home-connections.tsx`). Typing a character with the focus in the page types it in the filter.
  */
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useState, type KeyboardEvent } from 'react';
 import { view as homeView, type HomeButton, type WithConnections } from '../../../features/home/show';
 import { featureId } from '../../../shared/ids';
-import type { AppState } from '../../../shared/state';
-import { FolderMenuButton } from '../../connection/folder-menu';
 import { isRunnable } from '../../query/built';
 import { startFeature } from '../../shell/intent';
 import { AppIcon } from '../../shell/top-bar/app-icon';
 import { useAppState } from '../../state/store';
-import { HomeCard } from './home-card';
+import { Connections } from './home-connections';
 import { JumpBackIn } from './jump-back-in';
 import styles from './home-page.module.css';
 import { Button } from '../../components/button';
@@ -149,72 +146,6 @@ function FilterRow(props: {
       </Button>
       <MoreMenu more={shown.more} />
     </div>
-  );
-}
-
-/** The card the arrow keys move the focus to, across the groups. */
-function moveBetweenCards(event: KeyboardEvent<HTMLElement>): void {
-  const from = event.target instanceof HTMLElement ? event.target : null;
-  if (from?.dataset['card'] === undefined) {
-    return;
-  }
-  const cards = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-card]')];
-  const index = cards.indexOf(from);
-  const columns = getComputedStyle(from.parentElement ?? from).gridTemplateColumns.split(' ').length;
-  const steps: Readonly<Record<string, number>> = {
-    ArrowRight: 1,
-    ArrowLeft: -1,
-    ArrowDown: columns,
-    ArrowUp: -columns,
-  };
-  const step = steps[event.key];
-  const to = step === undefined ? undefined : cards[Math.min(cards.length - 1, Math.max(0, index + step))];
-  if (to !== undefined) {
-    event.preventDefault();
-    to.focus();
-  }
-}
-
-function Connections(props: { readonly shown: WithConnections; readonly state: AppState }): React.JSX.Element {
-  const { connections } = props.shown;
-  return (
-    <section className={styles['section']} aria-labelledby="home-connections" onKeyDown={moveBetweenCards}>
-      <h2 id="home-connections" className={styles['heading']}>
-        {connections.heading}
-      </h2>
-      {connections.noMatch === undefined ? null : <p className={styles['muted']}>{connections.noMatch}</p>}
-      {connections.groups.map((group) => (
-        <div key={group.folder ?? ''} className={styles['folder']}>
-          {group.folder === undefined ? null : (
-            <div className={styles['folderHeading']}>
-              <button
-                type="button"
-                className={styles['folderName']}
-                aria-expanded={!group.collapsed}
-                data-feature="home.connections@home"
-                onClick={() => {
-                  startFeature('home.show', {
-                    place: 'home',
-                    args: { folder: group.folder ?? '', collapsed: !group.collapsed },
-                  });
-                }}
-              >
-                <span className={`codicon codicon-chevron-${group.collapsed ? 'right' : 'down'}`} aria-hidden="true" />
-                {group.heading}
-              </button>
-              <FolderMenuButton folder={group.folder} place="home" />
-            </div>
-          )}
-          {group.cards.length === 0 ? null : (
-            <div className={styles['cards']}>
-              {group.cards.map((card) => (
-                <HomeCard key={card.id} card={card} state={props.state} />
-              ))}
-            </div>
-          )}
-        </div>
-      ))}
-    </section>
   );
 }
 

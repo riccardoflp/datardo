@@ -35,8 +35,19 @@ function press(card: CardView, state: AppState): void {
   }
 }
 
+/** What dragging a card does (`home.drag-card`): the handlers its group gives it. */
+export interface CardDrag {
+  readonly draggable: true;
+  readonly onDragStart: (event: React.DragEvent<HTMLElement>) => void;
+  readonly onDragEnd: () => void;
+}
+
 /** A card. */
-export function HomeCard(props: { readonly card: CardView; readonly state: AppState }): React.JSX.Element {
+export function HomeCard(props: {
+  readonly card: CardView;
+  readonly state: AppState;
+  readonly drag?: CardDrag;
+}): React.JSX.Element {
   const { card, state } = props;
   return (
     <ConnectionContextMenu connection={card.id} place="home">
@@ -49,6 +60,7 @@ export function HomeCard(props: { readonly card: CardView; readonly state: AppSt
         data-feature={card.element}
         {...colorAttributes(card.color)}
         data-current={card.current ? true : undefined}
+        {...props.drag}
         onDoubleClick={(event) => {
           if (!(event.target instanceof Element && event.target.closest('button') !== null)) {
             goTo(card);

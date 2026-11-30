@@ -14,6 +14,7 @@ import { useCollectionStatus } from '../query/collection-status';
 import { extrasKey, tabExtras, usePageStores } from '../pages';
 import { useAppState } from '../state/store';
 import { ConnectionSwitcher } from './connection-switcher';
+import { useDragOpensSwitcher } from './island-drops';
 import { Explorer } from './explorer';
 import { focusIsland, rememberFocus } from './focus';
 import { Inspector } from './inspector';
@@ -88,14 +89,21 @@ export function Islands(): React.JSX.Element {
   const input = withPageExtras(useCollectionStatus(state, navInput(state)), state);
   const windowWidth = useWindowWidth();
   const [drag, setDrag] = useState<Drag | undefined>(undefined);
-  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState<false | 'click' | 'drag'>(false);
   const openSwitcher = useCallback(() => {
-    setSwitcherOpen(true);
+    setSwitcherOpen('click');
   }, []);
   const closeSwitcher = useCallback(() => {
     setSwitcherOpen(false);
     focusIsland('connection');
   }, []);
+  const openSwitcherForDrag = useCallback(() => {
+    setSwitcherOpen((open) => open || 'drag');
+  }, []);
+  const closeSwitcherAfterDrag = useCallback(() => {
+    setSwitcherOpen((open) => (open === 'drag' ? false : open));
+  }, []);
+  useDragOpensSwitcher(openSwitcherForDrag, closeSwitcherAfterDrag);
   useShellKeys(openSwitcher);
   const placed = placedIslands(input, windowWidth, drag);
   useFocusKeptWhenHidden(placed.explorer.shown);
@@ -140,7 +148,9 @@ export function Islands(): React.JSX.Element {
           {placed.inspector.shown ? <Inspector input={input} width={placed.inspector.width} /> : null}
         </div>
         <StatusLine input={input} openSwitcher={openSwitcher} />
-        {switcherOpen ? <ConnectionSwitcher input={input} onClose={closeSwitcher} /> : null}
+        {switcherOpen === false ? null : (
+          <ConnectionSwitcher input={input} onClose={closeSwitcher} forDrag={switcherOpen === 'drag'} />
+        )}
       </div>
     </Tooltip.Provider>
   );

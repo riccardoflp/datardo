@@ -5,7 +5,7 @@
  * `tree.keyboard` says. `Ctrl+click`, `Shift+click`, `Shift+Down`, `Shift+Up` and `Escape` change the nodes selected
  * together (`tree.select`).
  */
-import { view as keyboardView, type KeyEffect } from '../../features/tree/keyboard';
+import { clipboardControl, view as keyboardView, type KeyEffect } from '../../features/tree/keyboard';
 import { moveControl } from '../../features/tree/pinned';
 import { scopeOf } from '../../features/tree/refresh';
 import { isSelectable, selectionAfter } from '../../features/tree/select';
@@ -161,6 +161,13 @@ function carryOut(actions: TreeActions, effect: KeyEffect, item: TreeItem | unde
       changeIsland(actions.connection, (island) => selectionAfter(island, actions.items, change));
       return;
     }
+    case 'clipboard': {
+      const control = clipboardControl(actions.input, actions.items, effect.action, effect.item);
+      if (control !== undefined) {
+        press(actions, control);
+      }
+      return;
+    }
     case 'none':
       return;
   }
@@ -185,8 +192,10 @@ export function keyOf(event: React.KeyboardEvent): string | undefined {
   if (event.key === 'F10' && event.shiftKey && !event.ctrlKey && !event.altKey) {
     return 'Shift+F10';
   }
-  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') {
-    return 'Ctrl+F';
+  const withCtrl = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
+  const letter = event.key.toLowerCase();
+  if (withCtrl && ['f', 'x', 'c', 'v'].includes(letter)) {
+    return `Ctrl+${letter.toUpperCase()}`;
   }
   if (event.ctrlKey || event.metaKey || event.altKey) {
     return undefined;

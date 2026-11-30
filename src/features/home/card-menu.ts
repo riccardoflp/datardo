@@ -8,14 +8,22 @@
 import type { ConnectionView } from '../../shared/connection';
 import type { ConnectionsState } from '../../shared/state/connections';
 import { view as connectionMenu, type MenuView } from '../connection/menu';
+import type { ConnectionClipboard } from '../connection/parts/clipboard';
 
 /** The menu of the card of `connection`. */
 export function view(state: {
   readonly connections: ConnectionsState;
   readonly connection: ConnectionView;
+  /** What the clipboard of connections holds (`connection.copy`). */
+  readonly clipboard?: ConnectionClipboard | undefined;
 }): MenuView & { readonly opener: 'home.card-menu@home' } {
   return {
-    ...connectionMenu({ connections: state.connections, connection: state.connection, place: 'home' }),
+    ...connectionMenu({
+      connections: state.connections,
+      connection: state.connection,
+      place: 'home',
+      clipboard: state.clipboard,
+    }),
     opener: 'home.card-menu@home',
   };
 }

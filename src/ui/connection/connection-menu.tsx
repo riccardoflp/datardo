@@ -9,7 +9,9 @@ import { useRef } from 'react';
 import { view, type MenuEntry, type MenuPlace } from '../../features/connection/menu';
 import { view as cardMenu } from '../../features/home/card-menu';
 import type { ConnectionId } from '../../shared/ids';
-import { savedConnection, type ConnectionsState } from '../../shared/state/connections';
+import { connectionClipboardOf } from '../../features/connection/parts/clipboard';
+import type { AppState } from '../../shared/state';
+import { savedConnection } from '../../shared/state/connections';
 import { startFeature } from '../shell/intent';
 import { useAppState } from '../state/store';
 import { IconButton } from '../components/icon-button';
@@ -24,19 +26,17 @@ function start(entry: Extract<MenuEntry, { kind: 'item' }>, props: ConnectionMen
   props.onChosen?.();
 }
 
-function menuOf(
-  connections: ConnectionsState,
-  connection: ConnectionId,
-  place: MenuPlace,
-): ReturnType<typeof view> | undefined {
+function menuOf(state: AppState, connection: ConnectionId, place: MenuPlace): ReturnType<typeof view> | undefined {
+  const { connections } = state;
   const saved = savedConnection(connections, connection);
   if (saved === undefined) {
     return undefined;
   }
+  const clipboard = connectionClipboardOf(state.runner);
   // On Home, the menu of a card (`home.card-menu`): the same entries, opened from the card.
   return place === 'home'
-    ? cardMenu({ connections, connection: saved })
-    : view({ connections, connection: saved, place });
+    ? cardMenu({ connections, connection: saved, clipboard })
+    : view({ connections, connection: saved, place, clipboard });
 }
 
 /** What both menus are given: the connection, and where the menu is drawn. */
@@ -51,7 +51,7 @@ export interface ConnectionMenuProps {
 export function ConnectionMenuButton(
   props: ConnectionMenuProps & { readonly className?: string | undefined },
 ): React.JSX.Element | null {
-  const menu = menuOf(useAppState().connections, props.connection, props.place);
+  const menu = menuOf(useAppState(), props.connection, props.place);
   // An entry chosen leaves the focus where its feature puts it (a form, a dialog), not on the trigger.
   const chosen = useRef(false);
   const keepFocus = (event: Event): void => {
@@ -108,7 +108,7 @@ export function ConnectionMenuButton(
 export function ConnectionContextMenu(
   props: ConnectionMenuProps & { readonly children: React.JSX.Element },
 ): React.JSX.Element {
-  const menu = menuOf(useAppState().connections, props.connection, props.place);
+  const menu = menuOf(useAppState(), props.connection, props.place);
   // An entry chosen leaves the focus where its feature puts it (a form, a dialog), not on the trigger.
   const chosen = useRef(false);
   const keepFocus = (event: Event): void => {
