@@ -48,6 +48,8 @@ pub struct GroupConnection {
     pub collection_colors: Option<ColorMap>,
     /// Its state.
     pub state: ConnectionStateName,
+    /// Whether it is read-only: its chip says **read-only**.
+    pub read_only: bool,
 }
 
 impl ColoredConnection for GroupConnection {
@@ -90,6 +92,8 @@ pub struct GroupLabel {
     pub dot: Dot,
     /// Whether it is the current connection.
     pub current: bool,
+    /// Whether the connection is read-only: the chip says **read-only** after the name.
+    pub read_only: bool,
 }
 
 /// A group of the strip.
@@ -152,6 +156,7 @@ pub fn group_connections(state: &AppState) -> Vec<GroupConnection> {
                 .live
                 .get(view.saved.id.as_str())
                 .map_or(ConnectionStateName::NotConnected, |live| live.state),
+            read_only: view.saved.read_only,
         })
         .collect()
 }
@@ -232,6 +237,7 @@ fn label_of(connection: &ConnectionId, connections: &[GroupConnection], current:
         color: saved.and_then(|saved| saved.color.clone()),
         dot: dot_of(saved.map_or(ConnectionStateName::NotConnected, |saved| saved.state)),
         current: Some(connection) == current,
+        read_only: saved.is_some_and(|saved| saved.read_only),
     }
 }
 
@@ -350,6 +356,7 @@ mod tests {
                 id: local().saved.id,
                 name: "Local".to_owned(),
                 state: ConnectionStateName::Connected,
+                read_only: false,
                 color: serde_json::from_value(json!("red")).ok(),
                 database_colors: serde_json::from_value(json!({ "shop": "teal" })).ok(),
                 collection_colors: serde_json::from_value(
@@ -377,6 +384,20 @@ mod tests {
                 let found = tab_color(&shows, Some(&connection));
                 assert_eq!(found.as_ref().map(ConnectionColor::as_str), color, "{shows:?}");
             }
+        }
+
+        #[test]
+        fn the_group_of_a_read_only_connection_says_read_only_in_its_label() {
+            let mut production = local();
+            production.saved.name = "Production".to_owned();
+            production.saved.read_only = true;
+            let state = open_tabs(harness_of(vec![production]), &[orders()]);
+            let found = groups(&state.tabs.tabs, &group_connections(&state), &GroupOptions::default());
+            let label = found[0].label.as_ref().unwrap();
+            assert_eq!((label.name.as_str(), label.read_only), ("Production", true));
+            let state = open_tabs(harness(), &[orders()]);
+            let found = groups(&state.tabs.tabs, &group_connections(&state), &GroupOptions::default());
+            assert!(!found[0].label.as_ref().unwrap().read_only);
         }
 
         #[test]

@@ -17,6 +17,7 @@
   --font-size-body: 13px;
   --font-size-large: 15px;
   --font-size-title: 24px;
+  --font-size-heading: 20px;
   --font-weight-normal: 400;
   --font-weight-strong: 600;
   --line-height: 1.45;
@@ -59,6 +60,14 @@
   --menu-min-width: 160px;
   --menu-max-height: 320px;
   --opacity-disabled: 0.45;
+
+  /* The window rethought (D90): a group of tabs is a capsule, the connection form has an index of its sections. */
+  --radius-capsule: 10px;
+  --tint-ground: 12%;
+  --tint-frame: 45%;
+  --tint-text: 60%;
+  --form-index-width: 180px;
+  --form-width: 760px;
 
   /* How long a read runs before it says it is working (R10.8; loadingSignDelayMs in src/features/nav/inspector.ts). */
   --delay-busy: 200ms;

@@ -56,13 +56,13 @@ function strip(window: Page): Locator {
 }
 
 function tab(window: Page, title: string): Locator {
-  return strip(window).getByRole('tab', { name: `${title}, app tab` });
+  return strip(window).getByRole('tab', { name: `${title}, page tab` });
 }
 
 async function titles(window: Page): Promise<string[]> {
   return strip(window)
     .getByRole('tab')
-    .evaluateAll((tabs) => tabs.map((each) => each.querySelector('span:nth-child(2)')?.textContent ?? ''));
+    .evaluateAll((tabs) => tabs.map((each) => each.getAttribute('title') ?? ''));
 }
 
 /** Drags a tab by the pointer onto another, past the 4 px that start a drag. */

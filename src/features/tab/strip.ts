@@ -28,6 +28,11 @@ export interface StripTab {
   readonly unsaved: boolean;
   /** Whether it has a close button: every tab but Home while it is the only tab. */
   readonly closable: boolean;
+  /**
+   * A page of the app (Home, Settings, Undo history, Scheduled tasks, Log) is its icon alone, with its title as its
+   * tooltip and as what a screen reader says; a connection form has its title.
+   */
+  readonly iconOnly: boolean;
   /** Its whole path, as the scope bar writes it: `Local / shop / orders`. */
   readonly path: string;
   /** What a screen reader says: `orders, collection tab, Local`, and `unsaved changes` when it has them. */
@@ -38,10 +43,16 @@ export interface StripTab {
 export interface StripGroup {
   /** The connection's identifier; absent for the app's group. */
   readonly connection?: string;
-  readonly label?: GroupLabel & { readonly spoken: string };
+  readonly label?: GroupLabel & {
+    readonly spoken: string;
+    /** **read-only**, after the name, for a read-only connection. */
+    readonly readOnlyText?: string;
+  };
   readonly collapsed: boolean;
-  /** How many tabs it has, shown beside the label of a collapsed group. */
+  /** How many tabs it has. */
   readonly count: number;
+  /** The number of its tabs as the chip of a collapsed group shows it: `2 tabs`. */
+  readonly countText: string;
   readonly tabs: readonly StripTab[];
 }
 
@@ -118,6 +129,11 @@ export function pathOf(state: AppState, shows: TabShows): string {
     .join(' / ');
 }
 
+/** A page of the app drawn as its icon alone: every app tab but a connection form. */
+function isIconOnly(shows: TabShows): boolean {
+  return shows.kind === 'app' && shows.page !== 'connection-form';
+}
+
 function stripTab(state: AppState, tab: Tab, title: string, color: ConnectionColor | undefined): StripTab {
   const connection = tab.shows.kind === 'app' ? undefined : connectionName(state, tab.shows.connection);
   const spoken = [title, text.kinds[tab.shows.kind], ...(connection === undefined ? [] : [connection])];
@@ -129,6 +145,7 @@ function stripTab(state: AppState, tab: Tab, title: string, color: ConnectionCol
     active: tab.id === state.tabs.active,
     unsaved: tab.unsaved === true,
     closable: isCloseOffered(state, tab),
+    iconOnly: isIconOnly(tab.shows),
     path: pathOf(state, tab.shows),
     spoken: [...spoken, ...(tab.unsaved === true ? [text.strip.unsaved] : [])].join(', '),
   };
@@ -155,13 +172,18 @@ export function view(state: AppState): StripView {
         : {
             label: {
               ...group.label,
-              spoken: group.collapsed
-                ? text.strip.collapsedLabel(group.label.fullName, group.tabs.length)
-                : `${group.label.fullName}, ${text.strip.states[group.label.dot]}`,
+              ...(group.label.readOnly ? { readOnlyText: text.strip.readOnly } : {}),
+              // What the chip shows, in its order, then the state its dot says.
+              spoken: `${[
+                group.label.fullName,
+                ...(group.label.readOnly ? [text.strip.readOnly] : []),
+                ...(group.collapsed ? [text.strip.count(group.tabs.length)] : []),
+              ].join(' ')}, ${text.strip.states[group.label.dot]}`,
             },
           }),
       collapsed: group.collapsed,
       count: group.tabs.length,
+      countText: text.strip.count(group.tabs.length),
       tabs: group.shown.map((tab) => stripTab(state, tab, titles.get(tab.id) ?? '', group.colors[tab.id])),
     })),
     allTabs: { label: text.strip.allTabs, element: 'palette.open@tab-strip', feature: 'palette.open', prefix: '=' },

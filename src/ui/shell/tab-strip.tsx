@@ -19,6 +19,7 @@ import { useFit } from './tab-strip/use-fit';
 import { openGoTo } from '../palette/go-to-store';
 import styles from './tab-strip/tab-strip.module.css';
 import { colorAttributes } from '../components/color';
+import { Badge } from '../components/badge';
 
 /** What the tabs of the strip share: the state, the widths, the drag and the focus. */
 interface StripContext {
@@ -118,10 +119,20 @@ function GroupTabs({
   );
 }
 
+/**
+ * A group: the app's, its pages as icons, then a thin line; a connection's, a capsule in its color, opened by its
+ * chip (the dot, the name, **read-only**, and the sign that collapses it; the number of its tabs when collapsed).
+ */
 function Group({ group, context }: { readonly group: StripGroup; readonly context: StripContext }): React.JSX.Element {
   const { label, connection } = group;
   return (
-    <div className={styles['group']} data-group {...colorAttributes(label?.color)}>
+    <div
+      className={styles['group']}
+      data-group
+      data-app={label === undefined ? true : undefined}
+      data-collapsed={group.collapsed ? true : undefined}
+      {...colorAttributes(label?.color)}
+    >
       {label === undefined || connection === undefined ? null : (
         <StripMenu
           entries={() => labelMenu(context.state, connectionId(connection))}
@@ -141,8 +152,26 @@ function Group({ group, context }: { readonly group: StripGroup; readonly contex
             }}
           >
             <span className={styles['dot']} data-dot={label.dot} aria-hidden="true" />
-            <span>{label.name}</span>
-            {group.collapsed ? <span className={styles['count']}>{group.count}</span> : null}
+            <span className={styles['name']}>{label.name}</span>
+            {/* The spaces keep the words of the chip apart in its text, as its name says them. */}
+            {label.readOnlyText === undefined ? null : (
+              <>
+                {' '}
+                <Badge className={styles['read-only']} data-read-only>
+                  {label.readOnlyText}
+                </Badge>
+              </>
+            )}
+            {group.collapsed ? (
+              <>
+                {' '}
+                <span className={styles['count']}>{group.countText}</span>
+              </>
+            ) : null}
+            <span
+              className={`codicon codicon-${group.collapsed ? 'chevron-right' : 'chevron-down'} ${styles['sign'] ?? ''}`}
+              aria-hidden="true"
+            />
           </button>
         </StripMenu>
       )}
@@ -241,7 +270,12 @@ export function TabStrip(): React.JSX.Element {
       ) : null}
       <div ref={measureLayer} className={styles['measure']} aria-hidden="true">
         {shown.map((tab) => (
-          <div key={tab.id} className={styles['tab']} data-measure-id={tab.id}>
+          <div
+            key={tab.id}
+            className={styles['tab']}
+            data-measure-id={tab.id}
+            data-icon-only={tab.iconOnly ? true : undefined}
+          >
             <TabContent tab={tab} />
           </div>
         ))}

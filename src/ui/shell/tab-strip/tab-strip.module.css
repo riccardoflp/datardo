@@ -1,18 +1,23 @@
-/* tab.strip: the first row of the main island. The widths of the tabs are given by tab.fit, as inline styles. */
+/* tab.strip: the first row of the main island, as the board Tabs A of D90 draws it. The pages of the app are icons at
+   the start, before a thin line; each group of a connection is a capsule tinted in its color and framed in it, opened
+   by its chip. The widths of the tabs are given by tab.fit, as inline styles. */
 .strip {
+  --strip-ground: color-mix(in srgb, var(--color-canvas) 50%, var(--color-island));
+
   display: flex;
   flex: none;
-  align-items: stretch;
+  align-items: center;
+  gap: var(--space-1);
   min-width: 0;
-  min-height: calc(var(--icon-size) + 2 * var(--space-2) + var(--space-1));
-  padding: var(--space-1) var(--space-2) 0;
+  padding: var(--space-2);
   border-bottom: var(--border-width) solid var(--color-border);
+  background: var(--strip-ground);
 }
 
 .scroller {
   display: flex;
   flex: 1;
-  align-items: stretch;
+  align-items: center;
   min-width: 0;
   overflow: auto hidden;
   scrollbar-width: none;
@@ -40,49 +45,97 @@
   );
 }
 
+/* A group of a connection: a capsule on a ground tinted with its color, framed by a line of that color; with no color,
+   the neutral ground and the frame of the borders. */
 .group {
-  --group-color: transparent;
+  --group-color: var(--color-text-muted);
+  --group-ground: var(--color-raised);
+  --group-frame: var(--color-border);
+  --group-text: var(--color-text);
 
   display: flex;
   flex: none;
-  align-items: stretch;
+  align-items: center;
   gap: var(--space-0);
   margin-right: var(--space-2);
+  padding: calc(var(--space-0) + var(--border-width));
+  border-radius: var(--radius-capsule);
+  background: var(--group-ground);
+  box-shadow: inset 0 0 0 var(--border-width) var(--group-frame);
 }
 
 /* The connection's color (theme/base.css), a preset's token or a custom color. */
 .group[data-color] {
   --group-color: var(--connection-color);
+  --group-ground: color-mix(in srgb, var(--connection-color) var(--tint-ground), var(--strip-ground));
+  --group-frame: color-mix(in srgb, var(--connection-color) var(--tint-frame), var(--strip-ground));
+  --group-text: color-mix(in srgb, var(--connection-color) var(--tint-text), var(--color-text));
+}
+
+/* The app's group: its pages as icons, no capsule, and a thin line after it. */
+.group[data-app] {
+  margin-right: var(--space-2);
+  padding: 0 var(--space-2) 0 0;
+  border-right: var(--border-width) solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .tabs {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   gap: var(--space-0);
-  border-bottom: var(--focus-width) solid var(--group-color);
 }
 
+/* The chip that opens a group: the dot, the name, read-only, the number of tabs when collapsed, the sign. */
 .label {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
+  gap: var(--space-2);
+  height: var(--control-height);
+  padding: 0 var(--space-2);
   border: none;
-  border-radius: var(--radius-small) var(--radius-small) 0 0;
+  border-radius: var(--radius-well);
   background: transparent;
-  color: var(--color-text-muted);
+  color: var(--group-text);
   font: inherit;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .label[data-current='true'] {
-  color: var(--color-text);
+  font-weight: var(--font-weight-strong);
 }
 
 .label:hover {
-  background: var(--color-hover);
+  background: color-mix(in srgb, var(--group-color) var(--tint-ground), transparent);
+}
+
+.label:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.name {
+  white-space: nowrap;
+}
+
+.label .read-only {
+  background: color-mix(in srgb, var(--group-color) var(--tint-frame), var(--strip-ground));
+  color: var(--color-text);
+}
+
+.count {
+  color: var(--group-text);
+  font-weight: var(--font-weight-normal);
+}
+
+.label .sign {
+  flex: none;
+  font-size: var(--font-size-label);
 }
 
 .dot {
@@ -102,21 +155,19 @@
   background: var(--color-danger);
 }
 
-.count {
-  color: var(--color-text-muted);
-}
-
+/* A tab: flat on the ground of its group; the active one raised, in the stronger text color, framed. */
 .tab {
   position: relative;
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
-  border-radius: var(--radius-small) var(--radius-small) 0 0;
+  height: var(--control-height);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border-radius: var(--radius-well);
   background: transparent;
-  color: var(--color-text-muted);
+  color: color-mix(in srgb, var(--color-text) 65%, var(--color-text-muted));
   white-space: nowrap;
   cursor: default;
   user-select: none;
@@ -128,8 +179,16 @@
 }
 
 .tab[aria-selected='true'] {
-  background: var(--color-raised);
+  background: var(--color-badge);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-well-border);
   color: var(--color-text);
+}
+
+/* A page of the app: its icon alone, a square; the active one pressed. */
+.tab[data-icon-only='true'] {
+  justify-content: center;
+  width: var(--control-height);
+  padding: 0;
 }
 
 .tab:focus-visible {
@@ -216,9 +275,10 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: calc(var(--space-6) + var(--space-2));
+  width: var(--control-height);
+  height: var(--control-height);
   border: none;
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-well);
   background: transparent;
   color: var(--color-text);
   cursor: pointer;
@@ -239,4 +299,8 @@
 
 .measure .tab {
   width: max-content;
+}
+
+.measure .tab[data-icon-only='true'] {
+  width: var(--control-height);
 }

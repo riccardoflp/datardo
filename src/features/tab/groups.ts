@@ -28,6 +28,8 @@ export interface GroupConnection {
   readonly databaseColors?: ColorMap;
   readonly collectionColors?: ColorMap;
   readonly state: ConnectionStateName;
+  /** Whether it is read-only: its chip says **read-only**. */
+  readonly readOnly?: boolean;
 }
 
 /** What the groups are drawn with besides the tabs. */
@@ -48,6 +50,8 @@ export interface GroupLabel {
   readonly color?: ConnectionColor;
   readonly dot: Dot;
   readonly current: boolean;
+  /** Whether the connection is read-only: the chip says **read-only** after the name. */
+  readonly readOnly: boolean;
 }
 
 /** A group of the strip. */
@@ -94,6 +98,7 @@ export function groupConnections(state: AppState): readonly GroupConnection[] {
     ...(saved.databaseColors === undefined ? {} : { databaseColors: saved.databaseColors }),
     ...(saved.collectionColors === undefined ? {} : { collectionColors: saved.collectionColors }),
     state: state.connections.live[saved.id]?.state ?? 'not-connected',
+    readOnly: saved.readOnly,
   }));
 }
 
@@ -178,6 +183,7 @@ function labelOf(
     ...(saved?.color === undefined ? {} : { color: saved.color }),
     dot: dotOf(saved?.state ?? 'not-connected'),
     current: connection === current,
+    readOnly: saved?.readOnly === true,
   };
 }
 

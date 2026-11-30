@@ -11,18 +11,19 @@ export interface FittedTabs {
   readonly scrolls: boolean;
 }
 
-function horizontalSpace(element: Element, sides: readonly ('padding' | 'margin')[]): number {
+function horizontalSpace(element: Element, sides: readonly ('padding' | 'margin' | 'border')[]): number {
   const style = getComputedStyle(element);
+  const suffix = (side: string): string => (side === 'border' ? '-width' : '');
   return sides.reduce(
     (sum, side) =>
       sum +
-      (Number.parseFloat(style.getPropertyValue(`${side}-left`)) || 0) +
-      (Number.parseFloat(style.getPropertyValue(`${side}-right`)) || 0),
+      (Number.parseFloat(style.getPropertyValue(`${side}-left${suffix(side)}`)) || 0) +
+      (Number.parseFloat(style.getPropertyValue(`${side}-right${suffix(side)}`)) || 0),
     0,
   );
 }
 
-/** What each group takes besides its tabs: its label, its margin and the gaps between its tabs. */
+/** What each group takes besides its tabs: its chip, its margin, padding and border, and the gaps between them. */
 function groupRooms(scroller: HTMLElement): number[] {
   return [...scroller.querySelectorAll<HTMLElement>('[data-group]')].map((group) => {
     const label = group.querySelector<HTMLElement>('[data-group-label]');
@@ -30,7 +31,7 @@ function groupRooms(scroller: HTMLElement): number[] {
     const gap = Number.parseFloat(getComputedStyle(group).columnGap) || 0;
     return (
       (label?.offsetWidth ?? 0) +
-      horizontalSpace(group, ['margin']) +
+      horizontalSpace(group, ['margin', 'padding', 'border']) +
       gap * Math.max(0, count + (label === null ? -1 : 0))
     );
   });

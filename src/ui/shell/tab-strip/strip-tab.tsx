@@ -1,6 +1,7 @@
 /**
  * One tab of the strip (`tab.strip`): its icon, its title cut with `…` when it is narrower, and its close button, or
- * the dot of its unsaved changes in its place. A click makes it active, a click with the middle button closes it.
+ * the dot of its unsaved changes in its place; a page of the app is its icon alone, its title its tooltip. A click
+ * makes it active, a click with the middle button closes it.
  */
 import type { StripTab as StripTabView } from '../../../features/tab/strip';
 import { text } from '../../../features/tab/text';
@@ -30,8 +31,8 @@ export function TabContent({
         {...colorAttributes(tab.color)}
         aria-hidden="true"
       />
-      <span className={styles['tab-title']}>{tab.title}</span>
-      {tab.closable ? (
+      {tab.iconOnly ? null : <span className={styles['tab-title']}>{tab.title}</span>}
+      {tab.closable && !tab.iconOnly ? (
         <span
           className={styles['close']}
           data-unsaved={tab.unsaved ? true : undefined}
@@ -76,6 +77,7 @@ export function StripTab({
       {...trigger}
       role="tab"
       className={styles['tab']}
+      data-icon-only={tab.iconOnly ? true : undefined}
       data-tab-id={tab.id}
       data-feature="tab.activate@tab-strip"
       data-reorder="tab.reorder@tab-strip"
