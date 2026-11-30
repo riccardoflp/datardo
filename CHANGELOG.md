@@ -285,6 +285,21 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
   nothing of the connection; **Import formatting…** adds the rules of a file, Datardo's or Mongoster's, where you
   choose, skipping those already there.
 - **Drop database…** made from Datardo also forgets the formatting rules of the database's own section.
+- Cut, copy and paste databases, collections, views and GridFS buckets in the tree, from their menus or with `Ctrl+X`,
+  `Ctrl+C` and `Ctrl+V`, onto a database or a connection, the same or another; names that exist are skipped, appended
+  to, replaced or dropped and recreated.
+- Drag databases and collections onto a database or the heading **Databases** to copy them there; rest the drag on the
+  connection island to open the connection switcher and drop them on another connection.
+- Pasting what was cut moves it: renamed by the server on the same connection, copied then dropped on another; the
+  collection keeps its recent and saved queries, its columns and its pin, and on the same connection its color and
+  exclusion from searches too.
+- Rename a database from its menu or from Go to: its collections and views move to the new name, with its color and
+  exclusion from searches, and the old database is dropped.
+- Cut, copy and paste connections from their menus and with the keys on Home, and drag a card to another folder; a
+  pasted connection is named `<name> copy`, and so is a duplicated one (then `<name> copy 2`), with the formatting rules
+  of the connection and of its databases.
+- Copies, pastes and moves of documents are published for redis-oplog, batch by batch, and a paste with **Replace
+  matching** can be undone from the undo history.
 
 ### Changed
 
@@ -294,6 +309,20 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 - Fields have their label above and their hint or error under them; a read-only field is dashed.
 - Buttons come in four weights (primary, secondary, plain, danger), and a button with an icon alone shows its name and
   its key as a tooltip.
+- Each group of tabs is a capsule in its connection's color, with **read-only** and, when collapsed, the number of its
+  tabs in its chip; Home, Settings and the other pages of the app are icons before a thin line.
+- The query bar is two rows with the name of each field above it: **Find | Aggregate** as a segmented control,
+  **Filter**, **Find** and **Reset**, then **Sort**, **Project**, **Skip**, **Limit** and the tools, with **Update
+  many…** and **Delete many…** in a `⋯` menu; no placeholder is cut.
+- **Add connection** asks nothing: one **New connection** form, where MongoDB or Redis is chosen as a card; adding again
+  shows that form, and choosing the other engine keeps what was typed.
+- The connection form has an index of its sections at the left, which marks the one in sight and puts a dot beside a
+  section that is on; its footer, with **Test connection** and its result, **Cancel**, **Save** and **Save and
+  connect**, stays in sight.
+- The path of a connection form reads its tab's title, no longer **Connection-form**.
+- The connection island is one row: the dot, the name over its state, **Switch connection** and `⋯`.
+- **Jump back in** is one row of chips (dot, icon, title), with the whole path as each chip's tooltip, and **Clear** at
+  its end.
 - A playground's functions wait for the database without `async`, as in mongosh: `function ids(name) { return
   db[name].find().toArray().map((d) => d._id) }` gives the `_id`s.
 - `forEach`, `map`, `filter`, `find`, `some`, `every`, `flatMap` and `reduce` of an array, and a cursor's `map`, wait

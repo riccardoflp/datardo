@@ -3341,7 +3341,7 @@ color, with the pages of the app as icons apart; the query bar is two rows of la
 connection form has an index of its sections, its engine chosen inside it and a footer in sight; the connection island
 is one row and **Jump back in** a row of chips.
 **Depends on**: M45.
-**Status**: planned
+**Status**: built, waiting for the author's look
 
 ### Features
 
@@ -3539,7 +3539,7 @@ by dragging, onto a database or a connection, also another connection through th
 cut, copied, pasted and dragged between the folders of Home; **Rename database…** moves a database's collections to a
 new name; copies are published for redis-oplog.
 **Depends on**: M48.
-**Status**: planned
+**Status**: done
 
 ### Features
 
@@ -3598,15 +3598,15 @@ lines must keep passing.
 
 ### Exit criteria
 
-- [ ] Pasting `shop.orders` (120 documents, 2 indexes) on the database `shop` makes `orders_copy` with the same
+- [x] Pasting `shop.orders` (120 documents, 2 indexes) on the database `shop` makes `orders_copy` with the same
       documents and indexes; pasted on a linked connection, its documents are published for redis-oplog.
-- [ ] **Rename database…** of `shop` to `store` moves its collections and views without copying their documents, and
+- [x] **Rename database…** of `shop` to `store` moves its collections and views without copying their documents, and
       `shop` is gone.
-- [ ] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
+- [x] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
       `npm run test:integration`, `npm run test:ui`; `catalog.py --tests` reports none missing for these cards.
-- [ ] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
+- [x] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
       the keyboard alone (QA15, QA16).
-- [ ] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
+- [x] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
       and this milestone's **Status** is *done*.
 
 ### Not in this milestone
