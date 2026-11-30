@@ -45,7 +45,7 @@ STANDARD_EXIT = [
 # A milestone without cards may say why in `nocards`, and leave out the standard exit criteria with `standard=False`;
 # an exit criterion that starts with "[x] " is ticked before the milestone is done.
 # The status of each milestone that is not planned: in progress, or done (its exit criteria are then ticked).
-STATUS: dict[int, str] = {0: "done", 1: "done", 2: "done", 3: "done", 4: "done", 5: "done", 6: "done", 7: "done", 8: "done", 9: "done", 10: "done", 11: "done", 12: "done", 13: "done", 14: "done", 15: "done", 16: "done", 17: "done", 18: "done", 19: "done", 20: "done", 21: "done", 22: "done", 23: "done", 24: "done", 25: "done", 26: "done", 27: "done", 28: "done", 29: "done", 30: "done", 31: "done", 32: "done", 33: "done", 34: "done", 35: "done", 36: "done", 37: "done", 38: "done", 39: "done", 40: "done", 41: "done", 42: "done", 43: "done", 44: "done", 45: "built, waiting for the author's look", 46: "built, waiting for the author's look", 48: "done", 49: "done"}
+STATUS: dict[int, str] = {0: "done", 1: "done", 2: "done", 3: "done", 4: "done", 5: "done", 6: "done", 7: "done", 8: "done", 9: "done", 10: "done", 11: "done", 12: "done", 13: "done", 14: "done", 15: "done", 16: "done", 17: "done", 18: "done", 19: "done", 20: "done", 21: "done", 22: "done", 23: "done", 24: "done", 25: "done", 26: "done", 27: "done", 28: "done", 29: "done", 30: "done", 31: "done", 32: "done", 33: "done", 34: "done", 35: "done", 36: "done", 37: "done", 38: "done", 39: "done", 40: "done", 41: "done", 42: "done", 43: "done", 44: "done", 45: "built, waiting for the author's look", 46: "built, waiting for the author's look", 47: "done", 48: "done", 49: "done"}
 
 MILESTONES = [
     dict(n=1, title="A window of its own",
@@ -933,7 +933,7 @@ MILESTONES = [
 
 HEAD = """# Roadmap
 
-M0 to M43 are done; M44 to M49 are planned. A new milestone is planned here first. A milestone is taken by reading its section, then every
+M0 to M44 and M47 to M49 are done; M45 and M46 are built and wait for the author's look. A new milestone is planned here first. A milestone is taken by reading its section, then every
 card it lists, in order; nothing outside it is built without asking. The [index of the catalog](features/README.md)
 shows each card's milestone and status.
 

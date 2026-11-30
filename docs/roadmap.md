@@ -1,6 +1,6 @@
 # Roadmap
 
-M0 to M43 are done; M44 to M49 are planned. A new milestone is planned here first. A milestone is taken by reading its section, then every
+M0 to M44 and M47 to M49 are done; M45 and M46 are built and wait for the author's look. A new milestone is planned here first. A milestone is taken by reading its section, then every
 card it lists, in order; nothing outside it is built without asking. The [index of the catalog](features/README.md)
 shows each card's milestone and status.
 
@@ -3401,7 +3401,7 @@ passing.
 **Project visible columns** projects what the table shows; a field dropped on Project waits for **Find** instead of
 running the query.
 **Depends on**: M46.
-**Status**: planned
+**Status**: done
 
 ### Features
 
@@ -3473,15 +3473,15 @@ lines must keep passing.
 
 ### Exit criteria
 
-- [ ] A `find` of 30 seconds cancelled after 1 is gone from `$currentOp` within 2 seconds, and the table keeps what it
+- [x] A `find` of 30 seconds cancelled after 1 is gone from `$currentOp` within 2 seconds, and the table keeps what it
       showed.
-- [ ] A query with collation `{ locale: "it", strength: 1 }` and hint `status_1` saved, run from the saved file and
+- [x] A query with collation `{ locale: "it", strength: 1 }` and hint `status_1` saved, run from the saved file and
       generated as Python gives the same documents and names both.
-- [ ] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
+- [x] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
       `npm run test:integration`, `npm run test:ui`; `catalog.py --tests` reports none missing for these cards.
-- [ ] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
+- [x] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
       the keyboard alone (QA15, QA16).
-- [ ] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
+- [x] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
       and this milestone's **Status** is *done*.
 
 ### Not in this milestone

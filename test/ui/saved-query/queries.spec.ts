@@ -37,6 +37,14 @@ test.beforeAll(async () => {
         { n: 2, status: 'open', total: 10, createdAt: new Date('2024-03-03') },
         { n: 3, status: 'paid', total: 20, createdAt: new Date('2024-02-03') },
       ]);
+    const labels = db('shop').collection('labels');
+    await labels.insertMany([
+      { n: 1, status: 'pagato' },
+      { n: 2, status: 'Pagato' },
+      { n: 3, status: 'PAGATÒ' },
+      { n: 4, status: 'aperto' },
+    ]);
+    await labels.createIndex({ status: 1 });
   });
 });
 
@@ -185,6 +193,47 @@ test.describe('saved-query.save', () => {
     }
     const item = listOf(window).getByRole('listitem').filter({ hasText: 'Open orders' });
     await expect(item.getByText('Me', { exact: true })).toBeVisible();
+  });
+});
+
+test.describe('query.find-options', () => {
+  test('a query with collation { locale: "it", strength: 1 } and hint status_1, saved, run from its file and written as Python, gives the same documents and names both', async () => {
+    test.setTimeout(150_000);
+    const window = await started();
+    await openCollection(window, 'shop', 'labels');
+    await expect(documentRows(window)).toHaveCount(4);
+    await setEditor(window, 'Filter', '{ status: "pagato" }');
+    await barOf(window).getByRole('button', { name: 'Options' }).click();
+    await setEditor(window, 'Collation', '{ locale: "it", strength: 1 }');
+    const hint = barOf(window).getByRole('combobox', { name: 'Hint' });
+    await hint.fill('status_1');
+    await hint.press('Escape');
+    await barOf(window).locator('button[data-feature="query.run@query-bar"]').click();
+    // Without the collation only "pagato" matches; with it, "Pagato" and "PAGATÒ" too.
+    await expect(documentRows(window)).toHaveCount(3);
+    await openList(window);
+    await listOf(window).getByRole('button', { name: 'Save current' }).click();
+    await window.getByRole('dialog', { name: 'Save query' }).getByRole('textbox').fill('Pagati');
+    await window.getByRole('dialog', { name: 'Save query' }).getByRole('button', { name: 'Save' }).click();
+    await window.getByRole('dialog', { name: 'Save query' }).getByRole('button', { name: 'Save' }).click();
+    await expect(window.getByRole('dialog', { name: 'Save query' })).toHaveCount(0);
+    await barOf(window).getByRole('button', { name: 'Reset' }).click();
+    await expect(documentRows(window)).toHaveCount(4);
+    if ((await listOf(window).count()) === 0) {
+      await openList(window);
+    }
+    await savedItems(window).filter({ hasText: 'Pagati' }).click();
+    await expect(documentRows(window)).toHaveCount(3);
+    expect(await editorText(window, 'Collation')).toBe('{ locale: "it", strength: 1 }');
+    await expect(barOf(window).getByRole('combobox', { name: 'Hint' })).toHaveValue('status_1');
+    await window.locator('[data-feature="codegen.show@query-bar"]').first().click();
+    const code = window.getByRole('region', { name: 'Code' });
+    await code.getByRole('tablist', { name: 'Language' }).getByRole('tab', { name: 'Python' }).click();
+    const text = code.locator('pre');
+    await expect(text).toContainText('"locale": "it"');
+    await expect(text).toContainText('"strength": 1');
+    await expect(text).toContainText('hint = "status_1"');
+    await expect(text).toContainText('find(query, collation=collation, hint=hint)');
   });
 });
 

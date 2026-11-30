@@ -300,6 +300,16 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
   of the connection and of its databases.
 - Copies, pastes and moves of documents are published for redis-oplog, batch by batch, and a paste with **Replace
   matching** can be undone from the undo history.
+- Find takes a collation and a hint, which go with the query's count, explain, code, export, recent queries and saved
+  files.
+- The query bar has **Options**, which opens a row of **Collation** and **Hint**; **Hint** suggests the names of the
+  collection's indexes.
+- **Cancel** takes the place of **Find**, **Run**, **Analyze** and **Draw** while what they started runs for longer than
+  400 ms, with the tooltip *Stop the running query, also on the server*; the bar then says **Query cancelled.**,
+  **Analysis cancelled.** or **Chart cancelled.**, and keeps what it showed.
+- **Project visible columns** in a column header's menu, and **Project visible** in the Columns panel, write the visible
+  columns into **Project**; nothing runs until **Find**.
+- The code of a find in mongosh, Node.js, Python, Java, C# and Go passes its collation and hint.
 
 ### Changed
 
@@ -356,6 +366,16 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
   Redis database, a refresh of the tree, the run of a query or a pipeline), selecting another GridFS file stops the
   reading of the one before, and **Cancel** stops a comparison at either of its steps while the status line still says
   how far its pairing is.
+- A cancelled query stops on the server too, not only the wait for it.
+- `datardo.query.timeLimitSeconds` takes 0 for no limit, up to 86,400, and a query stopped at its limit names the
+  setting.
+- A drop on Project, or Project in a column header's menu, only writes the projection and waits for Find.
+- **Project** is marked **not applied**, with a dashed outline, while its text has not been run yet.
+- The query bar is shorter: short examples as placeholders, with the drag hint in each field's tooltip; narrow **Skip**
+  and **Limit**; fields and tools on one row on a wide tab; the selection bar at the left of the paging row, so no empty
+  band sits above the table.
+- An AI assistant is given the collation and the hint of saved and recent queries, and a query it opens in a tab already
+  open replaces that tab's query.
 
 ### Fixed
 
