@@ -349,7 +349,11 @@ describe('query.drag', () => {
     expect(labels(zones.filter)).toEqual(['= equals', '≠ not equal', '≥ from', '≤ to']);
     expect(zones.filter.every((zone) => zone.field === 'status')).toBe(true);
     const [equals] = zones.filter;
-    expect(equals && drag.dropped(equals, dragged, texts)).toEqual({ field: 'filter', text: '{ status: "paid" }' });
+    expect(equals && drag.dropped(equals, dragged, texts)).toEqual({
+      field: 'filter',
+      text: '{ status: "paid" }',
+      runs: true,
+    });
   });
 
   it('offers = and ≠ only for true, an ObjectId and a sub-document', () => {
@@ -369,6 +373,7 @@ describe('query.drag', () => {
     expect(to && drag.dropped(to, { kind: 'cell', field: 'total', value: 50 }, after)).toEqual({
       field: 'filter',
       text: '{ total: { $gte: 10, $lte: 50 } }',
+      runs: true,
     });
   });
 
@@ -380,6 +385,7 @@ describe('query.drag', () => {
     expect(equals && drag.dropped(equals, dragged, texts)).toEqual({
       field: 'filter',
       text: '{ items: { $elemMatch: { sku: "B2" } } }',
+      runs: true,
     });
   });
 
@@ -407,6 +413,7 @@ describe('query.drag', () => {
     expect(descending && drag.dropped(descending, dragged, sorted)).toEqual({
       field: 'sort',
       text: '{ status: 1, total: -1 }',
+      runs: true,
     });
   });
 
@@ -416,7 +423,7 @@ describe('query.drag', () => {
     const zones = drag.view({ dragged, texts: projected }).project;
     expect(labels(zones)).toEqual(['include', 'exclude', '✕ remove']);
     const [, , remove] = zones;
-    expect(remove && drag.dropped(remove, dragged, projected)).toEqual({ field: 'project', text: '' });
+    expect(remove && drag.dropped(remove, dragged, projected)).toEqual({ field: 'project', text: '', runs: false });
   });
 
   it('sorts a cell of an expanded array by its dotted path', () => {
@@ -429,6 +436,7 @@ describe('query.drag', () => {
     expect(descending && drag.dropped(descending, dragged, texts)).toEqual({
       field: 'sort',
       text: '{ "items.qty": -1 }',
+      runs: true,
     });
   });
 

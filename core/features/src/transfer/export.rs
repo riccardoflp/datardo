@@ -16,6 +16,7 @@ use super::types::{BATCH_SIZE, is_plain_object, is_wrapper};
 use super::values::canonical::canonical;
 use super::values::mongosh::read_mongosh;
 use crate::backup::folder_layout::write;
+use crate::query::find_options::{FindOptions, Hint, find_options};
 use crate::task::types::nothing_to_do;
 use datardo_shared::engine_request::MongoRequest;
 use datardo_shared::feature::{
@@ -57,6 +58,12 @@ pub struct ExportSource {
     /// The query's sort in mongosh syntax.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sort: Option<String>,
+    /// The query's collation in mongosh syntax (`query.find-options`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collation: Option<String>,
+    /// The query's hint: the name of an index or its keys in mongosh syntax.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
     /// The stages of the pipeline up to the one shown, each in mongosh syntax.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pipeline: Option<Vec<String>>,
@@ -113,6 +120,12 @@ pub struct ExportWriterArgs {
     /// The columns of a CSV file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub columns: Option<Vec<CsvColumn>>,
+    /// The collation of the query in mongosh syntax; also of a selection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collation: Option<String>,
+    /// The hint of the query; never of a selection, whose `_id`s need none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
 }
 
 /// The extension of a format, without its dot.
@@ -197,15 +210,25 @@ pub fn export_message(args: &ExportWriterArgs, ended: &ExportEnded) -> After {
     }
 }
 
-/// The texts of the source that are not empty, read: the first that does not parse gives its error.
+/// The texts of the source that are not empty, read: the first that does not parse gives its error; then a collation
+/// without a locale, or a hint that is neither a name nor keys (`query.find-options`).
 fn parse_problem(source: &ExportSource, parse: impl Fn(&str) -> Result<Json, Failure>) -> Option<String> {
-    let texts = [source.filter.as_deref(), source.projection.as_deref(), source.sort.as_deref()]
-        .into_iter()
-        .chain(source.pipeline.iter().flatten().map(|stage| Some(stage.as_str())));
-    texts
+    let texts =
+        [source.filter.as_deref(), source.projection.as_deref(), source.sort.as_deref(), source.collation.as_deref()]
+            .into_iter()
+            .chain(source.pipeline.iter().flatten().map(|stage| Some(stage.as_str())));
+    let unparsed = texts
         .flatten()
         .filter(|each| !js_trim(each).is_empty())
-        .find_map(|each| parse(each).err().map(|error| error.message))
+        .find_map(|each| parse(each).err().map(|error| error.message));
+    unparsed
+        .or_else(|| options_of(source.collation.as_deref(), source.hint.as_deref()).err().map(|error| error.message))
+}
+
+/// The collation and the hint of a query, from their texts.
+fn options_of(collation: Option<&str>, hint: Option<&str>) -> Result<FindOptions, Failure> {
+    find_options(collation.unwrap_or_default(), hint.unwrap_or_default())
+        .map_err(|faults| Failure::new(faults.first().map_or("", |fault| fault.message)))
 }
 
 /// A text of mongosh syntax as canonical Extended JSON: the stand-in for `query.parse`.
@@ -251,6 +274,8 @@ fn source_of(answers: &Answers) -> ExportSource {
         filter: text("filter"),
         projection: text("projection"),
         sort: text("sort"),
+        collation: text("collation"),
+        hint: text("hint"),
         pipeline: args
             .get("pipeline")
             .and_then(Json::as_array)
@@ -309,6 +334,9 @@ fn writer_args(
     page_only: bool,
 ) -> ExportWriterArgs {
     let page = if page_only { source.page } else { None };
+    let empty_to_none = |text: Option<String>| text.filter(|text| !js_trim(text).is_empty());
+    // A selection reads its `_id`s with the collation of the query, and without its hint (Mongoster 0.11.0).
+    let hint = if source.ids.is_some() { None } else { empty_to_none(source.hint) };
     ExportWriterArgs {
         task: None,
         connection: connection.clone(),
@@ -324,6 +352,8 @@ fn writer_args(
         limit: page.map(|page| page.last - page.first + 1.0),
         ids: source.ids,
         columns: source.columns,
+        collation: empty_to_none(source.collation),
+        hint,
     }
 }
 
@@ -405,8 +435,8 @@ fn parsed_or(
     }
 }
 
-/// The read of an export, which the writer runs in batches of 1,000: `find(<filter>, { projection, sort, skip, limit
-/// })`, the filter replaced by `{ _id: { $in: [<ids>] } }` for a selection; or `aggregate([<stages>, { $match } of the
+/// The read of an export, which the writer runs in batches of 1,000: `find(<filter>, { projection, sort, collation,
+/// hint, skip, limit })`, the filter replaced by `{ _id: { $in: [<ids>] } }` for a selection; or `aggregate([<stages>, { $match } of the
 /// selection, { $skip }, { $limit }], { allowDiskUse: true })`. The texts are read by [`parse_query_text`].
 ///
 /// # Errors
@@ -434,9 +464,12 @@ pub fn export_request_with(
         ("aggregate", vec![Json::Array(stages), json!({ "allowDiskUse": true })])
     } else {
         let mut options = JsonObject::new();
+        let find = options_of(args.collation.as_deref(), args.hint.as_deref())?;
         let parts = [
             ("projection", parsed_or(Some(&args.projection), &parse, Json::Null)?),
             ("sort", parsed_or(args.sort.as_deref(), &parse, Json::Null)?),
+            ("collation", find.collation.map_or(Json::Null, Json::Object)),
+            ("hint", find.hint.as_ref().map_or(Json::Null, Hint::to_json)),
             ("skip", skip.unwrap_or(Json::Null)),
             ("limit", limit.unwrap_or(Json::Null)),
         ];
@@ -577,6 +610,8 @@ mod tests {
             limit: None,
             ids: None,
             columns: None,
+            collation: None,
+            hint: None,
         }
     }
 
@@ -771,6 +806,83 @@ mod tests {
                 next(&exporting(json!({ "args": { "filter": "{ status: " } })).unwrap()),
                 "refuse:transfer.export/invalid-query"
             );
+        }
+
+        #[test]
+        fn refuses_a_collation_without_a_locale_and_a_hint_in_quotes_that_is_no_name() {
+            let refused = |args: Json| exporting(json!({ "args": args }));
+            let Ok(Outcome::Refuse { code, message }) = refused(json!({ "collation": "{ strength: 2 }" })) else {
+                panic!("Expected a refusal")
+            };
+            assert_eq!(
+                (code.as_str(), message.as_str()),
+                (
+                    "transfer.export/invalid-query",
+                    "Export failed: Collation needs a locale, e.g. { locale: \"en\", strength: 2 }"
+                )
+            );
+            assert_eq!(next(&refused(json!({ "hint": "\"\"" })).unwrap()), "refuse:transfer.export/invalid-query");
+            assert_eq!(
+                next(&refused(json!({ "collation": "{ locale: " })).unwrap()),
+                "refuse:transfer.export/invalid-query"
+            );
+            assert_eq!(next(&refused(json!({ "hint": "status_1" })).unwrap()), "format");
+        }
+
+        fn written_with(args: Json) -> ExportWriterArgs {
+            let answers = json!({ "args": args, "format": "jsonl", "file": "D:\\orders.jsonl" });
+            let plan = plan_of(exporting(answers));
+            serde_json::from_value(file_step(&plan).content.as_ref().unwrap().args.clone()).unwrap()
+        }
+
+        #[test]
+        fn reads_a_query_with_its_collation_and_its_hint() {
+            let written = written_with(json!({
+                "filter": "{ name: \"mario\" }",
+                "sort": "{ name: 1 }",
+                "collation": "{ locale: \"en\", strength: 2 }",
+                "hint": "status_1",
+            }));
+            assert_eq!(
+                export_request(&written).unwrap().arguments,
+                vec![
+                    json!({ "name": "mario" }),
+                    json!({
+                        "sort": { "name": { "$numberInt": "1" } },
+                        "collation": { "locale": "en", "strength": { "$numberInt": "2" } },
+                        "hint": "status_1",
+                    }),
+                ]
+            );
+            let keys = written_with(json!({ "hint": "{ status: 1 }" }));
+            assert_eq!(
+                export_request(&keys).unwrap().arguments[1],
+                json!({ "hint": { "status": { "$numberInt": "1" } } })
+            );
+        }
+
+        #[test]
+        fn reads_a_selection_by_its_ids_with_the_collation_and_without_the_hint() {
+            let written = written_with(json!({
+                "filter": "{ name: \"mario\" }",
+                "collation": "{ locale: \"en\", strength: 2 }",
+                "hint": "status_1",
+                "ids": [{ "$oid": "665f1c2e8b3e4a0012345678" }, { "$oid": "665f1c2e8b3e4a0012345679" }],
+            }));
+            assert_eq!(
+                export_request(&written).unwrap().arguments,
+                vec![
+                    json!({ "_id": { "$in": [{ "$oid": "665f1c2e8b3e4a0012345678" }, { "$oid": "665f1c2e8b3e4a0012345679" }] } }),
+                    json!({ "collation": { "locale": "en", "strength": { "$numberInt": "2" } } }),
+                ]
+            );
+        }
+
+        #[test]
+        fn reads_the_collection_from_the_tree_with_no_collation() {
+            let written = written_with(json!({}));
+            assert_eq!((written.collation.as_deref(), written.hint.as_deref()), (None, None));
+            assert_eq!(export_request(&written).unwrap().arguments, vec![json!({}), json!({})]);
         }
 
         #[test]

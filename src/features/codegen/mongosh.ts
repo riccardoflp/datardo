@@ -6,7 +6,7 @@
  */
 import type { Json } from '../../shared/engine-request';
 import { laidOut, quoted } from './layout';
-import { codeValue, type CodeQuery, type CodeTarget, type CodeValue } from './source';
+import { codeValue, collationOf, hintOf, type CodeQuery, type CodeTarget, type CodeValue } from './source';
 
 const indent = '  ';
 
@@ -108,6 +108,14 @@ export function mongoshCode(query: CodeQuery, target: CodeTarget): string {
     call = `${collection}.find(${args.join(', ')})`;
     if (query.sort !== undefined) {
       call += `.sort(${mongoshValue(query.sort)})`;
+    }
+    const collation = collationOf(query.collation);
+    if (collation !== undefined) {
+      call += `.collation(${mongoshValue(collation)})`;
+    }
+    const hint = hintOf(query.hint);
+    if (hint !== undefined) {
+      call += `.hint(${mongoshValue(hint)})`;
     }
   }
   return target.program ? `use(${quoted(target.database)});\n\n${call};\n` : `${call};\n`;

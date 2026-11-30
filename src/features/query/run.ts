@@ -1,11 +1,14 @@
 /**
  * Feature: query.run
  *
- * Sends the filter, the sort and the projection of the bar to the server with `find` and gives one page of the
- * result, every value with its BSON type (canonical Extended JSON, D32).
+ * Sends the filter, the sort and the projection of the bar, with the collation and the hint of its options
+ * (`query.find-options`), to the server with `find` and gives one page of the result, every value with its BSON type
+ * (canonical Extended JSON, D32). The core sends it (`core/features/src/query/run.rs`); the window checks it here
+ * first, to outline the fields at fault.
  */
 import type { Document } from '../table/types';
 import { isSubdocument, type JsonObject } from './mongosh/ejson';
+import { findOptions, type FindOptions } from './find-options';
 import { idOfTime, parsedValue } from './parse';
 import { text } from './text';
 import { type ErrorLine, type QueryField, type QueryTexts } from './types';
@@ -17,6 +20,8 @@ export interface CheckedQuery {
   readonly projection?: JsonObject;
   readonly skip: number;
   readonly limit?: number;
+  /** The collation and the hint. */
+  readonly options: FindOptions;
 }
 
 /** The query of the bar, or why it is refused and which fields are outlined. */
@@ -47,9 +52,13 @@ function wholeNumber(written: string): number | undefined {
 /**
  * The query of the bar's texts as `query.run` sends it, or its refusal: a field that is not mongosh syntax or not an
  * object (`/syntax`), a **Skip** that is not a whole number, 0 or more (`/skip`), a **Limit** that is not a whole
- * number, 1 or more (`/limit`). Every field at fault is outlined; the message is the first refusal's.
+ * number, 1 or more (`/limit`), a collation without a locale (`/collation`), a hint in quotes that is not a name
+ * (`/hint`). Every field at fault is outlined; the message is the first refusal's.
  */
 export function checkedQuery(texts: QueryTexts, now: number): QueryCheck {
+  const options = findOptions(texts.collation, texts.hint);
+  const faults = options.ok ? [] : options.faults;
+  const faultOf = (kind: 'syntax' | 'collation' | 'hint') => faults.find((fault) => fault.kind === kind);
   const filter = objectOf(texts.filter, now);
   const sort = objectOf(texts.sort, now);
   const projection = objectOf(texts.project, now);
@@ -65,8 +74,9 @@ export function checkedQuery(texts: QueryTexts, now: number): QueryCheck {
     ...syntax,
     ...(skip === undefined ? (['skip'] as const) : []),
     ...(limitBad ? (['limit'] as const) : []),
+    ...faults.map((fault) => fault.field),
   ];
-  if (syntax.length > 0 || filter === 'invalid' || sort === 'invalid' || projection === 'invalid') {
+  if (filter === 'invalid' || sort === 'invalid' || projection === 'invalid' || faultOf('syntax') !== undefined) {
     return { ok: false, code: 'query.run/syntax', message: text.run.syntax, invalid };
   }
   if (skip === undefined) {
@@ -74,6 +84,14 @@ export function checkedQuery(texts: QueryTexts, now: number): QueryCheck {
   }
   if (limitBad) {
     return { ok: false, code: 'query.run/limit', message: text.run.limit, invalid };
+  }
+  const collation = faultOf('collation');
+  if (collation !== undefined) {
+    return { ok: false, code: 'query.run/collation', message: collation.message, invalid };
+  }
+  const hint = faultOf('hint');
+  if (hint !== undefined) {
+    return { ok: false, code: 'query.run/hint', message: hint.message, invalid };
   }
   return {
     ok: true,
@@ -83,6 +101,7 @@ export function checkedQuery(texts: QueryTexts, now: number): QueryCheck {
       ...(projection === undefined ? {} : { projection }),
       skip,
       ...(limit === undefined ? {} : { limit }),
+      options: options.ok ? options.options : {},
     },
   };
 }
@@ -92,7 +111,7 @@ export function isTimeLimit(code: string | number | undefined, message: string):
   return code === 50 || code === 'MaxTimeMSExpired' || /MaxTimeMSExpired|exceeded time limit|timed out/i.test(message);
 }
 
-/** The error line of a failure: the time limit with the seconds of the setting, or the server's own words. */
+/** The error line of a failure: the time limit with the seconds and the name of the setting, or the server's own words. */
 export function failureLine(
   failure: { readonly code?: string | number; readonly message: string },
   timeLimitMs: number,

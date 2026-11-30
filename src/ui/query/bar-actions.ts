@@ -1,14 +1,17 @@
 /**
  * What the controls of the query bar do to the tab the window keeps: a field edited (`query.bar`), the run button,
- * **Reset** (`query.reset`), the mode switch (`query.mode`), **Builder**, and a drop on a zone (`query.drag`).
+ * **Reset** (`query.reset`), the mode switch (`query.mode`), **Builder**, a drop on a zone (`query.drag`), and
+ * **Project visible columns** (`query.project-visible`).
  */
 import { edited, typedIn } from '../../features/query/bar';
 import { dropped, type Dragged, type Zone } from '../../features/query/drag';
 import { readAfterSwitch, switchedMode } from '../../features/query/mode';
+import { visibleProjection } from '../../features/query/project-visible';
 import { resetQuery } from '../../features/query/reset';
 import type { QueryField, QueryMode } from '../../features/query/types';
 import { cancelQuery, runQuery, type CollectionRef } from './collection-reads';
 import { changeCollection, changeQuery, collectionOf } from './collection-store';
+import type { TableColumns } from '../table/table-columns';
 
 /** A field of the bar typed in: its new text (digits only in **Skip** and **Limit**), its outline gone. */
 export function editField(ref: CollectionRef, field: QueryField, written: string): void {
@@ -71,5 +74,27 @@ export function dropOnZone(ref: CollectionRef, zone: Zone, dragged: Dragged): vo
     query: edited(before.query, result.field, result.text),
     flash: { field: result.field, at: now },
   }));
-  runFromBar(ref);
+  // A drop on Project waits for Find (`query.drag`).
+  if (result.runs) {
+    runFromBar(ref);
+  }
+}
+
+/**
+ * **Project visible columns** of the menu of a column header and **Project visible** of the **Columns** panel: the
+ * columns the table shows written into **Project**, which flashes and waits for **Find** (`query.drag`, the mark *not
+ * applied*); with no visible column, **Project** keeps its text and the error line says so.
+ */
+export function projectVisibleColumns(ref: CollectionRef, columns: TableColumns): void {
+  const result = visibleProjection(columns.columns, columns.layout);
+  if (!result.ok) {
+    changeQuery(ref.tab, (query) => ({ ...query, error: { message: result.error, runAgain: false } }));
+    return;
+  }
+  const now = Date.now();
+  changeCollection(ref.tab, (before) => ({
+    ...before,
+    query: edited(before.query, 'project', result.text),
+    flash: { field: 'project', at: now },
+  }));
 }

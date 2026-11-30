@@ -5,6 +5,7 @@
  */
 import type { Json } from '../../shared/engine-request';
 import { view as dragView } from '../query/drag';
+import { emptyTexts } from '../query/types';
 import { view as rowMenu, type RowMenuState } from './row-menu';
 import { text } from './text';
 import { canWrite, isIdKey, menuOf, type ColumnNode, type MenuEntry } from './types';
@@ -82,7 +83,7 @@ function filterEntries(state: CellMenuState): readonly MenuEntry[] {
     value: state.value,
     ...(state.within === undefined ? {} : { within: state.within }),
   } as const;
-  const zones = dragView({ dragged, texts: { filter: '', sort: '', project: '', skip: '', limit: '' } }).filter;
+  const zones = dragView({ dragged, texts: emptyTexts }).filter;
   const submenu = zones.map((zone): MenuEntry => ({
     kind: 'entry',
     label: zone.label,

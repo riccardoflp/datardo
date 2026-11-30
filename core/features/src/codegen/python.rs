@@ -7,7 +7,7 @@
 
 use super::layout::{LayoutStyle, laid_out, quoted};
 use super::nodejs::{DEFAULT_URI, Needs};
-use super::source::{CodeQuery, CodeTarget, CodeValue, code_value};
+use super::source::{CodeQuery, CodeTarget, CodeValue, code_value, collation_of, hint_of};
 use crate::chart::types::JsonDocument;
 use datardo_shared::js::date_parts;
 use datardo_shared::js::js_entries;
@@ -135,7 +135,7 @@ fn lines_of(query: &CodeQuery, collection: &str, needs: &mut Needs) -> (Vec<Stri
             vec![format!("pipeline = {}", python_value(&Json::Array(pipeline.clone()), 0, needs))],
             format!("{collection}.aggregate(pipeline)"),
         ),
-        CodeQuery::Find { filter, projection, sort } => {
+        CodeQuery::Find { filter, projection, sort, collation, hint } => {
             let mut declarations = vec![format!("query = {}", python_value(&Json::Object(filter.clone()), 0, needs))];
             let mut args = vec!["query"];
             if let Some(projection) = projection {
@@ -146,6 +146,19 @@ fn lines_of(query: &CodeQuery, collection: &str, needs: &mut Needs) -> (Vec<Stri
             if let Some(sort) = sort {
                 declarations.push(format!("sort = {}", sort_list(sort, needs)));
                 args.push("sort=sort");
+            }
+            if let Some(collation) = collation_of(collation.as_ref()) {
+                declarations.push(format!("collation = {}", python_value(&Json::Object(collation.clone()), 0, needs)));
+                args.push("collation=collation");
+            }
+            if let Some(hint) = hint_of(hint.as_ref()) {
+                // PyMongo takes the keys of an index as it takes a sort: a list of (key, direction) pairs.
+                let written = match hint {
+                    Json::Object(keys) => sort_list(keys, needs),
+                    name => python_value(name, 0, needs),
+                };
+                declarations.push(format!("hint = {written}"));
+                args.push("hint=hint");
             }
             (declarations, format!("{collection}.find({})", args.join(", ")))
         }
@@ -279,6 +292,8 @@ cursor = client[\"shop\"][\"orders\"].aggregate(pipeline)
                 filter: find_filter(),
                 projection: None,
                 sort: Some(document(json!({ "at": int(1) }))),
+                collation: None,
+                hint: None,
             };
             assert!(python_code(&query, &lines()).ends_with(".find(query, sort=sort)\n"));
         }
@@ -287,7 +302,13 @@ cursor = client[\"shop\"][\"orders\"].aggregate(pipeline)
         fn writes_a_sort_as_a_list_of_pairs_in_the_order_of_its_fields() {
             let sort = document(json!({ "status": int(1), "createdAt": int(-1) }));
             let code = python_code(
-                &CodeQuery::Find { filter: document(json!({})), projection: None, sort: Some(sort) },
+                &CodeQuery::Find {
+                    filter: document(json!({})),
+                    projection: None,
+                    sort: Some(sort),
+                    collation: None,
+                    hint: None,
+                },
                 &lines(),
             );
             assert!(code.contains("sort = [(\"status\", 1), (\"createdAt\", -1)]\n"));
@@ -300,7 +321,10 @@ cursor = client[\"shop\"][\"orders\"].aggregate(pipeline)
                 "u": { "$binary": { "base64": "OyQRAeK7QlWMr0E2xWapYg==", "subType": "04" } },
                 "b": { "$binary": { "base64": "AQID", "subType": "00" } }
             }));
-            let code = python_code(&CodeQuery::Find { filter, projection: None, sort: None }, &program());
+            let code = python_code(
+                &CodeQuery::Find { filter, projection: None, sort: None, collation: None, hint: None },
+                &program(),
+            );
             assert_eq!(
                 code.split('\n').take(8).collect::<Vec<_>>(),
                 [
@@ -319,7 +343,10 @@ cursor = client[\"shop\"][\"orders\"].aggregate(pipeline)
         #[test]
         fn writes_true_false_and_null_as_true_false_and_none() {
             let filter = document(json!({ "a": true, "b": false, "c": null }));
-            let code = python_code(&CodeQuery::Find { filter, projection: None, sort: None }, &lines());
+            let code = python_code(
+                &CodeQuery::Find { filter, projection: None, sort: None, collation: None, hint: None },
+                &lines(),
+            );
             assert!(code.contains("query = {\"a\": True, \"b\": False, \"c\": None}"));
         }
 

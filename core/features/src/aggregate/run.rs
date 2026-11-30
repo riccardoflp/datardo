@@ -18,19 +18,19 @@ use super::types::{
     ErrorMark, PipelineEditor, PipelinePlace, collection_target, editor_of, editor_plan, editor_step, makers_of,
     place_of, run_after, start_arg, up_to_index, with_stages,
 };
+use crate::query::run::{is_time_limit, query_time_limit_ms, whole_count};
+use crate::query::text as query_text;
+use crate::runner::kill::with_run_comment;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{
     After, Context, ContinuingRead, Decided, FailedRequests, Outcome, ReadFeature, ReadNext, ReadRequest, ReadStart,
     ReadStep, Reply, first_answers, refuse, run,
 };
 use datardo_shared::ids::FeatureId;
-use datardo_shared::js::{js_number_text, json_to_number};
-use datardo_shared::json::{Json, serialize_js_number, to_json};
+use datardo_shared::js::{js_number_text, json_to_number, math_round};
+use datardo_shared::json::{Json, JsonObject, serialize_js_number, to_json};
 use serde::Serialize;
 use serde_json::json;
-
-/// How long the page may take on the server, in milliseconds (`maxTimeMS`).
-pub const PAGE_TIME_LIMIT_MS: u64 = 60_000;
 
 /// How long the count may take on the server, in milliseconds (`maxTimeMS`).
 pub const COUNT_TIME_LIMIT_MS: u64 = 10_000;
@@ -50,9 +50,17 @@ pub struct PipelineOutput {
     /// How many documents the output has.
     #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "serialize_count")]
     pub count: Option<f64>,
-    /// The server's message when the page failed.
+    /// The server's message when the page failed; for a page the server stopped at the time limit of the setting,
+    /// *Stopped after 60 seconds, the time limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow
+    /// the query.*, with the server's own words in `details`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failure: Option<String>,
+    /// The server's own words, when `failure` says the time limit in Datardo's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<String>,
+    /// Whether the server stopped the page at its time limit, which [`next`] says with the seconds of the setting.
+    #[serde(rename = "timeLimited", default, skip_serializing_if = "std::ops::Not::not")]
+    pub time_limited: bool,
 }
 
 #[allow(clippy::ref_option)]
@@ -73,12 +81,19 @@ pub fn whole_json(value: f64) -> Json {
     }
 }
 
-/// The options of an aggregation that runs for at most `limit_ms` on the server and may use temporary files.
+/// The options of an aggregation that runs for at most `limit_ms` on the server, none when it is 0, and may use
+/// temporary files. It carries the comment of its run (`runner.cancel`).
 #[must_use]
 pub fn aggregate_options(limit_ms: u64) -> Json {
     #[allow(clippy::cast_precision_loss)]
     let limit = limit_ms as f64;
-    json!({ "allowDiskUse": true, "maxTimeMS": whole_json(limit) })
+    let mut options = JsonObject::new();
+    options.insert("allowDiskUse".to_owned(), Json::Bool(true));
+    if limit_ms > 0 {
+        options.insert("maxTimeMS".to_owned(), whole_json(limit));
+    }
+    with_run_comment(&mut options);
+    Json::Object(options)
 }
 
 /// `db.<collection>.aggregate(pipeline, options)` on the collection of a pipeline.
@@ -90,9 +105,17 @@ pub fn aggregate_request(place: &PipelinePlace, pipeline: Vec<Json>, limit_ms: u
         method: "aggregate".to_owned(),
         arguments: vec![Json::Array(pipeline), aggregate_options(limit_ms)],
         limit: None,
-        time_limit_ms: Some(limit_ms),
+        time_limit_ms: (limit_ms > 0).then_some(limit_ms),
         session: None,
     }
+}
+
+/// The time limit of the page, in milliseconds: `datardo.query.timeLimitSeconds`, 0 for none.
+///
+/// # Errors
+/// When the setting is not declared.
+pub fn page_time_limit_ms(context: &Context) -> Decided<u64> {
+    Ok(whole_count(query_time_limit_ms(context)?))
 }
 
 fn page_of(args: &Json) -> (f64, u64) {
@@ -103,9 +126,15 @@ fn page_of(args: &Json) -> (f64, u64) {
     (page.unwrap_or(1.0), size.unwrap_or(DEFAULT_PAGE_SIZE))
 }
 
-/// The two requests of a page: the page, then the count.
+/// The two requests of a page: the page, with the time limit of the setting (`page_limit_ms`), then the count.
 #[must_use]
-pub fn run_requests(place: &PipelinePlace, pipeline: &[Json], page: f64, size: u64) -> Vec<MongoRequest> {
+pub fn run_requests(
+    place: &PipelinePlace,
+    pipeline: &[Json],
+    page: f64,
+    size: u64,
+    page_limit_ms: u64,
+) -> Vec<MongoRequest> {
     #[allow(clippy::cast_precision_loss)]
     let skipped = (page - 1.0) * size as f64;
     #[allow(clippy::cast_precision_loss)]
@@ -116,7 +145,7 @@ pub fn run_requests(place: &PipelinePlace, pipeline: &[Json], page: f64, size: u
     let mut counted = pipeline.to_vec();
     counted.push(json!({ "$count": "n" }));
     vec![
-        MongoRequest { limit: Some(size), ..aggregate_request(place, paged, PAGE_TIME_LIMIT_MS) },
+        MongoRequest { limit: Some(size), ..aggregate_request(place, paged, page_limit_ms) },
         MongoRequest { limit: Some(1), ..aggregate_request(place, counted, COUNT_TIME_LIMIT_MS) },
     ]
 }
@@ -132,7 +161,7 @@ fn show_whole_first(place: &PipelinePlace, editor: &PipelineEditor) -> Outcome {
 /// Feature: aggregate.run — the page and the count, or a refusal, or the start of `aggregate.write-output`.
 ///
 /// # Errors
-/// Never.
+/// When the setting of the time limit is not declared.
 pub fn request(context: &Context, args: &Json) -> Decided<ReadStart> {
     let answers = first_answers(args.clone());
     let Some(place) = place_of(context, &answers) else {
@@ -165,7 +194,7 @@ pub fn request(context: &Context, args: &Json) -> Decided<ReadStart> {
         return Ok(ReadStart::Outcome(run(editor_plan(text::plans::RUN, vec![], vec![start]))));
     }
     let (page, size) = page_of(args);
-    let requests = run_requests(&place, &built.pipeline, page, size)
+    let requests = run_requests(&place, &built.pipeline, page, size, page_time_limit_ms(context)?)
         .into_iter()
         .map(|each| ConnectionRequest { connection: place.connection.clone(), request: EngineRequest::Mongodb(each) })
         .collect();
@@ -173,13 +202,15 @@ pub fn request(context: &Context, args: &Json) -> Decided<ReadStart> {
     Ok(ReadStart::Request(ReadRequest::Engine { requests, failed_requests: Some(FailedRequests::AreReplies) }))
 }
 
-/// The message of a request that failed, as the runner gives it to a Read that takes failures as replies.
-fn failure_of(reply: &Json) -> Option<String> {
+/// The message of a request that failed, as the runner gives it to a Read that takes failures as replies, and whether
+/// it is the time limit.
+fn failure_of(reply: &Json) -> Option<(String, bool)> {
     let fields = reply.as_object()?;
     if fields.get("kind") != Some(&Json::from("error")) {
         return None;
     }
-    fields.get("message").and_then(Json::as_str).map(str::to_owned)
+    let message = fields.get("message").and_then(Json::as_str)?;
+    Some((message.to_owned(), is_time_limit(fields.get("code"), message)))
 }
 
 fn count_of(reply: &Json) -> Option<f64> {
@@ -202,15 +233,15 @@ fn count_of(reply: &Json) -> Option<f64> {
 #[must_use]
 pub fn pipeline_output(replies: &[Reply]) -> PipelineOutput {
     let page = replies.first().map_or(Json::Null, Reply::to_json);
-    if let Some(failure) = failure_of(&page) {
-        return PipelineOutput { documents: vec![], count: None, failure: Some(failure) };
+    if let Some((failure, time_limited)) = failure_of(&page) {
+        return PipelineOutput { documents: vec![], count: None, failure: Some(failure), details: None, time_limited };
     }
     let documents = match page {
         Json::Array(documents) => documents,
         _ => vec![],
     };
     let count = replies.get(1).map(Reply::to_json).as_ref().and_then(count_of);
-    PipelineOutput { documents, count, failure: None }
+    PipelineOutput { documents, count, failure: None, details: None, time_limited: false }
 }
 
 /// Feature: aggregate.run — the output, as JSON.
@@ -223,10 +254,20 @@ pub fn parse(replies: &[Reply], _args: &Json) -> Decided<Json> {
 
 /// Feature: aggregate.run — the page and the count are read at once: the read ends after its one call, which sends
 /// them to the window. It goes on in the core (D84) under the tab's read of its pipeline, so that a newer run of the tab
-/// stops the work of an older one on the server.
+/// stops the work of an older one on the server. A page the server stopped at its time limit says so with the seconds
+/// of `datardo.query.timeLimitSeconds`, as a find does (`query.run`).
 #[must_use]
-pub fn next(_context: &Context, result: &Json, _args: &Json) -> ReadStep {
-    ReadStep { delta: result.clone(), next: ReadNext::End }
+pub fn next(context: &Context, result: &Json, _args: &Json) -> ReadStep {
+    let mut delta = result.clone();
+    if let Some(fields) = delta.as_object_mut()
+        && fields.remove("timeLimited") == Some(Json::Bool(true))
+    {
+        let seconds = query_time_limit_ms(context).map_or(0.0, |ms| math_round(ms / 1000.0));
+        if let Some(said) = fields.insert("failure".to_owned(), Json::from(query_text::run::time_limit(seconds))) {
+            fields.insert("details".to_owned(), said);
+        }
+    }
+    ReadStep { delta, next: ReadNext::End }
 }
 
 /// Feature: aggregate.run, as the runner starts it.
@@ -314,11 +355,17 @@ mod tests {
             paged.push(json!({ "$skip": { "$numberInt": "0" } }));
             paged.push(json!({ "$limit": { "$numberInt": "50" } }));
             assert_eq!(stages_sent(page), Json::Array(paged));
-            assert_eq!(page.arguments[1], json!({ "allowDiskUse": true, "maxTimeMS": { "$numberInt": "60000" } }));
+            assert_eq!(
+                page.arguments[1],
+                json!({ "allowDiskUse": true, "maxTimeMS": { "$numberInt": "60000" }, "comment": "datardo:run" })
+            );
             let mut counted = stages.as_array().unwrap().clone();
             counted.push(json!({ "$count": "n" }));
             assert_eq!(stages_sent(count), Json::Array(counted));
-            assert_eq!(count.arguments[1], json!({ "allowDiskUse": true, "maxTimeMS": { "$numberInt": "10000" } }));
+            assert_eq!(
+                count.arguments[1],
+                json!({ "allowDiskUse": true, "maxTimeMS": { "$numberInt": "10000" }, "comment": "datardo:run" })
+            );
             assert_eq!(
                 (page.database.as_str(), page.collection.as_deref(), page.method.as_str()),
                 ("shop", Some("orders"), "aggregate")
@@ -380,6 +427,48 @@ mod tests {
             assert_eq!(
                 output(&[failed("Unrecognized pipeline stage name: $bogus")]),
                 json!({ "documents": [], "failure": "Unrecognized pipeline stage name: $bogus" })
+            );
+        }
+
+        #[test]
+        fn sends_the_page_with_the_time_limit_of_the_setting_and_none_when_it_is_0_and_the_count_with_10_seconds() {
+            let editor = editor_of(paid_by_customer(), None);
+            let on = |seconds: u64| {
+                let answers = with_pipeline(&editor, json!({}));
+                let mut context = context_on("aggregate.run", false);
+                let mut state = (*context.state).clone();
+                state.settings.stored =
+                    serde_json::from_value(json!({ "datardo.query.timeLimitSeconds": seconds })).unwrap();
+                context.state = std::sync::Arc::new(state);
+                requests_of(&request(&context, &answers["args"]).unwrap())
+            };
+            let five = on(5);
+            assert_eq!(
+                (five[0].time_limit_ms, five[0].arguments[1]["maxTimeMS"].clone()),
+                (Some(5000), json!({ "$numberInt": "5000" }))
+            );
+            assert_eq!(five[1].time_limit_ms, Some(10_000));
+            let none = on(0);
+            assert_eq!((none[0].time_limit_ms, none[0].arguments[1].get("maxTimeMS")), (None, None));
+            assert_eq!(none[1].time_limit_ms, Some(10_000));
+        }
+
+        #[test]
+        fn says_a_page_stopped_at_the_time_limit_with_the_seconds_and_the_name_of_the_setting() {
+            let stopped = Reply::Failed {
+                message: "Executor error during aggregate command :: caused by :: operation exceeded time limit"
+                    .to_owned(),
+                code: Some(json!(50)),
+            };
+            let page = output(&[stopped]);
+            let step = next(&context_on("aggregate.run", false), &page, &json!({}));
+            assert_eq!(
+                step.delta,
+                json!({
+                    "documents": [],
+                    "failure": "Stopped after 60 seconds, the time limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow the query.",
+                    "details": "Executor error during aggregate command :: caused by :: operation exceeded time limit",
+                })
             );
         }
 
@@ -456,7 +545,7 @@ mod tests {
                 tab: None,
             };
             assert_eq!(
-                stages_sent(&run_requests(&place, &[], 2.0, 10)[0]),
+                stages_sent(&run_requests(&place, &[], 2.0, 10, 60_000)[0]),
                 json!([{ "$skip": { "$numberInt": "10" } }, { "$limit": { "$numberInt": "10" } }])
             );
         }

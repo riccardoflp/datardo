@@ -2,7 +2,9 @@
  * Feature: query.drag
  *
  * A cell or a column header dragged from the table shows, over the bar, the conditions it can become; dropping it on
- * one adds that condition (`query.add-condition`, `query.add-sort`, `query.add-projection`) and runs the query.
+ * one adds that condition (`query.add-condition`, `query.add-sort`, `query.add-projection`). A drop on **Filter** or
+ * **Sort** runs the query; one on **Project** only writes it, and **Project** is marked *not applied* until **Find**
+ * runs it.
  */
 import type { Json } from '../../shared/engine-request';
 import { filterWithCondition } from './add-condition';
@@ -11,7 +13,7 @@ import { sortWithField } from './add-sort';
 import { bsonType, isOperatorObject } from './mongosh/ejson';
 import { objectOfText } from './mongosh/object-text';
 import { text } from './text';
-import type { QueryTexts } from './types';
+import type { QueryState, QueryTexts } from './types';
 
 /** What is dragged: a cell with its value, or a column header; `within` is the path of the expanded array it is in. */
 export type Dragged =
@@ -152,13 +154,20 @@ export function view(state: DragState): DragView {
   };
 }
 
-/** What a drop on a zone does: the new text of the field of the bar, or the message of a text that must be fixed first. */
+/**
+ * What a drop on a zone does: the new text of the field of the bar and whether the query runs, or the message of a
+ * text that must be fixed first. A drop on **Filter** or **Sort** runs the query from the first page; one on
+ * **Project**, **✕ remove** too, does not: after a first **include** the table would show that field alone, and the
+ * next one could no longer be dragged from it.
+ */
 export function dropped(
   zone: Zone,
   dragged: Dragged,
   texts: QueryTexts,
   now = 0,
-): { readonly field: 'filter' | 'sort' | 'project'; readonly text: string } | { readonly error: string } {
+):
+  | { readonly field: 'filter' | 'sort' | 'project'; readonly text: string; readonly runs: boolean }
+  | { readonly error: string } {
   const { action } = zone;
   switch (action.to) {
     case 'filter': {
@@ -166,17 +175,32 @@ export function dropped(
         ...(dragged.within === undefined ? {} : { within: dragged.within }),
         now,
       });
-      return result.ok ? { field: 'filter', text: result.text } : { error: `${text.drag.fixFilter} ${result.error}` };
+      return result.ok
+        ? { field: 'filter', text: result.text, runs: true }
+        : { error: `${text.drag.fixFilter} ${result.error}` };
     }
     case 'sort': {
       const result = sortWithField(texts.sort, dragged.field, action.direction, now);
-      return result.ok ? { field: 'sort', text: result.text } : { error: `${text.drag.fixSort} ${result.error}` };
+      return result.ok
+        ? { field: 'sort', text: result.text, runs: true }
+        : { error: `${text.drag.fixSort} ${result.error}` };
     }
     case 'project': {
       const result = projectionWithField(texts.project, dragged.field, action.value, now);
       return result.ok
-        ? { field: 'project', text: result.text }
+        ? { field: 'project', text: result.text, runs: false }
         : { error: `${text.drag.fixProjection} ${result.error}` };
     }
   }
+}
+
+/**
+ * Feature: query.drag
+ *
+ * Whether **Project** is marked *not applied*: in **Find**, while its text, without the spaces around it, is not the
+ * one of the query last run (an empty one before the first), after a drop, **Project visible columns** or typing. The
+ * mark goes when a query runs with that text. In **Aggregate**, which has no **Project**, nothing is marked.
+ */
+export function projectNotApplied(state: QueryState): boolean {
+  return state.mode === 'find' && state.texts.project.trim() !== (state.ran?.project ?? '').trim();
 }

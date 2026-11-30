@@ -8,6 +8,7 @@
 pub mod commands;
 pub mod count;
 pub mod field_hints;
+pub mod find_options;
 pub mod format;
 pub mod mongosh;
 pub mod parse;

@@ -8,6 +8,7 @@ use crate::ports::{CancellationToken, PortFuture, Progress, RunnerPorts};
 use crate::runtime::Runner;
 use crate::thrown::Thrown;
 use crate::work::RunningWork;
+use datardo_features::runner::kill::carries_run_comment;
 use datardo_features::runner::step_text::text_of_step;
 use datardo_features::runner::text::{ALREADY_SENT, is_view, not_connected, read_only};
 use datardo_shared::engine_request::{EngineRequest, MongoRequest};
@@ -336,8 +337,9 @@ impl Running<'_> {
                 .on(connection.clone()),
         ]);
         // A file or an app step that takes long (a download, an upload) reads the token itself, and stays
-        // cancellable.
-        if only_step && matches!(step, Step::Engine(_)) {
+        // cancellable; so does a pipeline that writes, whose operations a cancel kills on the server, and whose
+        // output MongoDB puts in place only at its end (`runner.cancel`).
+        if only_step && matches!(step, Step::Engine(engine) if !carries_run_comment(&engine.request)) {
             self.work.change(WorkChange { cannot_cancel: Some(ALREADY_SENT.to_owned()), ..WorkChange::default() });
         }
         let started = runner.now();

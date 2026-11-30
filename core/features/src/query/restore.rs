@@ -1,8 +1,10 @@
 //! Ported from `src/features/query/restore.ts`
 //! Feature: query.restore
 //!
-//! A collection tab comes back as it was left: its mode, its query as last run, its page and page size, and whether
-//! the builder was open. What is kept may be missing or partly unusable; each part then takes its default.
+//! A collection tab comes back as it was left: its mode, its query as last run with its collation and hint, its page
+//! and page size, whether the builder was open and whether **Options** had opened the row of **Collation** and
+//! **Hint**. What is kept may be missing or partly unusable; each part then takes its default: what a tab kept before
+//! the collation and the hint existed reads as with both empty and their row closed.
 
 use super::types::{
     DEFAULT_PAGE_SIZE, PageSize, QUERY_FIELDS, QueryMode, QueryState, QueryTexts, empty_texts, page_size_of,
@@ -27,6 +29,8 @@ pub struct KeptQuery {
     pub page_size: PageSize,
     /// Whether the builder was open.
     pub builder_open: bool,
+    /// Whether **Options** had opened the row of **Collation** and **Hint**.
+    pub options_open: bool,
 }
 
 fn fields_of(kept: Option<&Json>) -> JsonObject {
@@ -74,6 +78,7 @@ pub fn restored_query(kept: Option<&Json>) -> KeptQuery {
         page: page_of(fields.get("page")),
         page_size: page_size_of(fields.get("pageSize")).unwrap_or(DEFAULT_PAGE_SIZE),
         builder_open: fields.get("builderOpen") == Some(&Json::Bool(true)),
+        options_open: fields.get("optionsOpen") == Some(&Json::Bool(true)),
     }
 }
 
@@ -86,6 +91,7 @@ pub fn kept_query(state: &QueryState) -> KeptQuery {
         page: state.page,
         page_size: state.page_size,
         builder_open: state.builder_open,
+        options_open: state.options_open,
     }
 }
 
@@ -105,6 +111,7 @@ pub fn restored_state(kept: &KeptQuery) -> QueryState {
         page: kept.page,
         page_size: kept.page_size,
         builder_open: kept.builder_open,
+        options_open: kept.options_open,
         error: None,
         invalid: Vec::new(),
         selection: empty_selection(),
@@ -144,7 +151,14 @@ mod tests {
     }
 
     fn defaults() -> KeptQuery {
-        KeptQuery { mode: QueryMode::Find, texts: empty_texts(), page: 1.0, page_size: 50, builder_open: false }
+        KeptQuery {
+            mode: QueryMode::Find,
+            texts: empty_texts(),
+            page: 1.0,
+            page_size: 50,
+            builder_open: false,
+            options_open: false,
+        }
     }
 
     mod query_restore {
@@ -160,7 +174,8 @@ mod tests {
                     texts: paid_texts(),
                     page: 3.0,
                     page_size: 100,
-                    builder_open: false
+                    builder_open: false,
+                    options_open: false,
                 }
             );
             assert_eq!(restored_state(&kept).ran, Some(paid_texts()));
@@ -202,6 +217,28 @@ mod tests {
         }
 
         #[test]
+        fn restores_the_collation_the_hint_and_the_row_of_the_options_of_a_tab() {
+            let texts = empty_texts()
+                .with(QueryField::Filter, "{ name: \"mario\" }")
+                .with(QueryField::Collation, "{ locale: \"it\", strength: 1 }")
+                .with(QueryField::Hint, "by_city");
+            let state = QueryState { texts: texts.clone(), ran: Some(texts.clone()), options_open: true, ..paid() };
+            let kept = restored_of_text(&kept_text(&kept_query(&state)));
+            assert_eq!((kept.texts.clone(), kept.options_open), (texts.clone(), true));
+            let restored = restored_state(&kept);
+            assert_eq!((restored.ran, restored.options_open), (Some(texts), true));
+        }
+
+        #[test]
+        fn reads_a_tab_kept_without_a_collation_and_a_hint_with_both_empty_and_their_row_closed() {
+            let kept = restored_of_text(
+                "{\"mode\":\"find\",\"texts\":{\"filter\":\"{ a: 1 }\",\"sort\":\"\",\"project\":\"\",\"skip\":\"\",\"limit\":\"\"},\"page\":1,\"pageSize\":50,\"builderOpen\":false}",
+            );
+            assert_eq!((kept.texts.collation.as_str(), kept.texts.hint.as_str(), kept.options_open), ("", "", false));
+            assert_eq!(kept.texts.filter, "{ a: 1 }");
+        }
+
+        #[test]
         fn writes_the_kept_query_as_json_stringify_does() {
             let kept = KeptQuery {
                 texts: empty_texts().with(QueryField::Filter, "{ status: \"paid\" }"),
@@ -211,7 +248,7 @@ mod tests {
             };
             assert_eq!(
                 kept_text(&kept),
-                r#"{"mode":"find","texts":{"filter":"{ status: \"paid\" }","sort":"","project":"","skip":"","limit":""},"page":3,"pageSize":100,"builderOpen":false}"#
+                r#"{"mode":"find","texts":{"filter":"{ status: \"paid\" }","sort":"","project":"","skip":"","limit":"","collation":"","hint":""},"page":3,"pageSize":100,"builderOpen":false,"optionsOpen":false}"#
             );
         }
     }

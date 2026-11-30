@@ -44,12 +44,12 @@
     },
     "datardo.query.timeLimitSeconds": {
       "type": "integer",
-      "minimum": 1,
-      "maximum": 3600,
+      "minimum": 0,
+      "maximum": 86400,
       "default": 60,
       "title": "Time limit of a query, in seconds",
       "x-group": "Queries",
-      "description": "How long the server may work on one query before it is stopped."
+      "description": "How long the server may work on a find, the page of a pipeline or an explain before it is stopped; a pipeline that writes gets ten times as long. 0 is no limit: Cancel stops the query."
     },
     "datardo.query.position": {
       "type": "string",

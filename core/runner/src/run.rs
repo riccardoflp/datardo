@@ -15,13 +15,15 @@ use crate::thrown::Thrown;
 use crate::watch::{Both, PlanWatch};
 use crate::work::{EndOnDrop, RunningWork, WorkStart};
 use datardo_features::runner::error::{ErrorContext, ErrorFacts, ErrorKind, error_message};
+use datardo_features::runner::kill::carries_run_comment;
 use datardo_features::runner::step_text::text_of_step;
 use datardo_features::runner::text::{RECONNECT, steps_failed, stopped_after, stopped_at};
 use datardo_features::undo::notification::{NotificationState, view as notification_view};
 use datardo_features::undo::types::UndoEntry;
 use datardo_shared::bridge::IntentResult;
+use datardo_shared::engine_request::EngineRequest;
 use datardo_shared::feature::{
-    After, Context, Danger, Failure, Level, NotificationAction, OnFailure, Plan, StartedBy, Step,
+    After, Context, Danger, EngineStep, Failure, Level, NotificationAction, OnFailure, Plan, StartedBy, Step,
 };
 use datardo_shared::ids::{ConnectionId, FeatureId};
 use datardo_shared::state::AppEvent;
@@ -337,13 +339,25 @@ impl Runner {
             _ => None,
         };
         let error = failed.failure.thrown().to_json();
+        // A step that carries the comment of its run is a query whose time limit comes from the setting (a pipeline
+        // that writes): its message names the setting (`runner.error`).
+        let of_setting = match step {
+            Some(Step::Engine(EngineStep { request: EngineRequest::Mongodb(sent), .. }))
+                if carries_run_comment(&EngineRequest::Mongodb(sent.clone())) =>
+            {
+                sent.time_limit_ms
+            }
+            _ => None,
+        };
+        #[allow(clippy::cast_precision_loss)]
         let error_context = ErrorContext {
             connection: connection.map(|connection| self.connection_name(connection)),
             path: match step {
                 Some(Step::File(step)) => Some(step.path.clone()),
                 _ => None,
             },
-            ..ErrorContext::default()
+            time_limit_seconds: of_setting.map(|ms| ms as f64 / 1000.0),
+            time_limit_of_setting: of_setting.is_some(),
         };
         let shown = error_message(&ErrorFacts::of_json(&error), &error_context);
         #[allow(clippy::cast_precision_loss)]

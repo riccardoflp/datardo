@@ -5,12 +5,15 @@
 //! that the server runs it to count what it examines. It is sent as the `explain` command, which is what
 //! `db.orders.find(…).explain("executionStats")` and `db.orders.explain("executionStats").aggregate(…)` send:
 //!
-//! - in **Find**: `{ explain: { find: "orders", filter, sort, projection }, verbosity: "executionStats", maxTimeMS:
-//!   60000 }`, with the texts of the query bar as typed, run or not, without the skip and the limit;
+//! - in **Find**: `{ explain: { find: "orders", filter, sort, projection, collation, hint }, verbosity:
+//!   "executionStats", maxTimeMS: 60000 }`, with the texts of the query bar as typed, run or not, the collation and
+//!   the hint when it has them (`query.find-options`), without the skip and the limit;
 //! - in **Aggregate**: `{ explain: { aggregate: "orders", pipeline, cursor: {}, allowDiskUse: true }, verbosity:
 //!   "executionStats", maxTimeMS: 60000 }`, with the enabled stages up to the stage shown (`aggregate.build`).
 //!
-//! The time limit is on the `explain` command itself: MongoDB 8.2 ignores a `maxTimeMS` inside the command explained.
+//! The time limit is the query's, `datardo.query.timeLimitSeconds`, since the explain runs the query; none when it is
+//! 0. It is on the `explain` command itself: MongoDB 8.2 ignores a `maxTimeMS` inside the command explained. The
+//! command explained carries the comment of its run, so that **Cancel** stops it on the server (`runner.cancel`).
 //! A query stopped by it is not an error of the command: the server answers with `executionSuccess: false` and its
 //! message in the statistics, which [`ExplainResult::failure`] carries.
 //!
@@ -31,6 +34,9 @@ use crate::aggregate::run::whole_json;
 use crate::aggregate::types::{
     PipelineEditor, PipelinePlace, editor_of, makers_of, place_of, read_editor, start_args, up_to_index,
 };
+use crate::query::find_options::{FindOptions, find_options};
+use crate::query::run::{insert_find_options, query_time_limit_ms, whole_count};
+use crate::runner::kill::with_run_comment;
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{
     Context, Decided, Outcome, ReadFeature, ReadRequest, ReadStart, Reply, first_answers, refuse,
@@ -38,9 +44,6 @@ use datardo_shared::feature::{
 use datardo_shared::json::{Json, JsonObject, to_json};
 use datardo_shared::text_units::js_trim;
 use serde::{Deserialize, Serialize};
-
-/// How long the server may work on the explain, in milliseconds: it is given up after 60 seconds.
-pub const EXPLAIN_TIME_LIMIT_MS: u64 = 60_000;
 
 /// The texts of the query bar, as typed; each may be absent.
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
@@ -54,6 +57,12 @@ pub struct QueryTexts {
     /// The projection.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub projection: Option<String>,
+    /// The collation (`query.find-options`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collation: Option<String>,
+    /// The hint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
 }
 
 /// A field of the query bar that a refusal marks.
@@ -66,6 +75,10 @@ pub enum QueryField {
     Sort,
     /// The projection.
     Projection,
+    /// The collation.
+    Collation,
+    /// The hint.
+    Hint,
 }
 
 /// The query read from the texts of the bar.
@@ -79,6 +92,9 @@ pub struct Query {
     /// The projection.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub projection: Option<JsonDocument>,
+    /// The collation and the hint.
+    #[serde(skip)]
+    pub options: FindOptions,
 }
 
 /// The field of the bar that is not valid, and why.
@@ -122,16 +138,26 @@ fn read_text(typed: Option<&str>, makers: &mut Makers<'_>) -> Result<Option<Json
     }
 }
 
-/// The filter, the sort and the projection of the texts of the bar; an empty filter is `{}`.
+/// The filter, the sort, the projection, the collation and the hint of the texts of the bar; an empty filter is `{}`.
 ///
 /// # Errors
-/// The field that is not valid, and why.
+/// The field that is not valid, and why: for the collation and the hint, the message of `query.find-options`.
 pub fn read_query(texts: &QueryTexts, makers: &mut Makers<'_>) -> ReadQuery {
     let invalid = |field: QueryField| move |message: String| InvalidQuery { field, message };
     let filter = read_text(texts.filter.as_deref(), makers).map_err(invalid(QueryField::Filter))?;
     let sort = read_text(texts.sort.as_deref(), makers).map_err(invalid(QueryField::Sort))?;
     let projection = read_text(texts.projection.as_deref(), makers).map_err(invalid(QueryField::Projection))?;
-    Ok(Query { filter: filter.unwrap_or_default(), sort, projection })
+    let options =
+        find_options(texts.collation.as_deref().unwrap_or_default(), texts.hint.as_deref().unwrap_or_default())
+            .map_err(|faults| {
+                let first = faults.first().copied();
+                let field = match first.map(|fault| fault.field) {
+                    Some(crate::query::types::QueryField::Hint) => QueryField::Hint,
+                    _ => QueryField::Collation,
+                };
+                InvalidQuery { field, message: first.map(|fault| fault.message).unwrap_or_default().to_owned() }
+            })?;
+    Ok(Query { filter: filter.unwrap_or_default(), sort, projection, options })
 }
 
 /// The filter and the sort a query gives `explain.suggest-index`.
@@ -158,19 +184,21 @@ pub fn index_query_of_pipeline(pipeline: &[Json]) -> IndexQuery {
     IndexQuery { filter: None, sort: first.and_then(|first| first.get("$sort")).cloned() }
 }
 
-fn explain_request(place: &PipelinePlace, explained: JsonDocument) -> MongoRequest {
+fn explain_request(place: &PipelinePlace, mut explained: JsonDocument, time_limit_ms: f64) -> MongoRequest {
+    with_run_comment(&mut explained);
     let mut command = JsonObject::new();
     command.insert("explain".to_owned(), Json::Object(explained));
     command.insert("verbosity".to_owned(), Json::from("executionStats"));
-    #[allow(clippy::cast_precision_loss)]
-    command.insert("maxTimeMS".to_owned(), whole_json(EXPLAIN_TIME_LIMIT_MS as f64));
+    if time_limit_ms > 0.0 {
+        command.insert("maxTimeMS".to_owned(), whole_json(time_limit_ms));
+    }
     MongoRequest {
         database: place.database.clone(),
         collection: None,
         method: "runCommand".to_owned(),
         arguments: vec![Json::Object(command)],
         limit: None,
-        time_limit_ms: Some(EXPLAIN_TIME_LIMIT_MS),
+        time_limit_ms: (time_limit_ms > 0.0).then(|| whole_count(time_limit_ms)),
         session: None,
     }
 }
@@ -181,15 +209,27 @@ fn texts(args: Option<&JsonObject>) -> QueryTexts {
     let text_of = |field: &str| {
         Some(given.and_then(|given| given.get(field)).and_then(Json::as_str).unwrap_or_default().to_owned())
     };
-    QueryTexts { filter: text_of("filter"), sort: text_of("sort"), projection: text_of("projection") }
+    QueryTexts {
+        filter: text_of("filter"),
+        sort: text_of("sort"),
+        projection: text_of("projection"),
+        collation: text_of("collation"),
+        hint: text_of("hint"),
+    }
 }
 
 /// The command that is explained, or the refusal that sends nothing.
 type Explained = Result<JsonDocument, Box<Outcome>>;
 
 fn find_command(place: &PipelinePlace, args: Option<&JsonObject>, makers: &mut Makers<'_>) -> Explained {
-    let Ok(query) = read_query(&texts(args), makers) else {
-        return Err(Box::new(refuse("explain.run/invalid-query", text::refusals::INVALID_QUERY)));
+    let query = match read_query(&texts(args), makers) {
+        Ok(query) => query,
+        Err(InvalidQuery { field: QueryField::Collation | QueryField::Hint, message })
+            if message != crate::query::text::run::SYNTAX =>
+        {
+            return Err(Box::new(refuse("explain.run/invalid-query", message)));
+        }
+        Err(_) => return Err(Box::new(refuse("explain.run/invalid-query", text::refusals::INVALID_QUERY))),
     };
     let mut command = JsonObject::new();
     command.insert("find".to_owned(), Json::from(place.collection.as_str()));
@@ -200,6 +240,7 @@ fn find_command(place: &PipelinePlace, args: Option<&JsonObject>, makers: &mut M
     if let Some(projection) = query.projection {
         command.insert("projection".to_owned(), Json::Object(projection));
     }
+    insert_find_options(&mut command, &query.options);
     Ok(command)
 }
 
@@ -235,10 +276,11 @@ fn kind_of(args: Option<&JsonObject>) -> ExplainKind {
     }
 }
 
-/// Feature: explain.run — the explain command of the query or of the pipeline, or why it is not sent.
+/// Feature: explain.run — the explain command of the query or of the pipeline, with the time limit of the setting, or
+/// why it is not sent.
 ///
 /// # Errors
-/// Never.
+/// When the setting of the time limit is not declared.
 pub fn request(context: &Context, args: &Json) -> Decided<ReadStart> {
     let answers = first_answers(args.clone());
     let Some(place) = place_of(context, &answers) else {
@@ -254,7 +296,7 @@ pub fn request(context: &Context, args: &Json) -> Decided<ReadStart> {
         Ok(command) => command,
         Err(refused) => return Ok(ReadStart::Outcome(*refused)),
     };
-    let sent = explain_request(&place, command);
+    let sent = explain_request(&place, command, query_time_limit_ms(context)?);
     let requests =
         vec![ConnectionRequest { connection: place.connection.clone(), request: EngineRequest::Mongodb(sent) }];
     Ok(ReadStart::Request(ReadRequest::Engine { requests, failed_requests: None }))
@@ -358,8 +400,25 @@ mod tests {
             }
         }
 
+        /// The command sent, without the comment of its run, which [`carries_the_comment_of_its_run`] checks.
+        fn without_comment(sent: &MongoRequest) -> String {
+            let mut command = sent.arguments[0].clone();
+            if let Some(explained) = command.get_mut("explain").and_then(Json::as_object_mut) {
+                explained.remove("comment");
+            }
+            mongosh_value(&command, WHOLE_VALUE)
+        }
+
         fn sent_text(result: ReadStart) -> String {
-            mongosh_value(&request_of(result).arguments[0], WHOLE_VALUE)
+            without_comment(&request_of(result))
+        }
+
+        fn with_settings(settings: Json, args: &Json) -> MongoRequest {
+            let mut context = context_on("explain.run", false);
+            let mut state = (*context.state).clone();
+            state.settings.stored = serde_json::from_value(settings).unwrap();
+            context.state = std::sync::Arc::new(state);
+            request_of(request(&context, args).unwrap())
         }
 
         fn three_stages() -> Vec<Stage> {
@@ -376,7 +435,12 @@ mod tests {
 
         fn texts(filter: Option<&str>, sort: Option<&str>, projection: Option<&str>) -> QueryTexts {
             let owned = |text: Option<&str>| text.map(str::to_owned);
-            QueryTexts { filter: owned(filter), sort: owned(sort), projection: owned(projection) }
+            QueryTexts {
+                filter: owned(filter),
+                sort: owned(sort),
+                projection: owned(projection),
+                ..QueryTexts::default()
+            }
         }
 
         #[test]
@@ -389,9 +453,9 @@ mod tests {
             let sent = request_of(started(false, &args));
             assert_eq!(
                 (sent.database.as_str(), sent.method.as_str(), sent.time_limit_ms),
-                ("shop", "runCommand", Some(EXPLAIN_TIME_LIMIT_MS))
+                ("shop", "runCommand", Some(60_000))
             );
-            let text = mongosh_value(&sent.arguments[0], WHOLE_VALUE);
+            let text = without_comment(&sent);
             assert_eq!(
                 text,
                 "{ explain: { find: \"orders\", filter: { status: \"paid\" }, sort: { createdAt: -1 } }, verbosity: \"executionStats\", maxTimeMS: 60000 }"
@@ -454,6 +518,58 @@ mod tests {
             assert_eq!(read.map_err(|invalid| invalid.field), Err(QueryField::Sort));
             let read = read_query(&texts(None, None, Some("[1]")), &mut makers);
             assert_eq!(read.map_err(|invalid| invalid.field), Err(QueryField::Projection));
+        }
+
+        #[test]
+        fn carries_the_comment_of_its_run_in_the_command_explained() {
+            let sent = request_of(started(false, &json!({ "mode": "find", "query": { "filter": "{}" } })));
+            assert_eq!(sent.arguments[0]["explain"]["comment"], json!("datardo:run"));
+            let pipeline = request_of(started(false, &aggregate(three_stages(), None)));
+            assert_eq!(pipeline.arguments[0]["explain"]["comment"], json!("datardo:run"));
+        }
+
+        #[test]
+        fn sends_the_time_limit_of_the_setting_and_none_when_it_is_0_in_find_and_in_aggregate() {
+            let find = json!({ "mode": "find", "query": { "filter": "{}" } });
+            let five = with_settings(json!({ "datardo.query.timeLimitSeconds": 5 }), &find);
+            assert_eq!(
+                (five.time_limit_ms, five.arguments[0]["maxTimeMS"].clone()),
+                (Some(5000), json!({ "$numberInt": "5000" }))
+            );
+            let none = with_settings(json!({ "datardo.query.timeLimitSeconds": 0 }), &find);
+            assert_eq!((none.time_limit_ms, none.arguments[0].get("maxTimeMS")), (None, None));
+            let pipeline =
+                with_settings(json!({ "datardo.query.timeLimitSeconds": 0 }), &aggregate(three_stages(), None));
+            assert_eq!((pipeline.time_limit_ms, pipeline.arguments[0].get("maxTimeMS")), (None, None));
+        }
+
+        #[test]
+        fn explains_a_find_with_the_collation_and_the_hint_of_the_bar() {
+            let args = json!({ "mode": "find", "query": {
+                "filter": "{ name: \"mario\" }", "collation": "{ locale: \"it\", strength: 1 }", "hint": "by_city",
+            } });
+            assert_eq!(
+                sent_text(started(false, &args)),
+                "{ explain: { find: \"orders\", filter: { name: \"mario\" }, collation: { locale: \"it\", strength: 1 }, hint: \"by_city\" }, verbosity: \"executionStats\", maxTimeMS: 60000 }"
+            );
+        }
+
+        #[test]
+        fn sends_nothing_for_a_collation_without_a_locale_and_marks_collation() {
+            let args = json!({ "mode": "find", "query": { "filter": "{}", "collation": "{ strength: 2 }" } });
+            let ReadStart::Outcome(Outcome::Refuse { code, message }) = started(false, &args) else {
+                panic!("Expected a refusal");
+            };
+            assert_eq!(code.as_str(), "explain.run/invalid-query");
+            assert_eq!(message, "Collation needs a locale, e.g. { locale: \"en\", strength: 2 }");
+            let mut makers = Makers { now: Some(0.0), ..no_makers() };
+            let read = read_query(
+                &QueryTexts { collation: Some("{ strength: 2 }".into()), ..QueryTexts::default() },
+                &mut makers,
+            );
+            assert_eq!(read.map_err(|invalid| invalid.field), Err(QueryField::Collation));
+            let read = read_query(&QueryTexts { hint: Some("{ a: ".into()), ..QueryTexts::default() }, &mut makers);
+            assert_eq!(read.map_err(|invalid| invalid.field), Err(QueryField::Hint));
         }
 
         #[test]

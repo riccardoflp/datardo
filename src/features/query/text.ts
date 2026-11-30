@@ -29,6 +29,17 @@ export const text = {
     project: 'Project',
     skip: 'Skip',
     limit: 'Limit',
+    collation: 'Collation',
+    hint: 'Hint',
+    options: 'Options',
+    optionsTip: 'Collation and hint of the query',
+    collationTip:
+      "The collation of the query: the language's rules for comparing strings (strength 1 or 2 ignores case; 1 ignores accents too)",
+    hintTip: 'The index MongoDB must use for the query: its name or its keys',
+    collationPlaceholder: '{ locale: "en", strength: 2 }  —  how strings compare and sort',
+    hintPlaceholder: 'index name, or { field: 1 }',
+    notApplied: 'not applied',
+    notAppliedTip: 'Not applied yet: Find (or Enter here) runs the query with this projection',
     filterPlaceholder: '{ field: "value" }  —  or drag a cell / column here',
     sortPlaceholder: '{ field: -1 }  —  or drag a column or a cell here',
     projectPlaceholder: '{ field: 1 }  —  or drag a column or a cell here',
@@ -59,8 +70,19 @@ export const text = {
     syntax: 'Invalid query syntax — check the highlighted field.',
     skip: 'Skip must be a whole number, 0 or more.',
     limit: 'Limit must be a whole number, 1 or more, or empty.',
-    timeLimit: (seconds: number) => `The server took longer than ${String(seconds)} seconds.`,
+    timeLimit: (seconds: number) =>
+      `Stopped after ${String(seconds)} seconds, the time limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow the query.`,
     cancelled: 'Cancelled',
+  },
+  findOptions: {
+    needsLocale: 'Collation needs a locale, e.g. { locale: "en", strength: 2 }',
+    hint: 'Hint must be the name of an index or its keys, e.g. { status: 1 }',
+  },
+  projectVisible: {
+    entry: 'Project visible columns',
+    panelEntry: 'Project visible',
+    tip: 'Write the visible columns into Project, so that the query reads only those fields; Find runs it',
+    noColumn: 'No column is visible: there is nothing to put into Project.',
   },
   count: {
     estimated: 'Estimated: the count the collection keeps of itself. Click to count exactly.',

@@ -8,7 +8,7 @@
 import type { Json } from '../../shared/engine-request';
 import { isWholeNumberText, laidOut, quoted } from './layout';
 import { defaultUri } from './nodejs';
-import { codeValue, type CodeQuery, type CodeTarget, type CodeValue } from './source';
+import { codeValue, collationOf, hintOf, type CodeQuery, type CodeTarget, type CodeValue } from './source';
 
 const indent = '    ';
 const dateImport = 'from datetime import datetime, timezone';
@@ -128,6 +128,17 @@ function linesOf(query: CodeQuery, collection: string, needs: Set<string>): { de
   if (query.sort !== undefined) {
     declarations.push(`sort = ${sortList(query.sort, needs)}`);
     args.push('sort=sort');
+  }
+  const collation = collationOf(query.collation);
+  if (collation !== undefined) {
+    declarations.push(`collation = ${pythonValue(collation, 0, needs)}`);
+    args.push('collation=collation');
+  }
+  const hint = hintOf(query.hint);
+  if (hint !== undefined) {
+    // PyMongo takes the keys of an index as it takes a sort: a list of (key, direction) pairs.
+    declarations.push(`hint = ${typeof hint === 'string' ? pythonValue(hint, 0, needs) : sortList(hint, needs)}`);
+    args.push('hint=hint');
   }
   return { declarations, call: `${collection}.find(${args.join(', ')})` };
 }

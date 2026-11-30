@@ -6,7 +6,7 @@
 //! (`saved-query.read-folder`), and only the fields of the format are looked at.
 
 use super::text;
-use super::types::{FindText, PipelineText, QueryFile, QueryText, Stage};
+use super::types::{FindText, PipelineText, QueryFile, QueryText, Stage, is_empty_find};
 use datardo_shared::js::js_trim;
 use datardo_shared::json::{Json, JsonObject};
 
@@ -65,11 +65,14 @@ fn query_of(fields: &JsonObject) -> Result<QueryText, FileProblem> {
         filter: lines(fields, "filter", "")?,
         sort: lines(fields, "sort", "")?,
         projection: lines(fields, "projection", "")?,
+        // Empty once trimmed, they count as missing, as in a file written before they existed.
+        collation: js_trim(&lines(fields, "collation", "")?).to_owned(),
+        hint: js_trim(&lines(fields, "hint", "")?).to_owned(),
     };
     let Some(pipeline) = fields.get("pipeline") else {
         return Ok(QueryText::Find(find));
     };
-    if !js_trim(&find.filter).is_empty() || !js_trim(&find.sort).is_empty() || !js_trim(&find.projection).is_empty() {
+    if !is_empty_find(&find) {
         return Err(text::file::BOTH.to_owned());
     }
     let Json::Array(stages) = pipeline else {
@@ -190,7 +193,7 @@ mod tests {
             assert_eq!(message_of(&with_base(r#""connection":3"#)), r#""connection" must be a string."#);
             assert_eq!(
                 message_of(&with_base(r#""filter":"{}","pipeline":[]"#)),
-                r#"it has both a "pipeline" and "filter", "sort" or "projection": keep one or the other."#
+                r#"it has both a "pipeline" and "filter", "sort", "projection", "collation" or "hint": keep one or the other."#
             );
             assert_eq!(message_of(&with_base(r#""pipeline":{}"#)), r#""pipeline" must be an array of stages."#);
             assert_eq!(
@@ -251,6 +254,35 @@ mod tests {
         fn gives_a_filter_written_as_an_array_of_lines_on_three_lines() {
             let read = parsed_query_file(&with_base(r#""filter":["{", "  a: 1", "}"]"#)).unwrap();
             assert_eq!(read.query, find("{\n  a: 1\n}", "", ""));
+        }
+
+        #[test]
+        fn reads_the_collation_and_the_hint_of_the_file_mario_and_a_blank_hint_as_none() {
+            let mario = r#"{"name":"Mario","database":"shop","collection":"people","filter":"{ name: \"mario\" }","collation":"{ locale: \"it\", strength: 1 }","hint":"by_city"}"#;
+            let expected =
+                FindText::new("{ name: \"mario\" }", "", "").with_options("{ locale: \"it\", strength: 1 }", "by_city");
+            assert_eq!(parsed_query_file(mario), Ok(file("Mario", "shop", "people", QueryText::Find(expected))));
+            let blank = parsed_query_file(r#"{"name":"a","database":"shop","collection":"orders","hint":"  "}"#);
+            assert_eq!(blank, Ok(file("a", "shop", "orders", find("", "", ""))));
+            let lines =
+                parsed_query_file(&with_base(r#""collation":["{","  locale: \"it\"","}"],"hint":[" a_1 "]"#)).unwrap();
+            assert_eq!(
+                lines.query,
+                QueryText::Find(FindText::new("", "", "").with_options("{\n  locale: \"it\"\n}", "a_1"))
+            );
+        }
+
+        #[test]
+        fn gives_the_messages_of_the_rows_that_name_the_collation_and_the_hint() {
+            assert_eq!(message_of(&with_base(r#""hint":1"#)), r#""hint" must be a string or an array of lines."#);
+            assert_eq!(
+                message_of(&with_base(r#""collation":{}"#)),
+                r#""collation" must be a string or an array of lines."#
+            );
+            let both = r#"it has both a "pipeline" and "filter", "sort", "projection", "collation" or "hint": keep one or the other."#;
+            assert_eq!(message_of(&with_base(r#""pipeline":[],"collation":"{ locale: \"it\" }""#)), both);
+            assert_eq!(message_of(&with_base(r#""pipeline":[],"hint":"a_1""#)), both);
+            assert_eq!(message_of(&with_base(r#""pipeline":[],"hint":"  ""#)), "read");
         }
 
         #[test]

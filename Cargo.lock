@@ -1217,6 +1217,7 @@ dependencies = [
  "datardo-engines",
  "datardo-features",
  "datardo-shared",
+ "getrandom 0.4.3",
  "serde",
  "serde_json",
  "tokio",

@@ -7,7 +7,10 @@
 
 use super::layout::{LayoutStyle, hex_byte, indentation, laid_out, quoted};
 use super::nodejs::DEFAULT_URI;
-use super::source::{CodeQuery, CodeTarget, CodeValue, base64_bytes, code_value, hex_number, parse_hex_int};
+use super::source::{
+    CaseFirst, CodeQuery, CodeTarget, CodeValue, CollationFields, base64_bytes, code_value, collation_fields,
+    hex_number, hint_of, parse_hex_int,
+};
 use datardo_shared::js::date_parts;
 use datardo_shared::js::js_entries;
 use datardo_shared::js::{is_whole_number_text, js_number_text};
@@ -187,14 +190,49 @@ pub fn go_value(json: &Json, level: usize, needs: &mut GoNeeds) -> String {
     }
 }
 
+/// `&options.Collation{Locale: "it", …}` of the Go driver.
+fn go_collation(collation: &CollationFields) -> String {
+    let mut fields = vec![format!("Locale: {}", quoted(&collation.locale))];
+    if let Some(case_level) = collation.case_level {
+        fields.push(format!("CaseLevel: {case_level}"));
+    }
+    if let Some(case_first) = collation.case_first {
+        let name = match case_first {
+            CaseFirst::Upper => "upper",
+            CaseFirst::Lower => "lower",
+            CaseFirst::Off => "off",
+        };
+        fields.push(format!("CaseFirst: {}", quoted(name)));
+    }
+    if let Some(strength) = collation.strength {
+        fields.push(format!("Strength: {strength}"));
+    }
+    if let Some(numeric_ordering) = collation.numeric_ordering {
+        fields.push(format!("NumericOrdering: {numeric_ordering}"));
+    }
+    if let Some(shifted) = collation.alternate_shifted {
+        fields.push(format!("Alternate: {}", quoted(if shifted { "shifted" } else { "non-ignorable" })));
+    }
+    if let Some(punct) = collation.max_variable_punct {
+        fields.push(format!("MaxVariable: {}", quoted(if punct { "punct" } else { "space" })));
+    }
+    if let Some(normalization) = collation.normalization {
+        fields.push(format!("Normalization: {normalization}"));
+    }
+    if let Some(backwards) = collation.backwards {
+        fields.push(format!("Backwards: {backwards}"));
+    }
+    format!("&options.Collation{{{}}}", fields.join(", "))
+}
+
 fn lines_of(query: &CodeQuery, level: usize, needs: &mut GoNeeds) -> (Vec<String>, String) {
-    let (filter, projection, sort) = match query {
+    let (filter, projection, sort, collation, hint) = match query {
         CodeQuery::Aggregate { pipeline } => {
             let stages: Vec<String> = pipeline.iter().map(|stage| go_value(stage, level + 1, needs)).collect();
             let pipeline = laid_out(&stages, level, &style("mongo.Pipeline{"));
             return (vec![format!("pipeline := {pipeline}")], "collection.Aggregate(ctx, pipeline)".to_owned());
         }
-        CodeQuery::Find { filter, projection, sort } => (filter, projection, sort),
+        CodeQuery::Find { filter, projection, sort, collation, hint } => (filter, projection, sort, collation, hint),
     };
     let mut declarations = vec![format!("filter := {}", document_text(&js_entries(filter), level, needs))];
     let mut setters: Vec<&str> = Vec::new();
@@ -205,6 +243,14 @@ fn lines_of(query: &CodeQuery, level: usize, needs: &mut GoNeeds) -> (Vec<String
     if let Some(sort) = sort {
         declarations.push(format!("sort := {}", go_value(&Json::Object(sort.clone()), level, needs)));
         setters.push(".SetSort(sort)");
+    }
+    if let Some(collation) = collation_fields(collation.as_ref()) {
+        declarations.push(format!("collation := {}", go_collation(&collation)));
+        setters.push(".SetCollation(collation)");
+    }
+    if let Some(hint) = hint_of(hint.as_ref()) {
+        declarations.push(format!("hint := {}", go_value(hint, level, needs)));
+        setters.push(".SetHint(hint)");
     }
     if setters.is_empty() {
         return (declarations, "collection.Find(ctx, filter)".to_owned());
@@ -410,7 +456,7 @@ cursor, err := collection.Aggregate(ctx, pipeline)
     }
 
     fn find(filter: Json) -> CodeQuery {
-        CodeQuery::Find { filter: document(filter), projection: None, sort: None }
+        CodeQuery::Find { filter: document(filter), projection: None, sort: None, collation: None, hint: None }
     }
 
     mod codegen_go {
@@ -445,6 +491,8 @@ cursor, err := collection.Aggregate(ctx, pipeline)
                 filter: find_filter(),
                 projection: None,
                 sort: Some(document(json!({ "at": int(1) }))),
+                collation: None,
+                hint: None,
             };
             assert!(go_code(&sorted, &lines()).contains("opts := options.Find().SetSort(sort)\n"));
             assert!(!go_code(&find(json!({ "a": "b" })), &lines()).contains("opts"));

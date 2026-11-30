@@ -15,11 +15,12 @@
 use super::build::{WriteStage, built_pipeline};
 use super::edit_as_text::stages_of_editor;
 use super::mongosh::format::{Layout, formatted_value};
-use super::run::aggregate_request;
+use super::run::{aggregate_request, page_time_limit_ms};
 use super::text;
 use super::types::{
     PipelinePlace, collection_target, editor_of, editor_plan, makers_of, place_of, run_after, up_to_index,
 };
+use crate::runner::kill::without_run_comment;
 use crate::runner::step_text::{StepToWrite, step_text};
 use datardo_shared::engine_request::EngineRequest;
 use datardo_shared::feature::{
@@ -29,8 +30,8 @@ use datardo_shared::feature::{
 use datardo_shared::json::Json;
 use serde_json::json;
 
-/// How long the server may write, in milliseconds (`maxTimeMS`).
-pub const WRITE_TIME_LIMIT_MS: u64 = 600_000;
+/// How many times the time limit of the query a pipeline that writes may take: it goes through every document.
+pub const WRITE_TIME_FACTOR: u64 = 10;
 
 /// The collection a stage that writes names: its database and its name.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -108,10 +109,19 @@ pub fn write_danger(stage: &WriteStage, exists: bool, name: &str) -> Danger {
     }
 }
 
-fn write_plan(place: &PipelinePlace, pipeline: Vec<Json>, stage: &WriteStage, danger: Danger) -> Outcome {
-    let request = EngineRequest::Mongodb(aggregate_request(place, pipeline, WRITE_TIME_LIMIT_MS));
+fn write_plan(
+    place: &PipelinePlace,
+    pipeline: Vec<Json>,
+    stage: &WriteStage,
+    danger: Danger,
+    limit_ms: u64,
+) -> Outcome {
+    let sent = aggregate_request(place, pipeline, limit_ms);
+    // The step is shown without the comment of its run, which the runner writes as it sends it (`runner.cancel`).
+    let shown = EngineRequest::Mongodb(without_run_comment(&sent));
+    let request = EngineRequest::Mongodb(sent);
     let step = EngineStep {
-        text: step_text(StepToWrite::Engine(&request), Some(&collection_target(place))),
+        text: step_text(StepToWrite::Engine(&shown), Some(&collection_target(place))),
         on_failure: None,
         group: None,
         connection: place.connection.clone(),
@@ -135,10 +145,11 @@ fn write_plan(place: &PipelinePlace, pipeline: Vec<Json>, stage: &WriteStage, da
     })
 }
 
-/// Runs a pipeline that writes, after its confirmation; a pipeline that does not write is run as a read.
+/// Runs a pipeline that writes, after its confirmation, with ten times the time limit of the query (none when the
+/// setting is 0); a pipeline that does not write is run as a read.
 ///
 /// # Errors
-/// Never.
+/// When the setting of the time limit is not declared.
 pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
     let Some(place) = place_of(context, answers) else {
         return Ok(run(editor_plan(text::write_output::TITLE, vec![], vec![])));
@@ -174,7 +185,8 @@ pub fn plan(context: &Context, answers: &Answers) -> Decided<Outcome> {
     }
     let exists = stage.name == "$out" && collection_exists(answers.get("names"), &target);
     let danger = write_danger(&stage, exists, &typed_name(&target, &place));
-    Ok(write_plan(&place, built.pipeline, &stage, danger))
+    let limit_ms = WRITE_TIME_FACTOR.saturating_mul(page_time_limit_ms(context)?);
+    Ok(write_plan(&place, built.pipeline, &stage, danger, limit_ms))
 }
 
 /// Feature: aggregate.write-output.
@@ -226,6 +238,26 @@ mod tests {
             );
             assert!(matches!(plan.undo, Undo::Cannot { .. }));
             assert!(!plan.publishes);
+        }
+
+        #[test]
+        fn writes_with_ten_times_the_time_limit_of_the_setting_none_when_it_is_0_and_carries_the_comment_of_its_run() {
+            let on = |seconds: u64| {
+                let mut context = context_on("aggregate.write-output", false);
+                let mut state = (*context.state).clone();
+                state.settings.stored =
+                    serde_json::from_value(json!({ "datardo.query.timeLimitSeconds": seconds })).unwrap();
+                context.state = std::sync::Arc::new(state);
+                let more = json!({ "names": names(&["orders"]) });
+                plan_of(plan(&context, &answered(&paid_out("\"paid_orders\""), &more)))
+            };
+            let five = on(5);
+            assert!(five.steps[0].text().ends_with("{ allowDiskUse: true, maxTimeMS: 50000 })"));
+            let none = on(0);
+            assert!(none.steps[0].text().ends_with("{ allowDiskUse: true })"));
+            let Step::Engine(step) = &none.steps[0] else { panic!("an engine step") };
+            let EngineRequest::Mongodb(sent) = &step.request else { panic!("a MongoDB request") };
+            assert_eq!((sent.time_limit_ms, sent.arguments[1]["comment"].clone()), (None, json!("datardo:run")));
         }
 
         #[test]

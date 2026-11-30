@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "collections": {
+    "shop": {
+      "people": {
+        "recentQueries": [
+          {
+            "query": {
+              "kind": "find",
+              "filter": "{ name: \"mario\" }",
+              "sort": "",
+              "projection": "",
+              "collation": "{ locale: \"it\", strength: 1 }",
+              "hint": "name_1"
+            },
+            "at": 9
+          },
+          {
+            "query": {
+              "kind": "find",
+              "filter": "{ status: \"paid\" }",
+              "sort": "",
+              "projection": ""
+            },
+            "at": 5
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,9 +1,11 @@
 //! Ported from `src/features/runner/index.ts`
-//! The runner area: the errors in the product's words, the notifications and the Log, and the one text of a step.
+//! The runner area: the errors in the product's words, the notifications and the Log, the one text of a step, and what
+//! stops a cancelled query on the server (`runner.cancel`).
 //! Derivations and views are not listed in [`features`].
 
 pub mod commands;
 pub mod error;
+pub mod kill;
 pub mod log;
 pub mod notify;
 pub mod step_text;

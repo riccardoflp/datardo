@@ -632,8 +632,7 @@ Sends the pipeline, up to the stage shown, and shows a page of its output in the
   (`runAggregate`, the `result` and `error` messages). The time limit of the setting, its message and **Cancel** in
   place of **Run** are Mongoster 0.11.0's: query.timeout and query.cancel (`docs/features/03-collection-tab.md`),
   `src/queryRunner.ts › pipelinePage`, `QueryRun.describe`.
-- **Differs**: (M47) The page is always sent with `maxTimeMS: 60000`, whatever the setting, and one stopped at that
-  limit shows the server's error; **Cancel** is on the status line only.
+- **Differs**: (M47) **Cancel** is on the status line only, not in place of **Run** (`aggregate.show`).
 
 Limits: the page is given up after the time limit of the setting, 60 seconds by default and never when it is 0, and
 the count after 10 seconds (`maxTimeMS`); both may use temporary files on the server (`allowDiskUse`). While it runs,
@@ -661,10 +660,10 @@ Acceptance:
 - [ ] **Cancel** on the status line while a pipeline runs ends the work in progress, and the table still shows the
       rows it had.
 - [ ] **Cancel** in the toolbar, after 1 second of a pipeline that would run 30, leaves no operation of it in
-      `$currentOp` within 2 seconds, and the table still shows the rows it had. *(differs)*
+      `$currentOp` within 2 seconds, and the table still shows the rows it had.
 - [ ] With `datardo.query.timeLimitSeconds` at 5 the page is sent with `maxTimeMS: 5000` and the count with `10000`;
       at 0 the page is sent without `maxTimeMS`. A page stopped at 5 seconds says *Stopped after 5 seconds, the time
-      limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow the query.* *(differs)*
+      limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow the query.*
 - [ ] A pipeline that ends with an enabled `$out` is not sent by this read: **Run** starts `aggregate.write-output`.
 - [ ] A pipeline that ran is the first of **Recent** in the queries list, shown as *aggregate $match → $group*.
 
@@ -716,13 +715,14 @@ returning it.
   (`WRITE_STAGES`, `isWriteStage`). Mongoster asks the same confirmation for every pipeline that writes; typing the
   name of a collection that `$out` replaces is new in Datardo (D39). Ten times the time limit of the setting is
   Mongoster 0.11.0's: query.timeout (`docs/features/03-collection-tab.md`), `src/queryRunner.ts › runWritePipeline`.
-- **Differs**: (M47) The step is always sent with `maxTimeMS: 600000`, whatever the setting.
 
 What the two stages do, as the confirmation must let the user understand: `$out` replaces the whole target collection
 with the output, creating it when it does not exist, which is why its plan is destructive when the collection is
 there; `$merge` inserts the output into the target and, by its options, replaces, merges or keeps the documents
 already there. A `$out` that creates a time series collection follows the same rule as any other. The step is given
-up after ten times the time limit of the setting, 600 seconds by default, and never when the setting is 0. It can be
+up after ten times the time limit of the setting, 600 seconds by default, and never when the setting is 0; one given
+up says *Stopped after 600 seconds, the time limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow
+the query.*, with the seconds the step had, ten times those of the setting (`runner.error`). It can be
 cancelled while it runs, as `aggregate.run` is: the server writes the output aside and puts it in place only at the
 end, so a cancelled `$out` leaves the target as it was.
 
@@ -757,7 +757,7 @@ Acceptance:
 - [ ] A pipeline that writes cannot be explained, charted, exported or saved as a view from its last stage: each says
       to select an earlier stage (`explain.run`, `chart.draw`, `aggregate.save-as-view`).
 - [ ] With `datardo.query.timeLimitSeconds` at 30 the step is `db.orders.aggregate([ { $match: { status: "paid" } }, {
-      $out: "paid_orders" } ], { allowDiskUse: true, maxTimeMS: 300000 })`; at 0 it has no `maxTimeMS`. *(differs)*
+      $out: "paid_orders" } ], { allowDiskUse: true, maxTimeMS: 300000 })`; at 0 it has no `maxTimeMS`.
 
 ### `aggregate.stage-marks` — What a stage card says about its stage
 

@@ -36,7 +36,14 @@ fn query_fields(query: &QueryText) -> JsonObject {
             fields.insert("pipeline".to_owned(), Json::Array(stages));
         }
         QueryText::Find(find) => {
-            let texts = [("filter", &find.filter), ("sort", &find.sort), ("projection", &find.projection)];
+            // Mongoster 0.11.0's `FIND_KEYS`: a find without a collation and a hint is written as before them.
+            let texts = [
+                ("filter", &find.filter),
+                ("sort", &find.sort),
+                ("projection", &find.projection),
+                ("collation", &find.collation),
+                ("hint", &find.hint),
+            ];
             for (field, text) in texts {
                 let text = js_trim(text);
                 if !text.is_empty() {
@@ -79,6 +86,7 @@ mod tests {
         use super::super::*;
         use crate::saved_query::parse_file::parsed_query_file;
         use crate::saved_query::testing::{find, pipeline};
+        use crate::saved_query::types::FindText;
 
         /// The files Mongoster 0.8.0 wrote with its own `serializeProjectQuery`, kept byte for byte.
         const TOTALS_BY_CUSTOMER: &str =
@@ -87,6 +95,25 @@ mod tests {
             include_str!("../../../../test/fixtures/saved-query/mongoster-0.8.0/shop/orders/paid-this-month.json");
         const ALL: &str = include_str!("../../../../test/fixtures/saved-query/mongoster-0.8.0/shop/orders/all.json");
         const MINE: &str = include_str!("../../../../test/fixtures/saved-query/mongoster-0.8.0/misc/mine.json");
+        /// The files Mongoster 0.11.0's `serializeProjectQuery` wrote for the finds *Mario* and *Italian*.
+        const MARIO: &str =
+            include_str!("../../../../test/fixtures/saved-query/mongoster-0.11.0/shop/people/mario.json");
+        const ITALIAN: &str =
+            include_str!("../../../../test/fixtures/saved-query/mongoster-0.11.0/shop/people/italian.json");
+
+        fn of_people(name: &str, query: QueryText) -> QueryFile {
+            QueryFile { name: name.to_owned(), collection: "people".to_owned(), query, ..all() }
+        }
+
+        fn mario() -> QueryFile {
+            let find =
+                FindText::new("{ name: \"mario\" }", "", "").with_options("{ locale: \"it\", strength: 1 }", "by_city");
+            of_people("Mario", QueryText::Find(find))
+        }
+
+        fn italian() -> QueryFile {
+            of_people("Italian", QueryText::Find(FindText::new("", "", "").with_options("{ locale: \"it\" }", "")))
+        }
 
         fn paid_this_month() -> QueryFile {
             QueryFile {
@@ -180,6 +207,46 @@ mod tests {
             assert_eq!(query_file_text(&all()), ALL);
             let mine = parsed_query_file(MINE).unwrap();
             assert_eq!(query_file_text(&mine), MINE);
+        }
+
+        #[test]
+        fn gives_the_finds_mario_and_italian_exactly_their_files() {
+            assert_eq!(
+                query_file_text(&mario()),
+                [
+                    "{",
+                    "  \"name\": \"Mario\",",
+                    "  \"database\": \"shop\",",
+                    "  \"collection\": \"people\",",
+                    "  \"filter\": \"{ name: \\\"mario\\\" }\",",
+                    "  \"collation\": \"{ locale: \\\"it\\\", strength: 1 }\",",
+                    "  \"hint\": \"by_city\"",
+                    "}",
+                    "",
+                ]
+                .join("\n")
+            );
+            assert_eq!(
+                parsed(&query_file_text(&italian())),
+                serde_json::json!({ "name": "Italian", "database": "shop", "collection": "people", "collation": "{ locale: \"it\" }" })
+            );
+        }
+
+        #[test]
+        fn writes_the_bytes_mongoster_0_11_0_writes_for_a_find_with_a_collation_and_a_hint() {
+            assert_eq!(query_file_text(&mario()), MARIO);
+            assert_eq!(query_file_text(&italian()), ITALIAN);
+            for file in [MARIO, ITALIAN] {
+                assert_eq!(query_file_text(&parsed_query_file(file).unwrap()), file);
+            }
+        }
+
+        #[test]
+        fn writes_a_find_without_a_collation_and_a_hint_as_before_them_also_when_they_are_blank() {
+            let blank = FindText::new("{ a: 1 }", "{ b: -1 }", "").with_options("  ", "");
+            let before = query_file_text(&QueryFile { query: find("{ a: 1 }", "{ b: -1 }", ""), ..all() });
+            assert_eq!(query_file_text(&QueryFile { query: QueryText::Find(blank), ..all() }), before);
+            assert!(!before.contains("collation") && !before.contains("hint"));
         }
 
         #[test]

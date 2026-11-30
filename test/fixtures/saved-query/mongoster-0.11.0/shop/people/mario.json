@@ -1,0 +1,8 @@
+{
+  "name": "Mario",
+  "database": "shop",
+  "collection": "people",
+  "filter": "{ name: \"mario\" }",
+  "collation": "{ locale: \"it\", strength: 1 }",
+  "hint": "by_city"
+}

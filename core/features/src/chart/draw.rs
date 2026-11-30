@@ -16,6 +16,7 @@ use crate::aggregate::mongosh::helpers::Makers;
 use crate::aggregate::mongosh::parse::value_of;
 use crate::aggregate::types::{empty_editor, makers_of, read_editor, stage_name, up_to_index};
 use crate::connection::server_info::{is_version_at_least, short_version};
+use crate::runner::kill::RUN_COMMENT;
 use datardo_shared::connection::{MongoServerInfo, ServerInfo};
 use datardo_shared::engine_request::{ConnectionRequest, EngineRequest, MongoRequest};
 use datardo_shared::feature::{Context, Decided, Failure, Outcome, ReadFeature, ReadRequest, ReadStart, Reply, refuse};
@@ -257,7 +258,7 @@ pub fn request(context: &Context, args: &Json) -> Decided<ReadStart> {
                 method: "aggregate".to_owned(),
                 arguments: vec![
                     Json::Array(pipeline),
-                    json!({ "allowDiskUse": true, "maxTimeMS": CHART_TIME_LIMIT_MS }),
+                    json!({ "allowDiskUse": true, "maxTimeMS": CHART_TIME_LIMIT_MS, "comment": RUN_COMMENT }),
                 ],
                 limit: Some(limit),
                 time_limit_ms: Some(CHART_TIME_LIMIT_MS),
@@ -400,7 +401,10 @@ mod tests {
                 .chain(stages.into_iter().map(Json::Object))
                 .collect();
             assert_eq!(pipeline_of(&request_), expected);
-            assert_eq!(request_.arguments.get(1), Some(&json!({ "allowDiskUse": true, "maxTimeMS": 120_000 })));
+            assert_eq!(
+                request_.arguments.get(1),
+                Some(&json!({ "allowDiskUse": true, "maxTimeMS": 120_000, "comment": "datardo:run" }))
+            );
             assert_eq!(request_.time_limit_ms, Some(CHART_TIME_LIMIT_MS));
             assert_eq!(request_.limit, Some(20));
         }

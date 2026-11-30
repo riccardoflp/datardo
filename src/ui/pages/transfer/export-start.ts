@@ -8,7 +8,7 @@ import { arrangedColumns } from '../../../features/table/layout';
 import type { Document } from '../../../features/table/types';
 import type { Json } from '../../../shared/engine-request';
 import type { CollectionRef } from '../../query/collection-reads';
-import { textsRan, type CollectionTab } from '../../query/collection-store';
+import { collectionOf, textsRan, type CollectionTab } from '../../query/collection-store';
 import type { TableColumns } from '../../table/table-columns';
 import { startOnCollection } from '../../table/table-start';
 import { idsOf } from '../document/document-actions';
@@ -20,6 +20,21 @@ export function exportedStages(editor: PipelineEditor): string[] {
     .slice(0, upToIndex(editor) + 1)
     .filter((stage) => stage.enabled)
     .map((stage) => `{ ${stageName(stage)}: ${stage.body.trim() === '' ? '{}' : stage.body.trim()} }`);
+}
+
+/**
+ * The collation and the hint of the query last run in **Find**, each only when it has a text (`query.find-options`);
+ * the core leaves the hint out of an export of a selection, which reads by `_id`.
+ */
+function optionsOf(collection: CollectionTab): { readonly [key: string]: Json } {
+  if (collection.query.mode !== 'find') {
+    return {};
+  }
+  const texts = textsRan(collection);
+  return {
+    ...(texts.collation.trim() === '' ? {} : { collation: texts.collation }),
+    ...(texts.hint.trim() === '' ? {} : { hint: texts.hint }),
+  };
 }
 
 /** The source of an export of what a tab shows, from the toolbar: the query or pipeline, its page, count and columns. */
@@ -43,6 +58,7 @@ export function exportSourceOf(
     filter: texts.filter,
     projection: texts.project,
     sort: texts.sort,
+    ...optionsOf(collection),
     ...page,
     ...count,
     columns: drawn,
@@ -67,5 +83,9 @@ export function exportDocuments(
   element: string,
 ): void {
   const drawn = arrangedColumns(columns.columns, columns.layout).columns as unknown as Json;
-  void startOnCollection(ref, element, { ids: idsOf(documents), columns: drawn });
+  void startOnCollection(ref, element, {
+    ids: idsOf(documents),
+    ...optionsOf(collectionOf(ref.tab)),
+    columns: drawn,
+  });
 }

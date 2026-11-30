@@ -5,7 +5,7 @@
 //! syntax laid out in 80 columns; a full program says the database first with `use("shop");`.
 
 use super::layout::{LayoutStyle, laid_out, quoted};
-use super::source::{CodeQuery, CodeTarget, CodeValue, code_value};
+use super::source::{CodeQuery, CodeTarget, CodeValue, code_value, collation_of, hint_of};
 use datardo_shared::js::iso_string;
 use datardo_shared::js::js_number_text;
 use datardo_shared::json::Json;
@@ -116,7 +116,7 @@ pub fn mongosh_code(query: &CodeQuery, target: &CodeTarget) -> String {
         CodeQuery::Aggregate { pipeline } => {
             format!("{collection}.aggregate({})", mongosh_value(&Json::Array(pipeline.clone()), 0))
         }
-        CodeQuery::Find { filter, projection, sort } => {
+        CodeQuery::Find { filter, projection, sort, collation, hint } => {
             let mut args = vec![mongosh_value(&Json::Object(filter.clone()), 0)];
             if let Some(projection) = projection {
                 args.push(mongosh_value(&Json::Object(projection.clone()), 0));
@@ -124,6 +124,12 @@ pub fn mongosh_code(query: &CodeQuery, target: &CodeTarget) -> String {
             let mut call = format!("{collection}.find({})", args.join(", "));
             if let Some(sort) = sort {
                 call.push_str(&format!(".sort({})", mongosh_value(&Json::Object(sort.clone()), 0)));
+            }
+            if let Some(collation) = collation_of(collation.as_ref()) {
+                call.push_str(&format!(".collation({})", mongosh_value(&Json::Object(collation.clone()), 0)));
+            }
+            if let Some(hint) = hint_of(hint.as_ref()) {
+                call.push_str(&format!(".hint({})", mongosh_value(hint, 0)));
             }
             call
         }
@@ -186,6 +192,8 @@ mod tests {
                 filter: json!({ "status": "paid" }).as_object().cloned().unwrap(),
                 projection: None,
                 sort: json!({ "at": { "$numberInt": "1" } }).as_object().cloned(),
+                collation: None,
+                hint: None,
             };
             assert_eq!(
                 mongosh_code(&query, &lines()),
@@ -195,7 +203,8 @@ mod tests {
 
         #[test]
         fn reaches_any_collection_with_get_collection() {
-            let query = CodeQuery::Find { filter: find_filter(), projection: None, sort: None };
+            let query =
+                CodeQuery::Find { filter: find_filter(), projection: None, sort: None, collation: None, hint: None };
             let target = CodeTarget { collection: "my-coll.2024".to_owned(), ..lines() };
             assert!(mongosh_code(&query, &target).starts_with("db.getCollection(\"my-coll.2024\").find("));
         }

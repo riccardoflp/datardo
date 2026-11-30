@@ -71,6 +71,8 @@ pub(crate) mod testing {
             filter: find_filter(),
             projection: Some(document(json!({ "total": int(1), "status": int(1) }))),
             sort: Some(document(json!({ "createdAt": int(-1) }))),
+            collation: None,
+            hint: None,
         }
     }
 
@@ -91,7 +93,7 @@ pub(crate) mod testing {
 
     /// Nothing typed.
     pub(crate) fn empty_find() -> CodeQuery {
-        CodeQuery::Find { filter: JsonDocument::new(), projection: None, sort: None }
+        CodeQuery::Find { filter: JsonDocument::new(), projection: None, sort: None, collation: None, hint: None }
     }
 
     /// The lines of the query, on `shop.orders`.

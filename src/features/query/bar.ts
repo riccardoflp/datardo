@@ -100,6 +100,8 @@ const placeholders: Readonly<Record<QueryField, string>> = {
   project: text.bar.projectPlaceholder,
   skip: text.bar.skipPlaceholder,
   limit: text.bar.limitPlaceholder,
+  collation: text.bar.collationPlaceholder,
+  hint: text.bar.hintPlaceholder,
 };
 
 const labels: Readonly<Record<QueryField, string>> = {
@@ -108,6 +110,8 @@ const labels: Readonly<Record<QueryField, string>> = {
   project: text.bar.project,
   skip: text.bar.skip,
   limit: text.bar.limit,
+  collation: text.bar.collation,
+  hint: text.bar.hint,
 };
 
 function fieldOf(query: QueryState, field: QueryField): BarField {

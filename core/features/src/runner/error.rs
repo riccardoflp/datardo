@@ -46,6 +46,10 @@ pub struct ErrorContext {
     /// The time limit of what was sent, in seconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time_limit_seconds: Option<f64>,
+    /// Whether that time limit is the one of the setting `datardo.query.timeLimitSeconds` (a query of a collection
+    /// tab, ten times as long for a pipeline that writes), which the message then names.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub time_limit_of_setting: bool,
     /// The file or folder that was written.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
@@ -199,7 +203,11 @@ fn mongo_case(facts: &ErrorFacts, context: &ErrorContext) -> Option<Case> {
     match facts.number_code() {
         Some(code) if code == 18.0 || code == 13.0 => return Some(not_allowed(context)),
         Some(50.0) => {
-            let seconds = js_number_text(context.time_limit_seconds.unwrap_or(60.0));
+            let seconds = context.time_limit_seconds.unwrap_or(60.0);
+            if context.time_limit_of_setting {
+                return Some((ErrorKind::TimedOut, crate::query::text::run::time_limit(seconds)));
+            }
+            let seconds = js_number_text(seconds);
             return Some((ErrorKind::TimedOut, format!("The server took longer than {seconds} seconds.")));
         }
         Some(11_000.0) => {
@@ -256,5 +264,40 @@ fn system_case(facts: &ErrorFacts, context: &ErrorContext) -> Option<Case> {
         "ECONNREFUSED" | "ECONNRESET" | "ENOTFOUND" | "EHOSTUNREACH" => Some(not_connected(context)),
         "ETIMEDOUT" => Some((ErrorKind::TimedOut, without_secrets(&facts.text))),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    mod runner_error {
+        use super::*;
+
+        fn stopped(context: &ErrorContext) -> ShownError {
+            error_message(
+                &ErrorFacts::of_json(&json!({ "code": 50, "message": "operation exceeded time limit" })),
+                context,
+            )
+        }
+
+        #[test]
+        fn names_the_setting_for_a_query_stopped_at_its_time_limit() {
+            let context =
+                ErrorContext { time_limit_seconds: Some(2.0), time_limit_of_setting: true, ..ErrorContext::default() };
+            let shown = stopped(&context);
+            assert_eq!(serde_json::to_value(shown.kind).unwrap_or_default(), json!("timed out"));
+            assert_eq!(
+                shown.message,
+                "Stopped after 2 seconds, the time limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow the query."
+            );
+        }
+
+        #[test]
+        fn does_not_name_the_setting_for_a_time_limit_of_the_features_own() {
+            let context = ErrorContext { time_limit_seconds: Some(45.0), ..ErrorContext::default() };
+            assert_eq!(stopped(&context).message, "The server took longer than 45 seconds.");
+        }
     }
 }

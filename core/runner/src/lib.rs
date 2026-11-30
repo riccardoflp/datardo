@@ -15,6 +15,7 @@ pub mod decide;
 pub mod dialogs;
 pub mod fed;
 pub mod fed_record;
+pub mod kill;
 pub mod log;
 pub mod notify;
 pub mod oplog_queue;

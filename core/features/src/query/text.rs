@@ -140,13 +140,24 @@ pub mod run {
     pub const SKIP: &str = "Skip must be a whole number, 0 or more.";
     /// A limit that is not a whole number.
     pub const LIMIT: &str = "Limit must be a whole number, 1 or more, or empty.";
-    /// A query that took longer than its time limit.
+    /// A query the server stopped at the time limit of `datardo.query.timeLimitSeconds`, with its seconds.
     #[must_use]
     pub fn time_limit(seconds: f64) -> String {
-        format!("The server took longer than {} seconds.", js_number_text(seconds))
+        format!(
+            "Stopped after {} seconds, the time limit of the setting datardo.query.timeLimitSeconds. Raise it, or narrow the query.",
+            js_number_text(seconds)
+        )
     }
     /// A query cancelled.
     pub const CANCELLED: &str = "Cancelled";
+}
+
+/// The texts of `query.find-options`.
+pub mod find_options {
+    /// A collation without a locale.
+    pub const NEEDS_LOCALE: &str = "Collation needs a locale, e.g. { locale: \"en\", strength: 2 }";
+    /// A hint in quotes that is not a name.
+    pub const HINT: &str = "Hint must be the name of an index or its keys, e.g. { status: 1 }";
 }
 
 /// The texts of the count.

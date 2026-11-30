@@ -64,6 +64,15 @@ or false, so a file of an earlier Datardo reads as nothing colored and nothing e
 The same fields go in the connection files Datardo exports in its own format, which stay at version 1. They are
 recorded in `test/fixtures/stored/connections/v1/` by the milestone that adds them.
 
+The collation and the hint of a find that M47 adds (`query.find-options`) are optional fields of version 1 of the
+saved queries *for me* (`saved-queries/<connection>.json`) and of the recent queries (`state/<connection>.json`), and
+of the files of the queries folder, each absent when it is empty, so a query kept before them reads as a find without
+either: `collation`, the collation in mongosh syntax, and `hint`, the name of an index or its keys in mongosh syntax.
+A recent query of a tab kept before them, and the query a tab keeps (`query.restore`), read them as empty. They are
+recorded at version 1 in `test/fixtures/stored/saved-queries/v1/` and `test/fixtures/stored/state/v1/` by M47, a find
+with both beside one kept before them, and a file of the queries folder written by Mongoster 0.11.0 in
+`test/fixtures/saved-query/mongoster-0.11.0/`.
+
 A pin of a saved query in `pins.json` names its database, collection and name, and may also keep `place` (`me` or
 `folder`), `file` (the path of its file inside the queries folder) and `query` (the query of one for me): optional
 fields of version 1, which an older Datardo leaves out when it reads the file ([Q80](decisions.md#open-questions)).
@@ -90,7 +99,7 @@ carry no `version` of Datardo's, and R15.1 does not apply to them.
 
 | What | Where | Format | Promise |
 | --- | --- | --- | --- |
-| Saved queries *in the folder* | the queries folder of a connection: `<folder>/<database>/<collection>/<name>.json` | Mongoster's: `name`, `description`, `database`, `collection`, optional `connection`, `filter`, `sort`, `projection`, and the optional `collation` and `hint` (Mongoster 0.11.0, from M47), or `pipeline`, in mongosh syntax, text of several lines as an array of lines | One folder serves Datardo and Mongoster, and a team shares it through git ([D29](decisions.md#d29--saved-queries-for-me-or-in-the-queries-folder-of-a-connection)). A field Datardo does not know is kept when the file is written again; an invalid file is skipped with a warning |
+| Saved queries *in the folder* | the queries folder of a connection: `<folder>/<database>/<collection>/<name>.json` | Mongoster's: `name`, `description`, `database`, `collection`, optional `connection`, `filter`, `sort`, `projection`, and the optional `collation` and `hint` (Mongoster 0.11.0, from M47), or `pipeline`, in mongosh syntax, text of several lines as an array of lines | One folder serves Datardo and Mongoster, and a team shares it through git ([D29](decisions.md#d29--saved-queries-for-me-or-in-the-queries-folder-of-a-connection)). A field Datardo does not know is ignored, and is not kept when the file is written again, as Mongoster does (`saved-query.parse-file`); an invalid file is skipped with a warning |
 | Backups of MongoDB | the folder the user picks | mongodump's: an archive (gzipped or not), or a folder of `.bson` and `.metadata.json` files. In a folder, the names of the files and of the database folders are the collections' and databases' percent-encoded as mongodump does (`a/b` → `a%2Fb.bson`, `con` → `%63on.bson`; `backup.folder-layout`); folders written before M37 hold the names as they are and are still read: a name with a `%` is told apart by the `collectionName` of its metadata | Readable by `mongorestore`, and Datardo restores what `mongodump` wrote ([D18](decisions.md#d18--backups-in-mongodumps-formats-written-by-datardo)) |
 | Exports of documents | the file the user picks | JSON, JSON Lines (canonical Extended JSON, as `mongoexport` writes it), CSV with a UTF-8 byte order mark | Importable again by Datardo and by `mongoimport` |
 | Exports of Redis keys | the file the user picks | a keys file: Redis commands as text, extension `.redis` (`key.export-text`, [D37](decisions.md#d37--keys-are-exported-as-redis-commands)) | Importable again by Datardo with the bytes and the expiry of every key, and runnable by `redis-cli` |

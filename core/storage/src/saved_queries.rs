@@ -29,7 +29,8 @@ pub struct StoredStage {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum StoredQueryText {
-    /// A find: its filter, sort and projection.
+    /// A find: its filter, sort and projection, and its collation and hint (from M47), each left out when empty, as
+    /// a find kept before them.
     Find {
         /// The filter as typed.
         filter: String,
@@ -37,6 +38,12 @@ pub enum StoredQueryText {
         sort: String,
         /// The projection as typed.
         projection: String,
+        /// The collation as typed; empty for none.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        collation: String,
+        /// The hint as typed: the name of an index or its keys; empty for none.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        hint: String,
     },
     /// A pipeline: its stages.
     Pipeline {
@@ -99,7 +106,13 @@ pub fn stored_query_of(value: Option<&Json>) -> Option<StoredQueryText> {
         }
         Some("find") => {
             let text = |field: &str| js::text(object, field).unwrap_or_default().to_owned();
-            Some(StoredQueryText::Find { filter: text("filter"), sort: text("sort"), projection: text("projection") })
+            Some(StoredQueryText::Find {
+                filter: text("filter"),
+                sort: text("sort"),
+                projection: text("projection"),
+                collation: text("collation"),
+                hint: text("hint"),
+            })
         }
         _ => None,
     }
@@ -287,6 +300,8 @@ pub(crate) mod tests {
                 filter: "{ status: \"paid\" }".to_owned(),
                 sort: String::new(),
                 projection: String::new(),
+                collation: String::new(),
+                hint: String::new(),
             },
             at: 1_763_000_000_000.0,
         }
@@ -316,7 +331,7 @@ pub(crate) mod tests {
         folder.join("saved-queries").join(name)
     }
 
-    mod the_saved_queries_file {
+    pub(crate) mod the_saved_queries_file {
         use super::*;
 
         #[test]
@@ -348,6 +363,39 @@ pub(crate) mod tests {
             assert_eq!(again.load().unwrap(), Found::Current);
             assert_eq!(queries_of_collection(again.get(), "shop", "orders"), [&paid(), &stages()]);
             assert!(queries_of_collection(again.get(), "shop", "sales").is_empty());
+        }
+
+        /// Mario, a find with a collation and a hint (`saved-query.save`, M47).
+        pub(crate) fn mario() -> StoredQueryText {
+            StoredQueryText::Find {
+                filter: "{ name: \"mario\" }".to_owned(),
+                sort: String::new(),
+                projection: String::new(),
+                collation: "{ locale: \"it\", strength: 1 }".to_owned(),
+                hint: "name_1".to_owned(),
+            }
+        }
+
+        #[test]
+        fn reads_the_file_recorded_at_version_1_with_a_find_kept_before_the_collation_and_one_with_both() {
+            let folder = folder();
+            let recorded = std::fs::read_to_string(fixture("stored/saved-queries/v1/c-local.json")).unwrap();
+            put(&file_path(folder.path(), "c-local.json"), recorded.clone());
+            let mut store = Store::new(folder.path(), kind("c-local"));
+            assert_eq!(store.load().unwrap(), Found::Current);
+            let queries = queries_of_collection(store.get(), "shop", "people");
+            assert_eq!(queries.iter().map(|query| query.query.clone()).collect::<Vec<_>>(), [paid().query, mario()]);
+            store.set(with_collection_queries(
+                store.get(),
+                "shop",
+                "people",
+                &queries.into_iter().cloned().collect::<Vec<_>>(),
+            ));
+            store.flush().unwrap();
+            let written = json(&file_path(folder.path(), "c-local.json"));
+            let kept: Json = serde_json::from_str(&recorded).unwrap();
+            assert_eq!(written["queries"], kept["queries"]);
+            assert!(written["queries"][0]["query"].get("collation").is_none());
         }
 
         #[test]

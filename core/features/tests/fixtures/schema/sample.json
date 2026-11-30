@@ -13,7 +13,11 @@
           "database": "shop",
           "collection": "orders",
           "method": "estimatedDocumentCount",
-          "arguments": [],
+          "arguments": [
+            {
+              "comment": "datardo:run"
+            }
+          ],
           "timeLimitMs": 60000
         },
         "sampled": {
@@ -22,8 +26,22 @@
           "collection": "orders",
           "method": "aggregate",
           "arguments": [
-            [{ "$sample": { "size": { "$numberInt": "1000" } } }],
-            { "allowDiskUse": true, "maxTimeMS": { "$numberInt": "120000" } }
+            [
+              {
+                "$sample": {
+                  "size": {
+                    "$numberInt": "1000"
+                  }
+                }
+              }
+            ],
+            {
+              "allowDiskUse": true,
+              "maxTimeMS": {
+                "$numberInt": "120000"
+              },
+              "comment": "datardo:run"
+            }
           ],
           "timeLimitMs": 120000,
           "limit": 1000
@@ -34,8 +52,20 @@
           "collection": "orders",
           "method": "aggregate",
           "arguments": [
-            [{ "$limit": { "$numberInt": "1000" } }],
-            { "allowDiskUse": true, "maxTimeMS": { "$numberInt": "120000" } }
+            [
+              {
+                "$limit": {
+                  "$numberInt": "1000"
+                }
+              }
+            ],
+            {
+              "allowDiskUse": true,
+              "maxTimeMS": {
+                "$numberInt": "120000"
+              },
+              "comment": "datardo:run"
+            }
           ],
           "timeLimitMs": 120000,
           "limit": 1000
@@ -45,7 +75,10 @@
     }
   },
   {
-    "args": { "filter": "{ status: \"paid\" }", "size": 100 },
+    "args": {
+      "filter": "{ status: \"paid\" }",
+      "size": 100
+    },
     "inTab": false,
     "view": false,
     "start": {
@@ -58,7 +91,17 @@
           "database": "shop",
           "collection": "orders",
           "method": "countDocuments",
-          "arguments": [{ "status": "paid" }, { "maxTimeMS": { "$numberInt": "60000" } }],
+          "arguments": [
+            {
+              "status": "paid"
+            },
+            {
+              "maxTimeMS": {
+                "$numberInt": "60000"
+              },
+              "comment": "datardo:run"
+            }
+          ],
           "timeLimitMs": 60000
         },
         "sampled": {
@@ -67,8 +110,27 @@
           "collection": "orders",
           "method": "aggregate",
           "arguments": [
-            [{ "$match": { "status": "paid" } }, { "$sample": { "size": { "$numberInt": "100" } } }],
-            { "allowDiskUse": true, "maxTimeMS": { "$numberInt": "120000" } }
+            [
+              {
+                "$match": {
+                  "status": "paid"
+                }
+              },
+              {
+                "$sample": {
+                  "size": {
+                    "$numberInt": "100"
+                  }
+                }
+              }
+            ],
+            {
+              "allowDiskUse": true,
+              "maxTimeMS": {
+                "$numberInt": "120000"
+              },
+              "comment": "datardo:run"
+            }
           ],
           "timeLimitMs": 120000,
           "limit": 100
@@ -79,8 +141,25 @@
           "collection": "orders",
           "method": "aggregate",
           "arguments": [
-            [{ "$match": { "status": "paid" } }, { "$limit": { "$numberInt": "100" } }],
-            { "allowDiskUse": true, "maxTimeMS": { "$numberInt": "120000" } }
+            [
+              {
+                "$match": {
+                  "status": "paid"
+                }
+              },
+              {
+                "$limit": {
+                  "$numberInt": "100"
+                }
+              }
+            ],
+            {
+              "allowDiskUse": true,
+              "maxTimeMS": {
+                "$numberInt": "120000"
+              },
+              "comment": "datardo:run"
+            }
           ],
           "timeLimitMs": 120000,
           "limit": 100
@@ -90,7 +169,10 @@
     }
   },
   {
-    "args": { "filter": "", "size": 10000 },
+    "args": {
+      "filter": "",
+      "size": 10000
+    },
     "inTab": true,
     "view": true,
     "start": {
@@ -104,7 +186,15 @@
           "database": "shop",
           "collection": "orders",
           "method": "countDocuments",
-          "arguments": [{}, { "maxTimeMS": { "$numberInt": "60000" } }],
+          "arguments": [
+            {},
+            {
+              "maxTimeMS": {
+                "$numberInt": "60000"
+              },
+              "comment": "datardo:run"
+            }
+          ],
           "timeLimitMs": 60000
         },
         "sampled": {
@@ -113,8 +203,22 @@
           "collection": "orders",
           "method": "aggregate",
           "arguments": [
-            [{ "$sample": { "size": { "$numberInt": "10000" } } }],
-            { "allowDiskUse": true, "maxTimeMS": { "$numberInt": "120000" } }
+            [
+              {
+                "$sample": {
+                  "size": {
+                    "$numberInt": "10000"
+                  }
+                }
+              }
+            ],
+            {
+              "allowDiskUse": true,
+              "maxTimeMS": {
+                "$numberInt": "120000"
+              },
+              "comment": "datardo:run"
+            }
           ],
           "timeLimitMs": 120000,
           "limit": 10000
@@ -125,8 +229,20 @@
           "collection": "orders",
           "method": "aggregate",
           "arguments": [
-            [{ "$limit": { "$numberInt": "10000" } }],
-            { "allowDiskUse": true, "maxTimeMS": { "$numberInt": "120000" } }
+            [
+              {
+                "$limit": {
+                  "$numberInt": "10000"
+                }
+              }
+            ],
+            {
+              "allowDiskUse": true,
+              "maxTimeMS": {
+                "$numberInt": "120000"
+              },
+              "comment": "datardo:run"
+            }
           ],
           "timeLimitMs": 120000,
           "limit": 10000
@@ -136,7 +252,10 @@
     }
   },
   {
-    "args": { "filter": "{ at: { $gte: ISODate(\"2024-01-01\") }, n: 3000000000 }", "size": 5 },
+    "args": {
+      "filter": "{ at: { $gte: ISODate(\"2024-01-01\") }, n: 3000000000 }",
+      "size": 5
+    },
     "inTab": true,
     "view": false,
     "start": {
@@ -151,8 +270,24 @@
           "collection": "orders",
           "method": "countDocuments",
           "arguments": [
-            { "at": { "$gte": { "$date": { "$numberLong": "1704067200000" } } }, "n": { "$numberLong": "3000000000" } },
-            { "maxTimeMS": { "$numberInt": "60000" } }
+            {
+              "at": {
+                "$gte": {
+                  "$date": {
+                    "$numberLong": "1704067200000"
+                  }
+                }
+              },
+              "n": {
+                "$numberLong": "3000000000"
+              }
+            },
+            {
+              "maxTimeMS": {
+                "$numberInt": "60000"
+              },
+              "comment": "datardo:run"
+            }
           ],
           "timeLimitMs": 60000
         },
@@ -165,13 +300,33 @@
             [
               {
                 "$match": {
-                  "at": { "$gte": { "$date": { "$numberLong": "1704067200000" } } },
-                  "n": { "$numberLong": "3000000000" }
+                  "at": {
+                    "$gte": {
+                      "$date": {
+                        "$numberLong": "1704067200000"
+                      }
+                    }
+                  },
+                  "n": {
+                    "$numberLong": "3000000000"
+                  }
                 }
               },
-              { "$sample": { "size": { "$numberInt": "1000" } } }
+              {
+                "$sample": {
+                  "size": {
+                    "$numberInt": "1000"
+                  }
+                }
+              }
             ],
-            { "allowDiskUse": true, "maxTimeMS": { "$numberInt": "120000" } }
+            {
+              "allowDiskUse": true,
+              "maxTimeMS": {
+                "$numberInt": "120000"
+              },
+              "comment": "datardo:run"
+            }
           ],
           "timeLimitMs": 120000,
           "limit": 1000
@@ -185,13 +340,31 @@
             [
               {
                 "$match": {
-                  "at": { "$gte": { "$date": { "$numberLong": "1704067200000" } } },
-                  "n": { "$numberLong": "3000000000" }
+                  "at": {
+                    "$gte": {
+                      "$date": {
+                        "$numberLong": "1704067200000"
+                      }
+                    }
+                  },
+                  "n": {
+                    "$numberLong": "3000000000"
+                  }
                 }
               },
-              { "$limit": { "$numberInt": "1000" } }
+              {
+                "$limit": {
+                  "$numberInt": "1000"
+                }
+              }
             ],
-            { "allowDiskUse": true, "maxTimeMS": { "$numberInt": "120000" } }
+            {
+              "allowDiskUse": true,
+              "maxTimeMS": {
+                "$numberInt": "120000"
+              },
+              "comment": "datardo:run"
+            }
           ],
           "timeLimitMs": 120000,
           "limit": 1000
@@ -201,7 +374,9 @@
     }
   },
   {
-    "args": { "filter": "{ status: " },
+    "args": {
+      "filter": "{ status: "
+    },
     "inTab": false,
     "view": false,
     "start": {

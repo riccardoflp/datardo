@@ -176,6 +176,27 @@ mod tests {
         }
 
         #[test]
+        fn hands_the_window_a_find_with_its_collation_and_its_hint_to_fill_their_fields() {
+            let mario = QueryText::Find(
+                crate::saved_query::types::FindText::new("{ name: \"mario\" }", "", "")
+                    .with_options("{ locale: \"it\", strength: 1 }", "status_1"),
+            );
+            let outcome =
+                plan(&on_t1(), &answers_with(&json!({ "query": query_json(&mario), "name": "mario" }))).unwrap();
+            assert_eq!(
+                app_args(&outcome, "saved-query.load")["query"],
+                json!({
+                    "kind": "find",
+                    "filter": "{ name: \"mario\" }",
+                    "sort": "",
+                    "projection": "",
+                    "collation": "{ locale: \"it\", strength: 1 }",
+                    "hint": "status_1",
+                })
+            );
+        }
+
+        #[test]
         fn switches_to_the_pipeline_editor_with_its_stages_disabled_ones_disabled_and_runs_the_whole_pipeline() {
             let stages = pipeline(&[("$match", "{}", true), ("$sort", "{ a: 1 }", false)]);
             let outcome = plan(&on_t1(), &answers_with(&json!({ "query": query_json(&stages) }))).unwrap();

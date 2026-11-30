@@ -10,7 +10,8 @@ import type { Count, CountedKind } from '../../features/query/count';
 import type { FieldHint } from '../../features/query/field-hints';
 import { keptQuery, keptText } from '../../features/query/restore';
 import { cancelledLine, checkedQuery, failureLine, type RunResult } from '../../features/query/run';
-import type { ErrorLine, PageSize, QueryTexts } from '../../features/query/types';
+import { optionFields, type ErrorLine, type PageSize, type QueryTexts } from '../../features/query/types';
+import { findOfTexts, queryJson } from '../../features/saved-query/types';
 import { countAgain } from '../../features/table/paging';
 import { selectionAfter } from '../../features/table/selection';
 import { setting } from '../../features/settings/read';
@@ -131,7 +132,13 @@ function refused(ref: CollectionRef, texts: QueryTexts, now: number): boolean {
   }
   changeCollection(ref.tab, (before) => ({
     ...before,
-    query: { ...before.query, invalid: checked.invalid, error: { message: checked.message, runAgain: false } },
+    query: {
+      ...before.query,
+      invalid: checked.invalid,
+      // A field of the options at fault opens their row, so that its outline is seen (`query.find-options`).
+      optionsOpen: before.query.optionsOpen || checked.invalid.some((field) => optionFields.includes(field)),
+      error: { message: checked.message, runAgain: false },
+    },
   }));
   return true;
 }
@@ -329,8 +336,7 @@ function applyStep(tab: TabId, step: RunStep): void {
   }
   if (progress.how.texts === 'bar') {
     // A find that ran without an error is added to the recent queries of its collection (`saved-query.recent`).
-    const { filter, sort, project } = textsRan(collectionOf(tab));
-    recordRecent(progress.ref, { kind: 'find', filter, sort, projection: project });
+    recordRecent(progress.ref, queryJson(findOfTexts(textsRan(collectionOf(tab)))));
   }
 }
 

@@ -9,15 +9,22 @@
 import type { Json } from '../../shared/engine-request';
 import type { Pin } from '../../shared/state/nav';
 import { type Stage } from '../aggregate/types';
+import type { QueryState, QueryTexts } from '../query/types';
 
 export type { Stage };
 
-/** A find as typed in the query bar: its filter, sort and projection in mongosh syntax. */
+/**
+ * A find as typed in the query bar: its filter, sort and projection in mongosh syntax, and the collation and the hint
+ * of **Options** (`query.find-options`), each only when it is not empty, so that a find kept before them reads the
+ * same.
+ */
 export interface FindText {
   readonly kind: 'find';
   readonly filter: string;
   readonly sort: string;
   readonly projection: string;
+  readonly collation?: string;
+  readonly hint?: string;
 }
 
 /** A pipeline as the pipeline editor holds it: every stage, disabled ones included. */
@@ -92,11 +99,15 @@ function stageOf(value: unknown): Stage | undefined {
 export function readQueryText(value: unknown): QueryText | undefined {
   const fields = fieldsOf(value);
   if (fields['kind'] === 'find') {
+    const collation = textOf(fields, 'collation');
+    const hint = textOf(fields, 'hint');
     return {
       kind: 'find',
       filter: textOf(fields, 'filter'),
       sort: textOf(fields, 'sort'),
       projection: textOf(fields, 'projection'),
+      ...(collation === '' ? {} : { collation }),
+      ...(hint === '' ? {} : { hint }),
     };
   }
   if (fields['kind'] !== 'pipeline' || !Array.isArray(fields['stages'])) {
@@ -106,10 +117,17 @@ export function readQueryText(value: unknown): QueryText | undefined {
   return stages.every((stage) => stage !== undefined) ? { kind: 'pipeline', stages } : undefined;
 }
 
-/** A query as JSON, for the arguments of a step. */
+/** A query as JSON, for the arguments of a step; a find's collation and hint only when they are not empty. */
 export function queryJson(query: QueryText): Json {
   return query.kind === 'find'
-    ? { kind: 'find', filter: query.filter, sort: query.sort, projection: query.projection }
+    ? {
+        kind: 'find',
+        filter: query.filter,
+        sort: query.sort,
+        projection: query.projection,
+        ...(query.collation === undefined || query.collation === '' ? {} : { collation: query.collation }),
+        ...(query.hint === undefined || query.hint === '' ? {} : { hint: query.hint }),
+      }
     : {
         kind: 'pipeline',
         stages: query.stages.map((stage) => ({ name: stage.name, body: stage.body, enabled: stage.enabled })),
@@ -132,4 +150,33 @@ export function pinOfSaved(query: SavedQuery): Extract<Pin, { kind: 'saved-query
   return query.place === 'me'
     ? { ...where, name: query.name, place: 'me', query: queryJson(query.query) }
     : { ...where, name: query.name, place: 'folder', file: query.file };
+}
+
+/** The find of the texts of a query bar, as `saved-query.save` and `saved-query.recent` take it. */
+export function findOfTexts(texts: QueryTexts): FindText {
+  return {
+    kind: 'find',
+    filter: texts.filter,
+    sort: texts.sort,
+    projection: texts.project,
+    ...(texts.collation === '' ? {} : { collation: texts.collation }),
+    ...(texts.hint === '' ? {} : { hint: texts.hint }),
+  };
+}
+
+/**
+ * Feature: saved-query.run, in the window
+ *
+ * The query bar with a find put back in it: its filter, sort, projection, collation and hint replace those of the
+ * bar, an empty one emptying its field, the other fields kept; the row of **Collation** and **Hint** opens when either
+ * is filled, and stays as it was otherwise.
+ */
+export function withFindLoaded(state: QueryState, find: FindText): QueryState {
+  const collation = find.collation ?? '';
+  const hint = find.hint ?? '';
+  return {
+    ...state,
+    texts: { ...state.texts, filter: find.filter, sort: find.sort, project: find.projection, collation, hint },
+    optionsOpen: state.optionsOpen || collation.trim() !== '' || hint.trim() !== '',
+  };
 }

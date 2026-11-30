@@ -8,17 +8,28 @@ import { emptySelection } from '../table/types';
 /** How a collection tab queries its collection (`query.mode`). */
 export type QueryMode = 'find' | 'aggregate';
 
-/** The five fields of the query bar. */
-export type QueryField = 'filter' | 'sort' | 'project' | 'skip' | 'limit';
+/** The five fields of the query bar, and the two of the row that **Options** opens (`query.find-options`). */
+export type QueryField = 'filter' | 'sort' | 'project' | 'skip' | 'limit' | 'collation' | 'hint';
 
-/** The texts of the five fields. */
+/** The texts of the seven fields. */
 export type QueryTexts = Readonly<Record<QueryField, string>>;
 
-/** The fields in the order of the bar. */
-export const queryFields: readonly QueryField[] = ['filter', 'sort', 'project', 'skip', 'limit'];
+/** The fields in the order of the bar, then those of the row of the options. */
+export const queryFields: readonly QueryField[] = ['filter', 'sort', 'project', 'skip', 'limit', 'collation', 'hint'];
 
-/** Every field empty: every document, in the order of the server, every field. */
-export const emptyTexts: QueryTexts = { filter: '', sort: '', project: '', skip: '', limit: '' };
+/** The fields of the row that **Options** opens. */
+export const optionFields: readonly QueryField[] = ['collation', 'hint'];
+
+/** Every field empty: every document, in the order of the server, every field, no collation and no hint. */
+export const emptyTexts: QueryTexts = {
+  filter: '',
+  sort: '',
+  project: '',
+  skip: '',
+  limit: '',
+  collation: '',
+  hint: '',
+};
 
 /** The page sizes the paging row offers. */
 export const pageSizes = [10, 20, 50, 100, 200, 500] as const;
@@ -54,19 +65,22 @@ export interface QueryState {
   readonly page: number;
   readonly pageSize: PageSize;
   readonly builderOpen: boolean;
+  /** Whether **Options** opened the row of **Collation** and **Hint**; the row also shows while one has a text. */
+  readonly optionsOpen: boolean;
   readonly error?: ErrorLine;
   /** The fields outlined as invalid when the query was run. */
   readonly invalid: readonly QueryField[];
   readonly selection: Selection;
 }
 
-/** A tab's query when nothing is kept: Find, empty fields, page 1, page size 50, the builder closed. */
+/** A tab's query when nothing is kept: Find, empty fields, page 1, page size 50, the builder and the options closed. */
 export const initialQuery: QueryState = {
   mode: 'find',
   texts: emptyTexts,
   page: 1,
   pageSize: defaultPageSize,
   builderOpen: false,
+  optionsOpen: false,
   invalid: [],
   selection: emptySelection,
 };

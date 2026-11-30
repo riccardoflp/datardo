@@ -34,9 +34,8 @@ pub mod file {
     /// *"connection" must be a string.*
     pub const CONNECTION: &str = "\"connection\" must be a string.";
 
-    /// *it has both a "pipeline" and "filter", "sort" or "projection": keep one or the other.*
-    pub const BOTH: &str =
-        "it has both a \"pipeline\" and \"filter\", \"sort\" or \"projection\": keep one or the other.";
+    /// *it has both a "pipeline" and "filter", "sort", "projection", "collation" or "hint": keep one or the other.*
+    pub const BOTH: &str = "it has both a \"pipeline\" and \"filter\", \"sort\", \"projection\", \"collation\" or \"hint\": keep one or the other.";
 
     /// *"pipeline" must be an array of stages.*
     pub const PIPELINE_NOT_ARRAY: &str = "\"pipeline\" must be an array of stages.";

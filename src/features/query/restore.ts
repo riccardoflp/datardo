@@ -1,8 +1,9 @@
 /**
  * Feature: query.restore
  *
- * A collection tab comes back as it was left: its mode, its query as last run, its page and page size, and whether
- * the builder was open. What is kept may be missing or partly unusable; each part then takes its default.
+ * A collection tab comes back as it was left: its mode, its query as last run with its collation and its hint, its
+ * page and page size, and whether the builder and the row of the options were open. What is kept may be missing or
+ * partly unusable; each part then takes its default, an empty collation and hint for a tab kept before them.
  */
 import { emptySelection } from '../table/types';
 import {
@@ -23,6 +24,7 @@ export interface KeptQuery {
   readonly page: number;
   readonly pageSize: PageSize;
   readonly builderOpen: boolean;
+  readonly optionsOpen: boolean;
 }
 
 function fieldsOf(kept: unknown): Readonly<Record<string, unknown>> {
@@ -62,6 +64,7 @@ export function restoredQuery(kept: unknown): KeptQuery {
     page: typeof page === 'number' && Number.isInteger(page) && page >= 1 ? page : 1,
     pageSize: isPageSize(fields['pageSize']) ? fields['pageSize'] : defaultPageSize,
     builderOpen: fields['builderOpen'] === true,
+    optionsOpen: fields['optionsOpen'] === true,
   };
 }
 
@@ -73,6 +76,7 @@ export function keptQuery(state: QueryState): KeptQuery {
     page: state.page,
     pageSize: state.pageSize,
     builderOpen: state.builderOpen,
+    optionsOpen: state.optionsOpen,
   };
 }
 
@@ -90,6 +94,7 @@ export function restoredState(kept: KeptQuery): QueryState {
     page: kept.page,
     pageSize: kept.pageSize,
     builderOpen: kept.builderOpen,
+    optionsOpen: kept.optionsOpen,
     invalid: [],
     selection: emptySelection,
   };

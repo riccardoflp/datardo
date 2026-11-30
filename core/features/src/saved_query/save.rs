@@ -394,12 +394,14 @@ mod tests {
     mod saved_query_save {
         use super::super::*;
         use crate::connection::testing::{assert_json, assert_match, merged, mongo_connection, state_of};
+        use crate::saved_query::parse_file::parsed_query_file;
         use crate::saved_query::read_folder::folder_queries_of_replies;
         use crate::saved_query::testing::{
             REPO_FOLDER, answers_with, answers_with_more, app_args, app_state, context_on, context_on_local,
             file_steps, find, in_folder, list_json, mine, now, paid, pipeline, plan_of, query_args, question_of,
             step_texts, written_text,
         };
+        use crate::saved_query::types::query_json;
         use datardo_shared::feature::Reply;
         use datardo_shared::json::{js_number, to_json};
 
@@ -618,6 +620,24 @@ mod tests {
                     "message": "Nothing to save: the pipeline has no stages.",
                 }),
             );
+        }
+
+        #[test]
+        fn writes_mario_in_the_folder_with_its_collation_and_its_hint_and_saves_a_find_with_only_a_collation() {
+            let mario = QueryText::Find(
+                FindText::new("{ name: \"mario\" }", "", "").with_options("{ locale: \"it\", strength: 1 }", "name_1"),
+            );
+            let outcome = planned(&saving(&query_args(&mario), &json!({ "name": "Mario", "place": "folder" })));
+            let written = written_text(file_steps(&outcome).first().copied());
+            let file: Json = serde_json::from_str(&written).unwrap();
+            assert_eq!(
+                (file["collation"].as_str(), file["hint"].as_str()),
+                (Some("{ locale: \"it\", strength: 1 }"), Some("name_1"))
+            );
+            assert_eq!(parsed_query_file(&written).map(|read| read.query), Ok(mario));
+            let only = QueryText::Find(FindText::new("", "", "").with_options("{ locale: \"it\" }", ""));
+            let outcome = planned(&saving(&query_args(&only), &json!({ "name": "Italian", "place": "me" })));
+            assert_eq!(app_args(&outcome, "saved-query.set-mine")["queries"][0]["query"], query_json(&only));
         }
 
         #[test]

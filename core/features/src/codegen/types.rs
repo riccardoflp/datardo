@@ -370,8 +370,13 @@ mod tests {
     }
 
     fn assert_recorded(language: CodeLanguage, recorded: &str) {
-        let query =
-            CodeQuery::Find { filter: every_type(), projection: None, sort: Some(document(json!({ "at": -1 }))) };
+        let query = CodeQuery::Find {
+            filter: every_type(),
+            projection: None,
+            sort: Some(document(json!({ "at": -1 }))),
+            collation: None,
+            hint: None,
+        };
         assert_eq!(generated_code(language, &query, &program()), recorded);
     }
 
@@ -493,7 +498,10 @@ mod tests {
         #[test]
         fn writes_object_id_after_go_code_with_an_object_id_and_not_decimal128() {
             let filter = document(json!({ "_id": object_id() }));
-            let code = go_code(&CodeQuery::Find { filter, projection: None, sort: None }, &lines());
+            let code = go_code(
+                &CodeQuery::Find { filter, projection: None, sort: None, collation: None, hint: None },
+                &lines(),
+            );
             assert!(code.contains("\nfunc objectID(hex string) bson.ObjectID {\n"));
             assert!(!code.contains("decimal128"));
         }
@@ -501,7 +509,10 @@ mod tests {
         #[test]
         fn writes_decimal128_before_object_id_when_go_code_uses_both() {
             let filter = document(json!({ "_id": object_id(), "d": decimal() }));
-            let code = go_code(&CodeQuery::Find { filter, projection: None, sort: None }, &lines());
+            let code = go_code(
+                &CodeQuery::Find { filter, projection: None, sort: None, collation: None, hint: None },
+                &lines(),
+            );
             assert!(code.find("func decimal128").unwrap() < code.find("func objectID").unwrap());
         }
 

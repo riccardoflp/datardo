@@ -121,8 +121,6 @@ Acceptance:
 - **Ported from**: `src/collectionPanel.ts` (`explain`), `src/webview/main.ts` (`explain`). The time limit of the
   setting and the collation and the hint are Mongoster 0.11.0's: query.timeout and query.find-options
   (`docs/features/03-collection-tab.md`), `src/collectionPanel.ts › explain` (`timeoutSeconds`, `findOptions`).
-- **Differs**: (M47) The explain is always sent with `maxTimeMS` 60000, whatever the setting, and a find is explained
-  without a collation or a hint.
 
 Rules:
 
@@ -149,10 +147,10 @@ Acceptance:
 - [ ] On a read-only connection the explain of a find and of a pipeline without a stage that writes runs.
 - [ ] With `datardo.query.timeLimitSeconds` at 5, an explain that takes longer than 5 seconds is sent with `maxTimeMS`
       5000 and shows the server's error about the time limit; at 0 it is sent without `maxTimeMS`, in **Find** and in
-      **Aggregate**. *(differs)*
+      **Aggregate**.
 - [ ] With the collation `{ locale: "it", strength: 1 }` and the hint `by_city` in the bar, the explain of the find has
       both, and its winning plan reads the index `by_city`; with the collation `{ strength: 2 }` nothing is sent and
-      **Collation** is marked. *(differs)*
+      **Collation** is marked.
 
 ### `explain.summary` — The summary of an explain
 

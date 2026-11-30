@@ -5,6 +5,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { editorJson } from '../../../features/aggregate/types';
+import { findOfTexts, queryJson } from '../../../features/saved-query/types';
 import type { IntentResult } from '../../../shared/bridge';
 import type { Json } from '../../../shared/engine-request';
 import { featureId, type Place, type TabId } from '../../../shared/ids';
@@ -69,9 +70,7 @@ export function queryOfTab(ref: CollectionRef): { readonly [key: string]: Json }
   if (query.mode === 'aggregate') {
     return { pipeline: editorJson(pipelineOf(ref.tab).draft) };
   }
-  return {
-    query: { kind: 'find', filter: query.texts.filter, sort: query.texts.sort, projection: query.texts.project },
-  };
+  return { query: queryJson(findOfTexts(query.texts)) };
 }
 
 /** A find or a pipeline that ran without an error is added to the recent queries of its collection. */

@@ -10,16 +10,23 @@ use crate::chart::draw::{BuiltStages, built_stages};
 use crate::chart::pipeline::chart_stages;
 use crate::chart::text as chart_text;
 use crate::chart::types::{ChartOptions, ChartSource, EditorStage, JsonDocument, ParsedText};
+use crate::query::parse::{id_of_time, parsed_value};
+use crate::query::text as query_text;
 use datardo_shared::js::date_parse;
 use datardo_shared::js::js_entries;
 use datardo_shared::js::js_number_text;
+use datardo_shared::js::js_trim;
 use datardo_shared::js::{base64_decode, json_to_number};
 use datardo_shared::json::Json;
 use serde::{Deserialize, Serialize};
 
-/// A find, with its filter and the projection and sort there are; or an aggregate with its stages.
+/// A find, with its filter and the projection, sort, collation and hint there are; or an aggregate with its stages.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "a query is made once for the code shown, and boxed where it is kept (CodeResult)"
+)]
 pub enum CodeQuery {
     /// A find.
     Find {
@@ -31,6 +38,12 @@ pub enum CodeQuery {
         /// Its sort, when there is one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         sort: Option<JsonDocument>,
+        /// Its collation, when there is one: `{ locale: "it", strength: 1 }`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        collation: Option<JsonDocument>,
+        /// Its hint, when there is one: the name of an index (a string) or its keys (a document).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        hint: Option<Json>,
     },
     /// An aggregate.
     Aggregate {
@@ -74,6 +87,12 @@ pub enum CodeSourceKind {
         projection: ParsedText,
         /// The sort as parsed.
         sort: ParsedText,
+        /// The collation of **Options** as parsed; nothing typed when the tab has none.
+        #[serde(default = "nothing_typed")]
+        collation: ParsedText,
+        /// The hint of **Options** as typed: the name of an index, quoted or not, or its keys.
+        #[serde(default)]
+        hint: String,
     },
     /// The pipeline editor.
     Aggregate {
@@ -111,6 +130,10 @@ pub enum CodeResult {
     },
 }
 
+fn nothing_typed() -> ParsedText {
+    ParsedText::Empty
+}
+
 /// Whether a value is a document, not a value of a BSON type such as `ObjectId("…")`.
 fn plain_document(value: &Json) -> Option<&JsonDocument> {
     match value {
@@ -133,18 +156,136 @@ fn part_of(parsed: &ParsedText, not_object: &str, keep_empty: bool) -> Result<Op
     }
 }
 
-fn find_result(
-    source: &CodeSource,
-    filter: &ParsedText,
-    projection: &ParsedText,
-    sort: &ParsedText,
-) -> Result<CodeResult, String> {
+/// The hint as typed (Mongoster 0.11.0's `hintValue`): the keys of an index (`{ status: 1 }`), or its name, quoted or
+/// not (`status_1`, `"status_1"`); `None` when nothing is typed.
+///
+/// # Errors
+/// The parser's message for a text that does not parse; *Hint must be the name of an index or its keys* for keys that
+/// are not a document, or quotes that hold no name.
+pub fn hint_value(typed: &str) -> Result<Option<Json>, String> {
+    let trimmed = js_trim(typed);
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if !trimmed.starts_with(['{', '"', '\'', '`']) {
+        return Ok(Some(Json::from(trimmed)));
+    }
+    let value = parsed_value(trimmed, 0.0, &|| id_of_time(0.0)).map_err(|error| error.message)?;
+    let fits = if trimmed.starts_with('{') {
+        plain_document(&value).is_some()
+    } else {
+        value.as_str().is_some_and(|name| !name.is_empty())
+    };
+    if fits { Ok(Some(value)) } else { Err(query_text::find_options::HINT.to_owned()) }
+}
+
+/// The hint worth passing: a name that is not blank, or keys that are not `{}`.
+#[must_use]
+pub fn hint_of(hint: Option<&Json>) -> Option<&Json> {
+    hint.filter(|hint| match hint {
+        Json::String(name) => !js_trim(name).is_empty(),
+        Json::Object(keys) => !keys.is_empty(),
+        _ => false,
+    })
+}
+
+/// The collation worth passing: a document that is not `{}`.
+#[must_use]
+pub fn collation_of(collation: Option<&JsonDocument>) -> Option<&JsonDocument> {
+    collation.filter(|collation| !collation.is_empty())
+}
+
+/// The `caseFirst` of a collation.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CaseFirst {
+    /// `upper`.
+    Upper,
+    /// `lower`.
+    Lower,
+    /// `off`.
+    Off,
+}
+
+/// The options of a collation that the typed drivers (Java, C#, Go) have a name for, each only with a value of its
+/// type: those languages take a collation as an object of their own, so an option they do not know, or a value that
+/// is not one of the option's, is left out rather than written as code that does not compile.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct CollationFields {
+    /// `locale`, which every collation needs.
+    pub locale: String,
+    /// `caseLevel`.
+    pub case_level: Option<bool>,
+    /// `caseFirst`.
+    pub case_first: Option<CaseFirst>,
+    /// `strength`, 1 to 5.
+    pub strength: Option<u8>,
+    /// `numericOrdering`.
+    pub numeric_ordering: Option<bool>,
+    /// `alternate`: `true` for `shifted`, `false` for `non-ignorable`.
+    pub alternate_shifted: Option<bool>,
+    /// `maxVariable`: `true` for `punct`, `false` for `space`.
+    pub max_variable_punct: Option<bool>,
+    /// `normalization`.
+    pub normalization: Option<bool>,
+    /// `backwards`.
+    pub backwards: Option<bool>,
+}
+
+/// The names of the strengths of a collation, from 1.
+pub const STRENGTHS: [&str; 5] = ["Primary", "Secondary", "Tertiary", "Quaternary", "Identical"];
+
+/// The options of a collation the typed drivers have a name for; `None` without a `locale` that is a text.
+#[must_use]
+pub fn collation_fields(collation: Option<&JsonDocument>) -> Option<CollationFields> {
+    let collation = collation_of(collation)?;
+    let locale = collation.get("locale").and_then(Json::as_str).filter(|locale| !locale.is_empty())?;
+    let flag = |key: &str| collation.get(key).and_then(Json::as_bool);
+    let word = |key: &str| collation.get(key).and_then(Json::as_str);
+    let number = match collation.get("strength") {
+        Some(Json::Number(number)) => number.as_f64(),
+        Some(Json::Object(wrapper)) if typed_key(collation.get("strength")).is_some() => {
+            wrapper.values().next().and_then(Json::as_str).and_then(|digits| js_trim(digits).parse::<f64>().ok())
+        }
+        _ => None,
+    };
+    Some(CollationFields {
+        locale: locale.to_owned(),
+        case_level: flag("caseLevel"),
+        case_first: match word("caseFirst") {
+            Some("upper") => Some(CaseFirst::Upper),
+            Some("lower") => Some(CaseFirst::Lower),
+            Some("off") => Some(CaseFirst::Off),
+            _ => None,
+        },
+        strength: [1_u8, 2, 3, 4, 5].into_iter().find(|each| number == Some(f64::from(*each))),
+        numeric_ordering: flag("numericOrdering"),
+        alternate_shifted: match word("alternate") {
+            Some("shifted") => Some(true),
+            Some("non-ignorable") => Some(false),
+            _ => None,
+        },
+        max_variable_punct: match word("maxVariable") {
+            Some("punct") => Some(true),
+            Some("space") => Some(false),
+            _ => None,
+        },
+        normalization: flag("normalization"),
+        backwards: flag("backwards"),
+    })
+}
+
+/// A find from the filter, the projection, the sort and the collation as parsed, and the hint as typed.
+fn find_result(source: &CodeSource, parsed: [&ParsedText; 4], hint: &str) -> Result<CodeResult, String> {
+    let [filter, projection, sort, collation] = parsed;
     let filter = part_of(filter, text::FILTER_NOT_OBJECT, true);
     let projection = part_of(projection, text::PROJECT_NOT_OBJECT, false);
     let sort = part_of(sort, text::SORT_NOT_OBJECT, false);
-    let (filter, projection, sort) = (filter?, projection?, sort?);
+    let collation = part_of(collation, text::COLLATION_NOT_OBJECT, false);
+    let hint = hint_value(hint).map_err(|message| text::invalid(&message));
+    let (filter, projection, sort, collation, hint) = (filter?, projection?, sort?, collation?, hint?);
+    let hint = hint_of(hint.as_ref()).cloned();
     Ok(CodeResult::Code {
-        query: Box::new(CodeQuery::Find { filter: filter.unwrap_or_default(), projection, sort }),
+        query: Box::new(CodeQuery::Find { filter: filter.unwrap_or_default(), projection, sort, collation, hint }),
         database: source.database.clone(),
         collection: source.collection.clone(),
         title: text::titles::FIND.to_owned(),
@@ -199,7 +340,9 @@ fn chart_result(source: &CodeSource, chart: &ChartOptions, from: &ChartSource) -
 #[must_use]
 pub fn code_query(source: &CodeSource) -> CodeResult {
     let result = match &source.shown {
-        CodeSourceKind::Find { filter, projection, sort } => find_result(source, filter, projection, sort),
+        CodeSourceKind::Find { filter, projection, sort, collation, hint } => {
+            find_result(source, [filter, projection, sort, collation], hint)
+        }
         CodeSourceKind::Aggregate { stages } => aggregate_result(source, stages),
         CodeSourceKind::Chart { chart, source: from } => chart_result(source, chart, from),
     };
@@ -419,7 +562,7 @@ pub(crate) fn hex_number(value: f64) -> String {
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
-    use super::super::testing::{find_example, int, pipeline_stages};
+    use super::super::testing::{find_example, int, lines, pipeline_stages, program};
     use super::super::types::{CodeLanguage, generated_code};
     use super::*;
     use crate::chart::types::{ChartType, ChartValue};
@@ -434,7 +577,7 @@ mod tests {
     }
 
     fn find(filter: ParsedText, projection: ParsedText, sort: ParsedText) -> CodeSource {
-        on(CodeSourceKind::Find { filter, projection, sort })
+        on(CodeSourceKind::Find { filter, projection, sort, collation: ParsedText::Empty, hint: String::new() })
     }
 
     fn stages(enabled: [bool; 4]) -> Vec<EditorStage> {
@@ -488,7 +631,7 @@ mod tests {
         #[test]
         fn gives_the_find_example_as_a_find_with_its_three_documents_with_their_types() {
             let example = find_example();
-            let CodeQuery::Find { filter, projection, sort } = &example else { panic!() };
+            let CodeQuery::Find { filter, projection, sort, .. } = &example else { panic!() };
             let result = code_query(&find(
                 value(Json::Object(filter.clone())),
                 value(Json::Object(projection.clone().unwrap())),
@@ -602,6 +745,173 @@ mod tests {
             let CodeResult::Code { query, collection, .. } = code_query(&source) else { panic!() };
             let target = CodeTarget { database: "shop".to_owned(), collection, program: false };
             assert!(generated_code(CodeLanguage::Nodejs, &query, &target).contains(".collection(\"paidOrders\")"));
+        }
+
+        /// The filter `{ name: "mario" }` with a collation and a hint as typed in **Options**.
+        fn with_options(collation: ParsedText, hint: &str) -> CodeSource {
+            let filter = value(json!({ "name": "mario" }));
+            on(CodeSourceKind::Find {
+                filter,
+                projection: ParsedText::Empty,
+                sort: ParsedText::Empty,
+                collation,
+                hint: hint.to_owned(),
+            })
+        }
+
+        fn italian() -> ParsedText {
+            value(json!({ "locale": "it", "strength": int(1) }))
+        }
+
+        fn code_in(language: CodeLanguage, source: &CodeSource, target: &CodeTarget) -> String {
+            let CodeResult::Code { query, .. } = code_query(source) else { panic!("Expected code") };
+            generated_code(language, &query, target)
+        }
+
+        #[test]
+        fn gives_a_find_with_the_collation_and_the_hint_and_its_mongosh_line() {
+            let source = with_options(italian(), "status_1");
+            let CodeResult::Code { query, .. } = code_query(&source) else { panic!("Expected code") };
+            assert_eq!(
+                serde_json::to_value(&*query).unwrap(),
+                json!({ "kind": "find", "filter": { "name": "mario" },
+                        "collation": { "locale": "it", "strength": int(1) }, "hint": "status_1" })
+            );
+            assert_eq!(
+                code_in(CodeLanguage::Mongosh, &source, &lines()),
+                "db.getCollection(\"orders\").find({ name: \"mario\" }).collation({ locale: \"it\", strength: 1 }).hint(\"status_1\");\n"
+            );
+            assert_eq!(code_query(&with_options(italian(), "\"status_1\"")), code_query(&source));
+        }
+
+        #[test]
+        fn writes_the_collation_and_the_hint_in_python_java_csharp_go_and_nodejs() {
+            let source = with_options(italian(), "status_1");
+            let python = code_in(CodeLanguage::Python, &source, &lines());
+            assert!(python.contains("collation = {\"locale\": \"it\", \"strength\": 1}\n"), "{python}");
+            assert!(python.contains("hint = \"status_1\"\n"), "{python}");
+            assert!(
+                python.contains("cursor = client[\"shop\"][\"orders\"].find(query, collation=collation, hint=hint)")
+            );
+            let java = code_in(CodeLanguage::Java, &source, &lines());
+            assert!(java.contains(
+                "Collation collation = Collation.builder().locale(\"it\").collationStrength(CollationStrength.PRIMARY).build();"
+            ));
+            assert!(java.contains("collection.find(filter).collation(collation).hintString(\"status_1\")"), "{java}");
+            let whole = code_in(CodeLanguage::Java, &source, &program());
+            assert!(whole.contains("import com.mongodb.client.model.Collation;\n"));
+            assert!(whole.contains("import com.mongodb.client.model.CollationStrength;\n"));
+            let csharp = code_in(CodeLanguage::Csharp, &source, &lines());
+            assert!(csharp.contains(
+                "var options = new FindOptions { Collation = new Collation(\"it\", strength: CollationStrength.Primary), Hint = \"status_1\" };"
+            ));
+            assert!(csharp.contains("collection.Find(filter, options).ToList()"), "{csharp}");
+            let go = code_in(CodeLanguage::Go, &source, &lines());
+            assert!(go.contains("collation := &options.Collation{Locale: \"it\", Strength: 1}\n"), "{go}");
+            assert!(go.contains("hint := \"status_1\"\n"));
+            assert!(go.contains("opts := options.Find().SetCollation(collation).SetHint(hint)"));
+            let nodejs = code_in(CodeLanguage::Nodejs, &source, &lines());
+            assert!(
+                nodejs.contains("const collation = { locale: \"it\", strength: 1 };\nconst hint = \"status_1\";\n")
+            );
+            assert!(nodejs.contains(".find(filter, { collation, hint })"), "{nodejs}");
+        }
+
+        #[test]
+        fn writes_a_hint_by_keys_as_pairs_in_python_and_as_a_document_in_mongosh() {
+            let source = with_options(ParsedText::Empty, "{ status: 1 }");
+            assert!(code_in(CodeLanguage::Python, &source, &lines()).contains("hint = [(\"status\", 1)]\n"));
+            assert!(code_in(CodeLanguage::Mongosh, &source, &lines()).ends_with(".hint({ status: 1 });\n"));
+            assert!(
+                code_in(CodeLanguage::Java, &source, &lines()).contains("Document hint = new Document(\"status\", 1);")
+            );
+            assert!(
+                code_in(CodeLanguage::Csharp, &source, &lines()).contains("Hint = new BsonDocument(\"status\", 1) };")
+            );
+            assert!(
+                code_in(CodeLanguage::Go, &source, &lines()).contains("hint := bson.D{{Key: \"status\", Value: 1}}")
+            );
+        }
+
+        #[test]
+        fn writes_only_the_named_options_of_a_collation_in_java_and_go_and_the_collation_as_typed_in_mongosh() {
+            let odd = value(json!({ "locale": "it", "strength": int(7), "colour": "red" }));
+            let source = with_options(odd, "");
+            assert!(
+                code_in(CodeLanguage::Java, &source, &lines()).contains("Collation.builder().locale(\"it\").build()")
+            );
+            assert!(code_in(CodeLanguage::Go, &source, &lines()).contains("&options.Collation{Locale: \"it\"}"));
+            assert!(code_in(CodeLanguage::Csharp, &source, &lines()).contains("new Collation(\"it\")"));
+            assert!(
+                code_in(CodeLanguage::Mongosh, &source, &lines())
+                    .ends_with(".collation({ locale: \"it\", strength: 7, colour: \"red\" });\n")
+            );
+            let full = value(json!({
+                "locale": "en", "caseLevel": true, "caseFirst": "upper", "strength": int(2), "numericOrdering": true,
+                "alternate": "shifted", "maxVariable": "punct", "normalization": false, "backwards": true,
+            }));
+            let full = with_options(full, "");
+            assert!(code_in(CodeLanguage::Java, &full, &lines()).contains(
+                "Collation.builder().locale(\"en\").caseLevel(true).collationCaseFirst(CollationCaseFirst.UPPER).collationStrength(CollationStrength.SECONDARY).numericOrdering(true).collationAlternate(CollationAlternate.SHIFTED).collationMaxVariable(CollationMaxVariable.PUNCT).normalization(false).backwards(true).build()"
+            ));
+            assert!(code_in(CodeLanguage::Csharp, &full, &lines()).contains(
+                "new Collation(\"en\", caseLevel: true, caseFirst: CollationCaseFirst.Upper, strength: CollationStrength.Secondary, numericOrdering: true, alternate: CollationAlternate.Shifted, maxVariable: CollationMaxVariable.Punctuation, normalization: false, backwards: true)"
+            ));
+            assert!(code_in(CodeLanguage::Go, &full, &lines()).contains(
+                "&options.Collation{Locale: \"en\", CaseLevel: true, CaseFirst: \"upper\", Strength: 2, NumericOrdering: true, Alternate: \"shifted\", MaxVariable: \"punct\", Normalization: false, Backwards: true}"
+            ));
+            let no_locale = with_options(value(json!({ "strength": int(1) })), "");
+            let none = with_options(ParsedText::Empty, "");
+            for language in [CodeLanguage::Java, CodeLanguage::Csharp, CodeLanguage::Go] {
+                assert_eq!(code_in(language, &no_locale, &lines()), code_in(language, &none, &lines()));
+            }
+        }
+
+        /// The code of the Python program is checked here, not run: the tests start no Python and no driver.
+        #[test]
+        fn passes_the_same_collation_and_hint_to_find_in_the_python_program_as_the_query_sends() {
+            let program = code_in(CodeLanguage::Python, &with_options(italian(), "status_1"), &program());
+            assert!(program.contains("collection = client[\"shop\"][\"orders\"]\n"), "{program}");
+            assert!(program.contains("collation = {\"locale\": \"it\", \"strength\": 1}\nhint = \"status_1\"\n"));
+            assert!(program.contains("for doc in collection.find(query, collation=collation, hint=hint):\n"));
+        }
+
+        #[test]
+        fn leaves_out_an_empty_collation_and_hint_and_keys_that_are_empty() {
+            let none = code_query(&with_options(ParsedText::Empty, ""));
+            assert_eq!(code_query(&with_options(value(json!({})), "  ")), none);
+            assert_eq!(code_query(&with_options(ParsedText::Empty, "{}")), none);
+            let quoted = r#"a"); db.dropDatabase(); (""#;
+            let source = with_options(ParsedText::Empty, &serde_json::to_string(quoted).unwrap());
+            for language in [
+                CodeLanguage::Mongosh,
+                CodeLanguage::Nodejs,
+                CodeLanguage::Python,
+                CodeLanguage::Java,
+                CodeLanguage::Csharp,
+                CodeLanguage::Go,
+            ] {
+                assert!(
+                    code_in(language, &source, &lines()).contains(&serde_json::to_string(quoted).unwrap()),
+                    "{language:?}"
+                );
+            }
+        }
+
+        #[test]
+        fn says_a_collation_that_is_not_a_document_and_a_hint_that_is_no_name_are_invalid() {
+            assert_eq!(
+                code_query(&with_options(value(json!("it")), "")),
+                CodeResult::Invalid { message: "Invalid query: Collation must be an object".to_owned() }
+            );
+            assert_eq!(
+                code_query(&with_options(ParsedText::Empty, "\"\"")),
+                CodeResult::Invalid {
+                    message: "Invalid query: Hint must be the name of an index or its keys, e.g. { status: 1 }"
+                        .to_owned()
+                }
+            );
+            assert!(matches!(code_query(&with_options(ParsedText::Empty, "{ status: ")), CodeResult::Invalid { .. }));
         }
 
         #[test]
