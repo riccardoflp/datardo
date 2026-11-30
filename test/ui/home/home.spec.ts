@@ -103,10 +103,68 @@ test.describe('home.show', () => {
     });
     const window = await launch();
     await expect(window.getByRole('heading', { name: 'Jump back in' })).toBeVisible();
-    await expect(window.locator('[data-feature="home.jump-back-in@home"]')).toContainText('shop / orders');
+    await expect(window.locator('[data-feature="home.jump-back-in@home"]')).toHaveAttribute(
+      'title',
+      'Local / shop / orders',
+    );
     await expect(cards(window)).toHaveCount(4);
     await expect(window.locator('[data-feature="home.connections@home"]')).toHaveText(['Dev 1', 'Live 1']);
     await bothThemes(window);
+  });
+});
+
+test.describe('home.jump-back-in', () => {
+  const place = (collection: string, at: number) => ({
+    shows: { kind: 'collection', connection: 'local', database: 'shop', collection },
+    at,
+  });
+
+  test('after orders and then users were active it starts with users, then orders, each a chip with the dot of Local and its path as its tooltip', async () => {
+    await writeData(connections, {
+      'home.json': { version: 1, places: [place('users', 2), place('orders', 1)], engine: 'all', collapsed: [] },
+    });
+    const window = await launch();
+    const chips = window.locator('[data-feature="home.jump-back-in@home"]');
+    await expect(chips).toHaveText(['users', 'orders']);
+    await expect(chips.nth(0)).toHaveAttribute('title', 'Local / shop / users');
+    await expect(chips.nth(1)).toHaveAttribute('title', 'Local / shop / orders');
+    for (const chip of await chips.all()) {
+      await expect(chip.locator('[data-dot]')).toBeVisible();
+      await expect(chip.locator('.codicon-table')).toBeVisible();
+    }
+    await expect(chips.nth(0)).toHaveAccessibleName('users, Local / shop / users');
+  });
+
+  test('with 3 places Jump back in is one row: the heading, the 3 chips and Clear', async () => {
+    await writeData(connections, {
+      'home.json': {
+        version: 1,
+        places: [place('orders', 1), place('users', 2), place('products', 3)],
+        engine: 'all',
+        collapsed: [],
+      },
+    });
+    const window = await launch();
+    const section = window.getByRole('region', { name: 'Jump back in' });
+    const parts = [
+      section.getByRole('heading', { name: 'Jump back in' }),
+      ...(await window.locator('[data-feature="home.jump-back-in@home"]').all()),
+      section.getByRole('button', { name: 'Clear' }),
+    ];
+    expect(parts).toHaveLength(5);
+    let left = -1;
+    let middle: number | undefined;
+    for (const part of parts) {
+      const box = await part.boundingBox();
+      if (box === null) {
+        throw new Error('Not drawn.');
+      }
+      const center = box.y + box.height / 2;
+      middle ??= center;
+      expect(Math.abs(center - middle)).toBeLessThan(6);
+      expect(box.x).toBeGreaterThan(left);
+      left = box.x;
+    }
   });
 });
 

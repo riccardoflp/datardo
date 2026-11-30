@@ -144,9 +144,9 @@ earns it, and run the script again after adding or renaming a card; the statuses
 
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
-| [`connection.add`](connection.md#connectionadd--add-a-connection) | Add a connection | Operation | M6, M46 (changed) | Differs |
+| [`connection.add`](connection.md#connectionadd--add-a-connection) | Add a connection | Operation | M6, M46 (changed) | Documented |
 | [`connection.edit`](connection.md#connectionedit--edit-a-connection) | Edit a connection | Operation | M6 | Built |
-| [`connection.form`](connection.md#connectionform--the-connection-form) | The connection form | View | M6, M38 (changed), M46 (changed) | Differs |
+| [`connection.form`](connection.md#connectionform--the-connection-form) | The connection form | View | M6, M38 (changed), M46 (changed) | Documented |
 | [`connection.read-form`](connection.md#connectionread-form--what-the-form-says-checked) | What the form says, checked | Derivation | M6, M44 (changed) | Built |
 | [`connection.redis-string`](connection.md#connectionredis-string--a-redis-connection-string-read-and-written) | A Redis connection string, read and written | Derivation | M6 | Built |
 | [`connection.string-secrets`](connection.md#connectionstring-secrets--the-secrets-in-and-out-of-a-connection-string) | The secrets in and out of a connection string | Derivation | M6, M44 (changed) | Built |
@@ -305,7 +305,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
 | [`home.show`](home.md#homeshow--the-home-page) | The Home page | View | M5 | Built |
-| [`home.jump-back-in`](home.md#homejump-back-in--jump-back-in) | Jump back in | View | M5, M46 (changed) | Differs |
+| [`home.jump-back-in`](home.md#homejump-back-in--jump-back-in) | Jump back in | View | M5, M46 (changed) | Documented |
 | [`home.forget-recent`](home.md#homeforget-recent--remove-a-recent-place) | Remove a recent place | Operation | M5 | Built |
 | [`home.connections`](home.md#homeconnections--the-connection-cards-by-folder) | The connection cards, by folder | View | M5, M49 (changed) | Differs |
 | [`home.drag-card`](home.md#homedrag-card--drag-a-connection-card-to-another-folder) | Drag a connection card to another folder | Operation | M49 | Specified |
@@ -548,7 +548,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | --- | --- | --- | --- | --- |
 | [`query.bar`](query.md#querybar--the-query-bar) | The query bar | View | M9, M40 (changed), M46 (changed), M47 (changed) | Differs |
 | [`query.position`](query.md#queryposition--put-the-query-above-or-beside-the-results) | Put the query above or beside the results | Operation | M40 | Built |
-| [`query.mode`](query.md#querymode--switch-between-find-and-aggregate) | Switch between Find and Aggregate | Derivation | M9, M46 (changed) | Differs |
+| [`query.mode`](query.md#querymode--switch-between-find-and-aggregate) | Switch between Find and Aggregate | Derivation | M9, M46 (changed) | Documented |
 | [`query.run`](query.md#queryrun--run-the-query) | Run the query | Read | M9, M47 (changed) | Differs |
 | [`query.count`](query.md#querycount--count-the-matching-documents) | Count the matching documents | Read | M9, M47 (changed) | Differs |
 | [`query.find-options`](query.md#queryfind-options--the-collation-and-the-hint-of-a-find) | The collation and the hint of a find | Derivation | M47 | Specified |
@@ -696,9 +696,9 @@ earns it, and run the script again after adding or renaming a card; the statuses
 
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
-| [`tab.strip`](tab.md#tabstrip--the-tab-strip) | The tab strip | View | M4, M38 (changed), M46 (changed) | Differs |
+| [`tab.strip`](tab.md#tabstrip--the-tab-strip) | The tab strip | View | M4, M38 (changed), M46 (changed) | Documented |
 | [`tab.title`](tab.md#tabtitle--the-title-of-a-tab) | The title of a tab | Derivation | M4 | Built |
-| [`tab.groups`](tab.md#tabgroups--the-groups-of-the-strip) | The groups of the strip | Derivation | M4, M38 (changed), M46 (changed) | Differs |
+| [`tab.groups`](tab.md#tabgroups--the-groups-of-the-strip) | The groups of the strip | Derivation | M4, M38 (changed), M46 (changed) | Documented |
 | [`tab.collapse-group`](tab.md#tabcollapse-group--collapse-or-expand-a-group) | Collapse or expand a group | Operation | M4 | Built |
 | [`tab.fit`](tab.md#tabfit--how-the-tabs-share-the-strip) | How the tabs share the strip | Derivation | M4 | Built |
 | [`tab.menu`](tab.md#tabmenu--the-context-menu-of-a-tab) | The context menu of a tab | View | M4 | Built |
