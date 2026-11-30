@@ -105,7 +105,7 @@ test('colors, folders, a copy and the connection string from the menus of Home',
 
   await cardMenu(window, 'Cache', 'Duplicate');
   await expect(window.locator('[data-card]')).toHaveCount(2);
-  await expect(window.getByText('Connection Cache (2) added', { exact: true })).toBeVisible();
+  await expect(window.getByText('Connection Cache copy added', { exact: true })).toBeVisible();
 
   await folderMenu(window, 'Work', 'Rename folder…');
   await window.getByRole('dialog', { name: 'Rename folder Work' }).getByRole('textbox').fill(' Office ');
