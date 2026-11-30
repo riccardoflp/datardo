@@ -18,6 +18,7 @@ import { readHints, type CollectionRef } from '../../query/collection-reads';
 import type { CollectionTab } from '../../query/collection-store';
 import { useDragged } from '../../query/drag-data';
 import { useQueryPlace } from '../../query/query-layout';
+import { cancelAfterMs, useHeldFor } from '../../query/held-for';
 import { useAppState } from '../../state/store';
 import { editText, pressControl, runWhole } from './pipeline-actions';
 import { PipelineDropZones } from './pipeline-drop-zones';
@@ -46,7 +47,7 @@ function ControlButton({
 }) {
   return (
     <Button
-      weight={control.feature === 'aggregate.run' ? 'primary' : 'secondary'}
+      weight={control.feature === 'aggregate.run' || control.feature === 'runner.cancel' ? 'primary' : 'secondary'}
       {...(control.icon === undefined ? {} : { icon: control.icon })}
       data-feature={control.element}
       title={control.tip}
@@ -203,7 +204,8 @@ export function PipelinePane(props: PipelinePaneProps): React.JSX.Element {
   }, [collectionRef.tab, memory]);
   const dragged = useDragged();
   const side = useQueryPlace().side;
-  const shown = view({ editor: kept.draft, readOnly: props.readOnly, side });
+  const running = useHeldFor(props.collection.running, cancelAfterMs);
+  const shown = view({ editor: kept.draft, readOnly: props.readOnly, side, running });
   return (
     <div
       className={styles['editor']}

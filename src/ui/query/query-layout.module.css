@@ -13,6 +13,7 @@
 }
 
 .query {
+  container: query / inline-size;
   grid-area: query;
   min-width: 0;
 }

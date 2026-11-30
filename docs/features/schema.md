@@ -24,8 +24,6 @@ The fields of the sample in a table, one row per field, with nested fields under
   `src/webview/main.ts` (`runSchema`, `setMode`). **Cancel** in place of **Analyze** is Mongoster 0.11.0's:
   query.cancel (`docs/features/03-collection-tab.md`), `src/queryBarHtml.ts` (`#cancel`), `src/webview/main.ts ›
   setLoading`, `cancelRun`; CHANGELOG 0.11.0, **Cancelling a query**.
-- **Differs**: (M47) The button of the query bar reads **Analyze** while a sample is read: **Cancel** is on the status
-  line only.
 
 The section uses the filter of the query bar; the sort, the projection, the collation, the hint and the pipeline are
 not used. While it is shown, the button of the query bar reads **Analyze**, and **Cancel** in its place while a sample
@@ -99,9 +97,8 @@ Acceptance:
       analysis with at least one document is shown.
 - [ ] While a sample of 10,000 is read for longer than 400 ms, the button of the query bar reads **Cancel**; pressing
       it ends the reading, the table of the previous analysis stays, and the button reads **Analyze** again.
-      *(differs)*
 - [ ] With the collation `{ locale: "en", strength: 2 }` in the bar, the sample is read with the filter alone, without
-      a collation. *(differs)*
+      a collation.
 
 ### `schema.sample` — The documents that are analyzed
 
@@ -150,7 +147,7 @@ Acceptance:
       `double`.
 - [ ] With the filter `{ status: ` the server receives nothing and the filter is marked as invalid.
 - [ ] **Cancel** on the status line while the sample is read ends the command on the server, and the section shows
-      *Cancelled* with **Run again**.
+      **Analysis cancelled.** with **Run again**.
 - [ ] The sort and the projection typed in the query bar are not sent.
 
 ### `schema.analyze` — The summary of a sample of documents

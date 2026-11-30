@@ -225,6 +225,31 @@ test.describe('aggregate.show', () => {
     await expect(documentRows(window)).toHaveCount(4);
   });
 
+  test('while a pipeline runs for longer than 400 ms Run reads Cancel, with its icon and tooltip; it ends the run and Run is back', async () => {
+    test.setTimeout(120_000);
+    const window = await started();
+    await aggregateOrders(window);
+    const toolbar = editorOf(window).getByRole('toolbar', { name: 'Pipeline toolbar' });
+    await addStage(window, '$match', '{ status: "paid" }');
+    await run(window);
+    await expect(documentRows(window)).toHaveCount(3);
+    await expect(toolbar.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+    await setBody(
+      window,
+      1,
+      '{ $expr: { $function: { body: "function() { sleep(2000); return true; }", args: [], lang: "js" } } }',
+    );
+    await run(window);
+    const cancel = toolbar.getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: 'Run' })).toHaveCount(0);
+    await expect(cancel).toHaveAttribute('title', 'Stop the running pipeline, also on the server');
+    await expect(cancel.locator('.codicon-debug-stop')).toHaveCount(1);
+    await cancel.click();
+    await expect(toolbar.getByRole('button', { name: 'Run' })).toBeVisible();
+    await expect(documentRows(window)).toHaveCount(3);
+  });
+
   test('a stage that does not build is marked and its message shown; nothing runs', async () => {
     test.setTimeout(120_000);
     const window = await started();

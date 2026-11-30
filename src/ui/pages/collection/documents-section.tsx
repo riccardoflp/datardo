@@ -130,13 +130,14 @@ export function DocumentsSection({
           />
         }
       >
-        <SelectionBar {...parts} />
         {shown.body.kind === 'message' ? (
           <Message body={shown.body} collectionRef={collectionRef} />
         ) : (
           <DocumentTable {...parts} dimmed={shown.body.dimmed} />
         )}
-        {shown.paging ? <PagingRow collectionRef={collectionRef} collection={collection} /> : null}
+        {shown.paging ? (
+          <PagingRow collectionRef={collectionRef} collection={collection} start={<SelectionBar {...parts} />} />
+        ) : null}
       </QueryLayout>
       <TableMenus {...parts} />
     </section>

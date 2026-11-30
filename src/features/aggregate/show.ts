@@ -90,6 +90,8 @@ export interface PipelineEditorInput {
   readonly readOnly: boolean;
   /** The editor is in the query pane at the right of the table (`query.position`); above the table when not given. */
   readonly side?: boolean;
+  /** The pipeline has run for 400 ms: **Run** reads **Cancel**, in the same place (`runner.cancel`). */
+  readonly running?: boolean;
 }
 
 /** The sizes of a card (Mongoster's). */
@@ -200,16 +202,18 @@ function tool(label: string, element: string, feature: string, look: { icon: str
   return { ...control(label, element, feature, look.args), icon: look.icon, tip: look.tip };
 }
 
-function toolbarOf(editor: PipelineEditor, readOnly: boolean): readonly (readonly EditorControl[])[] {
+function toolbarOf(editor: PipelineEditor, readOnly: boolean, running: boolean): readonly (readonly EditorControl[])[] {
   const asText = editor.text === undefined;
   const { toolbar } = text;
   return [
     [
-      tool(toolbar.run, 'aggregate.run@toolbar', 'aggregate.run', {
-        icon: 'play',
-        tip: toolbar.runTip,
-        args: { whole: true },
-      }),
+      running
+        ? tool(toolbar.cancel, 'runner.cancel@list', 'runner.cancel', { icon: 'debug-stop', tip: toolbar.cancelTip })
+        : tool(toolbar.run, 'aggregate.run@toolbar', 'aggregate.run', {
+            icon: 'play',
+            tip: toolbar.runTip,
+            args: { whole: true },
+          }),
       tool(
         asText ? toolbar.editAsText : toolbar.editAsStages,
         'aggregate.edit-as-text@toolbar',
@@ -243,7 +247,7 @@ export function view(input: PipelineEditorInput): PipelineEditorView {
   const cards =
     editor.text === undefined ? marks.map((stageMarks, index) => cardOf(editor, index, stageMarks, laid)) : [];
   const empty = editor.text === undefined && editor.stages.length === 0;
-  const groups = toolbarOf(editor, input.readOnly);
+  const groups = toolbarOf(editor, input.readOnly, input.running === true);
   const base = {
     mode: editor.text === undefined ? 'stages' : 'text',
     cards,

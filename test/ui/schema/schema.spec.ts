@@ -7,7 +7,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ObjectId, Double, Int32, Long } from 'mongodb';
 import type { StartedApp } from '../app';
-import { bothThemes, editorText, openCollection, setEditor, startWithMongo, testMongo } from '../query/collection-app';
+import {
+  bothThemes,
+  documentRows,
+  editorText,
+  openCollection,
+  setEditor,
+  startWithMongo,
+  testMongo,
+} from '../query/collection-app';
 import { closeAll, goTo } from '../table/parts-app';
 import { chooseOption } from '../controls';
 
@@ -140,6 +148,45 @@ test.describe('schema.show', () => {
     await expect(sectionOf(window).getByRole('status')).toContainText('All 3 documents');
     await expect(sectionOf(window).getByRole('button', { name: 'Validation rules…' })).toHaveCount(0);
     await expect(sectionOf(window).locator('[data-feature="transfer.generate@toolbar"]')).toBeEnabled();
+  });
+
+  test('while a long sample is read the bar reads Cancel; it ends the reading, the previous table stays, and Analyze is back', async () => {
+    test.setTimeout(120_000);
+    const window = await showSchema('people');
+    const bar = window.getByRole('search');
+    await expect(tableOf(window).locator('tbody tr')).toHaveCount(2);
+    await expect(bar.getByRole('button', { name: 'Options' })).toHaveCount(0);
+    await setEditor(
+      window,
+      'Filter',
+      '{ $expr: { $function: { body: "function() { sleep(30); return true; }", args: [], lang: "js" } } }',
+    );
+    await bar.getByRole('button', { name: 'Analyze' }).click();
+    const cancel = bar.getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeVisible();
+    await expect(cancel).toHaveAttribute('title', 'Stop the running query, also on the server');
+    await expect(bar.getByRole('button', { name: 'Analyze' })).toHaveCount(0);
+    await cancel.click();
+    await expect(sectionOf(window).getByText('Analysis cancelled.')).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'Analyze' })).toBeVisible();
+    await expect(tableOf(window).locator('tbody tr')).toHaveCount(2);
+  });
+
+  test('with a collation in the bar, the sample is read with the filter alone', async () => {
+    test.setTimeout(120_000);
+    const started = await startWithMongo(mongo);
+    running.push(started);
+    const { window } = started;
+    await openCollection(window, 'shop', 'orders');
+    const bar = window.getByRole('search');
+    await bar.getByRole('button', { name: 'Options' }).click();
+    await setEditor(window, 'Collation', '{ locale: "en", strength: 2 }');
+    await setEditor(window, 'Filter', '{ status: "PAID" }');
+    await window.keyboard.press('Control+Enter');
+    await expect(documentRows(window)).toHaveCount(3);
+    await window.getByRole('toolbar', { name: 'Sections' }).getByRole('button', { name: 'Schema' }).click();
+    await expect(bar.getByRole('textbox', { name: 'Collation', exact: true })).toHaveCount(0);
+    await expect(sectionOf(window).getByText('No documents match the filter.')).toBeVisible();
   });
 });
 

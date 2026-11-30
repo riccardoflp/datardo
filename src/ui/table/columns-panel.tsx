@@ -1,5 +1,6 @@
 /**
- * The **Columns** panel (`table.columns`, `@list`): the search box, **Show all**, **Reset**, and one row per column of
+ * The **Columns** panel (`table.columns`, `@list`): the search box, **Show all**, **Reset**, in Find **Project
+ * visible** (`query.project-visible`), and one row per column of
  * the page, children indented, each with its checkbox and, at the top level, its pin button. A row is dragged to move
  * its column, but not while a search is typed. `Esc` and a click outside close it; the arrows move through the rows,
  * `Space` ticks, `Alt+↑` and `Alt+↓` move the row among its siblings.
@@ -10,6 +11,7 @@ import { Button } from '../components/button';
 import type { LayoutChange } from '../../features/table/arrange-columns';
 import { view } from '../../features/table/columns';
 import { text } from '../../features/table/text';
+import { projectVisibleColumns } from '../query/bar-actions';
 import { closeColumnsPanel } from './columns-panel-store';
 import { ColumnsRows } from './columns-rows';
 import { arrange } from './table-start';
@@ -50,7 +52,9 @@ export function ColumnsPanel(props: TablePartProps): React.JSX.Element {
   useEffect(() => {
     field.current?.focus();
   }, []);
-  const shown = view({ columns: props.columns.columns, layout: props.columns.layout, search });
+  const find = props.target.mode === 'find';
+  const shown = view({ columns: props.columns.columns, layout: props.columns.layout, search, find });
+  const { projectVisible } = shown;
   const change = (each: LayoutChange): void => {
     arrange(props.collectionRef, props.columns, each, 'table.arrange-columns@list');
   };
@@ -97,6 +101,17 @@ export function ColumnsPanel(props: TablePartProps): React.JSX.Element {
             {each.button.label}
           </Button>
         ))}
+        {projectVisible === undefined ? null : (
+          <Button
+            data-feature={projectVisible.element}
+            title={projectVisible.tip}
+            onClick={() => {
+              projectVisibleColumns(props.collectionRef, props.columns);
+            }}
+          >
+            {projectVisible.label}
+          </Button>
+        )}
       </div>
       {shown.empty === undefined ? (
         <ColumnsRows rows={shown.rows} draggable={shown.draggable} onChange={change} />

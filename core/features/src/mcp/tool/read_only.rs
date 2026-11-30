@@ -171,7 +171,7 @@ pub fn is_reading_request(request: &ConnectionRequest) -> bool {
 }
 
 /// The app actions the main process answers for the tools; any other is refused.
-pub const TOOL_ACTIONS: [&str; 8] = [
+pub const TOOL_ACTIONS: [&str; 9] = [
     MCP_ACTIONS.connect,
     MCP_ACTIONS.undo_history,
     MCP_ACTIONS.undo_write,
@@ -184,6 +184,9 @@ pub const TOOL_ACTIONS: [&str; 8] = [
     // The references of a database sampled again for `describe_relations` (`relation.detect`): reads only, kept for the
     // tabs as a diagram's sample is.
     "relation.detect",
+    // The query of `open_query` and `open_explain` put in a collection tab already open (`saved-query.load`), with
+    // Collation and Hint emptied: it writes nothing to a deployment.
+    "saved-query.load",
 ];
 
 /// The kinds of tab no tool opens: a console or a playground, where a command or a script would run.
@@ -432,6 +435,7 @@ mod tests {
                     "monitor.sharding",
                     "relation.detect",
                     "saved-query.list",
+                    "saved-query.load",
                 ]
             );
             assert!(is_tool_tab(Some(

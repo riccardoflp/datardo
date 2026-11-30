@@ -15,7 +15,7 @@ import type { Json } from '../../shared/engine-request';
 import { chooseDocumentEntry } from '../pages/document/table-entries';
 import { chooseFieldEntry } from '../pages/field/field-actions';
 import { exportDocuments } from '../pages/transfer/export-start';
-import { dropOnZone } from '../query/bar-actions';
+import { dropOnZone, projectVisibleColumns } from '../query/bar-actions';
 import { featureOfElement } from '../query/built';
 import type { CollectionRef } from '../query/collection-reads';
 import { changeQuery, type CollectionTab } from '../query/collection-store';
@@ -112,6 +112,9 @@ export function chooseEntry(context: EntryContext, entry: ChosenEntry): void {
       return;
     case 'table.columns':
       openColumnsPanel(ref.tab);
+      return;
+    case 'query.project-visible':
+      projectVisibleColumns(ref, columns);
       return;
     case 'table.add-format-rule': {
       const value = 'value' in args ? { value: args['value'] ?? null } : {};

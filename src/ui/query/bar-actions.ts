@@ -4,12 +4,13 @@
  * **Project visible columns** (`query.project-visible`).
  */
 import { edited, typedIn } from '../../features/query/bar';
+import { isOptionsRowShown } from '../../features/query/find-options';
 import { dropped, type Dragged, type Zone } from '../../features/query/drag';
 import { readAfterSwitch, switchedMode } from '../../features/query/mode';
 import { visibleProjection } from '../../features/query/project-visible';
 import { resetQuery } from '../../features/query/reset';
 import type { QueryField, QueryMode } from '../../features/query/types';
-import { cancelQuery, runQuery, type CollectionRef } from './collection-reads';
+import { cancelQuery, readIndexNames, runQuery, type CollectionRef } from './collection-reads';
 import { changeCollection, changeQuery, collectionOf } from './collection-store';
 import type { TableColumns } from '../table/table-columns';
 
@@ -53,6 +54,17 @@ export function switchMode(ref: CollectionRef, mode: QueryMode): void {
   // `aggregate.run` once the tab is in Aggregate: the run of the tab follows its mode.
   if (next !== undefined) {
     runFromBar(ref);
+  }
+}
+
+/**
+ * **Options**: shows or hides the row of **Collation** and **Hint**; a row that holds a collation or a hint stays shown
+ * (`query.find-options`). The names of the indexes are read the first time it is shown.
+ */
+export function toggleOptions(ref: CollectionRef): void {
+  changeQuery(ref.tab, (query) => ({ ...query, optionsOpen: !query.optionsOpen }));
+  if (isOptionsRowShown(collectionOf(ref.tab).query)) {
+    void readIndexNames(ref);
   }
 }
 

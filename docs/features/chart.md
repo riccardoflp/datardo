@@ -26,8 +26,6 @@ The chart type, its fields and options, and the chart under them.
   Chart tab of `html`), `src/webview/main.ts` (`runChart`, `setChartSource`, `updateChartPipelineInfo`). **Cancel** in
   place of **Draw** in the query bar is Mongoster 0.11.0's: query.cancel (`docs/features/03-collection-tab.md`),
   `src/queryBarHtml.ts` (`#cancel`), `src/webview/main.ts › setLoading`, `cancelRun`.
-- **Differs**: (M47) The run button of the query bar reads **Draw** while the chart's aggregation runs: **Cancel** is
-  on the status line only.
 
 What it shows, top to bottom:
 
@@ -80,6 +78,7 @@ States:
 - While the aggregation runs: the chart drawn before stays, dimmed; from 400 ms after it started, the run button of the
   query bar reads **Cancel** in place of **Draw** (`query.bar`), and the status line offers **Cancel** too
   (`runner.cancel`). The **Draw** of the second row stays: pressing it draws again, and only the last request counts.
+- Cancelled: the chart drawn before stays, and the section says *Chart cancelled.*
 - Nothing to draw: *No documents to chart.*; for a scatter chart *No documents have numbers or dates in both qty and
   total.*; for a histogram *No documents have a number or a date in total.*; the line shows the time alone.
 - An option is missing or wrong: its control is marked and the message of `chart.options` is shown; nothing runs.
@@ -105,7 +104,6 @@ Acceptance:
       reached and used from the keyboard.
 - [ ] While an aggregation of the chart runs for longer than 400 ms, the run button of the query bar reads **Cancel**;
       pressing it ends the aggregation, the chart drawn before stays, and the button reads **Draw** again.
-      *(differs)*
 
 ### `chart.options` — The options of a chart
 
@@ -283,8 +281,6 @@ Acceptance:
   refusal on a deployment older than 5.0 is new in Datardo: Mongoster shows the server's error. **Cancel** in place of
   **Draw**, which stops the aggregation on the server too, is Mongoster 0.11.0's: query.cancel
   (`docs/features/03-collection-tab.md`), `src/collectionPanel.ts › chart` (`QueryRun`).
-- **Differs**: (M47) While it runs, **Cancel** is on the status line only, and the button of the query bar reads
-  **Draw**.
 
 Rules:
 
@@ -309,7 +305,6 @@ Acceptance:
       runs 4.4.*; a Bar of `status` draws.
 - [ ] **Cancel** on the status line ends the aggregation on the server; the chart drawn before stays.
 - [ ] **Cancel** in the query bar, in place of **Draw**, ends the aggregation as **Cancel** on the status line does.
-      *(differs)*
 - [ ] With `datardo.query.timeLimitSeconds` at 5, the aggregation is still sent with `maxTimeMS: 120000`.
 - [ ] An error of the server, such as a field of the wrong type for `$dateTrunc`, is shown with the server's words.
 

@@ -50,7 +50,15 @@ describe('query.run', () => {
       details: 'unknown operator: $foo',
       runAgain: true,
     });
-    expect(run.cancelledLine).toEqual({ message: 'Cancelled', runAgain: true });
+    expect(run.cancelledLine).toEqual({ message: 'Query cancelled.', runAgain: true });
+  });
+});
+
+describe('runner.cancel', () => {
+  it('says Query cancelled. with Run again for a cancelled query, also when the server refused $currentOp', () => {
+    // The runner ends a cancelled read as cancelled whether or not the server let it kill the operation
+    // (core/runner/src/kill.rs › runner_cancel): the error line is the same.
+    expect(run.cancelledLine).toEqual({ message: 'Query cancelled.', runAgain: true });
   });
 });
 

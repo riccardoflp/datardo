@@ -18,7 +18,7 @@ import { QueryLayout } from '../../query/query-layout';
 import { useAppState } from '../../state/store';
 import type { CollectionPageState } from '../collection/use-collection';
 import { showSection, type SectionPlace } from '../manage/section-actions';
-import { analyze, chooseSize, expandFields, filterOn, generate } from './schema-actions';
+import { analyze, cancelAnalysis, chooseSize, expandFields, filterOn, generate } from './schema-actions';
 import { useSchemaMemory, type SchemaMemory } from './schema-store';
 import { SchemaTable } from './schema-table';
 import styles from './schema.module.css';
@@ -117,7 +117,14 @@ export function SchemaSection({
       void analyze(ref);
     }
   }, [ref, connected]);
-  const run = { ...shown.queryBarButton, run: () => void analyze(ref, 'query-bar') };
+  const run = {
+    ...shown.queryBarButton,
+    run: () => void analyze(ref, 'query-bar'),
+    running: sample?.running === true,
+    cancel: () => {
+      cancelAnalysis(ref);
+    },
+  };
   return (
     <section className={styles['section']} aria-label={text.section}>
       <QueryLayout query={<QueryBar collectionRef={ref} collection={collection} instead={run} section="schema" />}>

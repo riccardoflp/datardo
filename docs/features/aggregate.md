@@ -38,7 +38,6 @@ query bar. The table under it shows the output.
   `.pipeline-text`, `.pipeline-actions`); CHANGELOG 0.9.0, **Query above or beside the results**. **Cancel** in place
   of **Run** is Mongoster 0.11.0's: query.cancel (`docs/features/03-collection-tab.md`), `src/queryBarHtml.ts`
   (`#cancelPipeline`), `media/webview.css` (`.cancel-run`); CHANGELOG 0.11.0, **Cancelling a query**.
-- **Differs**: (M47) **Run** stays **Run** while the pipeline runs: **Cancel** is on the status line only.
 
 What it shows, top to bottom:
 
@@ -110,7 +109,6 @@ Acceptance:
 - [ ] While a pipeline runs for longer than 400 ms, **Run** reads **Cancel** with the icon `debug-stop` and the tooltip
       *Stop the running pipeline, also on the server*, in the same place; pressing it ends the run, the table keeps the
       rows it had, and the button reads **Run** again. A pipeline that answers within 400 ms never shows **Cancel**.
-      *(differs)*
 
 ### `aggregate.add-stage` — Add a stage
 
@@ -632,7 +630,6 @@ Sends the pipeline, up to the stage shown, and shows a page of its output in the
   (`runAggregate`, the `result` and `error` messages). The time limit of the setting, its message and **Cancel** in
   place of **Run** are Mongoster 0.11.0's: query.timeout and query.cancel (`docs/features/03-collection-tab.md`),
   `src/queryRunner.ts › pipelinePage`, `QueryRun.describe`.
-- **Differs**: (M47) **Cancel** is on the status line only, not in place of **Run** (`aggregate.show`).
 
 Limits: the page is given up after the time limit of the setting, 60 seconds by default and never when it is 0, and
 the count after 10 seconds (`maxTimeMS`); both may use temporary files on the server (`allowDiskUse`). While it runs,

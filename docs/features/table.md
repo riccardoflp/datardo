@@ -65,12 +65,12 @@ What it shows, from the top:
    read-only*), **time series** (tooltip *Time series collection: each document is one measurement*), **read-only**
    (tooltip *The connection is read-only: no changes are made through it*).
 2. The query bar (`query.bar`), or the pipeline editor in **Aggregate** (`aggregate.show`), with its error line; or,
-   when the query is put at the right (`query.position`), the query pane at the right of items 3 to 5.
-3. The selection bar, while more than one row is selected (`table.selection-bar`).
-4. The table: a header row with the row number column `#` and one header per column; under it the rows (`table.rows`),
+   when the query is put at the right (`query.position`), the query pane at the right of items 3 and 4.
+3. The table: a header row with the row number column `#` and one header per column; under it the rows (`table.rows`),
    their rows and cells colored by the formatting rules (`table.format-table`). The header row and the pinned columns
    stay in place while the rows scroll.
-5. The paging row (`table.paging`).
+4. The paging row (`table.paging`), with the selection bar at its left while more than one row is selected
+   (`table.selection-bar`).
 
 The status line shows the count of the page while the tab is active: `50 of 1,204 documents · 38 ms`, the documents
 shown, the total of the query and how long the server took for the documents.
@@ -427,7 +427,6 @@ remembers of the columns for each collection.
 - **Ported from**: `src/webview/columnsUi.ts › ColumnsPanel`, `src/collectionPanel.ts` (`layoutKey`, `columnsKey`, the
   `saveLayout` and `saveColumns` messages); README, **Arrange the columns**. **Project visible**: Mongoster 0.11.0
   (query.project-visible, `src/collectionHtml.ts` (`#columnsProject`)).
-- **Differs**: (M47) The panel has no **Project visible**.
 
 What it shows: a panel under the button, with
 
@@ -459,7 +458,6 @@ Acceptance:
       the widths. Neither changes which columns are expanded.
 - [ ] In **Find**, **Project visible** with `email` and `tags` hidden writes into **Project** every other column of the
       page and marks it **not applied**; the panel stays open. In **Aggregate** the panel has no **Project visible**.
-      *(differs)*
 - [ ] A column hidden in `shop.people` is hidden when the collection is opened again after a restart, and in
       **Aggregate** when the output has a field of that name.
 - [ ] A hidden column that is not in the page shown is not listed, and is still hidden when a page has it.
@@ -802,8 +800,8 @@ Shows how many documents are selected and what can be done with them together.
 - **Kind**: View
 - **Engine**: MongoDB
 - **Function**: `src/features/table/selection-bar.ts › view(state)`
-- **Entry points**: it appears between the query bar and the table while more than one row is selected
-  (`@selection-bar`).
+- **Entry points**: it appears at the left of the paging row, under the table, while more than one row is selected
+  (`@selection-bar`). M47 put it there, so that no empty band sits between the query bar and the table (Q140).
 - **Offered when**: more than one row is selected.
 - **Uses**: `table.selection`, `table.copy-as`, `transfer.export`.
 - **Ported from**: `src/webview/main.ts › renderSelection` and the selection part of the row menu;
@@ -825,8 +823,8 @@ Acceptance:
       selected documents has an `_id`.
 - [ ] **Update 3 documents…** and **Delete 3 documents…** are not shown on a view, on a read-only connection or in
       **Aggregate**; **Copy as** and **Clear** always are.
-- [ ] **Clear** empties the selection and the bar goes away; the table does not move when the bar appears or goes: its
-      place is kept.
+- [ ] **Clear** empties the selection and the bar goes away; the table does not move when the bar appears or goes: it
+      is in the paging row, which is always shown.
 - [ ] The number follows the selection as rows are added and taken out.
 
 ### `table.copy-as` — Copy documents as text
@@ -1259,7 +1257,6 @@ What can be done with a column and with its field in the documents.
   header. **Format cells…** and **Color by this field**: Mongoster 0.9.0 and 0.10.0 (query.format-rules,
   `src/webview/main.ts › showColumnMenu`). **Project visible columns**, after **Columns…**: Mongoster 0.11.0
   (query.project-visible, `src/webview/columnsUi.ts › ColumnMenu.open`).
-- **Differs**: (M47) The menu has no **Project visible columns**.
 
 In order:
 
@@ -1291,7 +1288,7 @@ Acceptance:
 - [ ] In **Aggregate** the menu has no **Sort**, no **Project** and no **Project visible columns**: a click on the
       header sorts there, and **Add to filter** adds its condition to the pipeline, both the aggregate area's.
 - [ ] In **Find**, the menu of `name` has **Project visible columns** after **Columns…**, with its tooltip; choosing it
-      writes the visible columns into **Project**, marked **not applied**, and runs nothing. *(differs)*
+      writes the visible columns into **Project**, marked **not applied**, and runs nothing.
 - [ ] **Project** › **include** on `total` writes `{ total: 1 }` in **Project**, marks it **not applied** and runs
       nothing; **Sort** › **▼ descending** runs the query.
 - [ ] The menu of the row number column has **Columns…** and **Reset all columns** only.

@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import type { StartedApp } from '../app';
-import { bothThemes, openCollection, startIntent, testMongo } from '../query/collection-app';
+import { barOf, bothThemes, editorText, openCollection, startIntent, testMongo } from '../query/collection-app';
 import { closeAll, headerOf, seedPeople, startOnPeople } from './parts-app';
 
 const mongo = testMongo();
@@ -82,6 +82,34 @@ test.describe('table.columns', () => {
     await expect(panel.getByText('No columns')).toBeVisible();
     await headerOf(window, 'name').click({ position: { x: 4, y: 4 } });
     await expect(panel).toBeHidden();
+  });
+
+  test('in Find, Project visible writes every visible column into Project, marked not applied, and the panel stays open; Aggregate has none', async () => {
+    test.setTimeout(120_000);
+    const { window } = await startOnPeople(mongo, running);
+    await columnsButton(window).click();
+    const panel = panelOf(window);
+    for (const name of ['email', 'tags']) {
+      await panel.getByRole('checkbox', { name, exact: true }).click();
+      await expect(headerOf(window, name)).toHaveCount(0);
+    }
+    const project = panel.getByRole('button', { name: 'Project visible' });
+    await expect(project).toHaveAttribute(
+      'title',
+      'Write the visible columns into Project, so that the query reads only those fields; Find runs it',
+    );
+    await project.click();
+    await expect.poll(() => editorText(window, 'Project')).toBe('{ _id: 1, name: 1, address: 1, items: 1, score: 1 }');
+    await expect(barOf(window).getByText('not applied', { exact: true })).toBeVisible();
+    await expect(panel).toBeVisible();
+    await window.keyboard.press('Escape');
+    await barOf(window)
+      .getByRole('group', { name: 'Query mode' })
+      .getByRole('button', { name: 'Aggregate', exact: true })
+      .click();
+    await columnsButton(window).click();
+    await expect(panelOf(window)).toBeVisible();
+    await expect(panelOf(window).getByRole('button', { name: 'Project visible' })).toHaveCount(0);
   });
 });
 

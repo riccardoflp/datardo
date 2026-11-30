@@ -41,35 +41,35 @@ deleting what it matches.
   query.drop-options and query.cancel (`docs/features/03-collection-tab.md`), `src/queryBarHtml.ts` (`#optionsToggle`,
   `#moreOptions`, `#cancel`), `src/webview/main.ts › showOptions`, `markOptions`, `setLoading`, `media/webview.css`
   (`.cancel-run`, `.option-wrap.pending`).
-- **Differs**: (M47) The bar has no **Options** and no row
-  of **Collation** and **Hint**; **Project** is never marked *not applied*; **Cancel** has no tooltip; in the Schema
-  and Chart sections the run button reads **Analyze** or **Draw** while they run, and **Cancel** is on the status line
-  only.
 
 Every button of the bar has a Codicon before its name ([D23](../decisions.md#d23--codicons-for-every-icon)) and
 keeps its name; the toggle of the query's place has its icon alone. Every field has its name above it, in the
-secondary text color ([D90](../decisions.md#d90--the-sketches-chosen-for-m45-and-m46)). What it shows above the table,
-in two rows; a row whose controls do not fit wraps:
+secondary text color ([D90](../decisions.md#d90--the-sketches-chosen-for-m45-and-m46)), and a tooltip that says
+what it takes; a placeholder is a short example. What it shows above the table, in two rows:
 
 1. **The row of the filter.**
    - The mode switch, a segmented control of **Find** (tooltip *Filter, sort and project documents*) and
      **Aggregate** (tooltip *Build an aggregation pipeline*), the mode in use pressed. It starts `query.mode`. It has
      no icon.
-   - **Filter**: an editor of several lines, which takes the width left. Placeholder: `{ field: "value" }  —  or drag
-     a cell / column here`. Empty means every document.
+   - **Filter**: an editor of several lines, which takes the width left. Placeholder: `{ field: "value" }`; tooltip
+     *The documents to find, in mongosh syntax; empty for every document. Or drag a column or a cell here*. Empty
+     means every document.
    - The run button, **Find** (icon `play`, tooltip *Run query (Ctrl+Enter)*), which starts `query.run`, and
      **Reset** (icon `discard`, tooltip *Clear filter, sort and projection*), which starts `query.reset`.
    - At the right end, the toggle of the query's place (icon `layout-sidebar-right`), which starts `query.position`.
-2. **The row of options and tools.** First the fields, each with its name above it:
-   - **Sort**: an editor of one line. Placeholder: `{ field: -1 }  —  or drag a column or a cell here`. Empty means
-     the order the server returns.
-   - **Project**: an editor of one line. Placeholder: `{ field: 1 }  —  or drag a column or a cell here`. Empty means
-     every field. While its text is not the one the documents shown were read with (after a drop, **Project visible
-     columns** or typing), its outline is dashed and it is marked **not applied** at its right end, with the tooltip
-     *Not applied yet: Find (or Enter here) runs the query with this projection* (`query.drag`).
-   - **Skip**: a whole number, 0 or more. Placeholder: `0`. Empty means 0.
-   - **Limit**: a whole number, 1 or more. Placeholder: *no limit*. Empty means every matching document, a page at a
-     time.
+2. **The row of options and tools.** First the fields, each with its name above it; **Sort** and **Project** share
+   the width, **Skip** and **Limit** are 80 px wide:
+   - **Sort**: an editor of one line. Placeholder: `{ field: -1 }`; tooltip *The order: 1 ascending, -1 descending;
+     empty for the order of the server. Or drag a column or a cell here*. Empty means the order the server returns.
+   - **Project**: an editor of one line. Placeholder: `{ field: 1 }`; tooltip *The fields to show: 1 to include, 0 to
+     exclude; empty for every field. Or drag a column or a cell here*. Empty means every field. While its text is not
+     the one the documents shown were read with (after a drop, **Project visible columns** or typing), its outline is
+     dashed and it is marked **not applied** beside its name, with the tooltip *Not applied yet: Find (or Enter here)
+     runs the query with this projection* (`query.drag`).
+   - **Skip**: a whole number, 0 or more. Placeholder: `0`; tooltip *The matching documents to pass over before the
+     first one shown*. Empty means 0.
+   - **Limit**: a whole number, 1 or more. Placeholder: `none`; tooltip *The most documents to read; none for every
+     matching document, a page at a time*. Empty means every matching document, a page at a time.
 
    Then the tools: **Options** (icon `settings`, tooltip *Collation and hint of the query*), which shows or hides
    the row of **Collation** and **Hint** (`query.find-options`), and is pressed while that row is shown; **Builder**
@@ -85,11 +85,10 @@ in two rows; a row whose controls do not fit wraps:
 3. **The builder**, when it is open (`query.builder`), under the two rows.
 4. **The row of Collation and Hint**, under the second row, while **Options** has opened it or one of the two has
    a text (`query.find-options`):
-   - **Collation**: an editor of one line. Placeholder: `{ locale: "en", strength: 2 }  —  how strings compare and
-     sort`; tooltip *The collation of the query: the language's rules for comparing strings (strength 1 or 2 ignores
+   - **Collation**: an editor of one line, under **Sort**. Placeholder: `{ locale: "en" }`; tooltip *The collation of the query: the language's rules for comparing strings (strength 1 or 2 ignores
      case; 1 ignores accents too)*. Empty means the collection's own.
-   - **Hint**: a field of one line, which suggests the names of the indexes of the collection. Placeholder: `index
-     name, or { field: 1 }`; tooltip *The index MongoDB must use for the query: its name or its keys*. Empty means the
+   - **Hint**: a field of one line, under **Project**, which suggests the names of the indexes of the collection.
+     Placeholder: `index name or keys`; tooltip *The index MongoDB must use for the query: its name or its keys*. Empty means the
      index the server chooses.
 5. **The error line.**
 
@@ -100,7 +99,10 @@ while what they started runs; **Explain**, **Code**, **Options**, the row of **C
 many…** and **Delete many…** are not shown. When the query is at the right of the table, the same controls are in the
 query pane, one under the other, in the order `query.position` gives.
 
-On a narrow main island no button loses its name: the second row wraps, the tools going under the fields.
+When the query is 1,000 px wide or more, the fields and the tools of the second row are on one line, the tools at its
+right end; when it is 1,280 px wide or more, the second row starts under **Filter**. Narrower, the tools go on a line
+of their own under the fields, at its right end, and no button loses its name. A row with nothing in it, such as the
+error line while there is no error, takes no height *(Datardo's choice)*.
 
 Acceptance:
 
@@ -110,54 +112,58 @@ Acceptance:
       **Aggregate** with **Find** pressed, **Filter**, **Find**, **Reset** and the toggle at the right end; on the
       second, **Sort**, **Project**, **Skip** and **Limit**, then **Options**, **Builder**, **Queries**, **Explain**,
       **Code** and `⋯` at the right end, whose menu holds **Update many…** and **Delete many…**. **Filter**, **Sort**,
-      **Project**, **Skip** and **Limit** each have their name above them. *(differs)*
+      **Project**, **Skip** and **Limit** each have their name above them.
 - [ ] On a view, and through a read-only connection, the row has no `⋯`.
 - [ ] **Find** has the icon `play`, **Reset** `discard`, **Builder** `list-filter`, **Queries** `history`,
       **Explain** `telescope`, **Code** `code`, **Options** `settings`, **Update many…** `edit`, **Delete many…**
-      `trash`; the mode switch has none, and the toggle has its icon `layout-sidebar-right` and no text. *(differs)*
+      `trash`; the mode switch has none, and the toggle has its icon `layout-sidebar-right` and no text.
 - [ ] **Options** shows, under **Sort**, **Project**, **Skip** and **Limit**, a row with **Collation** and **Hint**,
       empty, and reads as pressed; pressing it again hides the row. With **Hint** holding `status_1`, pressing it
-      leaves the row shown. *(differs)*
+      leaves the row shown.
 - [ ] With the documents read with the projection `{ total: 1 }`, typing `{ total: 1, status: 1 }` in **Project**
       marks it **not applied** with a dashed outline; `  { total: 1 } ` is not marked, and neither is **Project** in a
-      tab whose last query ran with that text. *(differs)*
+      tab whose last query ran with that text.
 - [ ] **Explain** shows the Explain section of the tab for the query in the bar, and **Code** its Code section; the
       toolbar of the Documents section no longer has them, nor **Update many…** and **Delete many…**.
-- [ ] In a main island 700 px wide every tool shows its name: the second row wraps, the tools going under the
-      fields. No placeholder of **Sort**, **Project**, **Skip** or **Limit** is cut: a field is never narrower than
-      its placeholder, and the row wraps instead *(Datardo's choice)*.
+- [ ] In a main island 700 px wide every tool shows its name: the tools are on a line of their own under **Sort**,
+      **Project**, **Skip** and **Limit**, which share one line, and no placeholder is cut; 1,100 px wide, the fields
+      and the tools are on one line. The placeholders are `{ field: "value" }`, `{ field: -1 }`, `{ field: 1 }`, `0`
+      and `none`, and each field's tooltip says what it takes, **Filter**, **Sort** and **Project** ending with *Or
+      drag a column or a cell here* *(Datardo's choice)*.
+- [ ] Under the bar the table starts at once: no empty band between them while there is no error and no row is
+      selected *(Datardo's choice)*.
 - [ ] **Filter**, **Sort** and **Project** are Datardo's editor: they color what is typed (`query.highlight`) and
       suggest fields, operators and values (`query.autocomplete`). **Skip** and **Limit** take digits only.
 - [ ] **Collation** is Datardo's editor too and colors what is typed; **Hint**, on `shop.orders` with the indexes
-      `_id_` and `status_1`, suggests those two names, and nothing on a view. *(differs)*
+      `_id_` and `status_1`, suggests those two names, and nothing on a view.
 - [ ] **Filter** grows with its text up to 240 px high, then scrolls; **Sort** and **Project** stay one line and
       scroll sideways.
 - [ ] `Ctrl+Enter` in any of the five fields, and in **Collation** and **Hint**, runs the query. `Enter` runs it in
       **Sort**, **Project**, **Skip**, **Limit**, **Collation** and **Hint**, and adds a line in **Filter**. While the
-      list of suggestions is open, `Enter` and `Tab` insert the suggestion instead. *(differs)*
-- [ ] While a query runs, the run button reads **Cancel** and starts `runner.cancel`; when the query ends, by itself
-      or cancelled, it reads **Find** again. Only its name changes: it keeps its place, and its icon becomes
+      list of suggestions is open, `Enter` and `Tab` insert the suggestion instead.
+- [ ] While a query runs for longer than 400 ms, the run button reads **Cancel** and starts `runner.cancel`; when the
+      query ends, by itself or cancelled, it reads **Find** again. Only its name changes: it keeps its place, and its icon becomes
       `debug-stop` while it reads **Cancel**, as Mongoster 0.11.0's does.
-- [ ] **Cancel** has the tooltip *Stop the running query, also on the server*. *(differs)*
+- [ ] **Cancel** has the tooltip *Stop the running query, also on the server*.
 - [ ] In the Schema section, while a sample is read for longer than 400 ms, the run button reads **Cancel** in place
       of **Analyze**, and in the Chart section in place of **Draw**; each reads **Analyze** or **Draw** again when the
-      reading ends. *(differs)*
+      reading ends.
 - [ ] A field whose text cannot be read is outlined as invalid when the query is run, and the outline goes as soon as
       its text is edited.
 - [ ] The error line shows one message at a time, the last one, and is empty after a query that succeeds. A message of
       the server has **Details** and **Run again**, as the runner shows every error inside a page.
 - [ ] In **Aggregate** the fields, **Builder**, **Reset**, the bar's **Explain** and **Code**, **Options** and the row
       of **Collation** and **Hint**, **Update many…** and **Delete many…** give way to the pipeline editor
-      (`aggregate.show`); back in **Find** the fields hold the texts they had. *(differs)*
+      (`aggregate.show`); back in **Find** the fields hold the texts they had.
 - [ ] In the Schema and Chart sections the bar has neither **Options** nor the row of **Collation** and **Hint**, even
-      when **Collation** has a text. *(differs)*
+      when **Collation** has a text.
 - [ ] On a read-only connection and on a view the bar has neither **Update many…** nor **Delete many…**; the rest is
       the same, and nothing else in it writes.
 - [ ] `Ctrl+F` puts the cursor in **Filter** with its text selected. `Tab` goes through the controls in the order
       above, and each has a name a screen reader says: **Find** and **Aggregate** in the group *Query mode*, *Filter*,
       *Run query*, *Reset*, the toggle's tooltip, *Sort*, *Project*, *Skip*, *Limit*, *Options*, *Builder*, *Queries*,
       *Explain*, *Code*, *More actions* (whose menu holds *Update many…* and *Delete many…*), and, when their row is
-      shown, *Collation* and *Hint*. *(differs)*
+      shown, *Collation* and *Hint*.
 
 ### `query.position` — Put the query above or beside the results
 
@@ -488,8 +494,8 @@ and the index it must use.
 - **Kind**: Derivation
 - **Engine**: MongoDB
 - **Function**: `core/features/src/query/find_options.rs › find_options(collation, hint)`
-- **Entry points**: **Options** in the row of tools of the query bar, after **Code** (`@query-bar`), which shows the
-  row of **Collation** and **Hint** (`query.bar`); the two fields of that row.
+- **Entry points**: **Options** in the row of tools of the query bar, before **Builder** (`@query-bar`), which shows
+  the row of **Collation** and **Hint** (`query.bar`); the two fields of that row.
 - **Offered when**: the tab is in **Find**, in the Documents section, on a collection or a view, whatever the
   connection allows. **Aggregate**, the Schema section and the Chart section have no **Options**.
 - **Uses**: `query.parse`, `query.run`, `query.count`, `query.reset`, `query.restore`, `explain.run`,
@@ -1299,7 +1305,6 @@ one on **Project** waits for **Find**.
   and the mark *not applied*, are Mongoster 0.11.0's: query.drop-options (`docs/features/03-collection-tab.md`),
   `src/shared/dropZones.ts › optionApplied`, `src/webview/queryDrop.ts › QueryDrop.setOption`, `src/webview/main.ts ›
   markOptions`, `media/webview.css` (`.option-wrap.pending`).
-- **Differs**: (M47) **Project** is never drawn *not applied* (`query.bar`): `projectNotApplied` says when it is.
 
 The zones. Each shows its label and the field, written `items[].sku` for a field of the elements of an expanded array:
 

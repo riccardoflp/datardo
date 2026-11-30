@@ -426,3 +426,23 @@ export async function readHints(ref: CollectionRef): Promise<void> {
   const fields = result.kind === 'read' ? (result.result as readonly FieldHint[]) : [];
   changeCollection(ref.tab, (before) => ({ ...before, hints: { kind: 'read', fields } }));
 }
+
+/**
+ * The names of the indexes of the collection, which **Hint** suggests: read once, the first time the row of
+ * **Collation** and **Hint** is shown in the tab (`index.list`); a view has none of its own, and nothing is read.
+ */
+export async function readIndexNames(ref: CollectionRef): Promise<void> {
+  if (ref.kind === 'view' || collectionOf(ref.tab).indexNames.kind !== 'unread') {
+    return;
+  }
+  changeCollection(ref.tab, (before) => ({ ...before, indexNames: { kind: 'reading' } }));
+  const result = await start(ref, 'index.list', {
+    connection: ref.connection,
+    database: ref.database,
+    collection: ref.collection,
+  });
+  const list =
+    result.kind === 'read' ? (result.result as { readonly indexes?: readonly { readonly name?: unknown }[] }) : {};
+  const names = (list.indexes ?? []).flatMap((index) => (typeof index.name === 'string' ? [index.name] : []));
+  changeCollection(ref.tab, (before) => ({ ...before, indexNames: { kind: 'read', names } }));
+}

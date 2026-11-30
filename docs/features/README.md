@@ -69,7 +69,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
-| [`aggregate.show`](aggregate.md#aggregateshow--the-pipeline-editor) | The pipeline editor | View | M19, M40 (changed), M47 (changed) | Differs |
+| [`aggregate.show`](aggregate.md#aggregateshow--the-pipeline-editor) | The pipeline editor | View | M19, M40 (changed), M47 (changed) | Built |
 | [`aggregate.add-stage`](aggregate.md#aggregateadd-stage--add-a-stage) | Add a stage | Operation | M19 | Built |
 | [`aggregate.stage-template`](aggregate.md#aggregatestage-template--templates-of-the-common-stages) | Templates of the common stages | Derivation | M19 | Built |
 | [`aggregate.remove-stage`](aggregate.md#aggregateremove-stage--remove-a-stage) | Remove a stage | Operation | M19 | Built |
@@ -82,8 +82,8 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`aggregate.from-text`](aggregate.md#aggregatefrom-text--the-stages-of-a-text) | The stages of a text | Derivation | M19 | Built |
 | [`aggregate.copy`](aggregate.md#aggregatecopy--copy-the-pipeline) | Copy the pipeline | Operation | M19 | Built |
 | [`aggregate.build`](aggregate.md#aggregatebuild--the-pipeline-that-is-sent) | The pipeline that is sent | Derivation | M19 | Built |
-| [`aggregate.run`](aggregate.md#aggregaterun--run-the-pipeline) | Run the pipeline | Read | M19, M47 (changed) | Differs |
-| [`aggregate.write-output`](aggregate.md#aggregatewrite-output--run-a-pipeline-that-writes) | Run a pipeline that writes | Operation | M19, M47 (changed) | Documented |
+| [`aggregate.run`](aggregate.md#aggregaterun--run-the-pipeline) | Run the pipeline | Read | M19, M47 (changed) | Built |
+| [`aggregate.write-output`](aggregate.md#aggregatewrite-output--run-a-pipeline-that-writes) | Run a pipeline that writes | Operation | M19, M47 (changed) | Built |
 | [`aggregate.stage-marks`](aggregate.md#aggregatestage-marks--what-a-stage-card-says-about-its-stage) | What a stage card says about its stage | View | M19 | Built |
 | [`aggregate.autocomplete`](aggregate.md#aggregateautocomplete--suggestions-in-a-stage) | Suggestions in a stage | Derivation | M19 | Built |
 | [`aggregate.drop-condition`](aggregate.md#aggregatedrop-condition--drop-a-condition-into-the-pipeline) | Drop a condition into the pipeline | Operation | M19 | Built |
@@ -104,10 +104,10 @@ earns it, and run the script again after adding or renaming a card; the statuses
 
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
-| [`chart.show`](chart.md#chartshow--the-chart-section) | The Chart section | View | M24, M47 (changed) | Differs |
+| [`chart.show`](chart.md#chartshow--the-chart-section) | The Chart section | View | M24, M47 (changed) | Built |
 | [`chart.options`](chart.md#chartoptions--the-options-of-a-chart) | The options of a chart | Derivation | M24 | Built |
 | [`chart.pipeline`](chart.md#chartpipeline--the-stages-a-chart-adds) | The stages a chart adds | Derivation | M24 | Built |
-| [`chart.draw`](chart.md#chartdraw--run-the-aggregation-of-a-chart) | Run the aggregation of a chart | Read | M24, M47 (changed) | Differs |
+| [`chart.draw`](chart.md#chartdraw--run-the-aggregation-of-a-chart) | Run the aggregation of a chart | Read | M24, M47 (changed) | Built |
 | [`chart.data`](chart.md#chartdata--from-the-output-of-the-stages-to-what-is-drawn) | From the output of the stages to what is drawn | Derivation | M24 | Built |
 | [`chart.filter-from-mark`](chart.md#chartfilter-from-mark--show-the-documents-of-a-bar-or-a-slice) | Show the documents of a bar or a slice | Operation | M24 | Built |
 | [`chart.save-picture`](chart.md#chartsave-picture--save-the-chart-as-a-picture) | Save the chart as a picture | Operation | M24 | Built |
@@ -117,7 +117,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
 | [`codegen.show`](codegen.md#codegenshow--the-code-section) | The Code section | View | M24 | Built |
-| [`codegen.source`](codegen.md#codegensource--the-query-that-is-written-as-code) | The query that is written as code | Derivation | M24, M47 (changed) | Documented |
+| [`codegen.source`](codegen.md#codegensource--the-query-that-is-written-as-code) | The query that is written as code | Derivation | M24, M47 (changed) | Built |
 | [`codegen.layout`](codegen.md#codegenlayout--how-the-code-is-laid-out) | How the code is laid out | Derivation | M24 | Built |
 | [`codegen.types`](codegen.md#codegentypes--how-each-bson-type-is-written-in-each-language) | How each BSON type is written in each language | Derivation | M24, M44 (changed) | Built |
 | [`codegen.mongosh`](codegen.md#codegenmongosh--the-code-for-mongosh) | The code for mongosh | Derivation | M24 | Built |
@@ -242,7 +242,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
 | [`explain.show`](explain.md#explainshow--the-explain-section) | The Explain section | View | M23 | Built |
-| [`explain.run`](explain.md#explainrun--ask-the-server-for-the-explain) | Ask the server for the explain | Read | M23, M47 (changed) | Documented |
+| [`explain.run`](explain.md#explainrun--ask-the-server-for-the-explain) | Ask the server for the explain | Read | M23, M47 (changed) | Built |
 | [`explain.summary`](explain.md#explainsummary--the-summary-of-an-explain) | The summary of an explain | Derivation | M23 | Built |
 | [`explain.shards`](explain.md#explainshards--the-winning-plan-of-each-shard) | The winning plan of each shard | Derivation | M23 | Built |
 | [`explain.suggest-index`](explain.md#explainsuggest-index--the-index-that-would-serve-a-query) | The index that would serve a query | Derivation | M23 | Built |
@@ -397,7 +397,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`mcp.access-token`](mcp.md#mcpaccess-token--generate-a-new-access-token) | Generate a new access token | Operation | M29 | Built |
 | [`mcp.setup`](mcp.md#mcpsetup--set-up-the-mcp-server-for-ai-assistants) | Set up the MCP server for AI assistants… | Operation | M29 | Built |
 | [`mcp.change-port`](mcp.md#mcpchange-port--change-mcp-server-port) | Change MCP server port… | Operation | M29 | Built |
-| [`mcp.read-data`](mcp.md#mcpread-data--the-tools-offered-without-reading-data) | The tools offered without reading data | Derivation | M29, M37 (changed), M44 (changed), M47 (changed) | Differs |
+| [`mcp.read-data`](mcp.md#mcpread-data--the-tools-offered-without-reading-data) | The tools offered without reading data | Derivation | M29, M37 (changed), M44 (changed), M47 (changed) | Built |
 | [`mcp.protocol`](mcp.md#mcpprotocol--answer-a-message-of-the-model-context-protocol) | Answer a message of the Model Context Protocol | Derivation | M29, M37 (changed), M44 (changed) | Built |
 | [`mcp.arguments`](mcp.md#mcparguments--read-the-arguments-of-a-tool) | Read the arguments of a tool | Derivation | M29, M37 (changed), M44 (changed) | Built |
 | [`mcp.output-limits`](mcp.md#mcpoutput-limits--bound-what-a-tool-returns-and-how-long-it-runs) | Bound what a tool returns and how long it runs | Derivation | M29, M37 (changed) | Built |
@@ -410,7 +410,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`mcp.data-model-tools`](mcp.md#mcpdata-model-tools--answer-quick-questions-about-the-data-model) | Answer quick questions about the data model | Read | M29, M37 (changed) | Built |
 | [`mcp.redis-key-tools`](mcp.md#mcpredis-key-tools--read-the-keys-of-a-redis-server) | Read the keys of a Redis server | Read | M29 | Built |
 | [`mcp.redis-server-tools`](mcp.md#mcpredis-server-tools--read-the-state-of-a-redis-server) | Read the state of a Redis server | Read | M29 | Built |
-| [`mcp.tab-tools`](mcp.md#mcptab-tools--open-datardos-tabs-for-the-user) | Open Datardo's tabs for the user | Read | M29, M37 (changed), M44 (changed), M47 (changed) | Differs |
+| [`mcp.tab-tools`](mcp.md#mcptab-tools--open-datardos-tabs-for-the-user) | Open Datardo's tabs for the user | Read | M29, M37 (changed), M44 (changed), M47 (changed) | Built |
 
 ## Monitor
 
@@ -546,14 +546,14 @@ earns it, and run the script again after adding or renaming a card; the statuses
 
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
-| [`query.bar`](query.md#querybar--the-query-bar) | The query bar | View | M9, M40 (changed), M46 (changed), M47 (changed) | Differs |
+| [`query.bar`](query.md#querybar--the-query-bar) | The query bar | View | M9, M40 (changed), M46 (changed), M47 (changed) | Built |
 | [`query.position`](query.md#queryposition--put-the-query-above-or-beside-the-results) | Put the query above or beside the results | Operation | M40 | Built |
 | [`query.mode`](query.md#querymode--switch-between-find-and-aggregate) | Switch between Find and Aggregate | Derivation | M9, M46 (changed) | Built |
-| [`query.run`](query.md#queryrun--run-the-query) | Run the query | Read | M9, M47 (changed) | Documented |
-| [`query.count`](query.md#querycount--count-the-matching-documents) | Count the matching documents | Read | M9, M47 (changed) | Documented |
-| [`query.find-options`](query.md#queryfind-options--the-collation-and-the-hint-of-a-find) | The collation and the hint of a find | Derivation | M47 | Specified |
-| [`query.reset`](query.md#queryreset--reset-the-query) | Reset the query | Derivation | M9, M47 (changed) | Documented |
-| [`query.restore`](query.md#queryrestore--the-query-a-tab-remembers) | The query a tab remembers | Derivation | M9, M47 (changed) | Documented |
+| [`query.run`](query.md#queryrun--run-the-query) | Run the query | Read | M9, M47 (changed) | Built |
+| [`query.count`](query.md#querycount--count-the-matching-documents) | Count the matching documents | Read | M9, M47 (changed) | Built |
+| [`query.find-options`](query.md#queryfind-options--the-collation-and-the-hint-of-a-find) | The collation and the hint of a find | Derivation | M47 | Built |
+| [`query.reset`](query.md#queryreset--reset-the-query) | Reset the query | Derivation | M9, M47 (changed) | Built |
+| [`query.restore`](query.md#queryrestore--the-query-a-tab-remembers) | The query a tab remembers | Derivation | M9, M47 (changed) | Built |
 | [`query.parse`](query.md#queryparse--read-mongosh-syntax-into-values) | Read mongosh syntax into values | Derivation | M9 | Built |
 | [`query.format`](query.md#queryformat--write-values-as-mongosh-syntax) | Write values as mongosh syntax | Derivation | M9 | Built |
 | [`query.highlight`](query.md#queryhighlight--the-syntax-colors-of-mongosh-text) | The syntax colors of mongosh text | Derivation | M9 | Built |
@@ -563,11 +563,11 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`query.autocomplete`](query.md#queryautocomplete--suggestions-while-typing) | Suggestions while typing | View | M9 | Built |
 | [`query.suggestions`](query.md#querysuggestions--what-is-suggested-where-the-cursor-is) | What is suggested where the cursor is | Derivation | M9 | Built |
 | [`query.field-hints`](query.md#queryfield-hints--the-fields-and-frequent-values-of-a-collection) | The fields and frequent values of a collection | Read | M9 | Built |
-| [`query.drag`](query.md#querydrag--drag-a-field-or-a-value-into-the-bar) | Drag a field or a value into the bar | View | M9, M40 (changed), M47 (changed) | Differs |
+| [`query.drag`](query.md#querydrag--drag-a-field-or-a-value-into-the-bar) | Drag a field or a value into the bar | View | M9, M40 (changed), M47 (changed) | Built |
 | [`query.add-condition`](query.md#queryadd-condition--add-a-condition-to-the-filter) | Add a condition to the filter | Derivation | M9 | Built |
 | [`query.add-sort`](query.md#queryadd-sort--add-a-field-to-the-sort) | Add a field to the sort | Derivation | M9, M40 (changed) | Built |
-| [`query.add-projection`](query.md#queryadd-projection--add-a-field-to-the-projection) | Add a field to the projection | Derivation | M9, M40 (changed), M47 (changed) | Documented |
-| [`query.project-visible`](query.md#queryproject-visible--put-the-visible-columns-into-project) | Put the visible columns into Project | Derivation | M47 | Specified |
+| [`query.add-projection`](query.md#queryadd-projection--add-a-field-to-the-projection) | Add a field to the projection | Derivation | M9, M40 (changed), M47 (changed) | Built |
+| [`query.project-visible`](query.md#queryproject-visible--put-the-visible-columns-into-project) | Put the visible columns into Project | Derivation | M47 | Built |
 
 ## References
 
@@ -597,9 +597,9 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`runner.run`](runner.md#runnerrun--run-a-plan) | Run a plan | Operation | M3 | Built |
 | [`runner.step-text`](runner.md#runnerstep-text--how-a-step-is-written) | How a step is written | Derivation | M3 | Built |
 | [`runner.progress`](runner.md#runnerprogress--work-in-progress) | Work in progress | View | M3 | Built |
-| [`runner.cancel`](runner.md#runnercancel--cancel-work-in-progress) | Cancel work in progress | Operation | M3, M47 (changed) | Differs |
+| [`runner.cancel`](runner.md#runnercancel--cancel-work-in-progress) | Cancel work in progress | Operation | M3, M47 (changed) | Built |
 | [`runner.refuse`](runner.md#runnerrefuse--show-a-refusal) | Show a refusal | View | M3 | Built |
-| [`runner.error`](runner.md#runnererror--show-an-error-of-a-server-or-of-the-system) | Show an error of a server or of the system | Derivation | M3, M44 (changed), M47 (changed) | Documented |
+| [`runner.error`](runner.md#runnererror--show-an-error-of-a-server-or-of-the-system) | Show an error of a server or of the system | Derivation | M3, M44 (changed), M47 (changed) | Built |
 | [`runner.notify`](runner.md#runnernotify--notifications) | Notifications | View | M3 | Built |
 | [`runner.log`](runner.md#runnerlog--the-log-page) | The Log page | View | M3 | Built |
 
@@ -609,16 +609,16 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | --- | --- | --- | --- | --- |
 | [`saved-query.show`](saved-query.md#saved-queryshow--the-queries-list) | The queries list | View | M20 | Built |
 | [`saved-query.list`](saved-query.md#saved-querylist--the-saved-and-recent-queries-of-a-collection) | The saved and recent queries of a collection | Read | M20 | Built |
-| [`saved-query.recent`](saved-query.md#saved-queryrecent--the-recent-queries-of-a-collection) | The recent queries of a collection | Operation | M20, M47 (changed) | Documented |
+| [`saved-query.recent`](saved-query.md#saved-queryrecent--the-recent-queries-of-a-collection) | The recent queries of a collection | Operation | M20, M47 (changed) | Built |
 | [`saved-query.remove-recent`](saved-query.md#saved-queryremove-recent--remove-a-recent-query) | Remove a recent query | Operation | M20 | Built |
 | [`saved-query.clear-recent`](saved-query.md#saved-queryclear-recent--clear-the-recent-queries) | Clear the recent queries | Operation | M20 | Built |
-| [`saved-query.save`](saved-query.md#saved-querysave--save-a-query) | Save a query | Operation | M20, M47 (changed) | Documented |
+| [`saved-query.save`](saved-query.md#saved-querysave--save-a-query) | Save a query | Operation | M20, M47 (changed) | Built |
 | [`saved-query.file-path`](saved-query.md#saved-queryfile-path--where-the-file-of-a-saved-query-goes) | Where the file of a saved query goes | Derivation | M20 | Built |
-| [`saved-query.file-format`](saved-query.md#saved-queryfile-format--the-file-of-a-saved-query) | The file of a saved query | Derivation | M20, M47 (changed) | Documented |
-| [`saved-query.parse-file`](saved-query.md#saved-queryparse-file--a-saved-query-read-from-its-file) | A saved query read from its file | Derivation | M20, M47 (changed) | Documented |
+| [`saved-query.file-format`](saved-query.md#saved-queryfile-format--the-file-of-a-saved-query) | The file of a saved query | Derivation | M20, M47 (changed) | Built |
+| [`saved-query.parse-file`](saved-query.md#saved-queryparse-file--a-saved-query-read-from-its-file) | A saved query read from its file | Derivation | M20, M47 (changed) | Built |
 | [`saved-query.read-folder`](saved-query.md#saved-queryread-folder--the-files-of-the-queries-folder) | The files of the queries folder | Read | M20 | Built |
 | [`saved-query.choose-folder`](saved-query.md#saved-querychoose-folder--choose-the-queries-folder-of-a-connection) | Choose the queries folder of a connection | Operation | M20 | Built |
-| [`saved-query.run`](saved-query.md#saved-queryrun--run-a-saved-or-recent-query) | Run a saved or recent query | Operation | M20, M47 (changed) | Documented |
+| [`saved-query.run`](saved-query.md#saved-queryrun--run-a-saved-or-recent-query) | Run a saved or recent query | Operation | M20, M47 (changed) | Built |
 | [`saved-query.rename`](saved-query.md#saved-queryrename--rename-a-saved-query) | Rename a saved query | Operation | M20 | Built |
 | [`saved-query.move`](saved-query.md#saved-querymove--move-a-saved-query-between-for-me-and-the-folder) | Move a saved query between for me and the folder | Operation | M20 | Built |
 | [`saved-query.delete`](saved-query.md#saved-querydelete--delete-a-saved-query) | Delete a saved query | Operation | M20 | Built |
@@ -629,7 +629,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
-| [`schema.show`](schema.md#schemashow--the-schema-section) | The Schema section | View | M23, M47 (changed) | Differs |
+| [`schema.show`](schema.md#schemashow--the-schema-section) | The Schema section | View | M23, M47 (changed) | Built |
 | [`schema.sample`](schema.md#schemasample--the-documents-that-are-analyzed) | The documents that are analyzed | Read | M23 | Built |
 | [`schema.analyze`](schema.md#schemaanalyze--the-summary-of-a-sample-of-documents) | The summary of a sample of documents | Derivation | M23 | Built |
 | [`schema.histogram`](schema.md#schemahistogram--the-ranges-of-a-histogram) | The ranges of a histogram | Derivation | M23 | Built |
@@ -722,7 +722,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`table.rows`](table.md#tablerows--the-rows-of-the-table) | The rows of the table | Derivation | M10, M41 (changed) | Built |
 | [`table.expand`](table.md#tableexpand--expand-a-field-into-columns-or-sub-rows) | Expand a field into columns or sub-rows | Operation | M10 | Built |
 | [`table.collapse`](table.md#tablecollapse--collapse-an-expanded-field) | Collapse an expanded field | Operation | M10 | Built |
-| [`table.columns`](table.md#tablecolumns--the-columns-layout) | The columns' layout | View | M10, M47 (changed) | Differs |
+| [`table.columns`](table.md#tablecolumns--the-columns-layout) | The columns' layout | View | M10, M47 (changed) | Built |
 | [`table.arrange-columns`](table.md#tablearrange-columns--hide-show-move-pin-and-resize-columns) | Hide, show, move, pin and resize columns | Operation | M10 | Built |
 | [`table.layout`](table.md#tablelayout--the-columns-in-the-order-of-their-layout) | The columns in the order of their layout | Derivation | M10 | Built |
 | [`table.sort`](table.md#tablesort--sort-from-a-column-header) | Sort from a column header | Derivation | M10 | Built |
@@ -737,7 +737,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`table.copy-path`](table.md#tablecopy-path--copy-a-field-path) | Copy a field path | Operation | M10 | Built |
 | [`table.row-menu`](table.md#tablerow-menu--the-context-menu-of-a-row) | The context menu of a row | View | M10 | Built |
 | [`table.cell-menu`](table.md#tablecell-menu--the-context-menu-of-a-cell) | The context menu of a cell | View | M10 | Built |
-| [`table.column-menu`](table.md#tablecolumn-menu--the-context-menu-of-a-column-header) | The context menu of a column header | View | M10, M41 (changed), M42 (changed), M47 (changed) | Differs |
+| [`table.column-menu`](table.md#tablecolumn-menu--the-context-menu-of-a-column-header) | The context menu of a column header | View | M10, M41 (changed), M42 (changed), M47 (changed) | Built |
 | [`table.refresh`](table.md#tablerefresh--refresh-the-documents) | Refresh the documents | Read | M10 | Built |
 | [`table.match`](table.md#tablematch--whether-a-document-matches-a-filter) | Whether a document matches a filter | Derivation | M41 | Built |
 | [`table.format-table`](table.md#tableformat-table--what-colors-each-row-and-cell) | What colors each row and cell | Derivation | M41 | Built |
@@ -776,7 +776,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 
 | Feature | Title | Kind | Milestone | Status |
 | --- | --- | --- | --- | --- |
-| [`transfer.export`](transfer.md#transferexport--export-documents-to-a-file) | Export documents to a file | Operation | M25, M37 (changed), M47 (changed) | Documented |
+| [`transfer.export`](transfer.md#transferexport--export-documents-to-a-file) | Export documents to a file | Operation | M25, M37 (changed), M47 (changed) | Built |
 | [`transfer.csv-write`](transfer.md#transfercsv-write--documents-as-csv) | Documents as CSV | Derivation | M25 | Built |
 | [`transfer.import`](transfer.md#transferimport--import-documents-from-a-file) | Import documents from a file | Operation | M25 | Built |
 | [`transfer.import-files`](transfer.md#transferimport-files--what-an-import-file-holds) | What an import file holds | Derivation | M25 | Built |

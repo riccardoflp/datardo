@@ -24,6 +24,19 @@ function start(ref: CollectionRef, feature: string, args: Json, place?: Place): 
   });
 }
 
+/**
+ * The identifier of a tab's sample: a newer sample stops the older one in the core, **Cancel** stops it by it, and it
+ * starts with the tab's, so that the core drops it when the tab closes.
+ */
+function sampleRead(ref: CollectionRef): string {
+  return `${ref.tab}:schema`;
+}
+
+/** **Cancel** in place of **Analyze**: stops the reading of the sample, on the server too (`runner.cancel`). */
+export function cancelAnalysis(ref: CollectionRef): void {
+  void window.datardo.stopRead(sampleRead(ref), false);
+}
+
 function filterText(ref: CollectionRef): string {
   return collectionOf(ref.tab).query.texts.filter;
 }
@@ -32,7 +45,14 @@ function filterText(ref: CollectionRef): string {
 export async function analyze(ref: CollectionRef, place?: Place): Promise<void> {
   const { size } = schemaMemoryOf(ref.tab);
   changeSchemaMemory(ref.tab, (memory) => ({ ...memory, invalidFilter: false }));
-  const result = await start(ref, 'schema.sample', { tab: ref.tab, filter: filterText(ref), size }, place);
+  const args = { tab: ref.tab, filter: filterText(ref), size };
+  const result = await window.datardo.start({
+    feature: featureId('schema.sample'),
+    target: { kind: 'collection', connection: ref.connection, database: ref.database, collection: ref.collection },
+    ...(place === undefined ? {} : { place }),
+    args,
+    read: sampleRead(ref),
+  });
   if (result.kind === 'refused') {
     changeSchemaMemory(ref.tab, (memory) => ({ ...memory, invalidFilter: true }));
     changeQuery(ref.tab, (query) => ({ ...query, invalid: ['filter'] }));

@@ -30,6 +30,7 @@ test.beforeAll(async () => {
       ...Array.from({ length: 2 }, (_each, index) => ({ n: 10 + index, status: 'new', total: 5 })),
     ];
     await db('shop').collection('orders').insertMany(orders);
+    await db('shop').collection('orders').createIndex({ status: 1 });
     await db('shop').createCollection('paid_orders', { viewOn: 'orders', pipeline: [{ $match: { status: 'paid' } }] });
   });
 });
@@ -72,7 +73,12 @@ async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: n
   return box;
 }
 
-const tools = ['Builder', 'Queries', 'Explain', 'Code'] as const;
+const tools = ['Options', 'Builder', 'Queries', 'Explain', 'Code'] as const;
+
+/** **Hint**, which suggests the names of the indexes. */
+function hintOf(window: Page) {
+  return barOf(window).getByRole('combobox', { name: 'Hint' });
+}
 
 test.describe('query.bar', () => {
   test('a tab opened for the first time shows Find, the five empty fields and no error line, in both themes', async () => {
@@ -84,10 +90,13 @@ test.describe('query.bar', () => {
       await expect(fieldOf(window, name)).toBeVisible();
     }
     expect(await editorText(window, 'Filter')).toBe('');
-    await expect(bar.getByText('{ field: "value" }  —  or drag a cell / column here')).toBeVisible();
+    await expect(bar.getByText('{ field: "value" }', { exact: true })).toBeVisible();
     await expect(fieldOf(window, 'Skip')).toHaveAttribute('placeholder', '0');
-    await expect(fieldOf(window, 'Limit')).toHaveAttribute('placeholder', 'no limit');
+    await expect(fieldOf(window, 'Limit')).toHaveAttribute('placeholder', 'none');
     await expect(bar.getByRole('button', { name: 'Builder' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(bar.getByRole('button', { name: 'Options' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(fieldOf(window, 'Collation')).toHaveCount(0);
+    await expect(hintOf(window)).toHaveCount(0);
     await expect(bar.getByRole('alert')).toHaveCount(0);
     await bothThemes(window);
   });
@@ -95,9 +104,10 @@ test.describe('query.bar', () => {
   test('Tab goes through the controls in order, each with its name', async () => {
     test.setTimeout(120_000);
     const window = await openOrders();
+    await barOf(window).getByRole('button', { name: 'Options' }).click();
     await modeButton(window, 'Find').focus();
     const names: string[] = [];
-    for (let index = 0; index < 15; index += 1) {
+    for (let index = 0; index < 18; index += 1) {
       names.push(
         await window.evaluate(() => {
           const focused = document.activeElement;
@@ -117,11 +127,14 @@ test.describe('query.bar', () => {
       'Project',
       'Skip',
       'Limit',
+      'Options',
       'Builder',
       'Queries',
       'Explain',
       'Code',
       'More actions',
+      'Collation',
+      'Hint',
     ]);
   });
 
@@ -182,6 +195,7 @@ test.describe('query.bar', () => {
     for (const [name, icon, label] of [
       ['Run query, Find', 'play', 'Find'],
       ['Reset', 'discard', 'Reset'],
+      ['Options', 'settings', 'Options'],
       ['Builder', 'list-filter', 'Builder'],
       ['Queries', 'history', 'Queries'],
       ['Explain', 'telescope', 'Explain'],
@@ -211,16 +225,21 @@ test.describe('query.bar', () => {
     await expect(bar.getByRole('button', { name: 'More actions' })).toHaveCount(0);
   });
 
-  test('in a main island 700 px wide every tool shows its name, the tools going under the fields, and no placeholder is cut', async () => {
+  test('in a main island 700 px wide the tools go on a line of their own under the fields, no placeholder cut; 1,100 px wide all is on one line', async () => {
     test.setTimeout(120_000);
     const window = await openOrders();
     const main = window.locator('[data-island="main"]');
-    const width = (await boxOf(main)).width;
-    await window.setViewportSize({ width: Math.round(1440 - (width - 700)), height: 900 });
-    await expect.poll(async () => Math.round((await boxOf(main)).width)).toBe(700);
     const bar = barOf(window);
+    const widen = async (wanted: number) => {
+      const width = (await boxOf(main)).width;
+      const viewport = window.viewportSize() ?? { width: 1440, height: 900 };
+      await window.setViewportSize({ width: Math.round(viewport.width - (width - wanted)), height: 900 });
+      await expect.poll(async () => Math.round((await boxOf(main)).width)).toBe(wanted);
+    };
+    await widen(700);
     const fields = await Promise.all(['Sort', 'Project', 'Skip', 'Limit'].map((name) => boxOf(fieldOf(window, name))));
     const fieldsBottom = Math.max(...fields.map((box) => box.y + box.height));
+    expect(Math.max(...fields.map((box) => box.y)) - Math.min(...fields.map((box) => box.y))).toBeLessThan(2);
     for (const name of tools) {
       const button = bar.getByRole('button', { name, exact: true });
       await expect(button).toHaveText(name);
@@ -229,12 +248,124 @@ test.describe('query.bar', () => {
     }
     for (const placeholder of await bar.locator('.cm-placeholder').all()) {
       const fits = await placeholder.evaluate((element) => {
-        const line = element.closest('.cm-content') ?? element;
-        const scroller = element.closest('.cm-scroller') ?? line;
+        const scroller = element.closest('.cm-scroller') ?? element;
         return element.getBoundingClientRect().right <= scroller.getBoundingClientRect().right + 1;
       });
       expect(fits).toBe(true);
     }
+    for (const name of ['filter', 'sort', 'project']) {
+      await expect(bar.locator(`div[data-field="${name}"] > [title]`)).toHaveAttribute(
+        'title',
+        /Or drag a column or a cell here$/u,
+      );
+    }
+    await expect(bar.getByText('{ field: -1 }', { exact: true })).toBeVisible();
+    await expect(bar.getByText('{ field: 1 }', { exact: true })).toBeVisible();
+    await widen(1100);
+    const sort = await boxOf(fieldOf(window, 'Sort'));
+    const options = await boxOf(bar.getByRole('button', { name: 'Options' }));
+    expect(Math.abs(options.y + options.height / 2 - (sort.y + sort.height / 2))).toBeLessThan(16);
+    expect(options.x).toBeGreaterThan((await boxOf(fieldOf(window, 'Limit'))).x);
+  });
+
+  test('the table starts right under the bar: no empty band while there is no error and no row is selected', async () => {
+    test.setTimeout(120_000);
+    const window = await openOrders();
+    const bar = await boxOf(barOf(window));
+    const grid = await boxOf(window.getByRole('grid'));
+    expect(grid.y - (bar.y + bar.height)).toBeLessThan(2);
+  });
+
+  test('Options shows the row of Collation and Hint, pressed, and hides it again; a hint keeps it shown', async () => {
+    test.setTimeout(120_000);
+    const window = await openOrders();
+    const options = barOf(window).getByRole('button', { name: 'Options' });
+    await options.click();
+    await expect(options).toHaveAttribute('aria-pressed', 'true');
+    await expect(fieldOf(window, 'Collation')).toBeVisible();
+    await expect(hintOf(window)).toHaveValue('');
+    expect(await editorText(window, 'Collation')).toBe('');
+    const limit = await boxOf(fieldOf(window, 'Limit'));
+    expect((await boxOf(fieldOf(window, 'Collation'))).y).toBeGreaterThan(limit.y + limit.height);
+    await options.click();
+    await expect(options).toHaveAttribute('aria-pressed', 'false');
+    await expect(fieldOf(window, 'Collation')).toHaveCount(0);
+    await options.click();
+    await hintOf(window).fill('status_1');
+    await hintOf(window).press('Escape');
+    await options.click();
+    await expect(hintOf(window)).toBeVisible();
+    await expect(options).toHaveAttribute('aria-pressed', 'true');
+    await bothThemes(window);
+  });
+
+  test('Project typed is marked not applied with a dashed outline, the same text with spaces is not, and Find takes the mark away', async () => {
+    test.setTimeout(120_000);
+    const window = await openOrders();
+    await setEditor(window, 'Project', '{ total: 1 }');
+    await window.keyboard.press('Enter');
+    await expect(documents(window).first()).not.toContainText('paid');
+    const mark = barOf(window).getByText('not applied', { exact: true });
+    await expect(mark).toHaveCount(0);
+    await setEditor(window, 'Project', '{ total: 1, status: 1 }');
+    await expect(mark).toBeVisible();
+    const outline = barOf(window).locator('div[data-not-applied="true"] > [title] > :first-child');
+    expect(await outline.evaluate((element) => getComputedStyle(element).borderTopStyle)).toBe('dashed');
+    await mark.hover();
+    const tooltip = window.getByRole('tooltip');
+    await expect(tooltip).toHaveText('Not applied yet: Find (or Enter here) runs the query with this projection');
+    await window.mouse.move(0, 0);
+    await expect(tooltip).toHaveCount(0);
+    await setEditor(window, 'Project', '  { total: 1 } ');
+    await expect(mark).toHaveCount(0);
+    await setEditor(window, 'Project', '{ total: 1, status: 1 }');
+    await window.keyboard.press('Enter');
+    await expect(mark).toHaveCount(0);
+  });
+
+  test('Collation colors what is typed; Hint suggests _id_ and status_1, and nothing on a view', async () => {
+    test.setTimeout(120_000);
+    const window = await openOrders();
+    await barOf(window).getByRole('button', { name: 'Options' }).click();
+    await setEditor(window, 'Collation', '{ locale: "en" }');
+    await expect(fieldOf(window, 'Collation').locator('[data-syntax="key"]')).toHaveText('locale');
+    await expect(fieldOf(window, 'Collation').locator('[data-syntax="string"]')).toHaveText('"en"');
+    await setEditor(window, 'Collation', '');
+    await hintOf(window).click();
+    const list = window.getByRole('listbox', { name: 'Hint' });
+    await expect(list.getByRole('option')).toHaveText(['_id_', 'status_1']);
+    await window.keyboard.type('st');
+    await expect(list.getByRole('option')).toHaveText(['status_1']);
+    await window.keyboard.press('Enter');
+    await expect(hintOf(window)).toHaveValue('status_1');
+    await expect(list).toHaveCount(0);
+    await window.keyboard.press('Enter');
+    await expect(documents(window)).toHaveCount(6);
+    await openCollection(window, 'shop', 'paid_orders', true);
+    await expect(documents(window)).toHaveCount(4);
+    await barOf(window).getByRole('button', { name: 'Options' }).click();
+    await hintOf(window).click();
+    await window.waitForTimeout(500);
+    await expect(window.getByRole('listbox', { name: 'Hint' })).toHaveCount(0);
+  });
+
+  test('Ctrl+Enter and Enter run the query from Collation and Hint', async () => {
+    test.setTimeout(120_000);
+    const window = await openOrders();
+    await barOf(window).getByRole('button', { name: 'Options' }).click();
+    await setEditor(window, 'Filter', '{ status: "NEW" }');
+    await setEditor(window, 'Collation', '{ locale: "en", strength: 2 }');
+    await window.keyboard.press('Enter');
+    await expect(documents(window)).toHaveCount(2);
+    await setEditor(window, 'Filter', '{ status: "PAID" }');
+    await fieldOf(window, 'Collation').click();
+    await window.keyboard.press('Control+Enter');
+    await expect(documents(window)).toHaveCount(4);
+    await setEditor(window, 'Filter', '{ status: "NEW" }');
+    await hintOf(window).fill('status_1');
+    await hintOf(window).press('Escape');
+    await hintOf(window).press('Control+Enter');
+    await expect(documents(window)).toHaveCount(2);
   });
 
   test('Ctrl+Enter runs from Filter, Enter adds a line there and runs from Limit, which takes digits only', async () => {
@@ -283,16 +414,18 @@ test.describe('query.bar', () => {
     await expect(barOf(window).getByRole('alert')).toHaveCount(0);
   });
 
-  test('while a query runs the run button reads Cancel; cancelling says so and keeps the table', async () => {
+  test('while a query runs the run button reads Cancel, with its tooltip; cancelling says so and keeps the table', async () => {
     test.setTimeout(120_000);
     const window = await openOrders();
     await setEditor(window, 'Filter', '{ $where: "sleep(2000) || true" }');
     await window.keyboard.press('Control+Enter');
     const cancel = barOf(window).getByRole('button', { name: 'Cancel' });
     await expect(cancel).toBeVisible();
+    await expect(cancel).toHaveAttribute('title', 'Stop the running query, also on the server');
+    await expect(cancel.locator('.codicon-debug-stop')).toHaveCount(1);
     await window.waitForTimeout(500);
     await cancel.click();
-    await expect(barOf(window).getByRole('alert')).toContainText('Cancelled');
+    await expect(barOf(window).getByRole('alert')).toContainText('Query cancelled.');
     await expect(barOf(window).getByRole('button', { name: 'Run query' })).toBeVisible();
     await expect(documents(window)).toHaveCount(6);
   });

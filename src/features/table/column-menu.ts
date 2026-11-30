@@ -5,6 +5,7 @@
  */
 import type { Json } from '../../shared/engine-request';
 import { view as dragView, type Zone } from '../query/drag';
+import { text as queryText } from '../query/text';
 import type { QueryTexts } from '../query/types';
 import { topOf } from './arrange-columns';
 import { expandEntries } from './cell-menu';
@@ -111,15 +112,27 @@ function formatEntries(state: ColumnMenuState, column: ColumnNode): readonly Men
   ];
 }
 
-const columnsEntries: readonly MenuEntry[] = [
-  { kind: 'entry', label: text.columns.menuEntry, element: 'table.columns@column-menu' },
-  {
-    kind: 'entry',
-    label: text.arrange.resetAll,
-    element: 'table.arrange-columns@column-menu',
-    args: { change: { kind: 'reset' } },
-  },
-];
+const columnsEntry: MenuEntry = { kind: 'entry', label: text.columns.menuEntry, element: 'table.columns@column-menu' };
+
+const resetAllEntry: MenuEntry = {
+  kind: 'entry',
+  label: text.arrange.resetAll,
+  element: 'table.arrange-columns@column-menu',
+  args: { change: { kind: 'reset' } },
+};
+
+/** **Project visible columns**, after **Columns…**: in Find, on a column (`query.project-visible`). */
+const projectVisibleEntry: MenuEntry = {
+  kind: 'entry',
+  label: queryText.projectVisible.entry,
+  element: 'query.project-visible@column-menu',
+  tip: queryText.projectVisible.tip,
+};
+
+function columnsEntries(state: ColumnMenuState, column: ColumnNode | '#'): readonly MenuEntry[] {
+  const find = column !== '#' && state.target.mode === 'find';
+  return [columnsEntry, ...(find ? [projectVisibleEntry] : []), resetAllEntry];
+}
 
 function fieldEntries(state: ColumnMenuState, column: ColumnNode): readonly MenuEntry[] {
   if (!canWrite(state.target) || isIdKey(column.key)) {
@@ -158,19 +171,19 @@ function fieldEntries(state: ColumnMenuState, column: ColumnNode): readonly Menu
  *
  * **Sort**, **Add to filter**, **Project**, **Copy field path**; **Format cells…**, in Find and in Aggregate, on a
  * view and through a read-only connection too; the expand entries; **Hide**, **Pin** or **Unpin**,
- * **Reset width**, **Columns…**, **Reset all columns**; the entries of the field area in Find on a collection that can
+ * **Reset width**, **Columns…**, in Find **Project visible columns**, **Reset all columns**; the entries of the field area in Find on a collection that can
  * be changed, not on `_id`. The row number column has **Columns…** and **Reset all columns** only; Aggregate has no
- * **Sort** and no **Project**.
+ * **Sort**, no **Project** and no **Project visible columns**.
  */
 export function view(state: ColumnMenuState): readonly MenuEntry[] {
   const { column } = state;
   if (column === '#') {
-    return columnsEntries;
+    return columnsEntries(state, column);
   }
   return menuOf([
     queryEntries(state, column),
     formatEntries(state, column),
-    [...expandEntries(column, 'column-menu'), ...arrangeEntries(state, column), ...columnsEntries],
+    [...expandEntries(column, 'column-menu'), ...arrangeEntries(state, column), ...columnsEntries(state, column)],
     fieldEntries(state, column),
   ]);
 }
