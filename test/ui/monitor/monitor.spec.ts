@@ -102,6 +102,14 @@ test.describe('monitor.operations', () => {
       })
       .toBe(2);
     const row = panel.getByRole('row').nth(1);
+    // Every cell sits under its heading, the row's menu button in a column of its own after Command.
+    const headings = await panel
+      .getByRole('columnheader')
+      .evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().left)));
+    const cells = await row
+      .getByRole('gridcell')
+      .evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().left)));
+    expect(cells).toEqual(headings);
     await row.click();
     await expect(window.locator('[data-feature="monitor.kill-operation@inspector"]')).toBeVisible();
     await row.getByRole('button', { name: /^More/u }).click();

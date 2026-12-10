@@ -251,7 +251,9 @@ test('adds, tests, saves and connects a MongoDB replica set and a Redis server w
   const overview = first.window.locator('[data-page="overview"]');
   await expect(overview.getByRole('heading', { name: /Replica/u })).toBeVisible();
   await expect(overview).toContainText(/Replica set \w+/u);
-  await expect(overview).toContainText('primary');
+  // The hosts are a line of the rows, under their label, each host with its role.
+  await expect(overview.getByRole('term').filter({ hasText: 'Hosts' })).toBeVisible();
+  await expect(overview.getByRole('table', { name: 'Hosts' })).toContainText('primary');
   await addRedis(first.window);
   await start(first.window, 'connection.overview', await idOf(first.window, 'Cache'));
   await expect(overview.getByRole('heading', { name: /Cache/u })).toBeVisible();

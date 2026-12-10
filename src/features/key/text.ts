@@ -326,6 +326,8 @@ export const text = {
       copy: 'Copy to…',
       setExpiry: 'Set expiry…',
       persist: 'Make persistent',
+      /** The tooltip of **Make persistent** in the toolbar of a key tab, disabled while the key has no expiry. */
+      persistNoExpiry: 'The key has no expiry.',
       copyName: 'Copy name',
       export: 'Export…',
       pin: 'Pin',

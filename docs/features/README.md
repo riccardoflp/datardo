@@ -359,7 +359,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`key.rename`](key.md#keyrename--rename-a-key) | Rename a key | Operation | M13 | Built |
 | [`key.copy`](key.md#keycopy--copy-a-key) | Copy a key | Operation | M13 | Built |
 | [`key.set-expiry`](key.md#keyset-expiry--set-the-expiry-of-a-key) | Set the expiry of a key | Operation | M13 | Built |
-| [`key.persist`](key.md#keypersist--make-a-key-persistent) | Make a key persistent | Operation | M13 | Built |
+| [`key.persist`](key.md#keypersist--make-a-key-persistent) | Make a key persistent | Operation | M13, M46 (changed) | Built |
 | [`key.delete`](key.md#keydelete--delete-a-key) | Delete a key | Operation | M13 | Built |
 | [`key.delete-selected`](key.md#keydelete-selected--delete-the-selected-keys) | Delete the selected keys | Operation | M13 | Built |
 | [`key.delete-by-pattern`](key.md#keydelete-by-pattern--delete-the-keys-matching-a-pattern) | Delete the keys matching a pattern | Operation | M13 | Built |

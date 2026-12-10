@@ -313,6 +313,8 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 
 ### Changed
 
+- In the toolbar of a key tab, **Make persistent** is shown disabled on a persistent key, with *The key has no
+  expiry.* as its tooltip, instead of leaving an empty space.
 - Every checkbox, radio, switch, list to choose from, field and button of the window is drawn by Datardo, the same in
   every web view: no more checkboxes drawn as ovals on Linux.
 - Lists to choose from open Datardo's own menu, with the chosen entry ticked and typing to find an entry.
@@ -382,6 +384,12 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 
 ### Fixed
 
+- The Monitor's operations are under their headings again: the button of a row's menu took a column the table did
+  not have, and pushed the row out of line.
+- A reply of several elements in the Redis console is one line per element again, under its command, instead of a
+  row of columns.
+- The changes listed in the details of an operation of the undo history are one under the other again.
+- The **Overview** of a MongoDB connection shows its hosts under the label **Hosts**, each with its role beside it.
 - A user who may not run `PUBSUB NUMSUB` or `PUBSUB NUMPAT` no longer gets an error notification every 5 seconds on a
   Pub/Sub page: **Active channels** leaves out the counts or the line of the patterns, as it says.
 - **Load more** is offered again under a hash or a set whose scan paused after 200 items or 100 calls.

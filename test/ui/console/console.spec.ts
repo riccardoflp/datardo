@@ -125,6 +125,29 @@ test.describe('console.output', () => {
     await expect(window.locator('[data-feature="console.copy-reply@inspector"]')).toBeVisible();
     await bothThemes(window);
   });
+
+  test('the lines of a reply of several elements are one under the other, under their command', async () => {
+    test.setTimeout(120_000);
+    const window = await launch();
+    await addRedis(window);
+    await openConsole(window);
+    await runLine(window, `SELECT ${String(redisDatabase)}`);
+    await runLine(window, `RPUSH ${prefix}:lines a b c`);
+    await runLine(window, `LRANGE ${prefix}:lines 0 -1`);
+    const item = output(window).getByRole('listitem').last();
+    const boxes = await item
+      .locator('[data-line]')
+      .evaluateAll((all) =>
+        all.map((each) => ({ left: each.getBoundingClientRect().left, top: each.getBoundingClientRect().top })),
+      );
+    expect(boxes).toHaveLength(3);
+    const command = await item.getByText(`LRANGE ${prefix}:lines 0 -1`, { exact: true }).boundingBox();
+    expect(new Set(boxes.map((box) => box.left)).size).toBe(1);
+    const tops = boxes.map((box) => box.top);
+    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+    expect(new Set(tops).size).toBe(3);
+    expect(Math.min(...tops)).toBeGreaterThan(command?.y ?? Infinity);
+  });
 });
 
 test.describe('console.input', () => {

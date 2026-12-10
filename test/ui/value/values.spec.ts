@@ -202,6 +202,23 @@ test.describe('value.show', () => {
   });
 });
 
+test.describe('key.persist', () => {
+  test('in the toolbar of a persistent key Make persistent is shown disabled, with the reason as its tooltip', async () => {
+    test.setTimeout(120_000);
+    const window = await launch();
+    await openKey(window, 'greeting');
+    const persist = window.locator('[data-feature="key.persist@toolbar"]');
+    await expect(persist).toBeVisible();
+    await expect(persist).toHaveAttribute('aria-disabled', 'true');
+    await expect(persist).toHaveAttribute('title', 'The key has no expiry.');
+    await withRedis(async (client) => {
+      await client.expire(`${prefix}:greeting`, 600);
+    });
+    await window.locator('[data-feature="value.refresh@toolbar"]').click();
+    await expect(persist).not.toHaveAttribute('aria-disabled', 'true');
+  });
+});
+
 test.describe('value.read-hash', () => {
   test('a hash of 1,000 fields stops its first run, Load more reads the rest, and a field shows its expiry', async () => {
     test.setTimeout(120_000);

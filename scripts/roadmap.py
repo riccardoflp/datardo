@@ -852,7 +852,7 @@ MILESTONES = [
          depends=[45], cards=[],
          changes=[("tab", ["strip", "groups"]), ("query", ["bar", "mode"]),
                   ("connection", ["add", "form"]), ("nav", ["connection-island", "inspector"]),
-                  ("home", ["jump-back-in"])],
+                  ("home", ["jump-back-in"]), ("key", ["persist"])],
          beyond=["**The sketches** (D90, page **Rethink, November 2026** of the canvas of the UI sketches): the "
                  "boards *Tabs A*, *Query A*, *Form A* and *Home A*; what a card says wins over a detail of a "
                  "board (the words of the glossary, the tools and fields the cards keep).",

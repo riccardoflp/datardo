@@ -3,8 +3,8 @@
  * after every refresh of its connection, with the toolbar of what can be done to it (`key.rename`, `key.copy`,
  * `key.set-expiry`, `key.persist`, `key.copy-name`, `key.delete`). On a read-only connection only **Copy name** is
  * there, with **Refresh** (`value.refresh`). Under the key's lines, its value is shown by `value.show`. The last read
- * of each tab stays on screen while the next one is made, and **Make persistent** keeps its place, hidden, while the
- * key has no expiry, so that nothing moves.
+ * of each tab stays on screen while the next one is made, and **Make persistent** is disabled while the key has no
+ * expiry, so that nothing moves.
  */
 import { useEffect, useState } from 'react';
 import { view, type InspectRead, type InspectedKey } from '../../../features/key/inspect';
@@ -25,17 +25,17 @@ import { forgetClosedValues } from '../value/value-store';
 
 type KeyShows = Extract<TabShows, { kind: 'key' }>;
 
-/** A button of the toolbar of a key tab: its text, its identifier and its feature; hidden, it keeps its place. */
+/** A button of the toolbar of a key tab: its text, its identifier and its feature; disabled, the reason as tooltip. */
 interface ToolbarEntry {
   readonly label: string;
   readonly element: string;
   readonly feature: string;
-  readonly hidden?: boolean;
+  readonly disabledBecause?: string;
 }
 
 /**
  * The toolbar: the writes, then **Copy name**; only **Copy name** on a read-only connection. **Make persistent** is
- * offered on a key with an expiry, and otherwise hidden in its place.
+ * disabled on a key with no expiry, with the reason as its tooltip.
  */
 function toolbarOf(readOnly: boolean, hasExpiry: boolean): readonly ToolbarEntry[] {
   const menu = text.show.menu;
@@ -47,7 +47,12 @@ function toolbarOf(readOnly: boolean, hasExpiry: boolean): readonly ToolbarEntry
     { label: menu.rename, element: 'key.rename@toolbar', feature: 'key.rename' },
     { label: menu.copy, element: 'key.copy@toolbar', feature: 'key.copy' },
     { label: menu.setExpiry, element: 'key.set-expiry@toolbar', feature: 'key.set-expiry' },
-    { label: menu.persist, element: 'key.persist@toolbar', feature: 'key.persist', hidden: !hasExpiry },
+    {
+      label: menu.persist,
+      element: 'key.persist@toolbar',
+      feature: 'key.persist',
+      ...(hasExpiry ? {} : { disabledBecause: menu.persistNoExpiry }),
+    },
     copyName,
     { label: menu.delete, element: 'key.delete@toolbar', feature: 'key.delete' },
   ];
@@ -109,9 +114,11 @@ function KeyTabPage({ tabId, shows }: { readonly tabId: string; readonly shows: 
           <Button
             key={entry.element}
             data-feature={entry.element}
-            {...(entry.hidden === true ? { disabled: true, style: { visibility: 'hidden' as const } } : {})}
+            {...(entry.disabledBecause === undefined ? {} : { 'aria-disabled': true, title: entry.disabledBecause })}
             onClick={() => {
-              startFeature(entry.feature, { place: 'toolbar', target });
+              if (entry.disabledBecause === undefined) {
+                startFeature(entry.feature, { place: 'toolbar', target });
+              }
             }}
           >
             {entry.label}

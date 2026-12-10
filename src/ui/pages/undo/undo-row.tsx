@@ -10,7 +10,6 @@ import { entryTarget } from '../../../features/undo/types';
 import type { UndoEntry } from '../../../shared/state/undo';
 import { Button } from '../../components/button';
 import { IconButton } from '../../components/icon-button';
-import { menuClass } from '../../components/menu-button';
 import { startFeature } from '../../shell/intent';
 import { toggleRow } from './undo-page-store';
 import styles from './undo-page.module.css';
@@ -20,7 +19,7 @@ const cellCount = 6;
 
 function Item({ item }: { readonly item: DetailItem }): React.JSX.Element {
   return (
-    <li className={menuClass('item')}>
+    <li>
       <div className={styles['itemHead']}>
         <code>{item.name}</code> <span>{item.what}</span>
         {item.changedSince ? <span className={styles['changed']}>{detailsText.changedSince}</span> : null}

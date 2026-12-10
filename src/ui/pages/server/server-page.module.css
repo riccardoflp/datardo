@@ -272,11 +272,23 @@ button.tile:hover {
   background: var(--color-selected);
 }
 
+/* A cell's text never widens its column: the template sizes the columns, the same for the header and every row, and a
+   long text ends with `…` (a long command would otherwise make its row wider than the header, out of line). */
 .cell {
   overflow: hidden;
   padding: 0 var(--space-2);
   text-overflow: ellipsis;
   white-space: nowrap;
+  contain: inline-size;
+}
+
+/* The cell of a row's `…` button: the button centered in its column, with no room taken by padding, and no `…` of a
+   cut text beside it. */
+.menu-cell {
+  display: flex;
+  justify-content: center;
+  padding: 0;
+  text-overflow: clip;
 }
 
 .mark {

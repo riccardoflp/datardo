@@ -34,7 +34,16 @@ function appTarget(args: Json): { readonly kind: 'connection'; readonly connecti
   return { kind: 'connection', connection: String(connection) as ConnectionId };
 }
 
-function Rows({ rows }: { readonly rows: readonly { readonly label: string; readonly value: string }[] }) {
+/** The hosts of a MongoDB connection and their roles, as one more line of the rows, under their label. */
+type Hosts = { readonly title: string; readonly rows: readonly (readonly [string, string])[] };
+
+function Rows({
+  rows,
+  hosts,
+}: {
+  readonly rows: readonly { readonly label: string; readonly value: string }[];
+  readonly hosts?: Hosts | undefined;
+}) {
   return (
     <dl className={styles['rows']}>
       {rows.map((row) => (
@@ -43,6 +52,23 @@ function Rows({ rows }: { readonly rows: readonly { readonly label: string; read
           <dd>{row.value}</dd>
         </div>
       ))}
+      {hosts === undefined ? null : (
+        <div className={styles['pair']}>
+          <dt>{hosts.title}</dt>
+          <dd>
+            <table className={styles['table']} aria-label={hosts.title}>
+              <tbody>
+                {hosts.rows.map(([host, role]) => (
+                  <tr key={host}>
+                    <td>{host}</td>
+                    <td className={styles['role']}>{role}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </dd>
+        </div>
+      )}
     </dl>
   );
 }
@@ -80,19 +106,7 @@ function Server({
           </Button>
         </p>
       ) : null}
-      {section.kind === 'loaded' ? <Rows rows={section.rows} /> : null}
-      {section.kind === 'loaded' && section.hosts !== undefined ? (
-        <table className={styles['table']} aria-label={section.hosts.title}>
-          <tbody>
-            {section.hosts.rows.map(([host, role]) => (
-              <tr key={host}>
-                <td>{host}</td>
-                <td>{role}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : null}
+      {section.kind === 'loaded' ? <Rows rows={section.rows} hosts={section.hosts} /> : null}
     </section>
   );
 }

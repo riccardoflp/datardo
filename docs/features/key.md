@@ -767,7 +767,9 @@ Removes the expiry of a key, so that the server no longer deletes it.
 - **Entry points**: **Make persistent** in the context menu of a row (`@row-menu`), in the inspector island
   (`@inspector`) and in the toolbar of a key tab (`@toolbar`); Go to as **Make key persistent**.
 - **Offered when**: on a connection that is not read-only, on a key that has an expiry; also on a key of a module's
-  type.
+  type. In the toolbar of a key tab it is there on every key of a connection that is not read-only, disabled with
+  the tooltip *The key has no expiry.* while the key is persistent, so that the toolbar does not move when an expiry
+  is set or removed.
 - **Asks**: nothing.
 - **Plan**: `PERSIST orders:42`.
 - **Danger**: None.
@@ -788,6 +790,8 @@ Acceptance:
 
 - [ ] **Make persistent** on `orders:42` sends `PERSIST orders:42` and says *orders:42 no longer expires.*
 - [ ] The entry is not in the menu of a key without an expiry.
+- [ ] In the toolbar of the tab of a persistent key **Make persistent** is disabled with the tooltip *The key has no
+  expiry.*; once the key has an expiry and is read again, it is enabled.
 - [ ] On a key made persistent by another client meanwhile, the message is *orders:42 is already persistent.*
 - [ ] **Undo** on a key that had 90 seconds left gives it 90 seconds again.
 - [ ] On a read-only connection there is no **Make persistent**.

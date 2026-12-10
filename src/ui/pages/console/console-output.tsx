@@ -170,7 +170,7 @@ function Item(props: {
   const selected = tab.selected?.entry === item.id ? tab.selected : undefined;
   return (
     <li
-      className={menuClass('item')}
+      className={styles['item']}
       tabIndex={0}
       onContextMenu={(event) => {
         if (item.menu.length === 0) {

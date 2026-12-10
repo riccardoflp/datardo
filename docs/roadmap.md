@@ -3345,7 +3345,7 @@ is one row and **Jump back in** a row of chips.
 
 ### Features
 
-9 changed cards, in the order to build them. A changed card was built by an earlier milestone: its **Differs** line
+10 changed cards, in the order to build them. A changed card was built by an earlier milestone: its **Differs** line
 says what changes, and its acceptance lines marked *(differs)* are this milestone's tests; the other lines must keep
 passing.
 
@@ -3353,16 +3353,18 @@ passing.
    and Aggregate. *Derivation.*
 2. *(changed)* [`tab.groups`](features/tab.md#tabgroups--the-groups-of-the-strip) — The groups of the strip.
    *Derivation.*
-3. *(changed)* [`home.jump-back-in`](features/home.md#homejump-back-in--jump-back-in) — Jump back in. *View.*
-4. *(changed)* [`nav.inspector`](features/nav.md#navinspector--the-inspector-island) — The inspector island. *View.*
-5. *(changed)* [`query.bar`](features/query.md#querybar--the-query-bar) — The query bar. *View.*
-6. *(changed)* [`tab.strip`](features/tab.md#tabstrip--the-tab-strip) — The tab strip. *View.*
-7. *(changed)* [`connection.add`](features/connection.md#connectionadd--add-a-connection) — Add a connection.
+3. *(changed)* [`key.persist`](features/key.md#keypersist--make-a-key-persistent) — Make a key persistent.
    *Operation.*
-8. *(changed)* [`connection.form`](features/connection.md#connectionform--the-connection-form) — The connection form.
+4. *(changed)* [`home.jump-back-in`](features/home.md#homejump-back-in--jump-back-in) — Jump back in. *View.*
+5. *(changed)* [`nav.inspector`](features/nav.md#navinspector--the-inspector-island) — The inspector island. *View.*
+6. *(changed)* [`query.bar`](features/query.md#querybar--the-query-bar) — The query bar. *View.*
+7. *(changed)* [`tab.strip`](features/tab.md#tabstrip--the-tab-strip) — The tab strip. *View.*
+8. *(changed)* [`connection.add`](features/connection.md#connectionadd--add-a-connection) — Add a connection.
+   *Operation.*
+9. *(changed)* [`connection.form`](features/connection.md#connectionform--the-connection-form) — The connection form.
    *View.*
-9. *(changed)* [`nav.connection-island`](features/nav.md#navconnection-island--the-connection-island) — The connection
-   island. *View.*
+10. *(changed)* [`nav.connection-island`](features/nav.md#navconnection-island--the-connection-island) — The
+    connection island. *View.*
 
 ### Beyond the cards
 

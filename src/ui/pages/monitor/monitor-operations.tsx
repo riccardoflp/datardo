@@ -85,7 +85,7 @@ export function OperationsSection(props: {
       <ServerGrid
         label={text.window.operationsTable}
         columns={shown.columns.map((label) => ({ label }))}
-        template="6em 7em minmax(8em, 1fr) 6em minmax(8em, 1fr) 8em minmax(12em, 2fr)"
+        template={`6em 7em minmax(8em, 1fr) 6em minmax(8em, 1fr) 8em minmax(12em, 2fr)${rowMenu === undefined ? '' : ' 36px'}`}
         fill
         rows={shown.rows.map((row) => ({
           id: row.opid,

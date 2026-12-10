@@ -156,7 +156,7 @@ function Row(props: { readonly grid: ServerGridProps; readonly row: GridRow; rea
         </div>
       ))}
       {grid.menuButton === undefined ? null : (
-        <div role="gridcell" className={styles['cell']}>
+        <div role="gridcell" className={`${styles['cell'] ?? ''} ${styles['menu-cell'] ?? ''}`}>
           <IconButton
             icon="ellipsis"
             size="small"
