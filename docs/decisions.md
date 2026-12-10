@@ -1051,6 +1051,17 @@ inspector closed below a width of the window (a selection would not show it), na
 reaches about 850 px, still under the 1,000 px the query bar needs for one row), and leaving it as it was.
 *Decided by the author on 2026-12-04, for M46.*
 
+## D92 — Datardo's icon is a D in three bands of its teal
+
+Datardo's icon is a D in three bands, from light to dark, of the accent of the dark theme (`#a8ebdc`, `#4fd1b5`,
+`#2fa88e`), on the dark ground of a rounded square, as Agentardo's: `core/app/icons/icon.svg`, from which
+`npx tauri icon` makes the files the application ships; the tray draws the same D without its square
+(`core/app/src/tray.rs`). The bands say that one client opens several kinds of database without naming any: they stay
+three when PostgreSQL or another engine comes, and they do not give each engine a color, because green, red and blue
+are the colors of MongoDB's, Redis's and PostgreSQL's marks. Rejected, among about forty sketches: a dart (the name
+read as *dardo*), a snail or a turtle (the name read as *tardo*), braces or a key in a cylinder (MongoDB and Redis
+only), a cylinder cut like a cake, and every version with one color per engine. *Decided by the author on 2026-12-11.*
+
 ## Open questions
 
 - **Q1** — *Answered on 2026-11-18 by [D7](#d7--home-is-the-first-page)*: the last active tab when tabs are restored,

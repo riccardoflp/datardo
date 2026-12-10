@@ -313,6 +313,8 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 
 ### Changed
 
+- Datardo has its own icon, a D in three bands of its teal on a dark square, in the dock, the taskbar, the installers
+  and the tray, in place of a blue ring.
 - In the toolbar of a key tab, **Make persistent** is shown disabled on a persistent key, with *The key has no
   expiry.* as its tooltip, instead of leaving an empty space.
 - Every checkbox, radio, switch, list to choose from, field and button of the window is drawn by Datardo, the same in

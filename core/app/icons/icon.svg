@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Datardo's icon: a D in three bands of the accent's tones, one band for each kind of database it opens and none
+       named, on the dark ground of a rounded square within the 824 of 1024 of macOS's grid, as Agentardo's. The
+       files beside it are made from it by `npx tauri icon`; the tray draws the same D in `core/app/src/tray.rs`. -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#0B0D11"/>
+  <rect x="104" y="104" width="816" height="816" rx="181" fill="none" stroke="#262C37" stroke-width="8"/>
+  <g transform="translate(212 224) scale(24)">
+    <path d="M5 3H11A9 9 0 0 1 19.270 8.45H5Z" fill="#A8EBDC"/>
+    <path d="M5 9.55H19.660A9 9 0 0 1 19.660 14.45H5Z" fill="#4FD1B5"/>
+    <path d="M5 15.55H19.270A9 9 0 0 1 11 21H5Z" fill="#2FA88E"/>
+  </g>
+</svg>

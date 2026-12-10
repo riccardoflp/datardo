@@ -23,29 +23,66 @@ const ENTRY: &str = "tray-";
 /// Starts intents of the app, one after the other.
 pub type Starter = Arc<dyn Fn(Vec<Intent>) + Send + Sync>;
 
-/// The color of Datardo's icon: the accent of the dark theme (`--color-accent`), red, green and blue.
-const ICON_COLOR: [u8; 3] = [0x6e, 0xa8, 0xfe];
+/// The colors of the bands of Datardo's D, from the top: tones of the accent of the dark theme (`--color-accent` in the
+/// middle), red, green and blue, as in `core/app/icons/icon.svg`.
+const BAND_COLORS: [[u8; 3]; 3] = [[0xa8, 0xeb, 0xdc], [0x4f, 0xd1, 0xb5], [0x2f, 0xa8, 0x8e]];
 
 /// How much larger than asked the icon is drawn, for screens that scale by two.
 const SCALE: u32 = 2;
 
-/// Datardo's icon, drawn as a ring, in RGBA: twice the size asked, for screens that scale by two, with its side. Drawn
-/// here, so that nothing is read from a file that a packaged build might not ship.
+/// How many samples a pixel is measured with along each side, so that the edges of the D are smooth.
+const SAMPLES: u32 = 4;
+
+/// The band of the D at a point of its drawing, in the units of `icon.svg` (the D from 5 to 20 across and from 3 to
+/// 21 down, a half circle of radius 9 around 11, 12 on its right), or none outside it and in the gaps between bands.
+fn band_at(x: f64, y: f64) -> Option<usize> {
+    let inside = x >= 5.0 && (3.0..=21.0).contains(&y) && (x <= 11.0 || (x - 11.0).hypot(y - 12.0) <= 9.0);
+    if !inside {
+        return None;
+    }
+    if y < 8.45 {
+        Some(0)
+    } else if (9.55..=14.45).contains(&y) {
+        Some(1)
+    } else if y >= 15.55 {
+        Some(2)
+    } else {
+        None
+    }
+}
+
+/// Datardo's icon, the D of its application icon without the square around it, in RGBA: twice the size asked, for
+/// screens that scale by two, with its side. Drawn here, so that nothing is read from a file that a packaged build
+/// might not ship.
 #[must_use]
 pub fn datardo_icon(size: u32) -> (Vec<u8>, u32) {
     let side = size * SCALE;
     let mut pixels = Vec::with_capacity(usize::try_from(side * side * 4).unwrap_or(0));
-    let center = (f64::from(side) - 1.0) / 2.0;
-    let outer = f64::from(side) / 2.0 - 0.5;
-    let inner = outer * 0.5;
+    // The D is 18 units high in a square of 20, and 15 wide, in the middle.
+    let unit = f64::from(side) / 20.0;
+    let left = (f64::from(side) - 15.0 * unit) / 2.0;
+    let samples = f64::from(SAMPLES * SAMPLES);
     for y in 0..side {
         for x in 0..side {
-            let distance = (f64::from(x) - center).hypot(f64::from(y) - center);
-            let alpha = (outer - distance + 0.5).clamp(0.0, 1.0) * (distance - inner + 0.5).clamp(0.0, 1.0);
-            pixels.extend_from_slice(&ICON_COLOR);
-            // `Math.round(alpha * 255)`: alpha is between 0 and 1.
+            let mut sums = [0.0_f64; 3];
+            let mut covered = 0.0_f64;
+            for sample in 0..SAMPLES * SAMPLES {
+                let px = f64::from(x) + (f64::from(sample % SAMPLES) + 0.5) / f64::from(SAMPLES);
+                let py = f64::from(y) + (f64::from(sample / SAMPLES) + 0.5) / f64::from(SAMPLES);
+                if let Some(band) = band_at(5.0 + (px - left) / unit, 2.0 + py / unit) {
+                    for (sum, channel) in sums.iter_mut().zip(BAND_COLORS[band]) {
+                        *sum += f64::from(channel);
+                    }
+                    covered += 1.0;
+                }
+            }
+            // Every value is between 0 and 255: an average of channels, and the share of samples covered.
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            pixels.push((alpha * 255.0 + 0.5).floor() as u8);
+            let round = |value: f64| (value + 0.5).floor() as u8;
+            for sum in sums {
+                pixels.push(if covered > 0.0 { round(sum / covered) } else { 0 });
+            }
+            pixels.push(round(covered / samples * 255.0));
         }
     }
     (pixels, side)
@@ -122,15 +159,17 @@ mod tests {
         use datardo_shared::state::initial_state;
 
         #[test]
-        fn draws_a_ring_of_the_accent_twice_the_size_asked() {
+        fn draws_the_d_in_three_bands_of_the_accent_twice_the_size_asked() {
             let (pixels, side) = datardo_icon(16);
             assert_eq!(side, 32);
             assert_eq!(pixels.len(), 32 * 32 * 4);
             let at = |x: usize, y: usize| &pixels[(y * 32 + x) * 4..(y * 32 + x) * 4 + 4];
-            // The center and the corners are clear; the ring is opaque.
-            assert_eq!(at(16, 16)[3], 0);
+            // The corners are clear; down the middle, the three bands are opaque, from the lightest.
             assert_eq!(at(0, 0)[3], 0);
-            assert_eq!(at(16, 2), &[0x6e, 0xa8, 0xfe, 255]);
+            assert_eq!(at(31, 31)[3], 0);
+            assert_eq!(at(14, 6), &[0xa8, 0xeb, 0xdc, 255]);
+            assert_eq!(at(14, 16), &[0x4f, 0xd1, 0xb5, 255]);
+            assert_eq!(at(14, 26), &[0x2f, 0xa8, 0x8e, 255]);
         }
 
         #[test]
