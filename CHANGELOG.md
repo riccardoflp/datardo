@@ -333,6 +333,9 @@ Every change the user can see, by version (R8.3). The format is [Keep a Changelo
 - The connection island is one row: the dot, the name over its state, **Switch connection** and `⋯`.
 - **Jump back in** is one row of chips (dot, icon, title), with the whole path as each chip's tooltip, and **Clear** at
   its end.
+- The inspector island is shown only while something is selected (or its **Formatting** view is open): with nothing
+  selected the page takes its room, so a collection tab at 1,440 px has room for its tabs and for the query bar's
+  tools on the row of **Sort** and **Project**.
 - A playground's functions wait for the database without `async`, as in mongosh: `function ids(name) { return
   db[name].find().toArray().map((d) => d._id) }` gives the `_id`s.
 - `forEach`, `map`, `filter`, `find`, `some`, `every`, `flatMap` and `reduce` of an array, and a cursor's `map`, wait

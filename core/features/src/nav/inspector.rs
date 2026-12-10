@@ -33,10 +33,20 @@ pub fn shown_view(input: &NavInput) -> ChosenView {
     }
 }
 
-/// Whether the inspector island is wanted: the page has something to inspect and the user did not hide it.
+/// Whether the island has something to show on the page of the active tab: the Formatting view, or what is selected
+/// there (one thing or several, or the read of it that failed). With nothing selected the page takes its room.
+fn has_something_to_show(input: &NavInput) -> bool {
+    if shown_view(input) == ChosenView::Formatting {
+        return true;
+    }
+    input.active_tab.inspection.as_ref().is_some_and(|inspection| inspection.selected > 0 || inspection.error.is_some())
+}
+
+/// Whether the inspector island is wanted: the page has something to inspect, the user did not hide it, and something
+/// is selected or the Formatting view is shown.
 #[must_use]
 pub fn is_inspector_wanted(input: &NavInput) -> bool {
-    has_something_to_inspect(&input.active_tab) && !input.nav.inspector_hidden
+    has_something_to_inspect(&input.active_tab) && !input.nav.inspector_hidden && has_something_to_show(input)
 }
 
 #[cfg(test)]
@@ -65,9 +75,25 @@ mod tests {
         }
 
         #[test]
-        fn is_wanted_on_a_collection_tab_and_on_a_tab_whose_page_has_an_inspection() {
-            assert!(is_inspector_wanted(&NavInput { connections: vec![local()], active_tab: orders_tab(), ..input() }));
-            assert!(is_inspector_wanted(&NavInput { active_tab: keys_tab(), ..input() }));
+        fn on_a_collection_tab_with_no_row_selected_is_not_shown_and_the_page_takes_its_room() {
+            assert!(!is_inspector_wanted(&NavInput {
+                connections: vec![local()],
+                active_tab: orders_tab(),
+                ..input()
+            }));
+            assert!(!is_inspector_wanted(&NavInput { active_tab: keys_tab(), ..input() }));
+        }
+
+        #[test]
+        fn selecting_a_row_shows_it_and_so_does_the_formatting_view_with_nothing_selected() {
+            let mut keys = keys_tab();
+            keys.inspection = Some(empty_inspection(1, ""));
+            assert!(is_inspector_wanted(&NavInput { active_tab: keys, ..input() }));
+            let mut orders = orders_tab();
+            orders.inspection = Some(empty_inspection(3, "Select a document to see it here."));
+            assert!(is_inspector_wanted(&NavInput { active_tab: orders, ..input() }));
+            let nav = NavState { inspector_view: ChosenView::Formatting, ..nav_with() };
+            assert!(is_inspector_wanted(&NavInput { active_tab: orders_tab(), nav, ..input() }));
         }
 
         #[test]
@@ -111,7 +137,9 @@ mod tests {
 
         #[test]
         fn does_not_mark_an_inspector_island_it_hides_as_hidden_by_the_user() {
-            let nav = NavInput { active_tab: orders_tab(), ..input() };
+            let mut selected = orders_tab();
+            selected.inspection = Some(empty_inspection(1, ""));
+            let nav = NavInput { active_tab: selected, ..input() };
             let both =
                 layout(900.0, WantedIsland { wanted: true, width: 280.0 }, WantedIsland { wanted: true, width: 360.0 });
             assert!(!both.inspector.shown);

@@ -1039,6 +1039,18 @@ which was not chosen. Rejected: the filled and the compact kits, the tabs in two
 chips and of one line, the form in tabs.
 *Decided by the author on 2026-11-29, for M45 and M46.*
 
+## D91 — The inspector island is shown while something is selected
+
+The inspector island is shown only while the page of the active tab has something selected, or its Formatting view is
+chosen; with nothing selected it is not shown and the main island takes its room (`nav.inspector`). Seen beside the
+boards of D90 at 1,440 × 900, the explorer (280 px) and an inspector reading **Nothing selected** (360 px) left the
+main island 728 px wide: the tabs were narrowed to 96 px and the tools of the query bar fell to a row of their own,
+where the boards, drawn with the main island alone, keep both. Without the empty inspector the main island is
+1,096 px wide. **Hide inspector** still keeps the user's choice: hidden, a selection does not show it. Rejected: an
+inspector closed below a width of the window (a selection would not show it), narrower islands (the main island
+reaches about 850 px, still under the 1,000 px the query bar needs for one row), and leaving it as it was.
+*Decided by the author on 2026-12-04, for M46.*
+
 ## Open questions
 
 - **Q1** — *Answered on 2026-11-18 by [D7](#d7--home-is-the-first-page)*: the last active tab when tabs are restored,

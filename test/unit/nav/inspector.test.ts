@@ -1,17 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { loadingSignDelayMs, view } from '../../../src/features/nav/inspector';
+import { isInspectorWanted, loadingSignDelayMs, view } from '../../../src/features/nav/inspector';
 import { isOffered } from '../../../src/features/nav/toggle-inspector';
 import { input, local, ordersTab } from './inputs';
 
 const connections = [local];
 
 describe('nav.inspector', () => {
-  it('on a collection tab with no row selected reads Nothing selected and Select a document to see it here.', () => {
-    expect(view(input({ connections, activeTab: ordersTab }))).toMatchObject({
+  it('on a collection tab with no row selected is not shown, and the page takes its room', () => {
+    const none = { ...ordersTab, inspection: { selected: 0, emptyLine: 'Select a document to see it here.' } };
+    expect(view(input({ connections, activeTab: none }))).toEqual({ kind: 'not-shown', why: 'nothing-selected' });
+    expect(view(input({ connections, activeTab: ordersTab }))).toEqual({ kind: 'not-shown', why: 'nothing-selected' });
+    expect(isInspectorWanted(input({ connections, activeTab: none }))).toBe(false);
+  });
+
+  it('selecting a row shows it with Hide inspector; the Formatting view shows it with nothing selected', () => {
+    const one = { ...ordersTab, inspection: { selected: 1, title: 'orders · 65f1…a2c', emptyLine: '' } };
+    expect(view(input({ connections, activeTab: one }))).toMatchObject({
       kind: 'shown',
       hide: { label: 'Hide inspector' },
-      body: { kind: 'nothing-selected', heading: 'Nothing selected', line: 'Select a document to see it here.' },
     });
+    expect(isInspectorWanted(input({ connections, activeTab: one }))).toBe(true);
+    const formatting = input({ connections, activeTab: ordersTab, nav: { inspectorView: 'formatting' } });
+    expect(view(formatting)).toMatchObject({ kind: 'shown', body: { kind: 'formatting' } });
+    expect(isInspectorWanted(formatting)).toBe(true);
   });
 
   it('shows what the active tab has selected', () => {

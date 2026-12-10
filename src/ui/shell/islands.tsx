@@ -6,7 +6,7 @@
 import * as Tooltip from '@radix-ui/react-tooltip';
 import '@vscode/codicons/dist/codicon.css';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { isInspectorWanted } from '../../features/nav/inspector';
+import { isInspectorWanted, shownView } from '../../features/nav/inspector';
 import { layout, railWidth, rightMargin, type Layout } from '../../features/nav/layout';
 import { dragged, widthLimits, type ResizedIsland } from '../../features/nav/resize';
 import { navInput, type NavInput } from '../../features/nav/types';
@@ -44,8 +44,46 @@ interface Drag {
   readonly width: number;
 }
 
+/**
+ * How long a new selection holds still before the inspector island is shown for it, in ms *(Datardo's choice)*: the
+ * island takes room from the page, and the second click of a double click must land on the cell the first one chose.
+ */
+const settleMs = 400;
+
+/**
+ * Whether the inspector island is wanted, a selection that makes it wanted counting only once it has held for
+ * `settleMs`. Anything else (another tab, the Formatting view, the user's choice) counts at once, and so does a
+ * selection cleared.
+ */
+function useSettledInspector(input: NavInput): boolean {
+  const wanted = isInspectorWanted(input);
+  const why = `${input.activeTab.tab ?? ''}|${String(input.nav.inspectorHidden)}|${shownView(input)}`;
+  const [before, setBefore] = useState({ why, wanted });
+  const [shownFor, setShownFor] = useState<string | undefined>(wanted ? why : undefined);
+  if (before.why !== why || before.wanted !== wanted) {
+    setBefore({ why, wanted });
+    if (!wanted) {
+      setShownFor(undefined);
+    } else if (before.why !== why) {
+      setShownFor(why);
+    }
+  }
+  useEffect(() => {
+    if (!wanted || shownFor === why) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setShownFor(why);
+    }, settleMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [wanted, why, shownFor]);
+  return wanted && shownFor === why;
+}
+
 /** How the window is shared, with a drag in progress followed as it goes. */
-function placedIslands(input: NavInput, windowWidth: number, drag: Drag | undefined): Layout {
+function placedIslands(input: NavInput, inspectorWanted: boolean, windowWidth: number, drag: Drag | undefined): Layout {
   const { widths } = input.nav;
   const explorerLimits = widthLimits('explorer', windowWidth);
   const inspectorLimits = widthLimits('inspector', windowWidth);
@@ -58,7 +96,7 @@ function placedIslands(input: NavInput, windowWidth: number, drag: Drag | undefi
       width: onExplorer?.hidden === false ? onExplorer.width : widths.explorer,
     },
     {
-      wanted: isInspectorWanted(input) && onInspector?.hidden !== true,
+      wanted: inspectorWanted && onInspector?.hidden !== true,
       width: onInspector?.hidden === false ? onInspector.width : widths.inspector,
     },
   );
@@ -105,7 +143,8 @@ export function Islands(): React.JSX.Element {
   }, []);
   useDragOpensSwitcher(openSwitcherForDrag, closeSwitcherAfterDrag);
   useShellKeys(openSwitcher);
-  const placed = placedIslands(input, windowWidth, drag);
+  const inspectorWanted = useSettledInspector(input);
+  const placed = placedIslands(input, inspectorWanted, windowWidth, drag);
   useFocusKeptWhenHidden(placed.explorer.shown);
   useFocusKeptWhenHidden(placed.inspector.shown);
   const otherOf = (island: ResizedIsland): number | undefined => {

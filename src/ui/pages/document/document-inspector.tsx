@@ -14,7 +14,7 @@ import { isBuilt } from '../../query/built';
 import { oneLineText } from '../../../features/document/write/values';
 import { startOnDocuments } from './document-actions';
 import { inspectStateOf } from './inspect-state';
-import { useInspect } from './inspect-store';
+import { changeInspect, useInspect } from './inspect-store';
 import { InspectorButtons } from './inspector-buttons';
 import { InspectorTree } from './inspector-tree';
 import { FollowSection } from '../relation/follow-section';
@@ -27,16 +27,16 @@ export function DocumentInspector({ tab }: { readonly tab: TabId }): React.JSX.E
   const memory = useInspect(tab);
   const root = useRef<HTMLDivElement>(null);
   const ref = collectionRefOf(tab);
-  const asked = useRef(memory.focus);
   useEffect(() => {
-    if (asked.current === memory.focus) {
+    if (memory.focused === memory.focus) {
       return;
     }
-    asked.current = memory.focus;
+    const asked = memory.focus;
+    changeInspect(tab, (before) => ({ ...before, focused: asked }));
     requestAnimationFrame(() => {
       root.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"], pre')?.focus();
     });
-  }, [memory.focus]);
+  }, [tab, memory.focus, memory.focused]);
   if (ref === undefined) {
     return null;
   }

@@ -15,9 +15,14 @@ export interface InspectMemory {
   readonly line?: string;
   /** Asks the island for the focus: a new number each time. */
   readonly focus: number;
+  /**
+   * The last request for the focus the island answered. It is kept here, not in the island, because the island may
+   * appear after the request: a selection shows it only once it has held (`nav.inspector`, D91).
+   */
+  readonly focused: number;
 }
 
-const fresh: InspectMemory = { mode: 'tree', folding: 'levels', toggled: [], focus: 0 };
+const fresh: InspectMemory = { mode: 'tree', folding: 'levels', toggled: [], focus: 0, focused: 0 };
 const memories = new Map<TabId, InspectMemory>();
 const listeners = new Set<() => void>();
 

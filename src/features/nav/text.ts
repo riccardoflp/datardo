@@ -110,7 +110,6 @@ export const text = {
     selection: 'Selection',
     formatting: 'Formatting',
     views: 'Views of the inspector',
-    nothingSelected: 'Nothing selected',
     selected: (count: number) => `${String(count)} selected`,
     retry: 'Retry',
     loading: 'Loading',

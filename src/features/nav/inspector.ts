@@ -14,7 +14,6 @@ export const loadingSignDelayMs = 200;
 
 /** What the island shows under its first row. */
 export type InspectorBody =
-  | { readonly kind: 'nothing-selected'; readonly heading: string; readonly line: string }
   | { readonly kind: 'several'; readonly heading: string; readonly line: string }
   | { readonly kind: 'loading'; readonly label: string; readonly delayMs: number }
   | { readonly kind: 'error'; readonly message: string; readonly retry: string }
@@ -32,7 +31,7 @@ export interface InspectorTabs {
 
 /** The inspector island: not shown, or shown with its first row and its body. */
 export type InspectorView =
-  | { readonly kind: 'not-shown'; readonly why: 'nothing-to-inspect' | 'hidden-by-user' }
+  | { readonly kind: 'not-shown'; readonly why: 'nothing-to-inspect' | 'hidden-by-user' | 'nothing-selected' }
   | {
       readonly kind: 'shown';
       readonly title: string;
@@ -67,9 +66,24 @@ export function shownView(input: NavInput): ChosenView {
   return input.nav.inspectorView === 'formatting' && offersFormatting(input.activeTab) ? 'formatting' : 'selection';
 }
 
-/** Whether the inspector island is wanted: the page has something to inspect and the user did not hide it. */
+/**
+ * Whether the island has something to show on the page of the active tab: the Formatting view, or what is selected
+ * there (one thing or several, or the read of it that failed). With nothing selected the page takes its room.
+ */
+function hasSomethingToShow(input: NavInput): boolean {
+  const inspection = input.activeTab.inspection;
+  if (shownView(input) === 'formatting') {
+    return true;
+  }
+  return inspection !== undefined && (inspection.selected > 0 || inspection.error !== undefined);
+}
+
+/**
+ * Whether the inspector island is wanted: the page has something to inspect, the user did not hide it, and something
+ * is selected or the Formatting view is shown.
+ */
 export function isInspectorWanted(input: NavInput): boolean {
-  return hasSomethingToInspect(input.activeTab) && !input.nav.inspectorHidden;
+  return hasSomethingToInspect(input.activeTab) && !input.nav.inspectorHidden && hasSomethingToShow(input);
 }
 
 /** What the inspector island shows; whether a narrow window leaves it room is `nav.layout`'s. */
@@ -80,6 +94,9 @@ export function view(input: NavInput): InspectorView {
   }
   if (input.nav.inspectorHidden) {
     return { kind: 'not-shown', why: 'hidden-by-user' };
+  }
+  if (!hasSomethingToShow(input)) {
+    return { kind: 'not-shown', why: 'nothing-selected' };
   }
   const views = offersFormatting(input.activeTab)
     ? { selection: text.inspector.selection, formatting: text.inspector.formatting, shown: shownView(input) }
@@ -96,9 +113,6 @@ export function view(input: NavInput): InspectorView {
 function body(inspection: NonNullable<ActiveTab['inspection']>): InspectorBody {
   if (inspection.error !== undefined) {
     return { kind: 'error', message: inspection.error, retry: text.inspector.retry };
-  }
-  if (inspection.selected === 0) {
-    return { kind: 'nothing-selected', heading: text.inspector.nothingSelected, line: inspection.emptyLine };
   }
   if (inspection.selected > 1) {
     return { kind: 'several', heading: text.inspector.selected(inspection.selected), line: inspection.emptyLine };

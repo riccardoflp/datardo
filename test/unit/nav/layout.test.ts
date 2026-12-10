@@ -71,7 +71,7 @@ describe('nav.layout', () => {
   });
 
   it('does not mark an inspector island it hides as hidden by the user', () => {
-    const nav = input({ activeTab: ordersTab });
+    const nav = input({ activeTab: { ...ordersTab, inspection: { selected: 1, title: 'orders · 1', emptyLine: '' } } });
     expect(both(900).inspector.shown).toBe(false);
     expect(nav.nav.inspectorHidden).toBe(false);
     expect(isInspectorWanted(nav)).toBe(true);

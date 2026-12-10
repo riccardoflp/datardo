@@ -133,7 +133,8 @@ test.describe('value.show', () => {
     await expect(inspector.locator('[data-feature="value.copy@inspector"]')).toBeVisible();
     await bothThemes(window);
     await window.keyboard.press('Escape');
-    await expect(inspector.getByText('Nothing selected')).toBeVisible();
+    // With nothing selected the island is not shown, and the page takes its room (D91).
+    await expect(inspector).toHaveCount(0);
   });
 
   test('the key tab of a string shows its editor with Text, JSON, Hex, Save, Revert and Copy', async () => {

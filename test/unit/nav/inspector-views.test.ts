@@ -20,14 +20,20 @@ const keysTab: ActiveTab = {
 
 const indexesTab: ActiveTab = { ...ordersTab, section: 'indexes' };
 
+/** A tab with one thing selected: the island shows only for a selection (or the Formatting view). */
+function withOne(tab: ActiveTab): ActiveTab {
+  return { ...tab, inspection: { selected: 1, title: 'one', emptyLine: '' } };
+}
+
 describe('nav.inspector', () => {
   it('on the Documents section of shop.orders the first row reads Selection and Formatting; on a keys tab and on the Indexes section it has no tabs', () => {
-    expect(view(input({ connections: [local], activeTab: ordersTab }))).toMatchObject({
+    expect(view(input({ connections: [local], activeTab: withOne(ordersTab) }))).toMatchObject({
       kind: 'shown',
       views: { selection: 'Selection', formatting: 'Formatting', shown: 'selection' },
     });
-    expect(view(input({ activeTab: keysTab }))).not.toHaveProperty('views');
-    expect(view(input({ connections: [local], activeTab: indexesTab }))).not.toHaveProperty('views');
+    expect(view(input({ activeTab: withOne(keysTab) }))).toMatchObject({ kind: 'shown' });
+    expect(view(input({ activeTab: withOne(keysTab) }))).not.toHaveProperty('views');
+    expect(view(input({ connections: [local], activeTab: withOne(indexesTab) }))).not.toHaveProperty('views');
   });
 
   it('with Formatting chosen, the island shows the Formatting view whatever is selected', () => {
@@ -41,9 +47,9 @@ describe('nav.inspector', () => {
 
   it('with Formatting chosen, a keys tab shows the selection, and shop.orders the Formatting view again', () => {
     const nav = { inspectorView: 'formatting' } as const;
-    expect(view(input({ activeTab: keysTab, nav }))).toMatchObject({
+    expect(view(input({ activeTab: withOne(keysTab), nav }))).toMatchObject({
       kind: 'shown',
-      body: { kind: 'nothing-selected' },
+      body: { kind: 'selected' },
     });
     expect(view(input({ activeTab: ordersTab, nav }))).toMatchObject({ body: { kind: 'formatting' } });
   });

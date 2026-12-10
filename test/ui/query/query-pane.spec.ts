@@ -92,6 +92,9 @@ test.describe('query.position', () => {
     test.setTimeout(120_000);
     const started = await openOrders(1_280);
     const { window } = started;
+    // A row selected shows the inspector island (D91): the explorer and it leave the tab 568 px wide.
+    await documentRows(window).first().click();
+    await expect(window.getByRole('complementary', { name: 'Inspector' })).toBeVisible();
     await expect(toggleOf(window)).toHaveAttribute('aria-pressed', 'false');
     await expect(toggleOf(window)).toHaveAttribute('title', 'Query at the right of the results');
     await toggleOf(window).click();

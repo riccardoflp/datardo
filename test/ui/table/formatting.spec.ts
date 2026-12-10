@@ -198,6 +198,8 @@ test.describe('nav.toggle-inspector', () => {
   test('Formatting in the toolbar shows the Formatting view and is pressed; a second click shows the Selection view', async () => {
     test.setTimeout(120_000);
     const { window } = await startOnPeople(mongo, running);
+    // With a row selected, so that the Selection view has something to show (D91).
+    await cellAt(window, 0, 0).click();
     await formattingButton(window).click();
     await expect(paneOf(window)).toBeVisible();
     await expect(formattingButton(window)).toHaveAttribute('aria-pressed', 'true');

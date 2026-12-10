@@ -94,7 +94,6 @@ function ViewTabs({ views }: { readonly views: InspectorTabs }): React.JSX.Eleme
 /** The body of the island under its first row. */
 function Body({ input, body }: { readonly input: NavInput; readonly body: InspectorBodyOf }): React.JSX.Element {
   switch (body.kind) {
-    case 'nothing-selected':
     case 'several':
       return (
         <div className={styles['inspector-empty']}>

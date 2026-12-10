@@ -467,7 +467,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`nav.path`](nav.md#navpath--the-path-of-the-active-tab) | The path of the active tab | View | M2 | Built |
 | [`nav.copy-path`](nav.md#navcopy-path--copy-the-path) | Copy the path | Operation | M2 | Built |
 | [`nav.open-on-another-connection`](nav.md#navopen-on-another-connection--open-on-another-connection) | Open on another connection | Operation | M2 | Built |
-| [`nav.inspector`](nav.md#navinspector--the-inspector-island) | The inspector island | View | M2, M41 (changed) | Built |
+| [`nav.inspector`](nav.md#navinspector--the-inspector-island) | The inspector island | View | M2, M41 (changed), M46 (changed) | Built |
 | [`nav.toggle-inspector`](nav.md#navtoggle-inspector--show-or-hide-the-inspector-island) | Show or hide the inspector island | Operation | M2, M41 (changed) | Built |
 | [`nav.status-line`](nav.md#navstatus-line--the-status-line) | The status line | View | M2 | Built |
 | [`nav.dialog`](nav.md#navdialog--how-every-dialog-behaves) | How every dialog behaves | View | M2, M38 (changed) | Built |

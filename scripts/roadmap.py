@@ -43,7 +43,8 @@ STANDARD_EXIT = [
 # its cards, or a pair of an area and the names of some of them, or of an area and "rest"), what it builds beyond
 # the cards, its own exit criteria, and what is left out on purpose.
 # A milestone without cards may say why in `nocards`, and leave out the standard exit criteria with `standard=False`;
-# an exit criterion that starts with "[x] " is ticked before the milestone is done.
+# an exit criterion that starts with "[x] " is ticked before the milestone is done, and `standard_ticked` ticks that
+# many of the standard exit criteria, from the first, before it is done.
 # The status of each milestone that is not planned: in progress, or done (its exit criteria are then ticked).
 STATUS: dict[int, str] = {0: "done", 1: "done", 2: "done", 3: "done", 4: "done", 5: "done", 6: "done", 7: "done", 8: "done", 9: "done", 10: "done", 11: "done", 12: "done", 13: "done", 14: "done", 15: "done", 16: "done", 17: "done", 18: "done", 19: "done", 20: "done", 21: "done", 22: "done", 23: "done", 24: "done", 25: "done", 26: "done", 27: "done", 28: "done", 29: "done", 30: "done", 31: "done", 32: "done", 33: "done", 34: "done", 35: "done", 36: "done", 37: "done", 38: "done", 39: "done", 40: "done", 41: "done", 42: "done", 43: "done", 44: "done", 45: "built, waiting for the author's look", 46: "built, waiting for the author's look", 47: "done", 48: "done", 49: "done"}
 
@@ -850,7 +851,8 @@ MILESTONES = [
               "it and a footer in sight; the connection island is one row and **Jump back in** a row of chips.",
          depends=[45], cards=[],
          changes=[("tab", ["strip", "groups"]), ("query", ["bar", "mode"]),
-                  ("connection", ["add", "form"]), ("nav", ["connection-island"]), ("home", ["jump-back-in"])],
+                  ("connection", ["add", "form"]), ("nav", ["connection-island", "inspector"]),
+                  ("home", ["jump-back-in"])],
          beyond=["**The sketches** (D90, page **Rethink, November 2026** of the canvas of the UI sketches): the "
                  "boards *Tabs A*, *Query A*, *Form A* and *Home A*; what a card says wins over a detail of a "
                  "board (the words of the glossary, the tools and fields the cards keep).",
@@ -859,11 +861,13 @@ MILESTONES = [
                  "**Project**, **Skip** and **Limit** are cut. Both are fixed here.",
                  "**Modules**: `src/ui/shell/tab-strip` (the strip and its groups), `src/ui/query` (the bar and its "
                  "mode), `src/ui/pages/connection` (the form), `src/ui/shell/explorer.tsx` (the island), "
-                 "`src/ui/pages/home` (**Jump back in**); `core/features/src/connection/add.rs` (no question).",
-                 "**Decisions**: D89, D90; relies on D65, D71, D88."],
+                 "`src/ui/pages/home` (**Jump back in**); `core/features/src/connection/add.rs` (no question); "
+                 "`src/features/nav/inspector.ts` (the inspector only while something is selected, D91).",
+                 "**Decisions**: D89, D90, D91; relies on D65, D71, D88."],
          exit=["The strip, a collection tab of `shop.orders`, the form of a new connection and Home with the "
                "connection island, at 1440 × 900 in both themes in WebKit, each beside its board of D90, approved by "
                "the author."],
+         standard_ticked=2,
          notin=["The dialogs: they take the kit in M45 and keep their behavior (`nav.dialog`).",
                 "The options of the query bar (**Options**, **Collation**, **Hint**, *not applied*): M47."]),
     dict(n=47, title="The options of a query",
@@ -1166,7 +1170,9 @@ def main() -> int:
             out.append(wrap(line, "- ", "  "))
         out.append("\n### Exit criteria\n")
         tick = "- [x] " if STATUS.get(number) == "done" else "- [ ] "
-        for line in milestone["exit"] + (STANDARD_EXIT if milestone.get("standard", True) else []):
+        standard = STANDARD_EXIT if milestone.get("standard", True) else []
+        standard = [f"[x] {each}" for each in standard[:milestone.get("standard_ticked", 0)]] + standard[milestone.get("standard_ticked", 0):]
+        for line in milestone["exit"] + standard:
             ticked = line.startswith("[x] ")
             out.append(wrap(line.removeprefix("[x] "), "- [x] " if ticked else tick, "      "))
         out.append("\n### Not in this milestone\n")

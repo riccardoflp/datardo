@@ -3345,7 +3345,7 @@ is one row and **Jump back in** a row of chips.
 
 ### Features
 
-8 changed cards, in the order to build them. A changed card was built by an earlier milestone: its **Differs** line
+9 changed cards, in the order to build them. A changed card was built by an earlier milestone: its **Differs** line
 says what changes, and its acceptance lines marked *(differs)* are this milestone's tests; the other lines must keep
 passing.
 
@@ -3354,13 +3354,14 @@ passing.
 2. *(changed)* [`tab.groups`](features/tab.md#tabgroups--the-groups-of-the-strip) — The groups of the strip.
    *Derivation.*
 3. *(changed)* [`home.jump-back-in`](features/home.md#homejump-back-in--jump-back-in) — Jump back in. *View.*
-4. *(changed)* [`query.bar`](features/query.md#querybar--the-query-bar) — The query bar. *View.*
-5. *(changed)* [`tab.strip`](features/tab.md#tabstrip--the-tab-strip) — The tab strip. *View.*
-6. *(changed)* [`connection.add`](features/connection.md#connectionadd--add-a-connection) — Add a connection.
+4. *(changed)* [`nav.inspector`](features/nav.md#navinspector--the-inspector-island) — The inspector island. *View.*
+5. *(changed)* [`query.bar`](features/query.md#querybar--the-query-bar) — The query bar. *View.*
+6. *(changed)* [`tab.strip`](features/tab.md#tabstrip--the-tab-strip) — The tab strip. *View.*
+7. *(changed)* [`connection.add`](features/connection.md#connectionadd--add-a-connection) — Add a connection.
    *Operation.*
-7. *(changed)* [`connection.form`](features/connection.md#connectionform--the-connection-form) — The connection form.
+8. *(changed)* [`connection.form`](features/connection.md#connectionform--the-connection-form) — The connection form.
    *View.*
-8. *(changed)* [`nav.connection-island`](features/nav.md#navconnection-island--the-connection-island) — The connection
+9. *(changed)* [`nav.connection-island`](features/nav.md#navconnection-island--the-connection-island) — The connection
    island. *View.*
 
 ### Beyond the cards
@@ -3373,16 +3374,17 @@ passing.
   Both are fixed here.
 - **Modules**: `src/ui/shell/tab-strip` (the strip and its groups), `src/ui/query` (the bar and its mode),
   `src/ui/pages/connection` (the form), `src/ui/shell/explorer.tsx` (the island), `src/ui/pages/home` (**Jump back
-  in**); `core/features/src/connection/add.rs` (no question).
-- **Decisions**: D89, D90; relies on D65, D71, D88.
+  in**); `core/features/src/connection/add.rs` (no question); `src/features/nav/inspector.ts` (the inspector only
+  while something is selected, D91).
+- **Decisions**: D89, D90, D91; relies on D65, D71, D88.
 
 ### Exit criteria
 
 - [ ] The strip, a collection tab of `shop.orders`, the form of a new connection and Home with the connection island,
       at 1440 × 900 in both themes in WebKit, each beside its board of D90, approved by the author.
-- [ ] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
+- [x] Every acceptance line of the cards above has a test named after its card, and they pass: `npm run check`,
       `npm run test:integration`, `npm run test:ui`; `catalog.py --tests` reports none missing for these cards.
-- [ ] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
+- [x] Every page and dialog this milestone adds passes the accessibility check in both themes, and can be used from
       the keyboard alone (QA15, QA16).
 - [ ] The cards above are *Built* in the [index](features/README.md), `CHANGELOG.md` says what the user can now do,
       and this milestone's **Status** is *done*.

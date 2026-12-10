@@ -141,8 +141,8 @@ Decides the width of each island from the width of the window, so that the main 
 - **Engine**: Any
 - **Function**: `core/features/src/nav/layout.rs › layout(window_width, explorer, inspector)`
 - **Inputs**: the inner width of the window in px, after the zoom; for the explorer and for the inspector island,
-  whether it is wanted (the user's choice, and for the inspector island whether the page has something to inspect:
-  `nav.inspector`) and its remembered width.
+  whether it is wanted (the user's choice, and for the inspector island whether the page has something to inspect and
+  something selected or the Formatting view chosen: `nav.inspector`) and its remembered width.
 - **Output**: for each of the two, whether it is shown and its width; the width of the main island.
 - **Rules**: the rail takes 48 px at the left and the window keeps 8 px free at the right; an island that is shown
   takes its width and the 8 px of the gap that follows or precedes it. So main = window − 56 − (explorer + 8 when
@@ -830,8 +830,12 @@ collection, for the formatting rules that color it.
     user chose, and **Show inspector** is not offered.
   - Hidden by the user (`nav.toggle-inspector`): not shown; selecting a row does not show it. A feature that asks to
     inspect something (**Inspect** on a row, `Space` on it) shows it, and that becomes the user's choice.
-  - Nothing selected: **Nothing selected**, and under it the line the page gives (*Select a document to see it
-    here.*, *Select a key to see its value here.*).
+  - Nothing selected, on the Selection view: not shown, and the main island takes its room
+    ([D91](../decisions.md#d91--the-inspector-island-is-shown-while-something-is-selected)); a selection shows it once
+    it has held for 400 ms *(Datardo's choice)*, so that the second click of a double click lands on the cell the
+    first one chose; clearing the selection hides it at once, and another tab, the Formatting view or the user's
+    choice show or hide it at once too. **Hide inspector** and **Show inspector** are still offered and keep
+    the user's choice.
   - Several rows selected: **\<n\> selected**, and the line the page gives; the actions on them are in the selection
     bar of the page.
   - Loading: the first row, and a sign that turns under it, after 200 ms *(Datardo's choice)* so that a fast reply
@@ -846,7 +850,8 @@ collection, for the formatting rules that color it.
     Selection view, or is not shown when the page has nothing to inspect, and the first row has no tabs; the choice is
     kept, and the next page that offers Formatting shows it.
 - **Rules**: the island belongs to the window, not to a tab: its width (`nav.resize`), whether the user hid it and the
-  view chosen are one choice for every tab, remembered across starts; shown by default, on the Selection view. What
+  view chosen are one choice for every tab, remembered across starts; not hidden by default, on the Selection view,
+  and shown only while the page has something selected or the Formatting view is chosen (D91). What
   it shows follows the active tab: each tab keeps its own selection, and the Formatting view shows the rules of the
   active tab's collection. Showing Formatting while the user hid the island shows the island, and that becomes the
   user's choice, as **Inspect** does; when `nav.layout` leaves it no room, the choice is kept and the view is shown as
@@ -860,8 +865,8 @@ collection, for the formatting rules that color it.
 
 Acceptance:
 
-- [ ] On a collection tab with no row selected the island reads **Nothing selected** and *Select a document to see
-  it here.*
+- [ ] On a collection tab with no row selected the island is not shown and the main island takes its room; at
+  1,440 × 900 with the explorer at 280 px the main island of `shop.orders` is 1,096 px wide.
 - [ ] Selecting a row shows that document; making another tab active shows what is selected in that tab, and coming
   back shows the first document again.
 - [ ] Selecting three rows reads **3 selected**.
@@ -915,13 +920,13 @@ selection or the formatting rules.
 
 Acceptance:
 
-- [ ] `Ctrl+Shift+B` on a collection tab hides the island and the table takes its room; again, it shows it at the
-  width it had, with the selected document.
+- [ ] `Ctrl+Shift+B` on a collection tab with a row selected hides the island and the table takes its room; again,
+  it shows it at the width it had, with the selected document.
 - [ ] `Ctrl+Shift+B` on Home does nothing.
 - [ ] Hiding the island with the focus in it puts the focus on the selected row of the table.
 - [ ] With the island hidden, Go to lists **Show inspector** on a keys tab.
-- [ ] **Formatting** in the toolbar of `shop.orders` shows the Formatting view and is pressed; a second click shows
-  the Selection view.
+- [ ] With a row of `shop.orders` selected, **Formatting** in the toolbar shows the Formatting view and is pressed; a
+  second click shows the Selection view.
 - [ ] `Ctrl+Shift+F` on a keys tab and on Home does nothing, and Go to lists no **Formatting rules** there.
 - [ ] `Ctrl+Shift+B` with the Formatting view shown hides the island; again, it shows it on the Formatting view
  .
